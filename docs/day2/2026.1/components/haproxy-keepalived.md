@@ -188,7 +188,7 @@ evidence, what to check around a run and what stays open; the service card follo
 
 ### Known limits and open points
 
-- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against 2025.1:
+- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against 2026.1:
   restart instead of reload still holds (the image's `kolla_ensure_haproxy_latest_config`, kolla
   `docker/haproxy/haproxy/Dockerfile.j2:17`, is never called from `ansible/`, [Kolla images
   §5](../concepts/kolla-images.md#5-per-image-start-behaviour)); only Let's Encrypt certificates are reloaded without a restart, through the admin socket (above). Stale `services.d` files are still never removed (`haproxy-config` only templates,
@@ -221,7 +221,7 @@ evidence, what to check around a run and what stays open; the service card follo
   ([R24](../risk/risk-register.md#r24)) [CODE]. **Since 2025.1:** `haproxy_run.sh` now `exec`s HAProxy
   (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:42`), so HAProxy gets the stop signal directly; what it
   does with in-flight connections in its `-W` master-worker mode is [NOT AVAILABLE: HAProxy semantics].
-- [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally notable behaviour", read against 2025.1: any change means a full restart of haproxy, never a reload, staged backups
+- [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally notable behaviour", read against 2026.1: any change means a full restart of haproxy, never a reload, staged backups
   first and VIP holder last (R8 above); whether a haproxy restart causes VIP failover or a VIP outage is [NOT
   AVAILABLE]; keepalived priority depends on inventory order; stale frontends are never removed; `-t haproxy` does not
   run `logs`, `kolla_toolbox`, `cron` or `fluentd`, which are their own plays (`site.yml:84-140`); non-local bind is still set by the role, now through the

@@ -1,6 +1,6 @@
 ---
 title: Technical findings
-description: Findings F1 to F22 of the earlier studies re-checked against 22.2.0, plus ten new 2026.1 findings, each with its status, evidence and why it matters.
+description: Findings F1 to F22 of the earlier studies re-checked against 22.2.0, plus eleven new 2026.1 findings, each with its status, evidence and why it matters.
 tags: [evidence, handlers, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, haproxy, docker, podman, systemd, rabbitmq, kolla-toolbox, prechecks, check]
 remember:
   - "Since 2025.1: the restart blast radius is per container. A nova-compute-only change restarts <code>nova_compute</code> alone; loop-notify amplification is left in one 2026.1 task only, the node exporters' <code>config.json</code>. <span class=\"ev ev-code\">CODE</span>"
@@ -53,7 +53,7 @@ The study consolidates three things. This page holds the first:
 >
 > - **Twenty-two headline findings ([F1–F22](#f1))**, first established on `ussuri-eol` (F16 and F17 on `2024.1-eom`,
 >   F18 to F22 on `2025.1-eom`), re-checked against `22.2.0`, each with its 2026.1 evidence and why it matters, plus
->   **ten new 2026.1 findings** ([F23](#f23) to [F32](#f32)) ([Headline findings](#headline-findings)).
+>   **eleven new 2026.1 findings** ([F23](#f23) to [F33](#f33)) ([Headline findings](#headline-findings)).
 > - **Still hold in 2026.1:** same-tag image rebuilds ([F4](#f4)), `reconfigure` = `deploy` ([F5](#f5), now 53 of 54
 >   roles), global inputs in per-host files ([F6](#f6)), [F7](#f7) and [F10](#f10) (re-read in ansible-core 2.20.12),
 >   `--limit` not confining actions ([F8](#f8), with more delegated steps), sequential delegated facts ([F9](#f9), now
@@ -75,7 +75,8 @@ The study consolidates three things. This page holds the first:
 >   templates render with `lstrip_blocks` ([F27](#f27)); `iscsid` is no longer enabled for iSCSI backends without LVM
 >   ([F28](#f28)); `enable_letsencrypt: true` drops the ACME routes in 22.2.0 ([F29](#f29)); Galera no longer flushes
 >   the InnoDB log at each commit ([F30](#f30)); the `rsync` SST switch of the MariaDB upgrade is undone before any
->   node restarts ([F31](#f31)); Nova cell mappings are never updated ([F32](#f32)). All ten are read from the code
+>   node restarts ([F31](#f31)); Nova cell mappings are never updated ([F32](#f32)); with LVM and another backend, Cinder hosts outside
+>   `cinder-volume` get no Ceph or Huawei files ([F33](#f33)). All eleven are read from the code
 >   (F28 and F32 also evaluated with ansible-core on a dummy local inventory) and are left for the community to
 >   confirm.
 
@@ -121,6 +122,7 @@ Ansible source.
 | [F30](#f30) | Galera no longer flushes the InnoDB log at each commit (new in 2026.1) |
 | [F31](#f31) | The `rsync` SST switch of the MariaDB upgrade is undone before any node restarts (new in 2026.1) |
 | [F32](#f32) | Nova cell mappings are never updated: `create_cell` always runs, `update_cell` never (new since 2025.2) |
+| [F33](#f33) | With LVM and another backend, Cinder hosts outside `cinder-volume` get no Ceph or Huawei files (new in 2026.1) |
 
 <a id="f1"></a>
 
@@ -520,6 +522,16 @@ inventory, not on a cloud; what `nova-manage` does is left for the community to 
 | **Finding** | **The cell tasks test `nova_cell_settings \| bool`, but `nova_cell_settings` is the dict that `extract_cell` returns for an existing cell, or `None`.** The `bool` filter of ansible-core 2.20 turns any value that is not a known boolean string or integer into `false`, with a deprecation warning. So `Create cell` (`not nova_cell_settings \| bool`) runs on every deploy and reconfigure, and `Update cell` and the cell0 update (`nova_cell_settings \| bool`) never run. A change of a cell's transport URL (RabbitMQ hosts, user, password, port) or database URL (address, password, the per-cell user `nova_<cell name>` of 2026.1) is no longer written to the cell mapping. 2025.1 tested `\| length` |
 | **Evidence** | [CODE] `roles/nova-cell/tasks/create_cells.yml:31-33`, `:60-63`; `roles/nova/tasks/map_cell0.yml:79-81`; `roles/nova-cell/tasks/get_cell_settings.yml:23-27`; `kolla_ansible/nova_filters.py:21-58` (`extract_cell` returns a dict or `None`); ansible-core 2.20.12 `lib/ansible/plugins/filter/core.py:93-126` (`to_bool`); commit `3380770ae` ("Bump ansible-core to 2.18/2.19", first in 21.0.0); 2025.1 `roles/nova-cell/tasks/create_cells.yml:29`. Unchanged on `stable/2026.1` and `master` when the tree was read. A local playbook with ansible-core 2.20.12 printed `False` for a cell dict and for `None`, ran the create branch and skipped the update branch |
 | **Why it matters** | After a RabbitMQ or database change, the API services, the scheduler and the super conductor keep the old URL of the cell from the mapping, while the cell's own services use the new one from `nova.conf`. `create_cell` with an URL that no cell has may add a second mapping with the same name; the next run then fails in `extract_cell` with "has duplicates. Manual cleanup required." (`kolla_ansible/nova_filters.py:55-58`). What `nova-manage cell_v2 create_cell` does in each case is [NOT AVAILABLE]. Check for the community: after a deploy, compare `nova-manage cell_v2 list_cells --verbose` with the `transport_url` and `[database] connection` of the conductors; a workaround is to run `nova-manage cell_v2 update_cell` by hand ([Nova deep dive §7](../components/nova-deep-dive.md#7-upgrade-path-specifics)) |
+
+### F33 — With LVM and another backend, Cinder hosts outside `cinder-volume` get no Ceph or Huawei files
+
+**New in 2026.1** [CODE]; read from the tasks and templates, not run; left for the community to confirm.
+
+| | |
+|---|---|
+| **Finding** | **With the LVM backend and another backend enabled, `cinder-volume` and `cinder-backup` run on the hosts of `cinder-volume-multiple` and `cinder-backup-multiple`, but the Ceph and Huawei config steps still select the hosts of `cinder-volume` and `cinder-backup`.** A host of the `-multiple` groups that is in neither plain group (the `storage` hosts of the example inventory) gets no `ceph/` directory and no Huawei XML files, while the `config.json` of its `cinder_volume` and `cinder_backup` lists them as required sources. `kolla_set_configs` stops on a required source that is missing, so these containers would not start |
+| **Evidence** | [CODE] `roles/cinder/defaults/main.yml:44-47`, `:58-61` (the computed groups); `roles/cinder/tasks/config.yml:12-23` (the Huawei and Ceph includes, gated on `groups['cinder-volume']` and `groups['cinder-backup']`); `roles/cinder/tasks/external_ceph.yml:2-15` (the `ceph/` directories); `roles/cinder/templates/cinder-volume.json.j2:9-22` (the Huawei entries, `optional` false when Huawei is on, and the `ceph` entry without `optional`); `inventory/multinode:290-308` (the new groups); kolla `docker/base/set_configs.py:153-154`, `:237-238` (`MissingRequiredSource`); commit `df63282b3` ("cinder: Change default destination for cinder-volume/backup containers", the same change as [F28](#f28)). Unchanged on `stable/2026.1` when the tree was read |
+| **Why it matters** | The documented way to combine LVM with Ceph or Huawei (the `-multiple` groups) leaves the LVM storage hosts without the files of the other backend. An inventory where every host of the `-multiple` groups is also in `cinder-volume` and `cinder-backup` is not affected. Check for the community: with LVM and Ceph on and the example inventory, whether `cinder_volume` on a `storage` host starts, and what `/etc/kolla/cinder-volume/ceph/` holds there ([Cinder](../components/cinder.md)) |
 
 ## Related
 
