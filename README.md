@@ -56,8 +56,8 @@ stages for beginners. The study rests only on reading source code; nothing was r
 of the study](docs/day2/2023.1/reference/method-and-limits.md)).
 
 The module is organised by release of OpenStack and Kolla-Ansible. Each release is a separate study, with its own pages
-under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Four releases are studied today,
-Ussuri, 2023.1, 2024.1 and 2025.1:
+under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Five releases are studied today,
+Ussuri, 2023.1, 2024.1, 2025.1 and 2026.1:
 
 | Release | OpenStack | Kolla-Ansible | Sources |
 |---|---|---|---|
@@ -65,6 +65,7 @@ Ussuri, 2023.1, 2024.1 and 2025.1:
 | `2023.1` | 2023.1 Antelope | 16.x, tag `2023.1-eol` | [docs/day2/2023.1/](docs/day2/2023.1/index.md) |
 | `2024.1` | 2024.1 Caracal | 18.x, tag `2024.1-eom` | [docs/day2/2024.1/](docs/day2/2024.1/index.md) |
 | `2025.1` | 2025.1 Epoxy | 20.x, tag `2025.1-eom` | [docs/day2/2025.1/](docs/day2/2025.1/index.md) |
+| `2026.1` | 2026.1 Gazpacho | 22.x, tag `22.2.0` | [docs/day2/2026.1/](docs/day2/2026.1/index.md) |
 
 The registry also lists the planned releases, from Victoria (Kolla-Ansible 11.x) onwards. A planned release has no
 content: the portal shows it in the release selector as "coming soon" and publishes a single page that says the study
@@ -127,6 +128,24 @@ The 2025.1 pages were re-studied from the 2024.1 study in the same way: every 20
 2025.1 sources and every statement re-checked against them; [Method and limits](docs/day2/2025.1/reference/method-and-limits.md)
 says what changed, and [research/2025.1/](research/2025.1/README.md) keeps the change map used for the re-study. No lab
 run was made: the points that the code does not settle are left for the community to confirm, through an issue.
+
+### Versions studied: 2026.1
+
+The default release of the portal.
+
+| Component | Version |
+|---|---|
+| OpenStack release | 2026.1 Gazpacho (`openstack_release: "2026.1"`, `ansible/group_vars/all/common.yml:310`) |
+| Kolla-Ansible | 22.x series: tag `22.2.0`, commit `a3badc9` (2026.1 is still maintained, so there is no `-eom` tag) |
+| Kolla (images) | tag `22.2.0` of `openstack/kolla`, commit `c4e2308` |
+| ansible-collection-kolla | branch `stable/2026.1` at commit `0662888` (the collection has no 2026.1 tag; `requirements.yml` pins the branch) |
+| Ansible | ansible-core 2.20.12 (`requirements.txt` accepts 2.19.1 to 2.20) |
+
+The 2026.1 pages were re-studied from the 2025.1 study in the same way: every 2025.1 citation was looked up in the
+2026.1 sources and every statement re-checked against them; 2025.2 was not studied. [Method and
+limits](docs/day2/2026.1/reference/method-and-limits.md) says what changed, and [research/2026.1/](research/2026.1/README.md)
+keeps the change map used for the re-study. No lab run was made: the points that the code does not settle are left for
+the community to confirm, through an issue.
 
 ### How the content of a release is organised
 

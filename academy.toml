@@ -74,7 +74,7 @@ step = "Operate"
 title = "Kolla-Ansible Academy"
 summary = "Kolla-Ansible Day-2 operations learned from the source code, one study per OpenStack release."
 kind = "versioned"
-default = "2024.1"
+default = "2026.1"
 
 # Releases studied, in the order of the version selector.
 
@@ -150,6 +150,19 @@ status = "available"
 openstack = "2025.1 Epoxy"
 kolla_ansible = "20.x"
 tag = "2025.1-eom"
+
+[[module.release]]
+id = "2025.2"
+status = "planned"
+openstack = "2025.2 Flamingo"
+kolla_ansible = "21.x"
+
+[[module.release]]
+id = "2026.1"
+status = "available"
+openstack = "2026.1 Gazpacho"
+kolla_ansible = "22.x"
+tag = "22.2.0"
 
 [[module]]
 id = "runbooks"
