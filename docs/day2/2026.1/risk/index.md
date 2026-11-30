@@ -1,6 +1,6 @@
 ---
 title: Risk and impact
-description: "Entry to the 2025.1 risk pages: the rated risks, what a tag really executes, the tag index, and why a small change creates a large workload."
+description: "Entry to the 2026.1 risk pages: the rated risks, what a tag really executes, the tag index, and why a small change creates a large workload."
 tags: [risk, tags, serial, limit, scaling]
 ---
 
@@ -26,10 +26,10 @@ change can create a large workload. Ratings are relative to a production cloud w
 
 <div class="grid cards" markdown>
 
-- **[Risk register](risk-register.md)** — the rated risks, with the IDs R1–R30 of 2024.1 kept and R31–R33 new
-  (`migrate-container-engine`, `reconfigure` and `upgrade` that ignore `kolla_serial`, the OVN Southbound relays),
-  each with what actually happens, its blast radius, VM and API impact, likelihood, severity, precautions and
-  evidence, and whether it still applies to 2025.1 (a risk that no longer applies stays listed with the reason).
+- **[Risk register](risk-register.md)** — the rated risks, with the IDs R1–R33 of the earlier studies kept and R34–R35
+  new (services upgraded before the 2026.1 `kolla_toolbox`, no `iscsid` on the computes for an iSCSI backend without
+  LVM), each with what actually happens, its blast radius, VM and API impact, likelihood, severity, precautions and
+  evidence, and whether it still applies to 2026.1 (a risk that no longer applies stays listed with the reason).
 - **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible 2026.1, and what each
   important tag executes: on which hosts, and which containers can restart. Loop-notify is gone, and a service tag no
   longer restarts HAProxy.
@@ -45,9 +45,9 @@ change can create a large workload. Ratings are relative to a production cloud w
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run
 - [Open questions](../troubleshooting/open-questions.md) — the open questions behind the [NOT AVAILABLE] cells of the
   risk register
-- [Technical findings](../reference/findings.md) — the headline findings (F1–F22), each with its evidence
+- [Technical findings](../reference/findings.md) — the headline findings (F1–F33), each with its evidence
 - [Conventions and evidence labels](../start/conventions.md#operation-impact-classes) — the impact classes shown on
   operation pages, among them `critical`
 - [Compute scaling §5](../concepts/compute-scaling-and-performance.md#5-why-a-small-change-becomes-a-large-workload) —
   the work multiplier and the restart multiplier
-- [Risk and impact (2024.1)](../../2024.1/risk/) — the same pages for the previous release
+- [Risk and impact (2025.1)](../../2025.1/risk/) — the same pages for the previous release

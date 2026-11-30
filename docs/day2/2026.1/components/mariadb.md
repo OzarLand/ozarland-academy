@@ -1,6 +1,6 @@
 ---
 title: MariaDB/Galera
-description: "The 2026.1 study of MariaDB/Galera: MariaDB 11.4, ProxySQL only, no clustercheck, the backup and recovery commands, tag impact, risks, dependencies, bugs and open points."
+description: "The 2026.1 study of MariaDB/Galera: MariaDB 11.4, ProxySQL only, no clustercheck, backup and recovery commands, tag impact, risks and open points."
 tags: [mariadb, mariadb-backup, mariadb-recovery, proxysql, serial, inventory, risk, dependencies, bugs, unknowns]
 ---
 

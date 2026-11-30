@@ -487,3 +487,34 @@ ones marked "fresh" can be checked on the Quick lab, which deploys 2026.1. Feedb
 | Hosts on Rocky 9 with 2026.1 | X7, X8 | whether containers on Rocky 10 images run on a Rocky 9 host while the hosts are moved |
 | `kolla-ansible check` with one unhealthy container (fresh) | X20 | that 22.2.0 does not fail, and that `stable/2026.1` does |
 | Fluentd with `opensearch_address` set to an external cluster | X17, X20 | that 22.2.0 ships the logs to the `opensearch` group instead |
+
+## 5. Found during the lots
+
+The lots read more of the 2026.1 tree than the change map did. What they added, with the page that now holds the
+evidence; the pages are the reference, this list is the working record.
+
+| Item | Change | Where it is now |
+|---|---|---|
+| X21 | `genconfig` can restart `cinder_volume` (Huawei), `neutron_ovn_vpn_agent`, and `prometheus_node_exporter` with `prometheus_cadvisor`; the 2025.1 Placement case is gone | F24, `concepts/deployment-execution-flow.md` |
+| X22 | The Podman worker has no `compare_container` of its own; both engines use the shared one, which now runs every check and returns `comparison_failures` | `concepts/repository-architecture.md` §6 |
+| X23 | `-t common` reaches only the `logs` and `kolla_toolbox` plays: F2 and R25 apply again in part | F2, R25, `operations/apply-common-changes.md` |
+| X24 | `prechecks` requires ansible-core 2.19 or 2.20 | F26, fact sheet E |
+| X25 | `prometheus-node-exporters` has an empty `check.yml`; 22.2.0's `check` misses unhealthy containers | F25 |
+| X26 | MariaDB recovery re-renders `galera.cnf` with `pc.bootstrap` instead of an exec | `components/mariadb.md`, fact sheet B |
+| X27 | The `/etc/timezone` volume is removed from the container definitions: on Debian and Ubuntu every 2025.1 container is recreated on the first 2026.1 run | R26, `operations/predict-a-run.md` §2 |
+| X28 | ProxySQL 3 is the only image | R8, `components/haproxy-keepalived.md` |
+| X29 | OVN: `/run/ovn` shared volume, relay arguments simplified | `components/ovn.md` |
+| X30 | `openvswitch_vswitchd` runs with `pid_mode: host`: recreated on the first 2026.1 run | R7, `components/openvswitch.md` |
+| X31 | The memcached HAProxy frontend is gone; `iscsid` for Cinder depends on the LVM backend | F28, R35 |
+| X32 | The certificates role uses `community.crypto`; renewal behaviour is [NOT AVAILABLE] | `troubleshooting/known-bugs-and-limitations.md` |
+| X33 | RabbitMQ 4.2 only, monitoring user, prefetch 50 rendered inside the stream fanout block; the version check lists the allowed jumps | R10, R26, R28 |
+| X34 | Galera flush setting, `rsync` SST switch undone, clustercheck removed by the upgrade | F30, F31, R9 |
+
+Corrections to sections 1 to 4: X11, the internal HAProxy path to MariaDB is gone (ProxySQL only, the HAProxy service
+of the role is the external load balancer only); X12, Kolla-Ansible 2025.1 used RabbitMQ 4.0, not 4.1, and the
+monitoring password already existed in 2025.1. Also new: Horizon listens on 8080 behind HAProxy; the `influxdb`,
+`kuryr`, `redis`, `telegraf`, `venus`, `zun` and `ironic-inspector` roles are removed with no cleanup; the Docker
+handlers of ansible-collection-kolla are merged, so a proxy change restarts Docker.
+
+Findings F23 to F33, risks R34 and R35, and open questions Q24 and Q25 come from the lots. Lot 10 also made 2026.1 the
+default release of the module, at Soufian's request (2026-11-30), instead of leaving the default as it was.

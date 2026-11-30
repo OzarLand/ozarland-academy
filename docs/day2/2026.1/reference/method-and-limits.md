@@ -7,13 +7,12 @@ remember:
   - "Every statement was re-checked against the 2026.1 sources; nothing is carried over from 2025.1, from 2025.2, from later commits of stable/2026.1 or from documentation the code does not confirm."
   - "2026.1 is still maintained, so there is no -eom tag: the study reads the 22.2.0 point release; fixes merged on stable/2026.1 after it are named, not studied."
   - "The study goes straight from 2025.1 to 2026.1, two SLURP releases; 2025.2 was not studied."
-  - "There are no timings: no run is used, so no wall time is known; work can only be counted from the code."
   - "Only ansible-core 2.20.12 was read: Kolla-Ansible 2026.1 also accepts 2.19 (except 2.19.0), whose behaviour is not available. <span class=\"ev ev-na\">NOT AVAILABLE</span>"
 quiz:
   - q: "Was any run against a host used as evidence for the 2026.1 pages?"
     options: ["Yes: the Ansible listings were produced by running the playbooks against a lab", "No: the study rests only on reading source code"]
     answer: 1
-    explain: "The only Ansible output used is the ansible-core 2.20.12 <code>--list-tags</code>/<code>--list-tasks</code> parse of the playbooks, which runs nothing against a host. No runtime or lab result is used, from 2025.1 or from 2026.1."
+    explain: "The only Ansible output used is the ansible-core 2.20.12 <code>--list-tags</code>/<code>--list-tasks</code> parse of the playbooks, and two Jinja conditions evaluated in a local playbook on a dummy inventory (F28, F32); none of it runs against a host. No runtime or lab result is used, from 2025.1 or from 2026.1."
     see: "limits-of-this-study"
   - q: "Which Kolla-Ansible code does the 2026.1 study describe?"
     options: ["The tip of the stable/2026.1 branch on the day each page was written", "The 22.2.0 tag, the last point release of 2026.1 when the study was made", "The first 2026.1 release, 22.0.0"]
@@ -91,7 +90,10 @@ missing unhealthy containers; the pages that need them name the commit and say "
   ansible-collection-kolla `stable/2026.1` at `0662888`, and the ansible-core 2.20.12 source. The only Ansible output
   used is its `--list-tags`/`--list-tasks` parse of the playbooks ([Ansible listings](listings/index.md)), produced
   with the `multinode` example inventory, Kolla-Ansible 22.2.0 installed in a virtual environment and the collection on
-  the collections path; it runs nothing against a host. The semantics of `kolla_set_configs --check` are read from the
+  the collections path; it runs nothing against a host. Two Jinja conditions were also evaluated with ansible-core
+  2.20.12 in a local playbook on a dummy inventory, to settle how the engine reads them: the `iscsid` expression
+  ([F28](findings.md#f28)) and the `| bool` test on the cell settings ([F32](findings.md#f32)); that touches no host
+  and no cloud. The semantics of `kolla_set_configs --check` are read from the
   kolla source ([Kolla images
   §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
 - **No runtime or lab evidence, from either release.** The 2025.1 study used none either. The subjects that only a run
@@ -105,10 +107,10 @@ missing unhealthy containers; the pages that need them name the commit and say "
   - what an upgrade does with a 2025.1 inventory, where the groups `kolla-logs` and `kolla-toolbox` have their old
     names: the `logs` and `kolla_toolbox` plays then match no host (`site.yml:84-112`) and no precheck reports it, so
     the next task that uses the `kolla_toolbox` module may fail on the 2025.1 toolbox image
-    (`library/kolla_toolbox.py:369-376`): code-only ([F27](findings.md#f27));
+    (`library/kolla_toolbox.py:369-376`): code-only ([F23](findings.md#f23), [Q24](../troubleshooting/open-questions.md#q24));
   - which containers restart at the first `deploy` or `reconfigure` after an upgrade from 2025.1, when many rendered
     files change (for example the RabbitMQ prefetch, `group_vars/all/common.yml:297`): code-only
-    ([F3](findings.md#f3), [F14](findings.md#f14));
+    ([Q20](../troubleshooting/open-questions.md#q20), [R26](../risk/risk-register.md#r26));
   - the rolling upgrade of MariaDB from 10.11 to 11.4 (kolla `docker/mariadb-server/Dockerfile.j2:46`) and the move of
     the API services from Apache to uWSGI on a running platform: [NOT AVAILABLE];
   - signal delivery to services behind a shell wrapper that does not `exec` them: [NOT AVAILABLE]

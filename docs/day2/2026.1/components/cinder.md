@@ -92,7 +92,7 @@ and `cinder-backup` use the `-lvm` or `-multiple` groups: `inventory/multinode:1
   `kolla_action != "config"` guard any more (`roles/cinder/handlers/main.yml:2-81`). New `check.yml`
   (`roles/cinder/tasks/check.yml:2-4`).
 - **First-run recreates:** `cinder_backup` now runs with `ipc_mode: host` like `cinder_volume`
-  (`roles/cinder/defaults/main.yml:51`, `roles/cinder/defaults/main.yml:51`), and `cinder_api` and
+  (`roles/cinder/defaults/main.yml:65`, `:51`), and `cinder_api` and
   `cinder_scheduler` always mount `/dev/shm` (`roles/cinder/defaults/main.yml:188`,
   `roles/cinder/defaults/main.yml:188`). The queue settings are always rendered
   (`roles/cinder/templates/cinder.conf.j2:74,83,88`; [F17](../reference/findings.md#f17)), `www_authenticate_uri` is

@@ -41,11 +41,11 @@ challenges:
       answer: 0
       explain: "F19 <span class=\"ev ev-code\">CODE</span>: the Python CLI's <code>Reconfigure</code> and <code>Upgrade</code> set <code>kolla_serial</code> to the constant <code>ANSIBLE_SERIAL = 0</code> after the operator's options. <code>deploy -e kolla_serial=4</code> runs the same tasks in batches of four."
       see: "operations/controlled-batches/#12-rolling-runs-with-kolla_serial-not-with-reconfigure"
-    - q: "In 2026.1, what changed in the systemd unit <code>kolla-&lt;name&gt;-container.service</code>, and why does it matter on the first run?"
-      options: ["Nothing changed", "The template adds <code>PartOf=kolla.target</code>; the whole unit text is compared, so a unit written by 2024.1 counts as drift and its container restarts", "The unit now reloads the service instead of restarting it"]
+    - q: "In 2026.1, the container definitions no longer mount <code>/etc/timezone</code>. What does that do on the first run on Ubuntu hosts of a cloud deployed by 2025.1?"
+      options: ["Nothing: volumes are not compared", "Every container that 2025.1 created differs in its volumes, so the check recreates it", "Only the services whose config changed restart"]
       answer: 1
-      explain: "F16 <span class=\"ev ev-code\">CODE</span>: <code>compare_container</code> compares the whole unit text, so the first 2026.1 check of a container whose unit 2024.1 wrote reports a change, and the handler restarts it after rewriting the unit."
-      see: "concepts/repository-architecture/#6-custom-modules--container-lifecycle-via-kolla_container"
+      explain: "R26 <span class=\"ev ev-code\">CODE</span>: the volumes are a compared parameter, and a parameter change recreates the container (stop, rm, create, start). The systemd unit text, by contrast, is unchanged since 2025.1 (F16)."
+      see: "risk/risk-register/#r26"
     - q: "You change only the <code>command</code> in a service's <code>config.json</code> and run <code>genconfig</code>, then <code>deploy-containers</code>. Is the new command applied?"
       options: ["No: the check never compares the command", "Yes: in 2026.1 <code>kolla_set_configs --check</code> reports a command that differs from <code>/run_command</code>, so the container restarts", "Only after a host reboot"]
       answer: 1
@@ -62,10 +62,10 @@ challenges:
       answer: 1
       explain: "F18 <span class=\"ev ev-code\">CODE</span>: the HAProxy restart comes only from the loadbalancer play's final check, which runs with <code>-t haproxy</code>, <code>-t loadbalancer</code>, <code>-t keepalived</code> or no tag. Until then the change stays pending, and any such run applies it."
       see: "operations/reconfigure-a-service/#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure"
-    - q: "Before the first 2026.1 run, how can you list on a host the containers that will restart because of the changed systemd unit text (F16)?"
-      options: ["<code>kolla_set_configs --check</code> in each container: exit 1 marks them", "<code>grep -L PartOf=kolla.target /etc/systemd/system/kolla-*-container.service</code>: each unit without that line differs from the 2025.1 template", "<code>kolla-ansible genconfig</code>, then a diff of <code>/etc/kolla/</code>"]
+    - q: "Before the first 2026.1 run on an Ubuntu host, how can you list the containers that will be recreated for the removed <code>/etc/timezone</code> volume (R26)?"
+      options: ["<code>kolla_set_configs --check</code> in each container: exit 1 marks them", "Read the mounts of each container with <code>docker inspect</code> and list those that still mount <code>/etc/timezone</code>", "<code>kolla-ansible genconfig</code>, then a diff of <code>/etc/kolla/</code>"]
       answer: 1
-      explain: "The 2025.1 template adds <code>PartOf=kolla.target</code> and the whole unit file is compared, so each unit without that line is drift <span class=\"ev ev-code\">CODE</span>. <code>kolla_set_configs --check</code> does not show it, and the unit is not under <code>/etc/kolla/</code>."
+      explain: "The volume list is a container parameter, compared by <code>compare_container</code> <span class=\"ev ev-code\">CODE</span>. <code>kolla_set_configs --check</code> compares only the config files and the command, and <code>genconfig</code> writes no container definition."
       see: "operations/predict-a-run/#2-the-first-20261-run-on-a-cloud-deployed-by-20251"
     - q: "You run <code>kolla-ansible deploy -i multinode -t nova -e kolla_serial=1</code> with the three <code>multinode</code> controllers. How many times does the <code>run_once</code> API DB sync run?"
       options: ["Once: it is <code>run_once</code>", "Three times: a <code>run_once</code> task runs once per batch of its play, and each batch is one controller", "Never: DB sync runs only on <code>upgrade</code>"]
@@ -78,20 +78,20 @@ challenges:
       explain: "Since 2025.1 (F21) <span class=\"ev ev-code\">CODE</span>: nothing removes the recorded destination from the container's defaults state, so the check fires on every run until the container is recreated. Whether removing the container is a safe way out is <span class=\"ev ev-na\">NOT AVAILABLE</span> (Q23)."
       see: "reference/findings/#f21"
   judge:
-    - q: "You set a new <code>enable_*</code> flag in <code>globals.yml</code> and run <code>reconfigure -t &lt;svc&gt;</code> for that service only. What happens to common's cron logrotate config?"
-      options: ["It is updated on every host, because every service play runs <code>common</code>", "It is updated on the hosts of that service only", "It stays stale until <code>-t common</code> or an untagged run"]
+    - q: "You set a new <code>enable_*</code> flag in <code>globals.yml</code> and run <code>reconfigure -t &lt;svc&gt;</code> for that service only. What happens to the cron logrotate config?"
+      options: ["It is updated on every host, because every service play runs the cron role", "It is updated on the hosts of that service only", "It stays stale until <code>-t cron</code> or an untagged run; in 2026.1 <code>-t common</code> does not reach it either"]
       answer: 2
-      explain: "Common's cron logrotate config lists services by their <code>enable_*</code> flags <span class=\"ev ev-code\">CODE</span>. Only the <code>common</code> play renders it, and that play is tagged <code>common</code> only, so enabling a service with <code>-t &lt;svc&gt;</code> leaves it stale until <code>-t common</code> or an untagged run."
+      explain: "The logrotate config lists services by their <code>enable_*</code> flags <span class=\"ev ev-code\">CODE</span>. Only the <code>cron</code> play renders it, and in 2026.1 that play is tagged <code>cron</code> only (F2), so enabling a service with <code>-t &lt;svc&gt;</code> leaves it stale until <code>-t cron</code> or an untagged run."
       see: "risk/tags/#4-practical-consequences"
-    - q: "A 2024.1 cloud still has classic RabbitMQ queues. What does the 2025.1 code allow?"
+    - q: "A 2025.1 cloud still has classic RabbitMQ queues. What does the 2026.1 code allow?"
       options: ["Keeping them with <code>om_enable_rabbitmq_high_availability</code>", "Nothing else than quorum queues: the classic queues must be migrated before the first 2026.1 run", "Converting them during the first run"]
       answer: 1
       explain: "F17, R27 <span class=\"ev ev-code\">CODE</span>: quorum queues are the only choice in 2026.1. What oslo.messaging does with existing classic queues, and how long a manual migration takes, is <span class=\"ev ev-na\">NOT AVAILABLE</span> (Q16)."
       see: "risk/risk-register/#r27"
-    - q: "A cloud has <code>enable_octavia: yes</code>, the default amphora provider, and neither Redis nor Valkey enabled. What does 2025.1 do?"
+    - q: "A cloud has <code>enable_octavia: yes</code>, the default amphora provider, and Valkey not enabled. What does 2026.1 do?"
       options: ["It deploys Valkey automatically for the Octavia jobboard", "Nothing changes: the jobboard is off by default", "<code>prechecks</code> fails; <code>deploy</code>, <code>reconfigure</code> and <code>upgrade</code> do not run that assert and render the jobboard section anyway"]
       answer: 2
-      explain: "This is R30 <span class=\"ev ev-code\">CODE</span>: <code>enable_octavia_jobboard</code> is on by default with the amphora provider, so <code>octavia.conf</code> lists the <code>valkey</code> hosts, or else the <code>redis</code> hosts, as jobboard backend. How Octavia behaves when they hold neither is <span class=\"ev ev-na\">NOT AVAILABLE</span>."
+      explain: "This is R30 <span class=\"ev ev-code\">CODE</span>: <code>enable_octavia_jobboard</code> is on by default with the amphora provider, so <code>octavia.conf</code> lists the <code>valkey</code> hosts as jobboard backend; Redis is no longer an option. How Octavia behaves when they hold no Valkey is <span class=\"ev ev-na\">NOT AVAILABLE</span>."
       see: "risk/risk-register/#r30"
     - q: "You want to move a cloud from Docker to Podman with <code>kolla-ansible migrate-container-engine</code>. What does the code do?"
       options: ["It moves one host at a time and asks for confirmation", "It works on every host in one play, asks for no confirmation, and stops every container of the old engine before moving the volumes", "It only changes <code>globals.yml</code>"]
@@ -109,10 +109,10 @@ challenges:
       answer: 2
       explain: "Still holds in 2026.1 (F8): <code>--limit</code> does not confine actions <span class=\"ev ev-code\">CODE</span>. \"Only the new compute\" still executes DB-sync containers on a controller."
       see: "reference/findings/#f8"
-    - q: "Kolla-Ansible 2026.1 also accepts ansible-core 2.17. If you run it with 2.17, do the study's statements about Ansible behaviour (<code>run_once</code> with <code>serial</code>, <code>max_fail_percentage</code>) still hold?"
-      options: ["Yes: the study validated them with lab runs on both versions", "Not established: only ansible-core 2.20.12 was read, so the behaviour of 2.17 is not available", "No: the study shows that 2.17 behaves differently"]
+    - q: "Kolla-Ansible 2026.1 also accepts ansible-core 2.19. If you run it with 2.19, do the study's statements about Ansible behaviour (<code>run_once</code> with <code>serial</code>, <code>max_fail_percentage</code>) still hold?"
+      options: ["Yes: the study validated them with lab runs on both versions", "Not established: only ansible-core 2.20.12 was read, so the behaviour of 2.19 is not available", "No: the study shows that 2.19 behaves differently"]
       answer: 1
-      explain: "Only one ansible-core version was read: Kolla-Ansible 2026.1 accepts 2.17 to 2.18, and the behaviour of 2.17 is <span class=\"ev ev-na\">NOT AVAILABLE</span>. The study rests only on reading source code, with no runtime or lab evidence."
+      explain: "Only one ansible-core version was read: Kolla-Ansible 2026.1 accepts 2.19.1 to 2.20, and the behaviour of 2.19 is <span class=\"ev ev-na\">NOT AVAILABLE</span>. The study rests only on reading source code, with no runtime or lab evidence."
       see: "reference/method-and-limits/#limits-of-this-study"
     - q: "Does a <code>nova_libvirt</code> restart keep the guests' console logs?"
       options: ["Yes, always", "No, never", "Not established: the console output now goes through a virtlogd that runs in that container, and libvirt, QEMU and virtlogd are not in these sources"]
@@ -130,18 +130,18 @@ from the easiest to the most detailed. You do not need to read everything at onc
 
 ## Where this journey starts
 
-This study reads the sources of one tag, Kolla-Ansible 2026.1. It describes what the move to 2025.1 does to a cloud
-that 2024.1 deployed, so several quiz items, and the "first 2026.1 run" items of [Ten things to
-know](ten-things-to-know.md), start from such a cloud. If your first cloud is new, for example the 2026.1 lab of the
-Academy's [Quick lab](../../../lab/variants/openstack-cloud/), you have no 2024.1 cloud and no earlier run to compare
-with: those items are not about your cloud, and the study does not cover 2026.1.
+This study reads the sources of one tag, Kolla-Ansible 22.2.0, the 2026.1 release. It also describes what the move
+to 2026.1 does to a cloud that 2025.1 deployed, so several quiz items, and the "first 2026.1 run" items of [Ten things
+to know](ten-things-to-know.md), start from such a cloud. If your first cloud is new, for example the 2026.1 lab of the
+Academy's [Quick lab](../../../lab/variants/openstack-cloud/), you have no 2025.1 cloud and no earlier run to compare
+with: those items are not about your cloud, but the rest of the study is about the same release.
 
 You can still learn from it. The five stages teach how Kolla-Ansible is built and how a command becomes tasks,
 restarts and risks. Start with [Conventions](conventions.md) to read the evidence labels. Then read
 [Repository architecture](../concepts/repository-architecture.md) and [Deployment execution
-flow](../concepts/deployment-execution-flow.md). Skip the "cloud deployed by 2024.1" parts on a first pass.
+flow](../concepts/deployment-execution-flow.md). Skip the "cloud deployed by 2025.1" parts on a first pass.
 
-Every statement here is code read in the 2025.1 sources, so the study gives no timings and no observed behaviour; what
+Every statement here is code read in the 2026.1 sources, so the study gives no timings and no observed behaviour; what
 a lab run has not confirmed is left for the community to confirm. The lab page gives the timings that were measured on
-2026.1 ([Quick lab](../../../lab/variants/openstack-cloud/), section "Releases"). Treat them as a different release,
-not as 2025.1 evidence.
+2026.1 ([Quick lab](../../../lab/variants/openstack-cloud/), section "Releases"). They come from a lab run outside this
+study, not from these sources.

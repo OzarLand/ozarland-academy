@@ -8,7 +8,6 @@ remember:
   - "<strong>NOT AVAILABLE</strong> means the sources do not establish it."
   - "An impact class says that at least one command of the page has that impact, not that all do."
   - "<code>genconfig</code> can restart containers in three narrow cases: <code>cinder-volume</code> with Huawei XML files, <code>neutron-ovn-vpn-agent</code> when its agent file changes, and the Prometheus node exporter and cAdvisor when their <code>config.json</code> changes. <span class=\"ev ev-code\">CODE</span>"
-  - "<code>-t common</code> no longer reaches cron and fluentd in 2026.1: they have their own plays and tags. <span class=\"ev ev-code\">CODE</span>"
 quiz:
   - q: "What does the evidence label <span class=\"ev ev-code\">CODE</span> mean?"
     options: ["It was observed during a test run on a host", "It is shown by the 2026.1 sources, with a <code>path:line</code> citation nearby"]

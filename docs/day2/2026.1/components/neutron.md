@@ -1,6 +1,6 @@
 ---
 title: Neutron
-description: "Where the 2026.1 study covers Neutron: uWSGI and three new server-side containers with their inventory groups, agent wrappers on by default, L3 agent HA and upgrade traps."
+description: "Where the 2026.1 study covers Neutron: uWSGI, three new server-side containers, agent wrappers on by default, L3 agent HA and upgrade traps."
 tags: [neutron, reconfigure, upgrade, limit, one-shot, risk, dependencies, bugs, unknowns]
 ---
 

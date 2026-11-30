@@ -106,7 +106,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | | |
 |---|---|
 | **Question** | L3 agent restart with and without `enable_neutron_agent_ha`, and, since 2025.1, with `neutron_agents_wrappers` |
-| **Why it matters** | [R6](../risk/risk-register.md#r6), [F12](../reference/findings.md#f12). Since 2025.1, `neutron_agents_wrappers` (default `no`) runs the agents' keepalived, haproxy, radvd and dnsmasq in child containers and skips the start-time `neutron-netns-cleanup` (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`, `roles/neutron/defaults/main.yml:749`; [Kolla images §2.5](../concepts/kolla-images.md#25-the-extend_start-chain)) [CODE] |
+| **Why it matters** | [R6](../risk/risk-register.md#r6), [F12](../reference/findings.md#f12). Since 2025.1, `neutron_agents_wrappers` (default `yes` in 2026.1, `no` in 2025.1) runs the agents' keepalived, haproxy, radvd and dnsmasq in child containers and skips the start-time `neutron-netns-cleanup` (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`, `roles/neutron/defaults/main.yml:749`; [Kolla images §2.5](../concepts/kolla-images.md#25-the-extend_start-chain)) [CODE] |
 | **Status** | [NOT AVAILABLE] |
 
 <a id="q5"></a>

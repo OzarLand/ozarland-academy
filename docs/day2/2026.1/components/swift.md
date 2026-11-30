@@ -1,6 +1,6 @@
 ---
 title: Swift
-description: Kolla Ansible has not deployed Swift since 2025.1, and 2026.1 adds nothing back. What a cloud that ran Swift under 2024.1 still carries, and what 2026.1 changes for it.
+description: Kolla Ansible has not deployed Swift since 2025.1, and 2026.1 adds nothing back. What a cloud that ran Swift under 2024.1 still carries.
 tags: [swift, upgrade, dependencies, unknowns]
 ---
 

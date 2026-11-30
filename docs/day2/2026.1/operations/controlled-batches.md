@@ -7,7 +7,6 @@ remember:
   - "Until all batches are applied, any untagged, <code>-t nova</code> or <code>-t nova-cell</code> run, a container restart or a reboot applies the pending drift: keep the window short. <span class=\"ev ev-code\">CODE</span>"
   - "Changed in 2026.1: <code>genconfig</code> can restart three kinds of container (Cinder volume with Huawei XML files, the Neutron OVN VPN agent, the Prometheus node exporter and cAdvisor); review those before you rely on \"genconfig restarts nothing\". <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>, and <code>ANSIBLE_SERIAL</code> is gone. For a rolling run, use <code>deploy -e kolla_serial=N</code>, which runs the same tasks as <code>reconfigure</code>. <span class=\"ev ev-code\">CODE</span>"
-  - "Since 2025.1: a change of <code>command</code> in <code>config.json</code> is now detected and applied by <code>deploy-containers</code>; a change of <code>permissions</code> still is not. <span class=\"ev ev-code\">CODE</span>"
   - "Every play has <code>max_fail_percentage</code>, default 100, which never stops a play early: set <code>kolla_max_fail_percentage</code> (or <code>&lt;service&gt;_max_fail_percentage</code>) lower to stop a rolling run when a batch has failures. <span class=\"ev ev-code\">CODE</span>"
 impact: [writes-config, restarts-on-drift]
 scenarios:

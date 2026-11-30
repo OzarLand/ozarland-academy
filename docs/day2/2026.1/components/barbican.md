@@ -100,14 +100,15 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-12`) [CODE].
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
   input entry (`enable_X` for most OpenStack services, e.g. barbican: `roles/fluentd/defaults/main.yml:80-81` for the
   fluentd input, `roles/cron/tasks/config.yml:38` for logrotate): treat `enable_*` changes as fleet-wide changes;
-  roll out with `--limit` batches; apply the logging side deliberately. **Changed in 2026.1:** `td-agent.conf` and
+  roll out with `--limit` batches; apply the logging side deliberately. **Changed in 2026.1:** `fluentd.conf` and
   `logrotate.conf` now belong to the `fluentd` and `cron` plays, tagged `fluentd` and `cron` only
   (`site.yml:113-140`), so they change on an untagged run, `-t fluentd` or `-t cron`, but neither under `-t barbican`
   nor under `-t common` any more [CODE] ([F2](../reference/findings.md#f2)).
 - [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code), row
   `enable_barbican: yes` (Barbican not even deployed): `nova.conf` is rewritten everywhere (adds `[barbican]`,
-  `roles/nova/templates/nova.conf.j2:205-210`, `roles/nova-cell/templates/nova.conf.j2:269-274`); all nova containers
-  restart, libvirt included on every compute; `td-agent.conf` and `logrotate.conf` change too, but fluentd and cron
+  `roles/nova/templates/nova.conf.j2:205-210`, `roles/nova-cell/templates/nova.conf.j2:269-274`); every nova container that reads `nova.conf`
+  restarts, `nova_compute` on every compute, but not `nova_libvirt`, whose files do not include `nova.conf`
+  (`roles/nova-cell/templates/nova-libvirt.json.j2:1-78`); `fluentd.conf` and `logrotate.conf` change too, but fluentd and cron
   restart only at the next run of their own plays (`-t fluentd`, `-t cron` or an untagged run), not under `-t nova`
   [CODE]. Cinder renders the same
   section (`roles/cinder/templates/cinder.conf.j2:242-247`).
@@ -178,8 +179,8 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 - [Keystone](keystone.md) — `-t barbican` alone does not run the keystone play, so the `barbican_notifications` topic is
   not enabled in keystone.conf
 - [Nova](nova.md) — the compute `nova.conf` changes when barbican is enabled
-- [Common: logs, kolla_toolbox, cron, fluentd](common.md) — enabling a service such as barbican changes `td-agent.conf` and/or
-  `logrotate.conf` on every host of the `common` play, when that play runs
+- [Common: logs, kolla_toolbox, cron, fluentd](common.md) — enabling a service such as barbican changes `fluentd.conf` and/or
+  `logrotate.conf` on every host of the `fluentd` and `cron` plays, when those plays run
 - [RabbitMQ](rabbitmq.md) — the queue settings, always rendered into `barbican.conf` in 2026.1
 - [Why a small change creates a large workload](../risk/small-change-large-workload.md) — `enable_<new service>: yes`
   changes fluentd/logrotate on every host and `nova.conf` sections on every compute

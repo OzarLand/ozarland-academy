@@ -262,7 +262,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 - [Component dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses) — RabbitMQ hosts
   are listed one by one in the configs of the services that use them
 - [Common: logs, kolla_toolbox, cron, fluentd](common.md) — `kolla_toolbox` gets the new cookie when
-  `rabbitmq_cluster_cookie` changes and the `common` play runs
+  `rabbitmq_cluster_cookie` changes and the `kolla_toolbox` play runs
 - [Technical findings F17](../reference/findings.md#f17) — quorum queues, the only choice in 2026.1
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — the eight checks before every production run
 - [Components](index.md) — the other component pages

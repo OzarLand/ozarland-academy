@@ -221,4 +221,4 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
   assets, and the new `compress` retry
 - [Components](index.md) — the other component pages
 
-[sheet-c-42]: ../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#42-horizon_services-ansibleroleshorizondefaultsmainyml2-76
+[sheet-c-42]: ../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#42-horizon_services-ansibleroleshorizondefaultsmainyml2-75

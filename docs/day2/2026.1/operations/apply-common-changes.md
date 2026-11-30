@@ -1,6 +1,6 @@
 ---
 title: Apply common changes (fluentd, cron, kolla_toolbox)
-description: How the four plays that replace the common role in 2026.1 (logs, kolla_toolbox, cron, fluentd) reach every host, which tags reach which play, what restarts and how to verify.
+description: How the four plays that replace the common role in 2026.1 reach every host, which tags reach which play, what restarts and how to verify.
 tags: [fluentd, cron, kolla-toolbox, common, logs, reconfigure, tags, kolla-set-configs]
 impact: [restarts-on-drift]
 ---

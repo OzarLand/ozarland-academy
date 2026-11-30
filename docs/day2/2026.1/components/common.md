@@ -1,6 +1,6 @@
 ---
 title: "Common: logs, kolla_toolbox, cron, fluentd"
-description: "Where the 2026.1 study covers the four roles that replace the common role (logs, kolla_toolbox, cron, fluentd): their plays, the tags that reach them, how changes reach hosts, risks."
+description: "Where the 2026.1 study covers logs, kolla_toolbox, cron and fluentd, which replace the common role: their plays and tags, how changes reach hosts, risks."
 tags: [fluentd, cron, kolla-toolbox, logs, tags, kolla-set-configs, risk, dependencies, bugs, unknowns]
 ---
 

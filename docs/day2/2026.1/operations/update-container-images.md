@@ -36,7 +36,7 @@ deployment](index.md#assumed-deployment).
 
 ```bash
 kolla-ansible pull -i multinode                          # all enabled images on all hosts
-kolla-ansible pull -i multinode -t nova --limit compute  # nova-cell images on computes (common images: add -t common)
+kolla-ansible pull -i multinode -t nova --limit compute  # nova-cell images on computes (common images: add -t common,cron,fluentd)
 kolla-ansible upgrade -i multinode                       # recreate from new images (after pull)
 kolla-ansible upgrade -i multinode -t nova --limit 'compute[0:19]'   # split by host: kolla_serial cannot batch upgrade
 ```
@@ -252,4 +252,4 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:162-166`).
   §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container) — how
   `kolla_container` decides to pull an image and to recreate a container, with Docker and with Podman
 - [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-since-20251-code) — why only the changed container restarts in 2026.1
-- [2024.1 update container images](../../2024.1/operations/update-container-images/) — the same page for 2024.1
+- [2025.1 update container images](../../2025.1/operations/update-container-images/) — the same page for 2025.1

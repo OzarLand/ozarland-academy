@@ -7,7 +7,7 @@ tags: [tags, handlers, serial, limit, check-mode, kolla-set-configs, one-shot, i
 # Troubleshooting
 
 Where to look when a `kolla-ansible` run did something unexpected, or did nothing. Each row of the [symptom
-index](#symptom-index) names what an operator sees, restates in one or two sentences what the study says the 2025.1
+index](#symptom-index) names what an operator sees, restates in one or two sentences what the study says the 2026.1
 code does, and links to the section that establishes it. The page also says where to look for one component, what is
 already known as a bug or as an open point, and which checks the study names.
 
@@ -15,11 +15,12 @@ already known as a bug or as an open point, and which checks the study names.
 
 > [!IMPORTANT]
 > The study rests only on reading source code: kolla-ansible `22.2.0`, the kolla image repository `22.2.0`,
-> ansible-collection-kolla `22.2.0` and the ansible-core 2.20.12 source. Nothing was run against a host, there are
+> ansible-collection-kolla `stable/2026.1` (commit `0662888`) and the ansible-core 2.20.12 source. Nothing was run against a host, there are
 > no timings, and every statement about data-plane or VM impact is [NOT AVAILABLE] ([Limits of this
-> study](../reference/method-and-limits.md#limits-of-this-study)). All conclusions come from the 2025.1 implementation.
-> Where a row says "no longer", "fixed" or "since 2025.1", it keeps a symptom that the 2024.1 code produced and
-> says what the 2025.1 code does instead; "since 2025.1" marks a symptom that the 2024.1 code did not produce. Docker
+> study](../reference/method-and-limits.md#limits-of-this-study)). All conclusions come from the 2026.1 implementation.
+> Where a row says "no longer" or "fixed", it keeps a symptom that an earlier release produced and says what the
+> 2026.1 code does instead; "since 2025.1" marks a symptom that 2025.1 introduced and 2026.1 keeps, and "new in
+> 2026.1" one that the 2025.1 code did not produce. Docker
 > is the default engine; the Podman paths were read in the code only. What a lab run has not confirmed is left for the
 > community to confirm.
 >
@@ -27,8 +28,8 @@ already known as a bug or as an open point, and which checks the study names.
 > and APIs depends on the environment and is mostly [NOT AVAILABLE] in these sources ([Code guarantees and environment
 > dependence](../operations/index.md#code-guarantees-and-environment-dependence)).
 >
-> This page is an index. It adds no diagnosis and no procedure of its own. The detailed 2024.1 rows are in the [2024.1
-> troubleshooting index](../../2024.1/troubleshooting/).
+> This page is an index. It adds no diagnosis and no procedure of its own. The 2025.1 rows are in the [2025.1
+> troubleshooting index](../../2025.1/troubleshooting/).
 
 ## Symptom index
 
@@ -50,23 +51,23 @@ carries none.
 | `nova_compute` restarted on every compute after a change meant for the control plane | A change that reaches the compute `nova.conf` (a global flag, a RabbitMQ or memcached membership change, a password) restarts `nova_compute` on every compute; with no loop-notify, `nova_libvirt` and `nova_ssh` restart only if their own files or parameters changed [CODE]. | [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code); [R1](../risk/risk-register.md#r1); [Nova deep dive §2.4](../components/nova-deep-dive.md#24-operational-dependencies-what-restarts-what) |
 | HAProxy restarted during a run with a service tag such as `-t keystone` | **No longer in 2026.1** [CODE] ([F18](../reference/findings.md#f18)): the `haproxy-config` tasks no longer notify, and the restart comes only from the loadbalancer play's final check (`site.yml:380-386`), which runs with `-t haproxy`, `-t loadbalancer`, `-t keepalived` or no tag. A service tag writes the frontend file and leaves it pending. | [Reconfigure a single service §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure); [R8](../risk/risk-register.md#r8); [R29](../risk/risk-register.md#r29) |
 | HAProxy was restarted, not reloaded, on all haproxy hosts | Still restart instead of reload [CODE]: the backup hosts first, all at once, then the host that holds the VIP. In 2026.1 the restart can carry frontend changes written earlier by any tagged run or `genconfig`. | [Known bugs and limitations](known-bugs-and-limitations.md) (rows `haproxy`); [HAProxy + Keepalived](../components/haproxy-keepalived.md); [R29](../risk/risk-register.md#r29) |
-| `fluentd`, `cron` and `kolla_toolbox` restarted during an unrelated run | Not from a service-tagged run: `common` is its own play, tagged `common` only [CODE]. Enabling a service with a fluentd or logrotate entry changes the common files on every host of the `common` group; the containers restart at the next `-t common` or untagged run. Since 2025.1: only the common container whose files changed restarts. | [Apply `common` changes §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts); [R2](../risk/risk-register.md#r2) |
+| `fluentd`, `cron` and `kolla_toolbox` restarted during an unrelated run | Not from a service-tagged run [CODE]. **Changed in 2026.1:** the `common` role is split into four plays, `logs` and `kolla_toolbox` (tag `common`), `cron` (tag `cron`) and `fluentd` (tag `fluentd`) (`site.yml:84-140`). Enabling a service with a fluentd or logrotate entry changes those files on every host of the `fluentd` and `cron` groups; the containers restart at the next `-t cron,fluentd` or untagged run, and only the container whose files changed restarts. | [Apply `common` changes §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts); [R2](../risk/risk-register.md#r2) |
 | `neutron_openvswitch_agent` restarted on all computes after an `ml2_conf.ini` override meant for the server | No longer, as in 2023.1 and 2024.1 [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and `neutron-infoblox-ipam-agent` ([F11](../reference/findings.md#f11)). | [Reconfigure Neutron §3](../operations/reconfigure-neutron.md#3-what-restarts-code); [R5](../risk/risk-register.md#r5) |
 | Nova and Neutron containers restarted on all computes after a controller was added, removed or replaced | A `rabbitmq` membership change changes the transport URL everywhere, a `memcached` change the memcache server lists; in the default inventory both follow `control` [CODE]. | [Change control-plane membership §2](../operations/change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller); [R3](../risk/risk-register.md#r3); [R4](../risk/risk-register.md#r4) |
 | Fleet-wide restarts after an `enable_*` flag changed | A global flag is rendered into per-host files on every host that uses it ([F6](../reference/findings.md#f6)) [CODE]. | [Why a small change creates a large workload](../risk/small-change-large-workload.md); [R2](../risk/risk-register.md#r2) |
 | A container restarts on every `deploy`/`reconfigure` | **Since 2025.1** ([F21](../reference/findings.md#f21)) [CODE]: once an entry is dropped from a container's `config.json`, `kolla_set_configs --check` reports drift on every run, because nothing removes the recorded destination from the container's state; it stops only when the container is recreated. | [Known bugs and limitations](known-bugs-and-limitations.md) (rows `kolla images`); [Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes) |
 | A container restarted on a run where nothing was changed | A restart needs drift: a missing container, a compared parameter, a systemd unit text or a `kolla_set_configs --check` change ([Drift](../operations/index.md#drift)) [CODE]. [NOT AVAILABLE] Whether, on an unchanged cloud, every check reports ok. | [Repository architecture §4.3](../concepts/repository-architecture.md#43-the-config--check--handler-pattern); [What is not known, "Predicting a run"](what-is-not-known.md#predicting-a-run) |
-| The first `deploy` or `reconfigure` after the upgrade restarted containers whose config had not changed | **Holds again in 2026.1** ([F16](../reference/findings.md#f16)) [CODE]: the unit text changed (`PartOf=kolla.target`), and with Docker outside the Red Hat family the default `ulimits` changed. A service that `kolla-ansible upgrade` has not reached also moves to its 2025.1 image. | [Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251); [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20261-run-on-a-cloud-deployed-by-20251); [R26](../risk/risk-register.md#r26) |
-| `ovn_controller` restarted on every chassis on the first 2026.1 run | **Since 2025.1** [CODE]: the Southbound relays are on by default, so the chassis are pointed at the relays and their config changes. | [R33](../risk/risk-register.md#r33); [OVN](../components/ovn.md) |
+| The first `deploy` or `reconfigure` after the upgrade restarted containers whose config had not changed | **Holds again in 2026.1** [CODE], for other reasons than in 2025.1 ([F16](../reference/findings.md#f16)): on Debian and Ubuntu the `/etc/timezone` volume is gone from the container definitions, so every container that 2025.1 created is recreated; the messaging services render a new prefetch; overrides render with `lstrip_blocks` ([F27](../reference/findings.md#f27)). A service that `kolla-ansible upgrade` has not reached also moves to its 2026.1 image. | [Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251); [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20261-run-on-a-cloud-deployed-by-20251); [R26](../risk/risk-register.md#r26) |
+| `ovn_controller` restarted on every chassis on the first run after the upgrade | **Since 2025.1** [CODE]: the Southbound relays are on by default, so on a cloud that had them off the chassis are pointed at the relays and their config changes. In 2026.1, on Debian and Ubuntu, the removed `/etc/timezone` volume also recreates the container ([R26](../risk/risk-register.md#r26)). | [R33](../risk/risk-register.md#r33); [OVN](../components/ovn.md) |
 | A container that was stopped, or that keeps exiting, was restarted by the run | With Docker, exit code 137 of the check or a client error is drift; with Podman a container that is not `running` is drift before any exec, and other codes fail the task [CODE]. | [Drift](../operations/index.md#drift); [Kolla images §3.3](../concepts/kolla-images.md#33-exit-codes) |
 | A config change written earlier by `genconfig`, or by hand, was applied by a later, unrelated run | Any later run that reaches those hosts and compares the containers applies the pending drift [CODE]. | [Controlled batches §2](../operations/controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern) (caveats) |
 | A container picked up new config after a Docker restart or a reboot, without a Kolla run | Under `COPY_ALWAYS` the files are copied at every container start [CODE]. | [Kolla images §3.5](../concepts/kolla-images.md#35-what-a-restart-applies); [fact sheet E §2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#2-docker-daemon-configuration-and-restart-the-exact-trigger) |
-| `genconfig` restarted a container | **Since 2025.1** [CODE]: `genconfig` compares no container; only two config tasks still notify, for `placement-api` with `placement_wsgi_provider: apache` and for `cinder-volume` with Huawei XML files. | [Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does) (row `genconfig`) |
+| `genconfig` restarted a container | **Changed in 2026.1** ([F24](../reference/findings.md#f24)) [CODE]: `genconfig` compares no container, but three config tasks still notify an unguarded handler: `cinder_volume` with Huawei XML files, `neutron_ovn_vpn_agent`, and `prometheus_node_exporter` with `prometheus_cadvisor`. The 2025.1 Placement case is gone. | [Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does) (row `genconfig`); [Known bugs and limitations](known-bugs-and-limitations.md) (row `genconfig`) |
 | `openvswitch_vswitchd` restarted, or Open vSwitch did not stop cleanly | **Since 2025.1** ([F22](../reference/findings.md#f22)) [CODE]: `ovs_wrapper`'s TERM handler does not stop the daemons cleanly. | [Known bugs and limitations](known-bugs-and-limitations.md) (rows `openvswitch`); [R7](../risk/risk-register.md#r7); [Open vSwitch](../components/openvswitch.md) |
-| `mariadb_clustercheck` disappeared after the upgrade | **Since 2025.1** [CODE]: ProxySQL is on by default, clustercheck follows the HAProxy loadbalancer only, and the upgrade removes the container. | [MariaDB/Galera](../components/mariadb.md); [R9](../risk/risk-register.md#r9) |
+| `mariadb_clustercheck` disappeared after the upgrade | **Changed in 2026.1** [CODE]: ProxySQL is the only internal path to MariaDB, and the MariaDB upgrade removes the `mariadb_clustercheck` container (`roles/mariadb/tasks/upgrade.yml:28-37`). | [MariaDB/Galera](../components/mariadb.md); [R9](../risk/risk-register.md#r9) |
 | All DB nodes or all RabbitMQ brokers restarted one by one | MariaDB and RabbitMQ restarts run in their own plays, `serial: "33%"`; each RabbitMQ broker is drained first [CODE]. | [fact sheet B §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities); [fact sheet B §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities); [R9](../risk/risk-register.md#r9) |
 | `keepalived` restarted after the haproxy group was reordered | keepalived `priority` follows the host's index in the group: reordering changes `keepalived.conf` and moves the VIP [CODE]. | [R22](../risk/risk-register.md#r22); [HAProxy + Keepalived](../components/haproxy-keepalived.md) |
-| The Docker daemon restarted during `bootstrap-servers` | `Restart docker` is a handler of ansible-collection-kolla, flushed at the same moment on every host of the batch, all hosts by default [CODE]. | [fact sheet E §2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#2-docker-daemon-configuration-and-restart-the-exact-trigger); [R14](../risk/risk-register.md#r14) |
+| The Docker daemon restarted during `bootstrap-servers` | `Restart docker` is a handler of ansible-collection-kolla, flushed at the same moment on every host of the batch, all hosts by default [CODE]. **Changed in 2026.1:** a change of the systemd drop-in, which carries the proxy settings, notifies it too. | [fact sheet E §2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#2-docker-daemon-configuration-and-restart-the-exact-trigger); [R14](../risk/risk-register.md#r14) |
 | A service restarted on every host at once instead of one host at a time | Without batching, a service restarts on every host of the play at once. Since 2025.1: `reconfigure` and `upgrade` cannot be batched ([F19](../reference/findings.md#f19)); `deploy -e kolla_serial=N` can [CODE]. | [Execution flow §5](../concepts/deployment-execution-flow.md#5-batching-serial-and-its-interaction-with-order); [Controlled batches §1.2](../operations/controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure); [R32](../risk/risk-register.md#r32) |
 | Containers restarted in an order that is not the order of the changes | Within a role, restart order is handler definition order [CODE]. | [Execution flow §7](../concepts/deployment-execution-flow.md#7-dependencies-introduced-by-handlers); [Tags §5](../risk/tags.md#5-role--handler-map-core-services) |
 
@@ -75,13 +76,15 @@ carries none.
 | What you see | What the code does | Read |
 |---|---|---|
 | A HAProxy frontend change made with `-t <svc>` is not live | **Since 2025.1** ([F18](../reference/findings.md#f18)) [CODE]: the frontend file is written, HAProxy is not restarted; run `-t haproxy` (or an untagged run). | [Reconfigure a single service §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure); [R29](../risk/risk-register.md#r29) |
-| `-t common reconfigure` changed nothing | Does not hold in 2026.1 [CODE] ([F2](../reference/findings.md#f2)): the tag runs the common play. Check that the change is in the rendered files. | [Apply `common` changes §2](../operations/apply-common-changes.md#2-the-tag-does-nothing); [R25](../risk/risk-register.md#r25) |
+| `-t common reconfigure` did not apply a logging or logrotate change | **Holds again in part in 2026.1** ([F2](../reference/findings.md#f2)) [CODE]: `-t common` reaches only the `logs` and `kolla_toolbox` plays; `cron` and `fluentd` have their own tags. Use `-t cron,fluentd`, or `-t common,cron,fluentd` for all four. | [Apply `common` changes §2](../operations/apply-common-changes.md#2-the-tag-does-nothing); [R25](../risk/risk-register.md#r25) |
 | `kolla_set_configs --check` returns 0 after a change to a container's permissions | Narrower in 2026.1 ([F14](../reference/findings.md#f14)) [CODE]: the check now compares the command and the list of files, but a change confined to `permissions` is still not detected. | [Kolla images §3.2](../concepts/kolla-images.md#32-what-is-still-not-compared) |
 | A file removed from the config is still in the container | Removal waits for a restart, with exceptions (glob sources, `COPY_ONCE`) [CODE]; in 2026.1 the dropped entry itself counts as drift ([F21](../reference/findings.md#f21)). | [Kolla images §3.5](../concepts/kolla-images.md#35-what-a-restart-applies) |
 | The HAProxy frontend of a disabled service is still loaded | Stale `services.d` files are never removed [CODE]; the only removal is `mariadb.cfg` when ProxySQL is enabled, now the default. | [Known bugs and limitations](known-bugs-and-limitations.md) (rows `haproxy`) |
 | Swift is still running after the upgrade, or its frontend and Keystone service are still there | **Since 2025.1** [CODE]: the role is removed and no task stops or removes the Swift containers, frontends or Keystone entries of a 2024.1 cloud. | [Swift](../components/swift.md); [Known bugs and limitations](known-bugs-and-limitations.md) (row `swift`) |
 | A changed `heat_domain_admin_password` or `rabbitmq_cluster_cookie` was not applied | Both still hold [CODE]: the Heat domain admin is created only when absent; the Erlang cookie is written only by the bootstrap container. | [Known bugs and limitations](known-bugs-and-limitations.md) (rows `heat`, `rabbitmq`) |
-| An expired certificate was not renewed by the certificates playbook | Test CA only; every step is `creates:`-guarded (still) [CODE]. | [Known bugs and limitations](known-bugs-and-limitations.md) (row `certificates`) |
+| Let's Encrypt certificates were not renewed | **New in 22.2.0** ([F29](../reference/findings.md#f29)) [CODE]: with the boolean `enable_letsencrypt: true`, the ACME routes are dropped from HAProxy; quote `"yes"` or take a later tag. | [Horizon](../components/horizon.md); [Known bugs and limitations](known-bugs-and-limitations.md) (row `letsencrypt`) |
+| Volumes no longer attach over iSCSI on the computes, or `iscsid` was not updated | **New in 2026.1** ([F28](../reference/findings.md#f28)) [CODE]: with an iSCSI backend and no LVM, `iscsid` is no longer enabled on the computes. | [R35](../risk/risk-register.md#r35); [iSCSI](../components/iscsi.md) |
+| An expired certificate was not renewed by the certificates playbook | Test CA only (still) [CODE]. **Changed in 2026.1:** the role uses the `community.crypto` modules instead of `openssl` commands with `creates:`; whether a re-run renews the certificates is [NOT AVAILABLE]. | [Known bugs and limitations](known-bugs-and-limitations.md) (row `certificates`) |
 | `/etc/hosts` on the existing hosts does not list a new compute after a run with `--limit` | `bootstrap-servers` writes the block only on the hosts the run reaches [CODE]. | [Add a compute node §2](../operations/add-a-compute-node.md#2-add-a-compute-node); [R23](../risk/risk-register.md#r23); [fact sheet E §3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#3-etchosts-generation) |
 | The `nova-reload` tags did nothing | The reload plays act only when `kolla_action == upgrade` [CODE]. | [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) |
 | A service tag did not touch MariaDB, RabbitMQ, memcached or Open vSwitch | A service tag never runs those plays [CODE]. | [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) |
@@ -91,10 +94,14 @@ carries none.
 | What you see | What the code does | Read |
 |---|---|---|
 | The check-containers task failed; `kolla_set_configs --check` exit code 2, or with Podman "Failed to compare container configuration" | Codes other than 0 and 1 (and 137 with Docker) fail the task [CODE]. | [Drift](../operations/index.md#drift); [Kolla images §3.3](../concepts/kolla-images.md#33-exit-codes) |
-| `prechecks` or `deploy` failed on RabbitMQ queue types | **Since 2025.1** ([F17](../reference/findings.md#f17)) [CODE]: quorum queues are the only choice; classic queues must be migrated first. | [R27](../risk/risk-register.md#r27); [RabbitMQ](../components/rabbitmq.md) |
-| The RabbitMQ version check failed and told you to run `kolla-ansible rabbitmq-upgrade` | **Since 2025.1** [CODE]: the message names a command that the 2025.1 CLI no longer has. | [R28](../risk/risk-register.md#r28); [Known bugs and limitations](known-bugs-and-limitations.md) (rows `rabbitmq`) |
-| `prechecks` failed on the Octavia jobboard | With the amphora provider the jobboard is on by default and needs Redis or Valkey [CODE]. | [R30](../risk/risk-register.md#r30); [Octavia](../components/octavia.md) |
+| `prechecks` or `deploy` failed on RabbitMQ queue types | **Since 2025.1** ([F17](../reference/findings.md#f17)) [CODE]: quorum queues are the only choice; classic queues must be migrated first. Still applies to 2026.1. | [R27](../risk/risk-register.md#r27); [RabbitMQ](../components/rabbitmq.md) |
+| The RabbitMQ version check failed with "Invalid upgrade path detected!" | **Changed in 2026.1** [CODE]: the message no longer names the missing `rabbitmq-upgrade` command; it lists the allowed version jumps (`roles/rabbitmq/defaults/main.yml:132-139`). | [R28](../risk/risk-register.md#r28); [Known bugs and limitations](known-bugs-and-limitations.md) (rows `rabbitmq`) |
+| `prechecks` failed on the image registry | **New in 2026.1** ([F26](../reference/findings.md#f26)) [CODE]: with the default `quay.io/openstack.kolla` images, `prechecks` fails unless `--use-test-images` is given; `deploy` and `upgrade` do not run the check. | [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20261-run-on-a-cloud-deployed-by-20251); [R11](../risk/risk-register.md#r11) |
+| Keystone, database or OVS tasks failed in the `kolla_toolbox` module during the upgrade | **New in 2026.1** ([F23](../reference/findings.md#f23)) [CODE]: the module needs `ansible-runner`, which only the 2026.1 toolbox image has; update `kolla_toolbox` first. | [R34](../risk/risk-register.md#r34); [Known bugs and limitations](known-bugs-and-limitations.md) (row `kolla_toolbox`) |
+| `prechecks` failed on the Octavia jobboard | With the amphora provider the jobboard is on by default [CODE]. **Changed in 2026.1:** it needs Valkey; the Redis role is removed (`roles/octavia/tasks/precheck.yml:69-75`). | [R30](../risk/risk-register.md#r30); [Octavia](../components/octavia.md) |
 | The ML2 plugin check failed or skipped with OVN | **Since 2025.1** [CODE]: the check reads a volume result that the module no longer returns. | [Known bugs and limitations](known-bugs-and-limitations.md) (rows `neutron`) |
+| A changed RabbitMQ or database URL did not reach the Nova cell mapping | **New since 2025.2, present in 2026.1** ([F32](../reference/findings.md#f32)) [CODE]: `Update cell` never runs, because the cell tasks test a dict with `\| bool`. | [R3](../risk/risk-register.md#r3); [Known bugs and limitations](known-bugs-and-limitations.md) (rows `nova`) |
+| Cinder volume or backup containers do not start on `storage` hosts with LVM and another backend | **New in 2026.1** ([F33](../reference/findings.md#f33)) [CODE]: the Ceph and Huawei files are written only on the plain `cinder-volume` and `cinder-backup` hosts. | [Cinder](../components/cinder.md) |
 | The nova-cell config step is slow or fails on a large fleet | **Since 2025.1** ([F20](../reference/findings.md#f20)) [CODE]: every compute lists all hypervisors through the first conductor. | [Known bugs and limitations](known-bugs-and-limitations.md) (row `nova`); [Compute scaling and performance](../concepts/compute-scaling-and-performance.md) |
 | A batch with failed hosts did not stop the run | Every play sets `max_fail_percentage`, default 100, which stops nothing early [CODE]. | [Controlled batches §1.3](../operations/controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage) |
 | A run with `--limit` failed because a host outside the limit is unreachable | Delegated steps and fact gathering reach hosts outside the limit ([F8](../reference/findings.md#f8), [F9](../reference/findings.md#f9)) [CODE]. | [R23](../risk/risk-register.md#r23) |
@@ -147,6 +154,7 @@ carries none.
 | What you see | What the code does | Read |
 |---|---|---|
 | `--list-tasks` shows only `include_tasks` placeholders; the CLI cannot pass `--list-tags` or `--list-hosts` | [F7](../reference/findings.md#f7) still holds; **since 2025.1**, the CLI keeps only `--list-tasks`; call `ansible-playbook` for the others [CODE]. | [Predict and inspect a run §1](../operations/predict-a-run.md#1-commands-and-what-they-show); [Tags §2.6](../risk/tags.md#26---list-tasks-is-not-usable-for-kolla-code) |
+| `kolla-ansible check` passed while a container was unhealthy | **New in 22.2.0** ([F25](../reference/findings.md#f25)) [CODE]: the unhealthy test reads the wrong key; read the health with `docker ps`. Fixed on `stable/2026.1` after the tag. | [Known bugs and limitations](known-bugs-and-limitations.md) (row `check`) |
 | A `--check --diff` run skipped the `kolla_container` tasks | Modules without check-mode support are skipped [CODE]. | [Predict and inspect a run §1](../operations/predict-a-run.md#1-commands-and-what-they-show) |
 | The tag name did not predict what the run did | A tag name does not describe the work a run performs [CODE]. | [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) |
 
@@ -170,7 +178,7 @@ carries none.
 | What you see | What the code does | Read |
 |---|---|---|
 | Running VMs after a `nova_libvirt` restart or recreate | [NOT AVAILABLE] | [What is not known, "Running VMs and compute hosts"](what-is-not-known.md#running-vms-and-compute-hosts); [Q1](open-questions.md#q1) |
-| VM network traffic after a restart of the OVS agent, of `openvswitch_vswitchd` or of the L3 agent | [NOT AVAILABLE]; the L3 wrapper still runs `neutron-netns-cleanup` with agent HA ([F12](../reference/findings.md#f12)) [CODE]. | [What is not known, "Network data plane"](what-is-not-known.md#network-data-plane); [R6](../risk/risk-register.md#r6); [R7](../risk/risk-register.md#r7) |
+| VM network traffic after a restart of the OVS agent, of `openvswitch_vswitchd` or of the L3 agent | [NOT AVAILABLE]; with agent HA, the L3 wrapper runs `neutron-netns-cleanup` only when `neutron_agents_wrappers` is off, and **in 2026.1 the wrappers are on by default** ([F12](../reference/findings.md#f12)) [CODE]. | [What is not known, "Network data plane"](what-is-not-known.md#network-data-plane); [R6](../risk/risk-register.md#r6); [R7](../risk/risk-register.md#r7) |
 | APIs, DB traffic and the VIP while HAProxy, MariaDB, RabbitMQ or Keystone restart | Restart sequences are in the code; their effect is [NOT AVAILABLE]. | [What is not known, "Control plane"](what-is-not-known.md#control-plane-haproxy-mariadb-rabbitmq-keystone-memcached-heat) |
 
 ### Other bugs and oddities, by service
@@ -188,7 +196,7 @@ component page](../components/index.md#how-to-read-a-component-page)).
 | [Keystone](../components/keystone.md) | role `keystone`, tag `keystone` | [R19](../risk/risk-register.md#r19), [R8](../risk/risk-register.md#r8), [R24](../risk/risk-register.md#r24) |
 | [Glance](../components/glance.md) | role `glance`, tag `glance` | [R20](../risk/risk-register.md#r20), [R21](../risk/risk-register.md#r21) |
 | [Placement](../components/placement.md) | role `placement`, tag `placement` | [R8](../risk/risk-register.md#r8) |
-| [Nova](../components/nova.md) | roles `nova` and `nova-cell` | [R1](../risk/risk-register.md#r1), [R2](../risk/risk-register.md#r2), [R3](../risk/risk-register.md#r3) |
+| [Nova](../components/nova.md) | roles `nova` and `nova-cell` | [R1](../risk/risk-register.md#r1), [R2](../risk/risk-register.md#r2), [R3](../risk/risk-register.md#r3) ([F32](../reference/findings.md#f32)) |
 | [Neutron](../components/neutron.md) | role `neutron`, tag `neutron` | [R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7) |
 | [Cinder](../components/cinder.md) | role `cinder`, tag `cinder` | [R8](../risk/risk-register.md#r8) |
 | [Horizon](../components/horizon.md) | role `horizon`, tag `horizon` | [R8](../risk/risk-register.md#r8) |
@@ -201,11 +209,11 @@ component page](../components/index.md#how-to-read-a-component-page)).
 | [RabbitMQ](../components/rabbitmq.md) | role `rabbitmq`, tag `rabbitmq` | [R3](../risk/risk-register.md#r3), [R10](../risk/risk-register.md#r10), [R27](../risk/risk-register.md#r27), [R28](../risk/risk-register.md#r28) |
 | [Memcached](../components/memcached.md) | role `memcached`, tags `memcache`, `memcached` | [R4](../risk/risk-register.md#r4) |
 | [HAProxy + Keepalived](../components/haproxy-keepalived.md) | role `loadbalancer`; tags `haproxy`, `keepalived`, `loadbalancer` | [R8](../risk/risk-register.md#r8), [R29](../risk/risk-register.md#r29) |
-| [Common: logs, kolla_toolbox, cron, fluentd](../components/common.md) | role `common`, tag `common` | [R2](../risk/risk-register.md#r2) |
+| [Common: logs, kolla_toolbox, cron, fluentd](../components/common.md) | roles `logs`, `kolla_toolbox`, `cron`, `fluentd`; tags `common` (first two), `cron`, `fluentd` | [R2](../risk/risk-register.md#r2), [R25](../risk/risk-register.md#r25), [R34](../risk/risk-register.md#r34) |
 | [Open vSwitch](../components/openvswitch.md) | role `openvswitch`, tag `openvswitch` | [R7](../risk/risk-register.md#r7) |
 | [OVN](../components/ovn.md) | roles `ovn-controller` and `ovn-db` | [R33](../risk/risk-register.md#r33) |
 | [Chrony](../components/chrony.md) | no role, play or tag | – |
-| [iscsid / tgtd](../components/iscsi.md) | role `iscsi`, tag `iscsi` | – |
+| [iscsid / tgtd](../components/iscsi.md) | role `iscsi`, tag `iscsi` | [R35](../risk/risk-register.md#r35) |
 
 Two more pages cut across the components: [Component dependencies](../components/dependencies.md) and [Nova deep
 dive](../components/nova-deep-dive.md).
@@ -222,16 +230,16 @@ dependencies](../components/dependencies.md) and [Database operations](../operat
 ## Is it known?
 
 - [Known bugs and limitations](known-bugs-and-limitations.md) — the limitations and bugs found in `22.2.0`, by
-  area, with their status against 2024.1
-- [Findings](../reference/findings.md) — the headline findings [F1–F22](../reference/findings.md#f1); [F18 to
-  F22](../reference/findings.md#f18) are since 2025.1, and [F1](../reference/findings.md#f1) (loop-notify) no longer
-  holds
-- [Open questions](open-questions.md) — [Q1–Q21](open-questions.md#q1), with their status in 2026.1
+  area, with their status against 2025.1
+- [Findings](../reference/findings.md) — the headline findings [F1–F33](../reference/findings.md#f1); [F23 to
+  F33](../reference/findings.md#f23) are new in 2026.1 or 22.2.0, [F18 to F22](../reference/findings.md#f18) are since
+  2025.1, and [F1](../reference/findings.md#f1) (loop-notify) no longer holds
+- [Open questions](open-questions.md) — [Q1–Q25](open-questions.md#q1), with their status in 2026.1
 - [What is not known](what-is-not-known.md) — what the sources do not establish, grouped by topic
 - [Fact sheet corrections](../reference/factsheets/index.md#verification-and-errata) — the corrections to the Ussuri
   fact sheets
-- [Risk register](../risk/risk-register.md) — the risks [R1–R33](../risk/risk-register.md#r1), with their status in
-  2025.1
+- [Risk register](../risk/risk-register.md) — the risks [R1–R35](../risk/risk-register.md#r1), with their status in
+  2026.1
 
 ## Checks the corpus names
 
@@ -240,7 +248,7 @@ The checks that the study names before and after a run, as links. This page adds
 | Page | What it lists |
 |---|---|
 | [Pre-execution checklist](../operations/pre-execution-checklist.md) | Know the diff, health gates, workload gates, scope and rollback material, before every production run. |
-| [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20261-run-on-a-cloud-deployed-by-20251) | What to settle and check before the first 2026.1 run on a cloud deployed by 2024.1. |
+| [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20261-run-on-a-cloud-deployed-by-20251) | What to settle and check before the first 2026.1 run on a cloud deployed by 2025.1. |
 | [Predict and inspect a run](../operations/predict-a-run.md) | The commands that show what a run would target, render and restart. |
 | [Reconfigure a single service §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure) | Verification before and after a service run. |
 | [Reconfigure Nova §6](../operations/reconfigure-nova.md#6-operational-risks-and-verification) | Verification before and after a Nova run. |
@@ -260,4 +268,4 @@ The checks that the study names before and after a run, as links. This page adds
 - [Risk register](../risk/risk-register.md) — the risks, with their likelihood, severity and precautions
 - [Method and limits of the study](../reference/method-and-limits.md) — how the sources were read, and what a
   source-only study cannot establish
-- [2024.1 troubleshooting index](../../2024.1/troubleshooting/) — the same index for the previous release
+- [2025.1 troubleshooting index](../../2025.1/troubleshooting/) — the same index for the previous release

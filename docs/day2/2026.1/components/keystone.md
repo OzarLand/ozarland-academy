@@ -1,6 +1,6 @@
 ---
 title: Keystone
-description: "The 2026.1 study of Keystone: uWSGI instead of Apache, a federation container, a reconfigure that can no longer be batched, its restart risk, Fernet keys, the public authentication URL and open points."
+description: "The 2026.1 study of Keystone: uWSGI instead of Apache, a federation container, an unbatched reconfigure, restart risk, Fernet keys and open points."
 tags: [keystone, reconfigure, serial, one-shot, risk, dependencies, bugs, unknowns]
 ---
 
@@ -42,7 +42,7 @@ dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-se
   `kolla-ansible deploy -t keystone -e kolla_serial=N`, which runs the same tasks ([F5](../reference/findings.md#f5)).
 - **Restarts:** no config task notifies; `check-containers.yml` imports `service-check-containers`, which notifies
   `Restart <service> container` for each container whose configuration or definition changed (fact sheet B
-  [§3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-2-3)).
+  [§3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-roleskeystonehandlersmainyml2-3)).
   `kolla-ansible check` fails when one of the containers is missing or stopped (in 22.2.0 not when it is unhealthy,
   [F25](../reference/findings.md#f25)) (`roles/keystone/tasks/check.yml:2-4`).
 - **Other services authenticate users against the public URL:** `www_authenticate_uri` is now `keystone_public_url`

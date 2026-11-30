@@ -5,9 +5,9 @@ tags: [reconfigure, deploy, serial, tags, limit, images, kolla-set-configs, genc
 remember:
   - "<code>reconfigure</code> is <code>deploy</code> for 53 of the 54 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code> <span class=\"ev ev-code\">CODE</span>."
   - "Config is applied by a full stop/start through the container's systemd unit, never a reload, and the stop timeout is 60 s, with Docker or Podman <span class=\"ev ev-code\">CODE</span>."
-  - "Since 2025.1: only the containers that drifted restart, and a service tag no longer restarts HAProxy <span class=\"ev ev-code\">CODE</span>."
-  - "Since 2025.1: <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>; only <code>deploy -e kolla_serial=N</code> batches a run <span class=\"ev ev-code\">CODE</span>."
+  - "Since 2025.1: only the containers that drifted restart, a service tag no longer restarts HAProxy, and <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>; only <code>deploy -e kolla_serial=N</code> batches a run <span class=\"ev ev-code\">CODE</span>."
   - "<code>deploy</code> never pulls an image that is already present: rebuilt images under the same tag need <code>pull</code> <span class=\"ev ev-code\">CODE</span>."
+  - "New in 2026.1: <code>-t common</code> reaches only the <code>logs</code> and <code>kolla_toolbox</code> plays, and the <code>kolla_toolbox</code> container must run its 2026.1 image before the other services are upgraded <span class=\"ev ev-code\">CODE</span>."
 quiz:
   - q: "What is the only lightweight path to apply config?"
     options: ["<code>reconfigure</code>", "<code>deploy</code> with a service tag", "<code>genconfig</code> followed by <code>deploy-containers</code>"]
@@ -21,15 +21,19 @@ quiz:
     options: ["At the end of the same run", "At the next run with <code>-t haproxy</code> or without tags"]
     answer: 1
     explain: "Since 2025.1 (F18): the service tag writes the frontend file, but the HAProxy restart comes only from the loadbalancer play's final check, which runs with <code>-t haproxy</code>, <code>-t loadbalancer</code>, <code>-t keepalived</code> or no tag <span class=\"ev ev-code\">CODE</span>."
-  - q: "After the move from 2024.1, a <code>reconfigure</code> with no operator change restarts many containers. Which cause does <code>kolla_set_configs --check</code> not show?"
-    options: ["A dropped <code>config.json</code> entry", "The changed systemd unit text"]
+  - q: "After the move from 2025.1, a <code>reconfigure</code> with no operator change recreates many containers on Ubuntu hosts. Which cause does <code>kolla_set_configs --check</code> not show?"
+    options: ["The new RabbitMQ prefetch in the services' config files", "The removed <code>/etc/timezone</code> volume"]
     answer: 1
-    explain: "The unit text is compared by <code>compare_container</code>, not by <code>kolla_set_configs --check</code>; a dropped entry is what the 2025.1 check now reports <span class=\"ev ev-code\">CODE</span>."
+    explain: "A volume is a container parameter, compared by <code>compare_container</code>, not by <code>kolla_set_configs --check</code>, and a parameter change recreates the container; the prefetch is a config file change, which the check does report <span class=\"ev ev-code\">CODE</span>."
+  - q: "You changed the fluentd config of a service and ran <code>reconfigure -t common</code>. Is the change live?"
+    options: ["Yes: <code>-t common</code> runs the whole common play", "No: in 2026.1 <code>-t common</code> reaches only <code>logs</code> and <code>kolla_toolbox</code>; use <code>-t fluentd</code>"]
+    answer: 1
+    explain: "F2 holds again in part: the <code>common</code> role is split into four plays, and <code>cron</code> and <code>fluentd</code> carry only their own tags <span class=\"ev ev-code\">CODE</span>."
 ---
 
 # Ten things to know before a production run
 
-Ten things to know before running Kolla-Ansible 2026.1 on production. Each item restates a 2025.1 page and links to
+Ten things to know before running Kolla-Ansible 2026.1 on production. Each item restates a 2026.1 page and links to
 the section that gives the evidence; the main citations are repeated here. What a lab run has not confirmed is left
 for the community to confirm.
 
@@ -63,7 +67,7 @@ for the community to confirm.
    themselves: their restarts run in separate plays with `serial: "33%"` (`mariadb.yml:19-55`, `rabbitmq.yml:31-51`;
    one node at a time with three nodes), and each RabbitMQ node is drained first
    (`roles/rabbitmq/tasks/restart_services.yml:10-20`). Every play sets `max_fail_percentage`, 100 by default
-   (`site.yml:103-106`): a failed host only drops out, unless every host of a batch fails, which ends the playbook
+   (`site.yml:88-91`): a failed host only drops out, unless every host of a batch fails, which ends the playbook
    (ansible-core 2.20.12 `lib/ansible/executor/playbook_executor.py:193-195`) ([Execution flow
    §5](../concepts/deployment-execution-flow.md#5-batching-serial-and-its-interaction-with-order)) [CODE].
 5. **A service tag is never just that service.** For API services it runs Keystone registration and DB sync, and it
@@ -75,29 +79,34 @@ for the community to confirm.
    ([F18](../reference/findings.md#f18), [R29](../risk/risk-register.md#r29)). `--skip-tags haproxy` keeps the
    frontend file untouched ([Reconfigure a single service
    §1.2](../operations/reconfigure-a-service.md#12-avoid-touching-haproxy-during-a-service-run)).
-6. **`-t common` does the work, and only it does.** `common` is its own play, tagged `common` (`site.yml:88-103`⟦?⟧), so
-   fluentd, cron and kolla_toolbox changes need `-t common` or a run without tags; a service tag leaves them pending
-   ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [Apply `common`
-   changes](../operations/apply-common-changes.md)) [CODE]. Since 2025.1: the common config step no longer pulls
-   the fluentd image.
+6. **`-t common` no longer does all the work.** **Changed in 2026.1:** the `common` role is split into four plays.
+   `logs` and `kolla_toolbox` carry the tag `common` (`site.yml:92-94`, `:107-109`); `cron` and `fluentd` carry only
+   their own tags (`:122-123`, `:137-138`). Fluentd and logrotate changes need `-t cron,fluentd` (or
+   `-t common,cron,fluentd`) or a run without tags; a service tag leaves them pending
+   ([F2](../reference/findings.md#f2), [R25](../risk/risk-register.md#r25), [Apply `common`
+   changes](../operations/apply-common-changes.md)) [CODE]. Since an upgrade from 2025.1, the `kolla_toolbox`
+   container must run its 2026.1 image before any other service is upgraded, because the `kolla_toolbox` module now
+   needs `ansible-runner` ([F23](../reference/findings.md#f23), [R34](../risk/risk-register.md#r34)).
 7. **Global settings land in per-host files, and the first 2026.1 run changes some of them everywhere.** `enable_*`,
    RabbitMQ/memcached membership and passwords end up in compute-side configs, so small central changes cause
    fleet-wide restarts ([F6](../reference/findings.md#f6), [Why a small change creates a large
-   workload](../risk/small-change-large-workload.md)). On a cloud deployed by 2024.1, code changes restart containers
-   whose operator config did not change ([Predict and inspect a run
-   §2](../operations/predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251)) [CODE]:
-   - **the systemd unit text** ([F16](../reference/findings.md#f16)): the 2025.1 template adds `PartOf=kolla.target`
-     (`module_utils/kolla_systemd_worker.py:27`) and the whole unit file is compared (`:155-168`), so the first 2025.1
-     check of a container whose unit 2024.1 wrote reports drift;
-   - **the default ulimits**, with Docker outside the Red Hat family (`group_vars/all/common.yml:101-124`);
-   - **quorum queues only** ([F17](../reference/findings.md#f17)): classic queues must be migrated before the run
-     ([R27](../risk/risk-register.md#r27));
-   - **with OVN, the Southbound relays**, on by default, which move the chassis ([R33](../risk/risk-register.md#r33)).
+   workload](../risk/small-change-large-workload.md)). On a cloud deployed by 2025.1, code changes restart or recreate
+   containers whose operator config did not change ([Predict and inspect a run
+   §2](../operations/predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251),
+   [R26](../risk/risk-register.md#r26)) [CODE]:
+   - **the `/etc/timezone` volume is gone** from the container definitions (for example
+     `roles/memcached/defaults/main.yml:33-35`), so on Debian and Ubuntu every container that 2025.1 created differs
+     in its volumes and is recreated;
+   - **the RabbitMQ prefetch** goes to 50 in every service that uses oslo.messaging
+     (`group_vars/all/common.yml:297`);
+   - **Galera's flush setting** changes, which restarts every MariaDB node ([F30](../reference/findings.md#f30));
+   - **operator overrides** render with `lstrip_blocks` ([F27](../reference/findings.md#f27)).
 
-   In addition, every service that `kolla-ansible upgrade` has not reached still runs a 2024.1 image:
-   `openstack_release` defaults to `2025.1` (`group_vars/all/common.yml:310`), so a `deploy` or `reconfigure` recreates it on
-   the 2025.1 image without the role's upgrade tasks. Upgrade first, migrate the queues and list the affected
-   containers ([Pre-execution checklist
+   The systemd unit text is unchanged since 2025.1 ([F16](../reference/findings.md#f16)), and quorum queues are still
+   the only choice ([F17](../reference/findings.md#f17)). In addition, every service that `kolla-ansible upgrade` has
+   not reached still runs a 2025.1 image: `openstack_release` defaults to `2026.1` (`group_vars/all/common.yml:310`),
+   so a `deploy` or `reconfigure` recreates it on the 2026.1 image without the role's upgrade tasks. Upgrade
+   `kolla_toolbox` first, then the services, and list the affected containers ([Pre-execution checklist
    §2](../operations/pre-execution-checklist.md#2-first-20261-run-on-a-cloud-deployed-by-20251)).
 8. **`deploy` never pulls an image that is already present.** Rebuilt images under the same tag need `pull`
    (`module_utils/kolla_docker_worker.py:381-383`; Podman `module_utils/kolla_podman_worker.py:792-794`). A tag
@@ -110,7 +119,7 @@ for the community to confirm.
    scaling](../concepts/compute-scaling-and-performance.md), [Add a compute node
    §2](../operations/add-a-compute-node.md#2-add-a-compute-node)) [CODE].
 10. **`--list-tasks` cannot predict a run.** Use `genconfig` plus `kolla_set_configs --check`, or staging ([Predict and
-    inspect a run](../operations/predict-a-run.md)). Three things to know about the 2025.1 check [CODE]
+    inspect a run](../operations/predict-a-run.md)). Three things to know about the 2026.1 check [CODE]
     ([F14](../reference/findings.md#f14)):
     - **It now compares the command too.** kolla's `set_configs.py` reports a difference when the running command
       differs from the `command` of `config.json`, so memcached's settings, all in its command, are now detected; a
@@ -126,9 +135,9 @@ for the community to confirm.
 
 - [Find it fast](find-it-fast.md) — typical operator questions and the section that answers them
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run, and before the first
-  2025.1 run on a cloud deployed by 2024.1
-- [Risk register](../risk/risk-register.md) — the risks [R1–R33](../risk/risk-register.md#r1), with their precautions
+  2026.1 run on a cloud deployed by 2025.1
+- [Risk register](../risk/risk-register.md) — the risks [R1–R35](../risk/risk-register.md#r1), with their precautions
 - [Technical findings](../reference/findings.md) — the headline findings, each with its evidence
-  ([F18](../reference/findings.md#f18) to [F22](../reference/findings.md#f22) are since 2025.1)
+  ([F23](../reference/findings.md#f23) to [F33](../reference/findings.md#f33) are new in 2026.1 or 22.2.0)
 - [Operations](../operations/index.md) — the operation pages, each with its commands
-- [Ten things to know (2024.1)](../../2024.1/start/ten-things-to-know/) — the same page for the previous release
+- [Ten things to know (2025.1)](../../2025.1/start/ten-things-to-know/) — the same page for the previous release

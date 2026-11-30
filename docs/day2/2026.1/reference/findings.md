@@ -4,8 +4,6 @@ description: Findings F1 to F22 of the earlier studies re-checked against 22.2.0
 tags: [evidence, handlers, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, haproxy, docker, podman, systemd, rabbitmq, kolla-toolbox, prechecks, check]
 remember:
   - "Since 2025.1: the restart blast radius is per container. A nova-compute-only change restarts <code>nova_compute</code> alone; loop-notify amplification is left in one 2026.1 task only, the node exporters' <code>config.json</code>. <span class=\"ev ev-code\">CODE</span>"
-  - "Same-tag image rebuilds are still not picked up by <code>deploy</code>/<code>reconfigure</code>/<code>upgrade</code>, with Docker or Podman: only absent images are pulled; an explicit <code>pull</code> is required. <span class=\"ev ev-code\">CODE</span>"
-  - "A <code>reconfigure</code> is a <code>deploy</code> (53 of the 54 roles that have one): it applies schema migrations if the image tag moved, Neutron included. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: <code>-t &lt;service&gt;</code> rewrites that service's HAProxy frontend but no longer restarts HAProxy, so the new frontend waits for a run of the loadbalancer play. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>, whatever you pass with <code>-e</code>; batch with <code>deploy -e kolla_serial=N</code>. <span class=\"ev ev-code\">CODE</span>"
   - "New in 2026.1: every task that uses the <code>kolla_toolbox</code> module fails until the <code>kolla_toolbox</code> container runs the 2026.1 image, which has <code>ansible-runner</code>. <span class=\"ev ev-code\">CODE</span>"
@@ -269,11 +267,11 @@ under a systemd unit whose `ExecStop` carries the graceful timeout, for Docker a
 
 ### F12 — The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start when `enable_neutron_agent_ha: yes`
 
-**Still holds in 2026.1** [CODE], unless the new agent wrappers are on.
+**Still holds in 2026.1, off by default** [CODE]: the agent wrappers, on by default since 2026.1, skip the cleanup.
 
 | | |
 |---|---|
-| **Finding** | **The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start** when `enable_neutron_agent_ha: yes` (default `no`); its comment says this removes all L3 namespaces (what the command does is neutron code: [NOT AVAILABLE]). **Since 2025.1:** the cleanup is skipped when `neutron_agents_wrappers` is on (default `no`) |
+| **Finding** | **The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start** when `enable_neutron_agent_ha: yes` (default `no`); its comment says this removes all L3 namespaces (what the command does is neutron code: [NOT AVAILABLE]). **Since 2025.1:** the cleanup is skipped when `neutron_agents_wrappers` is on; **changed in 2026.1**, that is the default (`"yes"`; 2025.1 `"no"`), so the cleanup runs only when an operator turns the wrappers off |
 | **Evidence** | [CODE] `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`; `group_vars/all/neutron.yml:10`; `roles/neutron/defaults/main.yml:749` |
 | **Why it matters** | [NOT AVAILABLE] Whether an L3 agent restart interrupts router traffic on that node ([Q4](../troubleshooting/open-questions.md#q4)). `neutron_l3_agent_failover_delay` (default `0`, `roles/neutron/defaults/main.yml:729`) spaces the restarts of running L3 agents across hosts when set above `0`; with the default they are not spaced (`roles/neutron/handlers/main.yml:112-179`) ([R6](../risk/risk-register.md#r6)) |
 
@@ -522,6 +520,8 @@ inventory, not on a cloud; what `nova-manage` does is left for the community to 
 | **Finding** | **The cell tasks test `nova_cell_settings \| bool`, but `nova_cell_settings` is the dict that `extract_cell` returns for an existing cell, or `None`.** The `bool` filter of ansible-core 2.20 turns any value that is not a known boolean string or integer into `false`, with a deprecation warning. So `Create cell` (`not nova_cell_settings \| bool`) runs on every deploy and reconfigure, and `Update cell` and the cell0 update (`nova_cell_settings \| bool`) never run. A change of a cell's transport URL (RabbitMQ hosts, user, password, port) or database URL (address, password, the per-cell user `nova_<cell name>` of 2026.1) is no longer written to the cell mapping. 2025.1 tested `\| length` |
 | **Evidence** | [CODE] `roles/nova-cell/tasks/create_cells.yml:31-33`, `:60-63`; `roles/nova/tasks/map_cell0.yml:79-81`; `roles/nova-cell/tasks/get_cell_settings.yml:23-27`; `kolla_ansible/nova_filters.py:21-58` (`extract_cell` returns a dict or `None`); ansible-core 2.20.12 `lib/ansible/plugins/filter/core.py:93-126` (`to_bool`); commit `3380770ae` ("Bump ansible-core to 2.18/2.19", first in 21.0.0); 2025.1 `roles/nova-cell/tasks/create_cells.yml:29`. Unchanged on `stable/2026.1` and `master` when the tree was read. A local playbook with ansible-core 2.20.12 printed `False` for a cell dict and for `None`, ran the create branch and skipped the update branch |
 | **Why it matters** | After a RabbitMQ or database change, the API services, the scheduler and the super conductor keep the old URL of the cell from the mapping, while the cell's own services use the new one from `nova.conf`. `create_cell` with an URL that no cell has may add a second mapping with the same name; the next run then fails in `extract_cell` with "has duplicates. Manual cleanup required." (`kolla_ansible/nova_filters.py:55-58`). What `nova-manage cell_v2 create_cell` does in each case is [NOT AVAILABLE]. Check for the community: after a deploy, compare `nova-manage cell_v2 list_cells --verbose` with the `transport_url` and `[database] connection` of the conductors; a workaround is to run `nova-manage cell_v2 update_cell` by hand ([Nova deep dive §7](../components/nova-deep-dive.md#7-upgrade-path-specifics)) |
+
+<a id="f33"></a>
 
 ### F33 — With LVM and another backend, Cinder hosts outside `cinder-volume` get no Ceph or Huawei files
 

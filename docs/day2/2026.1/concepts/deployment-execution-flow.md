@@ -8,7 +8,6 @@ remember:
   - "A restart now comes from the shared <code>service-check-containers</code> step, which notifies only the containers it found changed; <code>genconfig</code> neither compares containers nor, apart from three narrow cases, restarts any. <span class=\"ev ev-code\">CODE</span>"
   - "Changed in 2026.1: the <code>common</code> play is four plays, <code>logs</code>, <code>kolla_toolbox</code>, <code>cron</code> and <code>fluentd</code>; <code>-t common</code> reaches only the first two. <span class=\"ev ev-code\">CODE</span>"
   - "<code>kolla-ansible reconfigure</code> and <code>upgrade</code> always pass <code>kolla_serial=0</code> after your own <code>-e</code>, so they cannot be batched with <code>kolla_serial</code>; <code>deploy</code> and <code>deploy-containers</code> can. <span class=\"ev ev-code\">CODE</span>"
-  - "<code>reconfigure</code> on a running cloud still runs the DB sync containers of keystone, glance, cinder, placement, nova, neutron, heat and others. <span class=\"ev ev-code\">CODE</span>"
 quiz:
   - q: "In which order do the restart handlers of a play run?"
     options: ["In the order the tasks notified them", "In the order the handlers are defined", "In alphabetical order of the containers"]

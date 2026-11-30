@@ -6,8 +6,6 @@ remember:
   - "<code>reconfigure</code> is <code>deploy</code>: it re-runs Keystone registration, DB creation and the bootstrap (DB sync) container of most services. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: a container restarts only when the shared check-containers step finds it different (image, parameters, <code>kolla_set_configs --check</code>, systemd unit), and only that container's handler is notified. <span class=\"ev ev-code\">CODE</span>"
   - "A config change is applied by a full stop/start, never a reload; the stop timeout is the 60 s of <code>docker_graceful_timeout</code>, written into each container's systemd unit. <span class=\"ev ev-code\">CODE</span>"
-  - "<code>deploy</code> and <code>reconfigure</code> pull an image only if it is absent locally; a rebuilt image pushed under the same tag takes an explicit <code>pull</code>. <span class=\"ev ev-code\">CODE</span>"
-  - "Since 2025.1: <code>ANSIBLE_SERIAL</code> is gone, and <code>reconfigure</code> and <code>upgrade</code> add <code>-e kolla_serial=0</code> after your own <code>-e</code> options. <span class=\"ev ev-code\">CODE</span>"
   - "New in 2026.1: the <code>common</code> role is split into four plays, <code>logs</code>, <code>kolla_toolbox</code>, <code>cron</code> and <code>fluentd</code>; the <code>common</code> tag reaches only the first two. <span class=\"ev ev-code\">CODE</span>"
   - "New in 2026.1: the <code>kolla_toolbox</code> module runs <code>ansible-runner</code> inside the toolbox container, so it needs the 2026.1 toolbox image. <span class=\"ev ev-code\">CODE</span>"
 quiz:

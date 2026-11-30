@@ -1,7 +1,7 @@
 ---
 template: home.html
 title: Kolla-Ansible Academy
-description: "Source-level study of Kolla-Ansible 20.x (OpenStack 2025.1, tag 22.2.0): what each tag really executes and what commands do to a running platform."
+description: "Source-level study of Kolla-Ansible 22.x (OpenStack 2026.1, tag 22.2.0): what each tag really executes and what commands do to a running platform."
 tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 ---
 
@@ -36,7 +36,7 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 
     ---
 
-    Risk and impact: the 33 rated risks, what a tag really executes, and why a small change creates a large
+    Risk and impact: the 35 rated risks, what a tag really executes, and why a small change creates a large
     workload.
 
 - **[I want to understand how a run works](concepts/index.md)**
@@ -58,26 +58,34 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 Operator situations, from an incident to a failed VM deployment, are mapped to the pages to open first in [Start from a
 situation](start/find-it-fast.md#start-from-a-situation).
 
-## Since 2025.1
+## New in 2026.1
 
-What changes for an operator with 2025.1, and what a cloud deployed by 2024.1 meets on its first 2026.1 run, each with
+What changes for an operator with 2026.1, and what a cloud deployed by 2025.1 meets on its first 2026.1 run, each with
 the section that gives the evidence. The study reads the code only: what a lab run has not confirmed is left for the
 community to confirm, and feedback is welcome through an issue on the repository.
 
-- **Only drifted containers restart.** Loop-notify is gone: the shared `service-check-containers` step notifies only the
-  containers it found changed ([F1](reference/findings.md#f1), [Tags §2.4](risk/tags.md#24-loop-notify-is-gone-since-20251-code)).
-- **A service tag no longer restarts HAProxy.** The frontend file is written and waits for `-t haproxy` or an untagged
-  run ([F18](reference/findings.md#f18)).
-- **`reconfigure` and `upgrade` cannot be batched.** They always run with `kolla_serial=0`; use `deploy -e
-  kolla_serial=N` ([F19](reference/findings.md#f19)).
-- **Restarts without an operator change on the first run.** The systemd unit template changed and, with Docker outside
-  the Red Hat family, the default ulimits ([F16](reference/findings.md#f16)); classic RabbitMQ queues must be migrated
-  first ([F17](reference/findings.md#f17)); with OVN, the chassis move to the Southbound relays
-  ([R33](risk/risk-register.md#r33)). How to see them before the run: [Predict and inspect a run
+- **Update `kolla_toolbox` first.** The `kolla_toolbox` module now needs the 2026.1 toolbox image; Keystone, database
+  and OVS tasks fail until the toolbox runs it, and the inventory groups `kolla-logs` and `kolla-toolbox` are renamed
+  ([F23](reference/findings.md#f23), [R34](risk/risk-register.md#r34)).
+- **Restarts without an operator change on the first run.** On Debian and Ubuntu every container created by 2025.1 is
+  recreated for the removed `/etc/timezone` volume; the messaging services render a new prefetch; Galera no longer
+  flushes the InnoDB log at each commit ([F30](reference/findings.md#f30)); overrides render with `lstrip_blocks`
+  ([F27](reference/findings.md#f27)). See [R26](risk/risk-register.md#r26) and [Predict and inspect a run
   §2](operations/predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251).
-- **New defaults and removals.** RabbitMQ 4.0, ProxySQL in front of MariaDB, the Octavia jobboard on Valkey or Redis;
-  Swift is no longer deployed ([Swift](components/swift.md)). The CLI is now a Python program, with
-  `migrate-container-engine` ([R31](risk/risk-register.md#r31)).
+- **`-t common` reaches only half of the old play.** `common` is split into `logs`, `kolla_toolbox`, `cron` and
+  `fluentd`; `-t common` runs the first two only ([F2](reference/findings.md#f2), [R25](risk/risk-register.md#r25)).
+- **`prechecks` fails with the default registry.** Images from `quay.io/openstack.kolla` need `--use-test-images`
+  ([F26](reference/findings.md#f26)).
+- **New defaults and removals.** RabbitMQ 4.2, MariaDB 11.4 behind ProxySQL only, the Octavia jobboard on Valkey only,
+  the Neutron agent wrappers on by default ([F12](reference/findings.md#f12)); `influxdb`, `kuryr`, `redis`,
+  `telegraf`, `venus`, `zun` and `ironic-inspector` are no longer deployed ([Q19](troubleshooting/open-questions.md#q19)).
+- **Bugs of 22.2.0 to know.** `kolla-ansible check` misses unhealthy containers ([F25](reference/findings.md#f25)), a
+  boolean `enable_letsencrypt: true` drops the ACME routes ([F29](reference/findings.md#f29)), Nova cell mappings are
+  never updated ([F32](reference/findings.md#f32)), and an iSCSI backend without LVM loses `iscsid`
+  ([R35](risk/risk-register.md#r35)).
+- **Still as in 2025.1.** Only drifted containers restart, a service tag does not restart HAProxy, and `reconfigure`
+  and `upgrade` cannot be batched ([F1](reference/findings.md#f1), [F18](reference/findings.md#f18),
+  [F19](reference/findings.md#f19)).
 
 ## Frequently used procedures
 
@@ -101,7 +109,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 ## Before any production run
 
 - [Pre-execution checklist](operations/pre-execution-checklist.md) — the eight checks to make before every production
-  run, and what to add on the first 2026.1 run after 2024.1
+  run, and what to add on the first 2026.1 run after 2025.1
 - [Predict and inspect a run](operations/predict-a-run.md) — the commands that show what a run would target, render
   and restart
 - [Ten things to know before a production run](start/ten-things-to-know.md) — ten points, most of them with the
@@ -112,7 +120,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 <div data-portal-recent="8" markdown>
 
 Every change is in the
-[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/2025.1).
+[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/2026.1).
 
 </div>
 
@@ -151,24 +159,25 @@ linked section says, and the linked section is the reference.
 <img src="assets/images/S3-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds an open book, with a compass, route pins and a small lantern on the satchel and belt.">
 
 The portal is a source-level study of Kolla-Ansible `22.2.0` (`openstack/kolla-ansible`, tag `22.2.0`, commit
-`a3badc9`). All conclusions come from the 2025.1 implementation, not from older or newer releases ([Method and limits
-of the study](reference/method-and-limits.md)). The study of the previous release is the [2024.1
-study](../2024.1/).
+`a3badc9`). All conclusions come from the 2026.1 implementation, not from older or newer releases ([Method and limits
+of the study](reference/method-and-limits.md)). The study of the previous release is the [2025.1
+study](../2025.1/).
 
 | Component | Version |
 |---|---|
-| OpenStack release | 2025.1 (`openstack_release: "2025.1"`, `group_vars/all/common.yml:310`) |
-| Kolla-Ansible | 20.x series, the 2025.1 series: tag `22.2.0`, commit `a3badc9` |
+| OpenStack release | 2026.1 (`openstack_release: "2026.1"`, `group_vars/all/common.yml:310`) |
+| Kolla-Ansible | 22.x series, the 2026.1 series: tag `22.2.0`, commit `a3badc9` |
 | Kolla (images) | tag `22.2.0` of `openstack/kolla`, commit `c4e2308` |
-| ansible-collection-kolla | tag `22.2.0`, commit `09189c7` (`requirements.yml` pins `stable/2025.1`, `requirements.yml:5`) |
-| Ansible | ansible-core 2.20.12 (`requirements.txt:14`⟦?⟧ accepts 2.17 to 2.18) |
+| ansible-collection-kolla | branch `stable/2026.1`, commit `0662888`; the collection has no 2026.1 tag (`requirements.yml` pins the branch, `requirements.yml:5`) |
+| Ansible | ansible-core 2.20.12 (`requirements.txt:14` accepts 2.19.1 to 2.20) |
 
 - **Source code only.** The study rests only on reading source code: kolla-ansible `22.2.0`, the kolla image
-  repository `22.2.0`, ansible-collection-kolla `22.2.0` and the ansible-core 2.20.12 source. The only Ansible
-  output used is its `--list-tags`/`--list-tasks` parse of the playbooks, which runs nothing against a host.
+  repository `22.2.0`, ansible-collection-kolla `stable/2026.1` and the ansible-core 2.20.12 source. The only Ansible
+  output used is its `--list-tags`/`--list-tasks` parse of the playbooks, and two Jinja conditions evaluated on a dummy
+  local inventory ([F28](reference/findings.md#f28), [F32](reference/findings.md#f32)); none of it runs against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.
 - **No container or VM behaviour is used as evidence.** Every statement about data-plane or VM impact is
-  [NOT AVAILABLE]. The Podman paths were read in the code only, and ansible-core 2.17 was not read. These points are
+  [NOT AVAILABLE]. The Podman paths were read in the code only, and ansible-core 2.19 was not read. These points are
   left for the community to confirm.
 
 The other limits are in [Limits of this study](reference/method-and-limits.md#limits-of-this-study).

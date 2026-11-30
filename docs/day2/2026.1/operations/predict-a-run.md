@@ -144,4 +144,4 @@ VMs: the sources do not establish it. The checklist for that run is in [Pre-exec
   what `prechecks` checks
 - [Open questions Q9](../troubleshooting/open-questions.md#q9) — check mode (`--check --diff`) usability:
   [NOT AVAILABLE]
-- [2024.1 predict and inspect a run](../../2024.1/operations/predict-a-run/) — the same page for 2024.1
+- [2025.1 predict and inspect a run](../../2025.1/operations/predict-a-run/) — the same page for 2025.1

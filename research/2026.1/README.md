@@ -1,13 +1,13 @@
-# 2026.1 study: change map written, lots not started
+# 2026.1 study: written (lots 1 to 10)
 
-The 2026.1 (Gazpacho, Kolla-Ansible 22.x) study has not been written yet. The release is not listed in `academy.toml`
-yet; lot 10 adds it, as for 2025.1.
+The 2026.1 (Gazpacho, Kolla-Ansible 22.x, tag `22.2.0`) study is written. Lot 10 marks the release "available" in
+`academy.toml`, with `docs/day2/2026.1.toml` and the README table, and makes it the default release of the module.
 
 ## Method
 
 - Sources: kolla-ansible `22.2.0` (commit `a3badc9`, 2026-09-03), kolla `22.2.0` (`c4e2308`),
-  ansible-collection-kolla `stable/2026.1` at `0662888` (2026-11-23; no 2026.1 tag exists), ansible-core to be chosen
-  in lot 1 within `requirements.txt:14` (proposal: 2.20.12). 2026.1 is still maintained, so there is no `-eom` tag:
+  ansible-collection-kolla `stable/2026.1` at `0662888` (2026-11-23; no 2026.1 tag exists), ansible-core 2.20.12 (chosen
+  in lot 1, within `requirements.txt:14`). 2026.1 is still maintained, so there is no `-eom` tag:
   the study is pinned to the last point release, and the later fixes of `stable/2026.1` are named, not studied
   ([change-map.md](change-map.md), X20).
 - Each page is re-studied from its 2025.1 version: same structure and questions, every statement re-read in the
@@ -23,7 +23,8 @@ yet; lot 10 adds it, as for 2025.1.
 ## Progress
 
 - Change map written (2026-11-30): X1 to X20, impact table of the 69 pages, ten lots, 18 points for the community.
-- Lots 1 to 10: not started.
+- Lots 1 to 10 written and committed one by one (2026-11-30). The lots added X21 to X34, findings F23 to F33, risks
+  R34 and R35 and open questions Q24 and Q25 ([change-map.md](change-map.md), section 5).
 
 ## Release steps
 
