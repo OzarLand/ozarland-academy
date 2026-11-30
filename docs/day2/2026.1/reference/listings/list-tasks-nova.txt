@@ -1,0 +1,281 @@
+[WARNING]: Invalid characters were found in group names but not replaced, use -vvvv to see details
+[WARNING]: Could not match supplied host pattern, ignoring: all_using_limit_True
+[WARNING]: Could not match supplied host pattern, ignoring: kolla_action_precheck
+[WARNING]: Could not match supplied host pattern, ignoring: enable_fluentd_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_loadbalancer_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_opensearch_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_letsencrypt_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_collectd_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_valkey_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_mariadb_True
+[WARNING]: Could not match supplied host pattern, ignoring: mariadb_restart
+[WARNING]: Could not match supplied host pattern, ignoring: mariadb_start
+[WARNING]: Could not match supplied host pattern, ignoring: mariadb_bootstrap_restart
+[WARNING]: Could not match supplied host pattern, ignoring: enable_memcached_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_prometheus_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_iscsid_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_multipathd_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_rabbitmq_True
+[WARNING]: Could not match supplied host pattern, ignoring: rabbitmq_restart
+[WARNING]: Could not match supplied host pattern, ignoring: enable_etcd_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_keystone_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_ceph_rgw_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_glance_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_ironic_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_cinder_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_placement_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_openvswitch_True_enable_ovs_dpdk_False
+[WARNING]: Could not match supplied host pattern, ignoring: enable_openvswitch_True_enable_ovs_dpdk_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_ovn_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_nova_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_neutron_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_hacluster_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_heat_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_horizon_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_magnum_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_mistral_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_manila_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_gnocchi_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_ceilometer_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_aodh_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_barbican_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_cyborg_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_designate_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_trove_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_watcher_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_grafana_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_cloudkitty_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_tacker_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_octavia_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_blazar_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_masakari_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_skyline_True
+
+playbook: ansible/site.yml
+
+  play #1 (all): Gather facts for all hosts	TAGS: [always]
+    tasks:
+      Group hosts to determine when using --limit	TAGS: [always]
+      Gather facts	TAGS: [always]
+
+  play #2 (all_using_limit_True): Gather facts for all hosts (if using --limit)	TAGS: [always]
+    tasks:
+      Gather facts	TAGS: [always]
+
+  play #3 (all): Group hosts based on configuration	TAGS: [always]
+    tasks:
+      Group hosts based on Kolla action	TAGS: [always]
+      Group hosts based on enabled services	TAGS: [always]
+
+  play #4 (kolla_action_precheck): Apply role prechecks	TAGS: []
+    tasks:
+
+  play #5 (kolla_logs): Apply role logs	TAGS: [logs,common]
+    tasks:
+
+  play #6 (kolla_toolbox): Apply role kolla_toolbox	TAGS: [kolla_toolbox,common]
+    tasks:
+
+  play #7 (cron): Apply role cron	TAGS: [cron]
+    tasks:
+
+  play #8 (fluentd,&enable_fluentd_True): Apply role fluentd	TAGS: [fluentd]
+    tasks:
+
+  play #9 (loadbalancer,&enable_loadbalancer_True): Apply role loadbalancer	TAGS: [haproxy,keepalived,loadbalancer]
+    tasks:
+      Configure loadbalancer for nova	TAGS: [haproxy, keepalived, loadbalancer, nova, nova-api]
+      Configure loadbalancer for nova-cell	TAGS: [haproxy, keepalived, loadbalancer, nova, nova-cell]
+
+  play #10 (opensearch,&enable_opensearch_True): Apply role opensearch	TAGS: []
+    tasks:
+
+  play #11 (letsencrypt,&enable_letsencrypt_True): Apply role letsencrypt	TAGS: []
+    tasks:
+
+  play #12 (collectd,&enable_collectd_True): Apply role collectd	TAGS: []
+    tasks:
+
+  play #13 (valkey,&enable_valkey_True): Apply role valkey	TAGS: []
+    tasks:
+
+  play #14 (mariadb,&enable_mariadb_True): Apply role mariadb	TAGS: [mariadb]
+    tasks:
+
+  play #15 (mariadb_restart,&enable_mariadb_True): Restart mariadb services	TAGS: [mariadb]
+    tasks:
+
+  play #16 (mariadb_start,&enable_mariadb_True): Start mariadb services	TAGS: [mariadb]
+    tasks:
+
+  play #17 (mariadb_bootstrap_restart,&enable_mariadb_True): Restart bootstrap mariadb service	TAGS: [mariadb]
+    tasks:
+
+  play #18 (mariadb,&enable_mariadb_True): Apply mariadb post-configuration	TAGS: [mariadb]
+    tasks:
+
+  play #19 (memcached,&enable_memcached_True): Apply role memcached	TAGS: []
+    tasks:
+
+  play #20 (prometheus,prometheus-mysqld-exporter,prometheus-memcached-exporter,prometheus-alertmanager,prometheus-openstack-exporter,prometheus-elasticsearch-exporter,prometheus-blackbox-exporter,prometheus-libvirt-exporter,prometheus-openstack-network-exporter,prometheus-valkey-exporter,&enable_prometheus_True): Apply role prometheus	TAGS: []
+    tasks:
+
+  play #21 (prometheus-node-exporter,prometheus-cadvisor,&enable_prometheus_True): Apply role prometheus-node-exporters	TAGS: []
+    tasks:
+
+  play #22 (iscsid,tgtd,&enable_iscsid_True): Apply role iscsi	TAGS: []
+    tasks:
+
+  play #23 (multipathd,&enable_multipathd_True): Apply role multipathd	TAGS: []
+    tasks:
+
+  play #24 (rabbitmq,&enable_rabbitmq_True): Apply role rabbitmq	TAGS: [rabbitmq]
+    tasks:
+
+  play #25 (rabbitmq_restart,&enable_rabbitmq_True): Restart rabbitmq services	TAGS: [rabbitmq]
+    tasks:
+
+  play #26 (rabbitmq,&enable_rabbitmq_True): Apply rabbitmq post-configuration	TAGS: [rabbitmq]
+    tasks:
+
+  play #27 (etcd,&enable_etcd_True): Apply role etcd	TAGS: []
+    tasks:
+
+  play #28 (keystone,&enable_keystone_True): Apply role keystone	TAGS: []
+    tasks:
+
+  play #29 (kolla_toolbox,&enable_ceph_rgw_True): Apply role ceph-rgw	TAGS: []
+    tasks:
+
+  play #30 (glance-api,&enable_glance_True): Apply role glance	TAGS: []
+    tasks:
+
+  play #31 (ironic-api,ironic-conductor,ironic-tftp,ironic-http,&enable_ironic_True): Apply role ironic	TAGS: []
+    tasks:
+
+  play #32 (cinder-api,cinder-backup,cinder-backup-lvm,cinder-backup-multiple,cinder-scheduler,cinder-volume,cinder-volume-lvm,cinder-volume-multiple,&enable_cinder_True): Apply role cinder	TAGS: []
+    tasks:
+
+  play #33 (placement-api,&enable_placement_True): Apply role placement	TAGS: []
+    tasks:
+
+  play #34 (openvswitch,&enable_openvswitch_True_enable_ovs_dpdk_False): Apply role openvswitch	TAGS: []
+    tasks:
+
+  play #35 (openvswitch,&enable_openvswitch_True_enable_ovs_dpdk_True): Apply role ovs-dpdk	TAGS: []
+    tasks:
+
+  play #36 (ovn-controller,&enable_ovn_True): Apply role ovn-controller	TAGS: []
+    tasks:
+
+  play #37 (ovn-nb-db,ovn-northd,ovn-sb-db,&enable_ovn_True): Apply role ovn-db	TAGS: []
+    tasks:
+
+  play #38 (nova-api,&enable_nova_True): Bootstrap nova API databases	TAGS: [nova-bootstrap,nova-api,nova,nova-api-bootstrap]
+    tasks:
+      Bootstrap deploy	TAGS: [nova, nova-api, nova-api-bootstrap, nova-bootstrap]
+      Bootstrap upgrade	TAGS: [nova, nova-api, nova-api-bootstrap, nova-bootstrap]
+
+  play #39 (nova-conductor,&enable_nova_True): Bootstrap nova cell databases	TAGS: [nova-bootstrap,nova-cell-bootstrap,nova,nova-cell]
+    tasks:
+      Bootstrap deploy	TAGS: [nova, nova-bootstrap, nova-cell, nova-cell-bootstrap]
+      Bootstrap upgrade	TAGS: [nova, nova-bootstrap, nova-cell, nova-cell-bootstrap]
+
+  play #40 (nova-api,nova-scheduler,nova-super-conductor,&enable_nova_True): Apply role nova	TAGS: [nova-api-deploy,nova-api,nova,nova-api-upgrade]
+    tasks:
+      nova : Include tasks for action {{ kolla_action }}	TAGS: [nova, nova-api, nova-api-deploy, nova-api-upgrade]
+
+  play #41 (compute,nova-compute-ironic,nova-conductor,nova-novncproxy,nova-serialproxy,nova-spicehtml5proxy,&enable_nova_True): Apply role nova-cell	TAGS: [nova,nova-cell-deploy,nova-cell,nova-cell-upgrade]
+    tasks:
+      nova-cell : Include tasks for action {{ kolla_action }}	TAGS: [nova, nova-cell, nova-cell-deploy, nova-cell-upgrade]
+
+  play #42 (nova-scheduler,&enable_nova_True): Refresh nova scheduler cell cache	TAGS: [nova-refresh-scheduler-cell-cache,nova-api,nova]
+    tasks:
+      nova : Refresh cell cache in nova scheduler	TAGS: [nova, nova-api, nova-refresh-scheduler-cell-cache]
+
+  play #43 (nova-super-conductor,&enable_nova_True): Reload global Nova super conductor services	TAGS: [nova-reload,nova,nova-api,nova-api-reload]
+    tasks:
+      nova : Reload nova super conductor services to remove RPC version pin	TAGS: [nova, nova-api, nova-api-reload, nova-reload]
+
+  play #44 (compute,nova-compute-ironic,nova-conductor,nova-novncproxy,nova-serialproxy,nova-spicehtml5proxy,&enable_nova_True): Reload Nova cell services	TAGS: [nova-reload,nova,nova-cell-reload,nova-cell]
+    tasks:
+      nova-cell : Reload nova cell services to remove RPC version cap	TAGS: [nova, nova-cell, nova-cell-reload, nova-reload]
+      nova-cell : Reload nova-compute-ironic to remove RPC version cap (iterated)	TAGS: [nova, nova-cell, nova-cell-reload, nova-reload]
+
+  play #45 (nova-api,nova-scheduler,&enable_nova_True): Reload global Nova API services	TAGS: [nova-reload,nova,nova-api,nova-api-reload]
+    tasks:
+      nova : Reload nova API services to remove RPC version pin	TAGS: [nova, nova-api, nova-api-reload, nova-reload]
+
+  play #46 (nova-api,&enable_nova_True): Run Nova API online data migrations	TAGS: [nova,nova-api-online-data-migrations,nova-api,nova-online-data-migrations]
+    tasks:
+      nova : Run Nova API online database migrations	TAGS: [nova, nova-api, nova-api-online-data-migrations, nova-online-data-migrations]
+
+  play #47 (nova-conductor,&enable_nova_True): Run Nova cell online data migrations	TAGS: [nova,nova-cell-online-data-migrations,nova-online-data-migrations,nova-cell]
+    tasks:
+      nova-cell : Run Nova cell online database migrations	TAGS: [nova, nova-cell, nova-cell-online-data-migrations, nova-online-data-migrations]
+
+  play #48 (neutron-server,neutron-dhcp-agent,neutron-l3-agent,ironic-neutron-agent,neutron-metadata-agent,neutron-ovn-metadata-agent,neutron-metering-agent,neutron-bgp-dragent,neutron-infoblox-ipam-agent,compute,manila-share,&enable_neutron_True): Apply role neutron	TAGS: []
+    tasks:
+
+  play #49 (hacluster,hacluster-remote,&enable_hacluster_True): Apply role hacluster	TAGS: []
+    tasks:
+
+  play #50 (heat-api,heat-api-cfn,heat-engine,&enable_heat_True): Apply role heat	TAGS: []
+    tasks:
+
+  play #51 (horizon,&enable_horizon_True): Apply role horizon	TAGS: []
+    tasks:
+
+  play #52 (magnum-api,magnum-conductor,&enable_magnum_True): Apply role magnum	TAGS: []
+    tasks:
+
+  play #53 (mistral-api,mistral-engine,mistral-executor,mistral-event-engine,&enable_mistral_True): Apply role mistral	TAGS: []
+    tasks:
+
+  play #54 (manila-api,manila-data,manila-share,manila-scheduler,&enable_manila_True): Apply role manila	TAGS: []
+    tasks:
+
+  play #55 (gnocchi-api,gnocchi-metricd,gnocchi-statsd,&enable_gnocchi_True): Apply role gnocchi	TAGS: []
+    tasks:
+
+  play #56 (ceilometer-central,ceilometer-notification,ceilometer-compute,ceilometer-ipmi,&enable_ceilometer_True): Apply role ceilometer	TAGS: []
+    tasks:
+
+  play #57 (aodh-api,aodh-evaluator,aodh-listener,aodh-notifier,&enable_aodh_True): Apply role aodh	TAGS: []
+    tasks:
+
+  play #58 (barbican-api,barbican-keystone-listener,barbican-worker,&enable_barbican_True): Apply role barbican	TAGS: []
+    tasks:
+
+  play #59 (cyborg-api,cyborg-agent,cyborg-conductor,&enable_cyborg_True): Apply role cyborg	TAGS: []
+    tasks:
+
+  play #60 (designate-api,designate-central,designate-producer,designate-mdns,designate-worker,designate-sink,designate-backend-bind9,&enable_designate_True): Apply role designate	TAGS: []
+    tasks:
+
+  play #61 (trove-api,trove-conductor,trove-taskmanager,&enable_trove_True): Apply role trove	TAGS: []
+    tasks:
+
+  play #62 (watcher-api,watcher-engine,watcher-applier,&enable_watcher_True): Apply role watcher	TAGS: []
+    tasks:
+
+  play #63 (grafana,&enable_grafana_True): Apply role grafana	TAGS: []
+    tasks:
+
+  play #64 (cloudkitty-api,cloudkitty-processor,&enable_cloudkitty_True): Apply role cloudkitty	TAGS: []
+    tasks:
+
+  play #65 (tacker-server,tacker-conductor,&enable_tacker_True): Apply role tacker	TAGS: []
+    tasks:
+
+  play #66 (octavia-api,octavia-health-manager,octavia-housekeeping,octavia-worker,&enable_octavia_True): Apply role octavia	TAGS: []
+    tasks:
+
+  play #67 (blazar-api,blazar-manager,&enable_blazar_True): Apply role blazar	TAGS: []
+    tasks:
+
+  play #68 (masakari-api,masakari-engine,masakari-hostmonitor,masakari-instancemonitor,&enable_masakari_True): Apply role masakari	TAGS: []
+    tasks:
+
+  play #69 (skyline,&enable_skyline_True): Apply role skyline	TAGS: []
+    tasks:

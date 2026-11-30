@@ -135,16 +135,29 @@ CORE = [
 # "Node types running its containers" = hosts where at least one container of the role is placed (group-based
 # placement; `host_in_groups` expressions are summarised by their groups).
 # Roles renamed or split in later releases; a role absent from the checkout gets
-# no card (its page then has no marker).
+# no card (its page then has no marker). An entry may carry its own key
+# variables; otherwise it keeps those of the old role. A role directory without
+# a tasks/ directory (2026.1 keeps roles/common for one orphan template) counts
+# as absent.
 RENAMED = {'haproxy': [('HAProxy + Keepalived', 'loadbalancer')],
-           'ovn': [('OVN controller', 'ovn-controller'), ('OVN databases', 'ovn-db')]}
+           'ovn': [('OVN controller', 'ovn-controller'), ('OVN databases', 'ovn-db')],
+           'common': [('Log volume', 'logs', ['container_engine_volumes_path']),
+                      ('kolla-toolbox', 'kolla_toolbox', ['kolla_toolbox_image_full', 'kolla_toolbox_extra_volumes']),
+                      ('Cron and logrotate', 'cron', ['cron_logrotate_*', 'enable_* (all, via logrotate)']),
+                      ('Fluentd', 'fluentd', ['enable_fluentd', 'fluentd_*', 'enable_opensearch', 'enable_* (all, via inputs)'])]}
+
+
+def has_role(role):
+    return os.path.isdir(os.path.join(A, 'roles', role, 'tasks'))
+
+
 core = []
 for title, role, keyvars in CORE:
-    if os.path.isdir(os.path.join(A, 'roles', role)):
+    if has_role(role):
         core.append((title, role, keyvars))
     else:
-        core += [(t, r, keyvars) for t, r in RENAMED.get(role, [])
-                 if os.path.isdir(os.path.join(A, 'roles', r))]
+        core += [(e[0], e[1], e[2] if len(e) > 2 else keyvars) for e in RENAMED.get(role, [])
+                 if has_role(e[1])]
 nova_line = next((i for i, l in enumerate(site, 1) if re.match(r'\s*-?\s*import_playbook:\s*nova\.yml', l)), '?')
 lb_includes = sum(1 for l in site if re.match(r'\s*tasks_from:\s*loadbalancer\s*$', l))
 common_deps = sum(1 for m in glob.glob(os.path.join(A, 'roles', '*', 'meta', 'main.yml'))
@@ -152,7 +165,8 @@ common_deps = sum(1 for m in glob.glob(os.path.join(A, 'roles', '*', 'meta', 'ma
 cards = {}
 for title, role, keyvars in core:
     rd = os.path.join(A, 'roles', role)
-    d = yaml.safe_load(open(os.path.join(rd, 'defaults', 'main.yml'))) or {}
+    dfile = os.path.join(rd, 'defaults', 'main.yml')
+    d = (yaml.safe_load(open(dfile)) or {}) if os.path.exists(dfile) else {}
     sv = {}
     for k, v in d.items():
         if k.endswith('_services') and isinstance(v, dict):
