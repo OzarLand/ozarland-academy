@@ -116,7 +116,7 @@ starts with `--wsrep-new-cluster` and is set primary; the others start, then the
 - [R18](../risk/risk-register.md#r18) — `mariadb-recovery`: what happens, blast radius and precautions
 - [R15](../risk/risk-register.md#r15) — after `kolla-ansible stop`, MariaDB needs `mariadb-recovery`
 - [Fact sheet E
-  §9](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)
+  §9](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#9-mariadb-backupyml-and-mariadb-recoveryyml-playbook-level-only)
   — the two playbooks: the backup runs only on the first host of the shard group and requires
   `enable_mariabackup: yes` (default `no`, `group_vars/all/mariadb.yml:3`; `mariadb-backup.yml:8-11`); otherwise every task
   is skipped silently
