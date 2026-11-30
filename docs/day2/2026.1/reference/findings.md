@@ -1,6 +1,6 @@
 ---
 title: Technical findings
-description: Findings F1 to F22 of the earlier studies re-checked against 22.2.0, plus five new 2026.1 findings, each with its status, evidence and why it matters.
+description: Findings F1 to F22 of the earlier studies re-checked against 22.2.0, plus nine new 2026.1 findings, each with its status, evidence and why it matters.
 tags: [evidence, handlers, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, haproxy, docker, podman, systemd, rabbitmq, kolla-toolbox, prechecks, check]
 remember:
   - "Since 2025.1: the restart blast radius is per container. A nova-compute-only change restarts <code>nova_compute</code> alone; loop-notify amplification is left in one 2026.1 task only, the node exporters' <code>config.json</code>. <span class=\"ev ev-code\">CODE</span>"
@@ -53,7 +53,7 @@ The study consolidates three things. This page holds the first:
 >
 > - **Twenty-two headline findings ([F1–F22](#f1))**, first established on `ussuri-eol` (F16 and F17 on `2024.1-eom`,
 >   F18 to F22 on `2025.1-eom`), re-checked against `22.2.0`, each with its 2026.1 evidence and why it matters, plus
->   **five new 2026.1 findings** ([F23](#f23) to [F27](#f27)) ([Headline findings](#headline-findings)).
+>   **nine new 2026.1 findings** ([F23](#f23) to [F31](#f31)) ([Headline findings](#headline-findings)).
 > - **Still hold in 2026.1:** same-tag image rebuilds ([F4](#f4)), `reconfigure` = `deploy` ([F5](#f5), now 53 of 54
 >   roles), global inputs in per-host files ([F6](#f6)), [F7](#f7) and [F10](#f10) (re-read in ansible-core 2.20.12),
 >   `--limit` not confining actions ([F8](#f8), with more delegated steps), sequential delegated facts ([F9](#f9), now
@@ -72,8 +72,11 @@ The study consolidates three things. This page holds the first:
 > - **New in 2026.1:** the `kolla_toolbox` module needs the 2026.1 toolbox image ([F23](#f23)); `genconfig` can restart
 >   containers ([F24](#f24)); in 22.2.0 `kolla-ansible check` reports no unhealthy container and skips the node
 >   exporters ([F25](#f25)); `prechecks` fails with the default image registry ([F26](#f26)); operator override
->   templates render with `lstrip_blocks` ([F27](#f27)). All five are read from the code and are left for the
->   community to confirm.
+>   templates render with `lstrip_blocks` ([F27](#f27)); `iscsid` is no longer enabled for iSCSI backends without LVM
+>   ([F28](#f28)); `enable_letsencrypt: true` drops the ACME routes in 22.2.0 ([F29](#f29)); Galera no longer flushes
+>   the InnoDB log at each commit ([F30](#f30)); the `rsync` SST switch of the MariaDB upgrade is undone before any
+>   node restarts ([F31](#f31)). All nine are read from the code (F28 also evaluated with ansible-core on a dummy
+>   inventory) and are left for the community to confirm.
 
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence
 labels](../start/conventions.md#evidence-labels). The study rests only on reading source code; no run against a host is
@@ -112,6 +115,10 @@ Ansible source.
 | [F25](#f25) | `kolla-ansible check` reports no unhealthy container and skips the node exporters (new in 22.2.0) |
 | [F26](#f26) | `prechecks` fails with the default image registry (new in 2026.1) |
 | [F27](#f27) | Operator override templates render with `lstrip_blocks` (new in 2026.1) |
+| [F28](#f28) | `iscsid` is no longer enabled for iSCSI backends without LVM (new in 2026.1) |
+| [F29](#f29) | `enable_letsencrypt: true` drops the ACME routes in HAProxy (new in 22.2.0) |
+| [F30](#f30) | Galera no longer flushes the InnoDB log at each commit (new in 2026.1) |
+| [F31](#f31) | The `rsync` SST switch of the MariaDB upgrade is undone before any node restarts (new in 2026.1) |
 
 <a id="f1"></a>
 
@@ -449,6 +456,55 @@ agents still come after it.
 | **Finding** | **`merge_configs` and `merge_yaml` now render each source file, the operator's overrides in `/etc/kolla/config/` included, with Jinja's `lstrip_blocks=True`**, and mark it as a trusted template for the ansible-core 2.19 templating engine. An override that uses indented `{% if %}` or `{% for %}` lines renders without the spaces before those tags. When the merged file differs from the one 2025.1 rendered, `kolla_set_configs --check` reports a change and the first 2026.1 run restarts the container |
 | **Evidence** | [CODE] `action_plugins/merge_configs.py:28-31` (`trust_as_template`), `:164`, `:174-177` (`lstrip_blocks=True`); `action_plugins/merge_yaml.py:31-34`, `:104`, `:114-117`; `requirements.txt:14` (ansible-core 2.19.1 to 2.20) |
 | **Why it matters** | A restart at the first 2026.1 run with no change made by the operator can come from this. Run `genconfig` and compare the rendered files with the 2025.1 ones before the upgrade ([Predict and inspect a run](../operations/predict-a-run.md)) |
+
+<a id="f28"></a>
+
+### F28 — `iscsid` is no longer enabled for iSCSI backends without LVM
+
+**New in 2026.1** [CODE]; the two cases were evaluated with ansible-core 2.20.12 on a dummy local inventory, not on a
+cloud; to be confirmed by the community.
+
+| | |
+|---|---|
+| **Finding** | **The new `enable_iscsid_for_cinder` expression puts two `... if enable_cinder_backend_lvm` conditions without `else` inside one condition, and Jinja reads the whole line as one conditional expression.** With LVM off, the expression is undefined, and `enabled: "{{ enable_iscsid_for_cinder or enable_iscsid_for_ironic }}"` gives `false`: a cloud with `enable_cinder_backend_iscsi: true` and no LVM backend no longer runs `iscsid` on its compute hosts, which 2025.1 did. With LVM on, the computes and the backup group get `iscsid`, but a host that is only in the `cinder-volume-lvm` group does not |
+| **Evidence** | [CODE] `roles/iscsi/defaults/main.yml:6` (`enabled`), `:60-73` (groups and expression; commit `df63282b3`); 2025.1 `roles/iscsi/defaults/main.yml:62` (the 2025.1 expression, `:62-67`, without conditions); `inventory/multinode:287-308` (the new cinder groups). Not fixed on `stable/2026.1` when the tree was read ([iSCSI](../components/iscsi.md)) |
+| **Why it matters** | nova-compute attaches iSCSI volumes through the host's iSCSI initiator, which `iscsid` provides in a Kolla cloud. After the upgrade, the 2025.1 `iscsid` container is neither checked nor restarted on the computes and stays on the 2025.1 image; whether attachments keep working is [NOT AVAILABLE]. Check for the community: with an iSCSI backend and no LVM, run `kolla-ansible deploy -t iscsi --check` on 22.2.0 and look for the computes in the `iscsid` tasks |
+
+<a id="f29"></a>
+
+### F29 — `enable_letsencrypt: true` drops the ACME routes in HAProxy
+
+**New in 22.2.0** [CODE]; known upstream as bug 2164956, fixed on `stable/2026.1` after the tag.
+
+| | |
+|---|---|
+| **Finding** | **22.2.0 tests `enable_letsencrypt == 'yes'` in the HAProxy redirect template and in the Horizon frontends, while the default is now the boolean `false`.** An operator who sets the boolean `true` (`true` or unquoted `yes` in YAML) gets no ACME exemption on the HTTP redirect frontends and no `acme_client_back` routing in the Horizon frontends, so HTTP-01 challenges do not reach the ACME client. The quoted string `"yes"` still matches, and the other tests of the variable use `| bool`, for which `"yes"` is true |
+| **Evidence** | [CODE] `roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:53`; `roles/horizon/defaults/main.yml:37,49,58,71`; `group_vars/all/letsencrypt.yml:2` (default `false`), `:8`, `:13` (`| bool`); commit `bbca0928b` introduced the string test after 2025.1, commit `9c408e5af` on `stable/2026.1` replaces it ([Horizon](../components/horizon.md)) |
+| **Why it matters** | Certificates issued through Let's Encrypt are not renewed, and the failure shows only when they expire. On 22.2.0, set `enable_letsencrypt: "yes"` (quoted) or take a later tag |
+
+<a id="f30"></a>
+
+### F30 — Galera no longer flushes the InnoDB log at each commit
+
+**New in 2026.1** [CODE]; its effect on durability is left for the community to confirm.
+
+| | |
+|---|---|
+| **Finding** | **`galera.cnf` now sets `innodb_flush_log_at_trx_commit = 0` and `innodb_autoinc_lock_mode = 2`**, which the template comment calls the performance options recommended by the Galera documentation. No release note mentions it. The first 2026.1 run that renders `galera.cnf` restarts every MariaDB node, in the `serial: "33%"` batches of the restart play |
+| **Evidence** | [CODE] `roles/mariadb/templates/galera.cnf.j2:62-65` (commit `a12bfa800`, "MariaDB: Improve recovery"); `mariadb.yml:19-36` (restart play) ([MariaDB](../components/mariadb.md)) |
+| **Why it matters** | The setting trades write durability on each node for speed. What it means for the last transactions when all Galera nodes stop at once (a power cut, `kolla-ansible stop`) is [NOT AVAILABLE: MariaDB semantics]. An operator who wants the previous behaviour can set `innodb_flush_log_at_trx_commit` in an override `galera.cnf`, which `merge_configs` applies over the template (`roles/mariadb/tasks/config.yml:79-91`) |
+
+<a id="f31"></a>
+
+### F31 — The `rsync` SST switch of the MariaDB upgrade is undone before any node restarts
+
+**New in 2026.1, read from the code** [CODE]; to be confirmed by the community.
+
+| | |
+|---|---|
+| **Finding** | **`upgrade.yml` sets `wsrep_sst_method` to `rsync` on the running nodes, imports `deploy.yml` with `mariadb_wsrep_sst_method: rsync`, sets it back to `mariabackup`, then imports `deploy.yml` again with the default `mariabackup`, all in the role play.** The handlers only sort hosts into restart groups, and the restart plays run after the role play, so when the nodes restart on the new image their `galera.cnf` already says `mariabackup` and the running value is back to `mariabackup` too. The change that added the switch cites MariaDB issue MDEV-27437 |
+| **Evidence** | [CODE] `roles/mariadb/tasks/upgrade.yml:2-26` (commit `d40adf5f0`, first in 21.0.0); `roles/mariadb/templates/galera.cnf.j2:43`; `roles/mariadb/handlers/main.yml:59-74` (group_by only); `mariadb.yml:3-17`, `:19-55` (role play, then restart plays) |
+| **Why it matters** | The 2025.1 → 2026.1 upgrade moves MariaDB from 10.11 to 11.4. If a node needs a full state transfer while it rejoins, it asks for it with `mariabackup`, not `rsync`. Whether that matters for 10.11 → 11.4, and whether a rejoin after a rolling restart needs a full transfer at all, is [NOT AVAILABLE] |
 
 ## Related
 

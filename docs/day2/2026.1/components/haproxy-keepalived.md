@@ -70,9 +70,12 @@ evidence, what to check around a run and what stays open; the service card follo
 > **Changed in 2026.1** [CODE]
 >
 > - **ProxySQL follows MariaDB:** `enable_proxysql: "{{ enable_mariadb }}"` (`group_vars/all/proxysql.yml:2`). Setting
->   `enable_proxysql: false` still brings back the HAProxy frontend for `mariadb`
->   (`roles/loadbalancer-config/defaults/main.yml:2`); `mariadb_loadbalancer: proxysql`
->   (`group_vars/all/mariadb.yml:41`) is set but read nowhere else in 22.2.0.
+>   `enable_proxysql: false` lets `haproxy-config` run for the `mariadb` project
+>   (`roles/loadbalancer-config/defaults/main.yml:2`), but the internal HAProxy frontend for MariaDB is gone: the only
+>   HAProxy entry left in `mariadb_services` is `mariadb_external_lb`, for an external database
+>   (`roles/mariadb/defaults/main.yml:11-23`; commit `7beb0c8d8`). With Kolla's own MariaDB, `enable_proxysql: false`
+>   therefore leaves nothing in front of the database on the VIP [CODE reasoning] ([MariaDB](mariadb.md)).
+>   `mariadb_loadbalancer: proxysql` (`group_vars/all/mariadb.yml:41`) is set but read nowhere else in 22.2.0.
 > - **ProxySQL 3:** there is one `proxysql` image (`roles/loadbalancer/defaults/main.yml:50`), built from the ProxySQL
 >   3.0.x repositories (kolla `kolla/template/repos.yaml:44-45`, `:86-87`, `:168-169`). In 2025.1 `proxysql_version`
 >   chose between ProxySQL 2 (the default) and a `proxysql-3` image; that choice is gone. The upgrade therefore moves a
@@ -279,7 +282,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
   `-t keystone` notifies the HAProxy handlers any more
 - [Component dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses) — every
   internal and public endpoint and the DB address resolve to the VIPs
-- [MariaDB/Galera](mariadb.md) — ProxySQL (by default) or HAProxy sends DB traffic to one active backend
+- [MariaDB/Galera](mariadb.md) — ProxySQL sends DB traffic to one writer per shard
 - [Deployment execution flow](../concepts/deployment-execution-flow.md) — where the loadbalancer and letsencrypt plays
   run, and why the loadbalancer role flushes its handlers only at the end of its play
 - [Technical findings](../reference/findings.md) — [F16](../reference/findings.md#f16), why the first check after

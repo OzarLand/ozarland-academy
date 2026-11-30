@@ -386,7 +386,7 @@ None.
   - **Still holds in 2026.1:** the restart is staged (1.5): `haproxy` stops and starts on all backups of the batch at
     once, the play waits for their monitor port, then it stops and starts on the VIP holder. Each stop is a systemd
     stop of the unit, i.e. `<engine> stop -t 60` ([R24](../../risk/risk-register.md#r24)). While the master's haproxy is
-    stopped, every API, the database (through ProxySQL on the VIP, or HAProxy) and so on that reaches the VIP holder is
+    stopped, every API, the database (through ProxySQL on the VIP) and so on that reaches the VIP holder is
     not served there.
   - Exception, since 2024.1: a Let's Encrypt renewal is loaded through the admin socket by the letsencrypt
     containers, without a Kolla-Ansible restart (common mechanics).
