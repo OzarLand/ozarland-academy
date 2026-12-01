@@ -49,7 +49,7 @@ challenges:
     - q: "Why does a no-change <code>-t nova reconfigure</code> still cost a lot of work on a large fleet?"
       options: ["Because Kolla has no \"only if changed\" short-circuit at play level: every compute runs the full per-host chain", "Because every task restarts the nova containers to be safe", "Because the image of every compute is pulled again"]
       answer: 0
-      explain: "Every run that includes the <code>compute</code> group executes the full per-host chain on every compute, even with no change: config re-rendering and comparison, container config checks, common role (in untagged runs), sysctl and modules, OVS post-config, discovery. Nothing restarts, and yet at 500 computes the run still costs about 13,000 remote invocations."
+      explain: "Every run that includes the <code>compute</code> group executes the full per-host chain on every compute, even with no change: config re-rendering and comparison, container config checks, common role (in untagged runs), sysctl and modules, OVS post-config, discovery. Nothing restarts, and yet at 500 computes the run still costs about 12,500 remote invocations."
       see: "concepts/compute-scaling-and-performance/#5-why-a-small-change-becomes-a-large-workload"
     - q: "Why is restarting a container enough to apply a changed or added config file?"
       options: ["Because the service watches its files and reloads them", "Because with <code>COPY_ALWAYS</code>, <code>kolla_set_configs</code> copies the files listed in <code>config.json</code> at every container start", "Because the restart handler pulls a new image"]

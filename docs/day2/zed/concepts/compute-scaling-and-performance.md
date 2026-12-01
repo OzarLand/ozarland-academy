@@ -36,7 +36,7 @@ Which Kolla-Ansible Zed operations grow with the number of compute nodes, why, a
 > - **No timings are given.** Work is counted as operations read from the source; task-result totals and wall times are
 >   [NOT AVAILABLE] ([§2](#2-work-per-compute-host-read-from-the-task-files), [§4.1](#41-model)).
 > - **Per compute, for the default Zed service set with Cinder LVM, `nova_compute_virt_type: kvm` and a non-Ubuntu
->   host, a no-change `-t nova reconfigure` makes 26 remote module invocations (30 on compute001) and 3
+>   host, a no-change `-t nova reconfigure` makes 25 remote module invocations (29 on compute001) and 3
 >   `compare_container` calls; a full `deploy` or `reconfigure` makes 10 `compare_container` calls** [CODE]
 >   ([§2](#2-work-per-compute-host-read-from-the-task-files)). The `common` play no longer runs under `-t nova`
 >   (`site.yml:86-97`).
@@ -64,16 +64,16 @@ Which Kolla-Ansible Zed operations grow with the number of compute nodes, why, a
 
 | Factor | Mechanism | Consequence for Kolla |
 |---|---|---|
-| **Linear strategy (default)** | A task runs on **all hosts of the play** (up to `forks` at a time), and the **next task starts only when every host has finished the current one** [CODE: ansible-core 2.13.13 `lib/ansible/plugins/strategy/linear.py:243, :256-258`] | The slowest host sets the pace of every task. One slow compute (disk, SSH, Docker) slows the whole fleet |
+| **Linear strategy (default)** | A task runs on **all hosts of the play** (up to `forks` at a time), and the **next task starts only when every host has finished the current one** [CODE: ansible-core 2.13.13 `lib/ansible/plugins/strategy/linear.py:314, :327-329`] | The slowest host sets the pace of every task. One slow compute (disk, SSH, Docker) slows the whole fleet |
 | **forks** (Ansible default 5; Kolla's `doc/source/user/ansible-tuning.rst:23-34` raises it to 20 as an example) | Max parallel host executions per task: one worker process per fork, at most the batch size [CODE: ansible-core 2.13.13 `lib/ansible/executor/task_queue_manager.py:117, :147-151, :293-294`; default 5: `lib/ansible/config/base.yml:650-652`] | A task on *H* hosts needs ⌈H/F⌉ waves |
 | **Loops** (`with_dict: <role>_services`, `with_items`) | Items run **sequentially on each host** [CODE: ansible-core 2.13.13 `lib/ansible/executor/task_executor.py:304, :354`]; each item that passes its `when` is a separate module execution (separate remote command); skipped items run no module | `config.yml` and `check-containers.yml` cost *items × invocation latency* per host |
 | **Remote module invocation** | Without pipelining, each invocation = SSH exec to create a tmp dir, transfer the AnsiballZ payload, run it, clean up. With `become`, `sudo` is added | The fixed cost per invocation dominates idempotent runs |
 | **Deploy-host templating** | `template` and `merge_configs` render **on the deploy host** for every host and item, then `copy` compares checksums remotely [CODE: `ansible/action_plugins/merge_configs.py:149-165, :208-215`; ansible-core 2.13.13 `lib/ansible/plugins/action/template.py:138, :171-178`, `lib/ansible/plugins/action/copy.py:263, :285`] | Deploy-host CPU scales with hosts × templates. `nova.conf.j2` and `neutron.conf.j2` are large, with loops over groups |
 | **Controller-side tasks** | `group_by`, `set_fact`, `include_*`, `meta` run in Ansible workers without SSH | Cheap per host, but not free: the 56-item `group_by` loop (`site.yml:16-76`) is templated in a deploy-host worker for every host, and `group_by` runs no module on the host [CODE: ansible-core 2.13.13 `lib/ansible/plugins/action/group_by.py:31-51`]. Its CPU cost per host is [NOT AVAILABLE] |
 | **`run_once` / `delegate_to`** | Run once (per batch) on one host | Constant cost unless `serial` multiplies it |
-| **Handlers** | Run at flush points on notified hosts: `flush_handlers` switches the hosts to the handlers state and the linear strategy queues each handler like a task, in parallel up to `forks` [CODE: ansible-core 2.13.13 `lib/ansible/plugins/strategy/__init__.py:934-942`, `lib/ansible/plugins/strategy/linear.py:118-123, :234-243`] | Restart time of the slowest container on the slowest host |
+| **Handlers** | Run at flush points on notified hosts: the linear strategy runs the `flush_handlers` meta task once for all hosts, and `run_handlers` queues each handler on every notified host, in parallel up to `forks` [CODE: ansible-core 2.13.13 `lib/ansible/plugins/strategy/linear.py:274-279`, `lib/ansible/plugins/strategy/__init__.py:1029-1048, :1080-1096, :1204-1207`] | Restart time of the slowest container on the slowest host |
 | **`until`/`retries` loops** | e.g. compute registration wait (20 × 10 s), Keystone registration retries (5 × 10 s), `wait_for` | Add up to retries × delay of sleep per task, plus the time of each attempt [CODE: ansible-core 2.13.13 `lib/ansible/executor/task_executor.py:629-645, :779-792`]; how many attempts a run needs is [NOT AVAILABLE] |
-| **Fact gathering** | `setup` on every host at the start, skipped when facts are already cached (`gather-facts.yml:5-22`). With `--limit`, the limited hosts gather **all other hosts' facts sequentially** in a delegated loop, the hosts being divided between the limited hosts (`gather-facts.yml:30-52`) | O(total hosts) serial latency per limited run without fact caching |
+| **Fact gathering** | `setup` on every host at the start, skipped when facts are already cached (`gather-facts.yml:5-22`, `:15-16`). With `--limit`, the limited hosts gather **all other hosts' facts sequentially** in a delegated loop, the hosts being divided between the limited hosts (`gather-facts.yml:30-52`) | O(total hosts) serial latency per limited run without fact caching |
 
 ---
 
@@ -109,29 +109,29 @@ tasks are counted at run time; the sources do not give them [NOT AVAILABLE].
 
 | Action | Task results per compute | Executed (non-skipped) | Remote module invocations per compute | `compare_container` calls per compute (one `docker exec kolla_set_configs --check` each when the container exists) | Source |
 |---|---|---|---|---|---|
-| `deploy` (first time) | NOT AVAILABLE | NOT AVAILABLE | NOT AVAILABLE | 10 calls, 0 execs (containers missing) | `check-containers.yml` of common (3), iscsi, openvswitch (2), neutron, nova-cell (3); `module_utils/kolla_container_worker.py:59-66`, `module_utils/kolla_docker_worker.py:384-419` |
+| `deploy` (first time) | NOT AVAILABLE | NOT AVAILABLE | NOT AVAILABLE | 10 calls, 0 execs (containers missing) | `check-containers.yml` of common (3), iscsi, openvswitch (2), neutron, nova-cell (3); `module_utils/kolla_docker_worker.py:111-117, :384-419` |
 | `deploy` (no change) | NOT AVAILABLE | NOT AVAILABLE | NOT AVAILABLE | 10 | as above |
 | `reconfigure` (no tag, no change) | NOT AVAILABLE | NOT AVAILABLE | NOT AVAILABLE | 10 | as above |
-| `-t nova reconfigure` (no change) | NOT AVAILABLE | NOT AVAILABLE | 26 (30 on compute001) | 3 (nova-cell only) | breakdown below |
-| `-t nova reconfigure --limit compute001` (no change) | NOT AVAILABLE | NOT AVAILABLE | 30 + delegated fact loop (*N* − 1) | 3 | breakdown below; `gather-facts.yml:30-52` |
+| `-t nova reconfigure` (no change) | NOT AVAILABLE | NOT AVAILABLE | 25 (29 on compute001) | 3 (nova-cell only) | breakdown below |
+| `-t nova reconfigure --limit compute001` (no change) | NOT AVAILABLE | NOT AVAILABLE | 29 + delegated fact loop (*N* − 1) | 3 | breakdown below; `gather-facts.yml:30-52` |
 | `-t nova deploy-containers --limit compute001` (no change) | NOT AVAILABLE | NOT AVAILABLE | 4 (`setup` + 3 `compare_container`) + delegated fact loop (*N* − 1) | 3 | `roles/nova-cell/tasks/deploy-containers.yml:2`, `roles/nova-cell/tasks/check-containers.yml:2-22` |
 | `pull` (all) | NOT AVAILABLE | NOT AVAILABLE | 11 (`setup`, 10 image pulls) | 0 | `roles/service-images-pull/tasks/main.yml:2-16`; the Ussuri CentOS `slurp` play no longer exists in `site.yml` |
-| `-t haproxy reconfigure` | 4 (facts + group_by only) | 4 | 1 (`setup`) | 0 | plays tagged `always`: `gather-facts.yml:5-22, :30-54` (the second play targets only limited hosts), `site.yml:7-77`; `site.yml:99-110` (the only play tagged `haproxy`, the loadbalancer play, targets the `loadbalancer` group) |
+| `-t haproxy reconfigure` | 4 (facts + group_by only) | 4 | 1 (`setup`) | 0 | plays tagged `always`: `gather-facts.yml:5-22, :30-52` (the second play targets only limited hosts), `site.yml:7-77`; `site.yml:99-110` (the only play tagged `haproxy`, the loadbalancer play, targets the `loadbalancer` group) |
 
-Breakdown of the 26 remote invocations of a no-change `-t nova` run on one compute, read from the task files [CODE]
-(compute001 adds 4 delegated invocations, for 30):
+Breakdown of the 25 remote invocations of a no-change `-t nova` run on one compute, read from the task files [CODE]
+(compute001 adds 4 delegated invocations, for 29):
 
 | Kind | Invocations | Source |
 |---|---|---|
 | `template` items (module-load persistence, udev rule, config.json ×3, libvirt ×2, SASL ×3, ssh files ×4) | 14 | module-load, nova-cell `config-host.yml` + `config.yml` (`roles/module-load/tasks/main.yml:18-27`; `roles/nova-cell/tasks/config-host.yml:30-39`; `roles/nova-cell/tasks/config.yml:56-67, :105-120, :129-147, :149-166`; `libvirt_enable_sasl: true`, `roles/nova-cell/defaults/main.yml:555`) |
 | `file` items (config dirs ×3) | 3 | nova-cell (`roles/nova-cell/tasks/config.yml:2-13`) |
-| `kolla_docker` (compare_container ×3, remove_volume `nova_libvirt_secrets`) | 4 | nova-cell (`roles/nova-cell/tasks/check-containers.yml:2-22`; `roles/nova-cell/tasks/post-config.yml:3-7`, imported by `deploy.yml:39`) |
+| `kolla_docker` (compare_container ×3) | 3 | nova-cell (`roles/nova-cell/tasks/check-containers.yml:2-22`) |
 | `merge_configs` (nova.conf ×1 on a compute) | 1 | nova-cell `config.yml` (`roles/nova-cell/tasks/config.yml:69-88`; `roles/nova-cell/defaults/main.yml:471-477`) |
 | `sysctl` ×2, `modprobe`, `setup` | 4 | facts, module-load, nova-cell `config-host.yml` (`gather-facts.yml:11-16`; `roles/module-load/tasks/main.yml:8-16`; `roles/nova-cell/tasks/config-host.yml:11-24`) |
 
-Compared with Ussuri (46, 53 on compute001): the `common` tasks are gone from `-t nova` runs (`site.yml:86-97`), the
-nova-cell `sysctl` loop has 2 items instead of 4 (`config-host.yml:19-21`), and `post-config.yml` adds one
-`remove_volume` call.
+Compared with Ussuri (46, 53 on compute001): the `common` tasks are gone from `-t nova` runs (`site.yml:86-97`), and the
+nova-cell `sysctl` loop has 2 items instead of 4 (`config-host.yml:19-21`). The `post-config.yml` that adds a
+`remove_volume` call in 2023.1 does not exist in Zed (`roles/nova-cell/tasks/deploy.yml:2-37`).
 
 Per-**controller** counts are [NOT AVAILABLE]. Controllers carry more roles than computes, but they are few.
 Compute-side work is what scales.
@@ -144,7 +144,7 @@ Total task results ≈ `fixed + Σ_hosts per-host count`:
 - **Each additional compute adds** [CODE, counts from [§2](#2-work-per-compute-host-read-from-the-task-files)]:
   - 10 `compare_container` calls (10 `kolla_set_configs --check` execs once its containers exist) to every full
     `deploy`/`reconfigure`; the task results and remote invocations it adds to a full run are [NOT AVAILABLE];
-  - 26 remote invocations and 3 checks to every `-t nova` run; the task results it adds are [NOT AVAILABLE].
+  - 25 remote invocations and 3 checks to every `-t nova` run; the task results it adds are [NOT AVAILABLE].
 
 The same scenarios at 10 and 30 computes, with forks 5/20/50, are in
 [§6](#6-scaling-at-3-10-and-30-computes-read-from-the-code).
@@ -164,7 +164,7 @@ Scope legend:
 
 | Task | Role / file | Target hosts | Scope | Scaling factor | Why it can be slow | Optimisation |
 |---|---|---|---|---|---|---|
-| Fact gathering (`setup`) | `gather-facts.yml:5-22` | all | H | ⌈N/F⌉ waves | full `setup` collects hardware, network (many interfaces with OVS/Neutron), mounts; facter/ohai if present | `kolla_ansible_setup_filter: "ansible_[!qt]*"` (skips `qvo`/`tap` interface facts), `kolla_ansible_setup_gather_subset`, fact caching (`gathering = smart` + jsonfile; with cached facts the `setup` task is skipped: `gather-facts.yml:19-21`) — documented in `doc/source/user/ansible-tuning.rst` |
+| Fact gathering (`setup`) | `gather-facts.yml:5-22` | all | H | ⌈N/F⌉ waves | full `setup` collects hardware, network (many interfaces with OVS/Neutron), mounts; facter/ohai if present | `kolla_ansible_setup_filter: "ansible_[!qt]*"` (skips `qvo`/`tap` interface facts), `kolla_ansible_setup_gather_subset`, fact caching (`gathering = smart` + jsonfile; with cached facts the `setup` task is skipped: `gather-facts.yml:15-16`) — documented in `doc/source/user/ansible-tuning.rst` |
 | Delegated fact gathering under `--limit` | `gather-facts.yml:30-52` | limited hosts gather everyone | **N sequential per limited host** (N/L each) | O(N) serial | `delegate_to` loop runs items one after another | Fact cache; avoid `--limit` with a single host on huge inventories, or pre-warm the cache with a full facts run |
 | `group_by` enabled services (56 items) | `site.yml:16-76` | all | H (deploy-host CPU) | N × 56 | templating each item | none needed below ~1,000 hosts; it *saves* time later by eliminating disabled plays |
 | `common` config + check | `roles/common/tasks/config.yml`, `check-containers.yml`, `bootstrap.yml` | every host of the `common` play (`site.yml:86-97`) | H × 18 invocations ([§2](#2-work-per-compute-host-read-from-the-task-files)) | N | 3 container checks (`docker exec` each) + 13 templates/files + 2 bootstrap steps | `--limit` batches; the play is tagged `common` only, so any service tag (e.g. `-t nova`) skips it, `-t common` runs it alone, `--skip-tags common` removes it |
@@ -181,8 +181,8 @@ Scope legend:
 | Container (re)creation | handlers | notified hosts | Cond, C×S | number of drifted containers | stop (up to `docker_graceful_timeout`, 60 s by default: `group_vars/all.yml:148`), rm, create, start; `kolla_set_configs` on start | Batch with `--limit`/serial; avoid unnecessary drift ([§5](#5-why-a-small-change-becomes-a-large-workload)) |
 | nova-libvirt restart | nova-cell handler | computes | Cond (any nova-compute drift) | C | `retries: 5`; readiness check and SASL user re-creation after it (`roles/nova-cell/handlers/main.yml:92-142`) | Avoid compute-side drift; batch |
 | Fluentd/cron/toolbox restart | common handlers | all hosts of the `common` play, only when that play runs | Cond (any service enabled/disabled) | N | – | Batch fleet-wide changes |
-| `/etc/hosts` block | ansible-collection-kolla `roles/etc_hosts/tasks/etc-hosts.yml:25-41` (`bootstrap-servers`) | all | H, content O(N) | **N²** templating | loops over every `baremetal` host | Run `bootstrap-servers` only when adding hosts |
-| Docker daemon restart | ansible-collection-kolla `roles/docker/handlers/main.yml:10-15`, notified by `roles/docker/tasks/config.yml:45-46` (`daemon.json`) | all | Cond | N simultaneous | `restarted` by default (`docker_systemd_reload: false`, `roles/docker/defaults/main.yml:63`); whether every container on the host stops is [NOT AVAILABLE] ([R14](../risk/risk-register.md#r14)) | `-e kolla_serial=…` with `bootstrap-servers` (`kolla-host.yml:6`) |
+| `/etc/hosts` block | ansible-collection-kolla `roles/baremetal/tasks/pre-install.yml:27-45` (`bootstrap-servers`, with `customize_etc_hosts`) | all | H, content O(N) | **N²** templating | loops over every `baremetal` host | Run `bootstrap-servers` only when adding hosts |
+| Docker daemon restart | ansible-collection-kolla `roles/docker/handlers/main.yml:10-15`, notified by `roles/docker/tasks/config.yml:45-46` (`daemon.json`) | all | Cond | N simultaneous | always `restarted` (Zed's collection has no `docker_systemd_reload`); whether every container on the host stops is [NOT AVAILABLE] ([R14](../risk/risk-register.md#r14)) | `-e kolla_serial=…` with `bootstrap-servers` (`kolla-host.yml:6`) |
 | SSH connection setup | Ansible ssh connection plugin | all | H (handshake once per host, again after 60 s idle) | invocations × SSH round trips | ansible-core already multiplexes connections without any `ansible.cfg` (default `ssh_args = -C -o ControlMaster=auto -o ControlPersist=60s`: ansible-core 2.13.13 `lib/ansible/plugins/connection/ssh.py:75-77`). Kolla ships no `ansible.cfg`, so `pipelining` stays off and each invocation still makes several round trips (tmp dir, transfer, exec, cleanup) | `pipelining = True` (requires no `requiretty`). On large fleets, a longer persistence such as `ssh_args = -C -o ControlMaster=auto -o ControlPersist=30m` |
 | Certificate distribution | `service-cert-copy` (when `kolla_copy_ca_into_containers`) | every service config dir | C×S | per service | `copy` per service dir | Only enable when needed |
 
@@ -219,20 +219,20 @@ Columns whose per-compute count the sources do not give are marked n/a [NOT AVAI
 give ⌈C/F⌉ for compute hosts at F = 20, 50 and 100; the worked examples below use F = 50. The waves multiply the
 per-host invocation chain, they do not add tasks.
 
-| Computes (C) | Compute task results, full `reconfigure` (per-compute count n/a) | Compute remote invocations, full `reconfigure` (per-compute count n/a) | `kolla_set_configs --check` execs on computes (10·C) | Compute task results, `-t nova` (per-compute count n/a) | Invocations, `-t nova` (26·C) | Waves per task at F=20 | Waves per task at F=50 | Waves per task at F=100 | Image pulls for a full image update (10·C) | Delegated fact `setup` calls with `--limit <1 host>` (*N* − 1 = C + 7 with 8 non-compute hosts, localhost included) |
+| Computes (C) | Compute task results, full `reconfigure` (per-compute count n/a) | Compute remote invocations, full `reconfigure` (per-compute count n/a) | `kolla_set_configs --check` execs on computes (10·C) | Compute task results, `-t nova` (per-compute count n/a) | Invocations, `-t nova` (25·C) | Waves per task at F=20 | Waves per task at F=50 | Waves per task at F=100 | Image pulls for a full image update (10·C) | Delegated fact `setup` calls with `--limit <1 host>` (*N* − 1 = C + 7 with 8 non-compute hosts, localhost included) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 10 | n/a | n/a | 100 | n/a | 260 | 1 | 1 | 1 | 100 | 17 |
-| 50 | n/a | n/a | 500 | n/a | 1,300 | 3 | 1 | 1 | 500 | 57 |
-| 100 | n/a | n/a | 1,000 | n/a | 2,600 | 5 | 2 | 1 | 1,000 | 107 |
-| 200 | n/a | n/a | 2,000 | n/a | 5,200 | 10 | 4 | 2 | 2,000 | 207 |
-| 500 | n/a | n/a | 5,000 | n/a | 13,000 | 25 | 10 | 5 | 5,000 | 507 |
+| 10 | n/a | n/a | 100 | n/a | 250 | 1 | 1 | 1 | 100 | 17 |
+| 50 | n/a | n/a | 500 | n/a | 1,250 | 3 | 1 | 1 | 500 | 57 |
+| 100 | n/a | n/a | 1,000 | n/a | 2,500 | 5 | 2 | 1 | 1,000 | 107 |
+| 200 | n/a | n/a | 2,000 | n/a | 5,000 | 10 | 4 | 2 | 2,000 | 207 |
+| 500 | n/a | n/a | 5,000 | n/a | 12,500 | 25 | 10 | 5 | 5,000 | 507 |
 
 Reading the table:
 
-- **No-change `-t nova reconfigure`, C=500, F=50.** Each compute runs a chain of 26 remote invocations. With 10
-  waves per task, the compute-side critical path is ≈ **260 × t_inv** plus deploy-host templating
+- **No-change `-t nova reconfigure`, C=500, F=50.** Each compute runs a chain of 25 remote invocations. With 10
+  waves per task, the compute-side critical path is ≈ **250 × t_inv** plus deploy-host templating
   (500 × nova.conf renders) and the constant delegated steps. Nothing restarts, and yet the run still costs
-  ~13,000 remote invocations and 1,500 `docker exec` config checks (3 per compute).
+  ~12,500 remote invocations and 1,500 `docker exec` config checks (3 per compute).
 - **The same run after a global change** (e.g. `enable_barbican`) adds a handler phase: 500 × (nova_ssh + nova_libvirt
   + nova_compute) = **1,500 container restarts**, all in the same flush unless batched. The common containers
   (fluentd, cron, kolla_toolbox) are not touched by `-t nova`; they restart at the next run of the `common` play
@@ -299,8 +299,8 @@ What the code shows:
      and a `-t nova` run are [NOT AVAILABLE].
    - The number of `compare_container` calls grows by 10 per compute for a deploy and 3 per compute for `-t nova`.
      A call runs `docker exec kolla_set_configs --check` only when the container exists and no other attribute
-     differs; it then also compares the container's systemd unit file (`module_utils/kolla_container_worker.py:59-66`,
-     `module_utils/kolla_docker_worker.py:384-419`). On a first-time deploy every container is missing, so no check
+     differs (`module_utils/kolla_docker_worker.py:111-117,
+     :384-419`). On a first-time deploy every container is missing, so no check
      exec runs; a no-change run does one exec per call [CODE].
    - forks changes none of these counts: it only bounds how many hosts run a task at once
      (ansible-core 2.13.13 `lib/ansible/executor/task_queue_manager.py:293-294`) [CODE].
@@ -327,7 +327,7 @@ What the code shows:
    30 computes are in one batch (`nova.yml:132`, `serial` defaults to "0"; ansible-core 2.13.13
    `lib/ansible/executor/playbook_executor.py:181-186, :286-288, :300-301`), so the restarts run at one handler flush
    (`roles/nova-cell/tasks/deploy.yml:16-17`), on at most `forks` hosts at a time (ansible-core 2.13.13
-   `lib/ansible/plugins/strategy/__init__.py:374-395, :934-942`). How close together they land in time is
+   `lib/ansible/plugins/strategy/__init__.py:393-426, :1080-1096`). How close together they land in time is
    [NOT AVAILABLE].
 5. **`--limit` bounds the restarts, but fact gathering stays O(inventory)** [CODE].
    - With `--limit compute001` on the 30-compute inventory (38 hosts, localhost included), compute001 runs
@@ -353,7 +353,7 @@ What the code shows:
 | **Docker image size** | Pull time and disk I/O per host | Local registry, pre-pull, avoid unnecessary tag churn |
 | **Network bandwidth** | Concurrent pulls from up to `forks` hosts | Cap with `--forks` during `pull`; registry caching |
 | **Disk I/O** | Image extraction, container creation, `/etc/kolla` writes | SSD for `/var/lib/docker` |
-| **Container startup time** | Handlers start the container through its systemd unit and wait until the unit is running, polled every 5 s (`module_utils/kolla_docker_worker.py:670-686`, `module_utils/kolla_systemd_worker.py:92-99, :200-211`), not for service readiness, except explicit waits (haproxy, OVS DB, MariaDB WSREP, RabbitMQ) | – |
+| **Container startup time** | Handlers create and start the container through the Docker API and return without waiting for it (`module_utils/kolla_docker_worker.py:641-686`), not for service readiness, except explicit waits (haproxy, OVS DB, MariaDB WSREP, RabbitMQ) | – |
 | **Handler execution** | Runs at the flush in parallel; `docker_graceful_timeout` (60 s by default, `group_vars/all.yml:148, :160`) bounds stop time | Batch to bound the blast radius |
 | **Parallel vs sequential** | Hosts run in parallel within a task; items and tasks run sequentially per host; plays are sequential | Reduce items (disable unused services), use tags to skip plays, use `--limit` to skip hosts |
 
@@ -368,12 +368,12 @@ What the code shows:
      `site.yml:99-110`).
 2. **Separate config from apply.** `genconfig` once, then `deploy-containers --limit <batch>`. With `-t nova`, the
    apply step on a compute runs only `setup` and the `check-containers.yml` loop of nova-cell
-   (4 invocations instead of 26 for `-t nova reconfigure`, [§2](#2-work-per-compute-host-read-from-the-task-files)), and
+   (4 invocations instead of 25 for `-t nova reconfigure`, [§2](#2-work-per-compute-host-read-from-the-task-files)), and
    runs no bootstrap or Keystone steps [CODE: `roles/nova-cell/tasks/deploy-containers.yml:2`,
    `roles/nova/tasks/deploy-containers.yml:2`, `nova.yml:49-51, :85-87`].
 3. **Fact caching + setup filter.** This removes the O(N) serial delegated gathering under `--limit` and speeds the
    first play. All options are documented in `doc/source/user/ansible-tuning.rst`.
-4. **SSH pipelining** cuts the per-invocation constant that multiplies 26–30 invocations per compute in a `-t nova`
+4. **SSH pipelining** cuts the per-invocation constant that multiplies 25–29 invocations per compute in a `-t nova`
    run (the count for a full run is [NOT AVAILABLE]). A longer `ControlPersist` than the 60 s default avoids
    repeated handshakes on large fleets.
 5. **Size forks to the deploy host.** Templating of large Jinja templates (`nova.conf.j2`, `neutron.conf.j2`) happens

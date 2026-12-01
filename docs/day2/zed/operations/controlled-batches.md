@@ -7,7 +7,7 @@ remember:
   - "Until all batches are applied, any untagged, <code>-t nova</code> or <code>-t nova-cell</code> run, a Docker restart or a reboot applies the pending drift: keep the window short. <span class=\"ev ev-code\">CODE</span>"
   - "<code>genconfig -t nova-cell</code> also renders the conductor and console config on controllers: include them in a batch too, or the drift stays pending there."
   - "Drift confined to <code>config.json</code>'s <code>command</code> or <code>permissions</code> is never detected; it takes effect only at the next restart for another reason. <span class=\"ev ev-code\">CODE</span>"
-  - "<code>ANSIBLE_SERIAL</code> reaches only <code>reconfigure</code> and <code>upgrade</code>; mariadb and rabbitmq use a fixed <code>serial: \"33%\"</code>, and cyborg ignores it."
+  - "<code>ANSIBLE_SERIAL</code> reaches only <code>reconfigure</code> and <code>upgrade</code>; mariadb and rabbitmq have no <code>serial</code> and restart in handler waves, and cyborg ignores it."
 impact: [writes-config, restarts-on-drift]
 scenarios:
   - title: "Half-way through the batches"
@@ -77,7 +77,7 @@ kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)].
 
   Through `kolla_set_configs --check` it sees only drift in the files listed in `config.json`'s `config_files` (content,
-  owner, perm) [CODE kolla `docker/base/set_configs.py:165-198, :220-242, :556-559`]. It does not see changes to
+  owner, perm) [CODE kolla `docker/base/set_configs.py:162-195, :217-239, :405-408`]. It does not see changes to
   `config.json`'s own
   `command`/`permissions` (e.g. memcached: empty `config_files`), and no later `deploy`/`reconfigure` restarts for those
   either, because the `config.json` template task is then unchanged; they take effect at the next restart for another
@@ -100,12 +100,12 @@ kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19
 ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
 ```
 
-- `ANSIBLE_SERIAL` reaches the plays only for `reconfigure` and `upgrade`, as `kolla_serial` (`tools/kolla-ansible:508,
-  :517`). Plays that set `serial: kolla_serial` run in batches of 10 hosts: gather-facts, common, the `loadbalancer`
+- `ANSIBLE_SERIAL` reaches the plays only for `reconfigure` and `upgrade`, as `kolla_serial` (`tools/kolla-ansible:504,
+  :513`). Plays that set `serial: kolla_serial` run in batches of 10 hosts: gather-facts, common, the `loadbalancer`
   play, all nova plays and almost every service play (`gather-facts.yml:8, :33`; `site.yml`; `nova.yml`). Not
-  batched by it: mariadb, rabbitmq and outward rabbitmq, now separate playbooks whose role plays have no `serial` and
-  whose restart plays use a fixed `serial: "33%"` (`mariadb.yml:20, :34`; `rabbitmq.yml:32, :88`; imported at
-  `site.yml:385, :438`); cyborg, which uses `serial` instead of `kolla_serial` and so ignores `ANSIBLE_SERIAL` (bug,
+  batched by it: mariadb, rabbitmq and outward rabbitmq, whose plays in `site.yml` have no `serial` and whose handlers
+  restart in waves instead (`site.yml:383-390, :443-480`; `roles/mariadb/handlers/main.yml:51-78`;
+  `roles/rabbitmq/handlers/main.yml:6-26`); cyborg, which uses `serial` instead of `kolla_serial` and so ignores `ANSIBLE_SERIAL` (bug,
   `site.yml:826`); and the helper plays (group-by, prechecks), which change nothing.
 - A `run_once` task runs once per batch of its own play. For `-t nova`, the API DB sync (`nova_api_bootstrap`,
   `map_cell0`) and the Keystone registration are `run_once` in plays that target only controller groups (nova-api,
@@ -133,7 +133,7 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
 2. `kolla-ansible -t nova deploy-containers --limit compute001` restarts only compute001's nova containers. Drift is
    detected by `kolla_set_configs --check` inside `compare_container`. On compute001 its tasks make 4 remote module
    invocations (`setup` and 3 `compare_container`: nova-libvirt, nova-ssh, nova-compute) plus the delegated fact loop
-   (`gather-facts.yml:15-22, :41-54`; `roles/nova-cell/tasks/check-containers.yml:2-22`). Ussuri made 7, because common
+   (`gather-facts.yml:11-22, :41-52`; `roles/nova-cell/tasks/check-containers.yml:2-22`). Ussuri made 7, because common
    ran too through the roles' `meta` dependency; Zed roles have no `meta` and common runs only in its own play,
    tagged `common` (`site.yml:86-97`) ([Compute scaling
    §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)), with no
@@ -161,7 +161,7 @@ Caveats:
   task is already unchanged. No later Kolla run restarts the container for it, step 2 included. It takes effect only at
   the next restart for another reason.
 - Hosts restarted by Docker or reboot also pick up the new config, because `COPY_ALWAYS` copies the files and rewrites
-  `/run_command` at container start (kolla `docker/base/set_configs.py:302-316, :535-541`). Keep the window short.
+  `/run_command` at container start (kolla `docker/base/set_configs.py:299-313, :386-391`). Keep the window short.
 
 ## Related
 
