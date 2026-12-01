@@ -1,6 +1,6 @@
 ---
 title: Octavia
-description: "Where the 2026.1 study covers Octavia (role octavia): the amphora resources it creates, the jobboard on Valkey, the persistence DB and known bugs."
+description: "Where the 2026.2 study covers Octavia (role octavia): the amphora resources it creates, the jobboard on Valkey, the persistence DB and known bugs."
 tags: [octavia, upgrade, one-shot, prechecks, dependencies, bugs, unknowns]
 ---
 
@@ -11,7 +11,7 @@ This page is the starting point for Octavia, the `octavia` role: the containers 
 `enable_octavia_driver_agent` (default: only with `neutron_plugin_agent: ovn`, `group_vars/all/octavia.yml:3`)
 (`roles/octavia/defaults/main.yml:2-64`), on the control
 nodes of the example inventory (`inventory/multinode:151-152`), selected by the tag `octavia` (`site.yml:962-976`).
-**Still holds in 2026.1:** with `octavia_auto_configure` (default: true when `amphora` is in `octavia_provider_drivers`,
+**Still holds in 2026.2:** with `octavia_auto_configure` (default: true when `amphora` is in `octavia_provider_drivers`,
 which it is by default, `group_vars/all/octavia.yml:12`, `roles/octavia/defaults/main.yml:389`), `deploy` and `reconfigure`
 create the amphora flavor, SSH keypair, security groups, lb-mgmt network and subnet (and a router for IPv6), run_once
 on `octavia-api[0]` (`roles/octavia/tasks/deploy.yml:5-7`, `roles/octavia/tasks/prepare.yml:2-169`) [CODE]. The amphora
@@ -20,7 +20,7 @@ image and the four certificate files are still the operator's ([Component depend
 jobboard by default (`group_vars/all/octavia.yml:4`), which needs Valkey (Redis or Valkey in 2025.1, Redis alone in
 2024.1), and a second database, `octavia_persistence` [CODE].
 
-**Changed in 2026.1** [CODE]:
+**Since 2026.1** [CODE]:
 
 - **Jobboard on Valkey only:** the Redis role and `enable_redis` are gone; with the jobboard on, the `[task_flow]`
   section lists the `valkey` hosts with `valkey_master_password` and `valkey_sentinel_port`
@@ -79,7 +79,7 @@ jobboard by default (`group_vars/all/octavia.yml:4`), which needs Valkey (Redis 
 The lists below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to
 check around a run and what stays open; the service card follows them.
 
-## Since 2024.1, still in 2026.1
+## Since 2024.1, still in 2026.2
 
 - **The jobboard and its database** [CODE]: `octavia.conf` gets a `[task_flow]` section with
   `persistence_connection` to `octavia_persistence` (`roles/octavia/templates/octavia.conf.j2:175-187`,
@@ -92,7 +92,7 @@ check around a run and what stays open; the service card follows them.
   the jobboard points at hosts with no Valkey is [NOT AVAILABLE].
 - **The bootstrap container also runs `upgrade_persistence`** [CODE]: with `KOLLA_BOOTSTRAP`, the `octavia-api` image
   runs `octavia-db-manage upgrade head` then `octavia-db-manage upgrade_persistence` (kolla
-  `docker/octavia/octavia-api/extend_start.sh:5-9`), on every deploy, reconfigure and upgrade
+  `kolla/docker/octavia/octavia-api/extend_start.sh:5-9`), on every deploy, reconfigure and upgrade
   (`roles/octavia/tasks/bootstrap_service.yml:2-20`). What `upgrade_persistence` does when the jobboard is off is
   [NOT AVAILABLE].
 - **`kolla-ansible octavia-certificates --check-expiry <days>`** [CODE]: it adds
@@ -198,7 +198,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   hosts [CODE].
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
-  5, read against 2026.1: `heartbeat_key = insecure` is still hard-coded (`roles/octavia/templates/octavia.conf.j2:81`);
+  5, read against 2026.2: `heartbeat_key = insecure` is still hard-coded (`roles/octavia/templates/octavia.conf.j2:81`);
   the amp network, secgroup and flavor are filled in by default (`octavia_auto_configure`) and stay unchecked only with
   it off; the admin-role removal on upgrade is gone; the HM precheck still tests the port on `api_interface_address`
   while the health manager binds `octavia_network_interface_address` (`roles/octavia/tasks/precheck.yml:31-40`,
@@ -216,7 +216,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
   15: Barbican and other bootstraps (octavia, manila, ceilometer, masakari, zun, cyborg) re-run their DB sync container
   on every deploy/reconfigure. For Octavia this now includes `upgrade_persistence` (kolla
-  `docker/octavia/octavia-api/extend_start.sh:5-9`) [CODE].
+  `kolla/docker/octavia/octavia-api/extend_start.sh:5-9`) [CODE].
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": a reconfigure re-runs Keystone registration, DB
   creation/grants and the DB-sync bootstrap containers of most services [CODE].
 - [What is not known](../troubleshooting/what-is-not-known.md#in-the-fact-sheets): fact sheet D has its own

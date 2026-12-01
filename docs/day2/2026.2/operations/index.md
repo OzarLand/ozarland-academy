@@ -6,8 +6,8 @@ tags: [reconfigure, deploy, upgrade, genconfig, deploy-containers, pull, serial,
 
 # Operations
 
-What Kolla-Ansible 2026.1 commands do when they run against a live platform, read from the source of the **unmodified
-`site.yml`**, its roles and ansible-core 2.20.12. Nothing was run against a host.
+What Kolla-Ansible 2026.2 commands do when they run against a live platform, read from the source of the **unmodified
+`site.yml`**, its roles and ansible-core 2.21.7. Nothing was run against a host.
 
 <img src="../assets/images/S3-predict-a-run.webp" width="1536" height="1024" loading="lazy" alt="LUMO holds a parchment beside a small brass server model on a workbench while Jo, carrying a crate, waits before touching anything.">
 
@@ -44,7 +44,7 @@ CLI is a Python program, and its options follow the sub-command (`kolla-ansible 
 >   large workload: [Why a small change creates a large workload](../risk/small-change-large-workload.md).
 > - **Keep the frontend file untouched:** `--skip-tags haproxy` ([Reconfigure a single service
 >   §1.2](reconfigure-a-service.md#12-avoid-touching-haproxy-during-a-service-run)). **Push `common` changes:**
->   **changed in 2026.1**, `-t common,cron,fluentd`: `-t common` alone reaches only the `logs` and `kolla_toolbox`
+>   **since 2026.1**, `-t common,cron,fluentd`: `-t common` alone reaches only the `logs` and `kolla_toolbox`
 >   plays ([Apply `common` changes (fluentd, cron, kolla_toolbox)
 >   §1.1](apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox); [F2](../reference/findings.md#f2)).
 > - **Add a compute:** `bootstrap-servers`, `pull` and `deploy`, each with `--limit` ([Add a compute node
@@ -76,7 +76,7 @@ the page cites, in its text or in its "Related" list.
 Two CLI commands have no operation page: `migrate-container-engine` (since 2025.1), which moves every container from
 one engine to the other without asking for confirmation ([R31](../risk/risk-register.md#r31)), and `prechecks`, whose
 2026.1 checks are in [Fact sheet E §5](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#5-ansiblerolesprechecks-kolla-ansible-prechecks).
-**Changed in 2026.1:** the RabbitMQ version check no longer names the removed `rabbitmq-upgrade` command
+**Since 2026.1:** the RabbitMQ version check no longer names the removed `rabbitmq-upgrade` command
 ([R28](../risk/risk-register.md#r28)), and the `mariadb_backup.yml` and `mariadb_recovery.yml` playbooks are renamed
 `mariadb-backup.yml` and `mariadb-recovery.yml` ([Database operations](database-operations.md)).
 
@@ -84,9 +84,9 @@ one engine to the other without asking for confirmation ([R31](../risk/risk-regi
 
 Every scenario assumes the same deployed state: 3 controllers, 2 network nodes, 3 computes, 1 storage node and 1
 monitoring node, with Keystone, Glance, Placement, Nova, Neutron/OVS, Cinder/LVM, Heat and Horizon. The container engine
-is Docker, still the default in 2026.1 (`kolla_container_engine: "docker"`, `group_vars/all/common.yml:221`) [CODE];
+is Docker, still the default in 2026.2 (`kolla_container_engine: "docker"`, `group_vars/all/common.yml:221`) [CODE];
 where a page describes the Podman path, it says so. Since 2025.1, ProxySQL is on by default in front of MariaDB and
-Swift is no longer deployed ([Swift](../components/swift.md)). **Changed in 2026.1:** the hosts run CentOS Stream 10,
+Swift is no longer deployed ([Swift](../components/swift.md)). **Since 2026.1:** the hosts run CentOS Stream 10,
 Rocky 10, Debian or Ubuntu noble (EL9 is refused by `prechecks`), RabbitMQ 4.2 is the only image
 ([RabbitMQ](../components/rabbitmq.md)), and the `common` role is replaced by four plays
 ([Apply `common` changes](apply-common-changes.md)).
@@ -100,7 +100,7 @@ The examples assume:
 
 - the inventory is `/etc/kolla/multinode` (adapt `-i`);
 - `globals.yml` and `passwords.yml` are in `/etc/kolla`;
-- Ansible is ansible-core 2.20 (`requirements.txt:14` accepts 2.19.1 to 2.20; only 2.20.12 was read).
+- Ansible is ansible-core 2.20 (`requirements.txt:14` accepts 2.19.1 to 2.20; only 2.21.7 was read).
 
 Conventions:
 
@@ -118,7 +118,7 @@ the exec, is drift (`module_utils/kolla_docker_worker.py:147-186`). With Podman,
 drift, 1 is drift, and any other non-zero code fails the task (`module_utils/kolla_podman_worker.py:523-562`)
 ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
 Since 2025.1, the check also reports a command that differs from `/run_command` and a dropped `config.json` entry
-([F14](../reference/findings.md#f14), [F21](../reference/findings.md#f21)). **Changed in 2026.1:** every comparison
+([F14](../reference/findings.md#f14), [F21](../reference/findings.md#f21)). **Since 2026.1:** every comparison
 runs, instead of stopping at the first difference, and the result lists each one in `comparison_failures`
 ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)).
 The unit template is unchanged since 2025.1; the volume comparison is what makes the first 2026.1 check report drift
@@ -143,7 +143,7 @@ labels](../start/conventions.md#evidence-labels).
 Three mechanisms explain almost every surprise on the operation pages, so they are restated here, each with the section
 that establishes it. The 2024.1 list had loop-notify as its second item; it has been gone since 2025.1.
 
-1. **Config drift ⇒ full container stop/start.** It is never a reload. Still holds in 2026.1: the stop timeout is
+1. **Config drift ⇒ full container stop/start.** It is never a reload. Still holds in 2026.2: the stop timeout is
    `docker_graceful_timeout`, **60 s** by default (`group_vars/all/common.yml:55`), passed to the module as
    `graceful_timeout` in `docker_common_options` (`group_vars/all/common.yml:67`). Each container runs under a
    `kolla-<name>-container.service` systemd unit, and a restart goes through that unit

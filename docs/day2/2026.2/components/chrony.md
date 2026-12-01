@@ -10,11 +10,11 @@ This page was the starting point for chrony, the `chrony` role of Ussuri. **2026
 2025.1 had none [CODE]: `ansible/roles/` has no `chrony` directory (none of its 75 roles mentions chrony outside the
 prechecks), `site.yml` has no chrony play (its first service plays are `logs`, `kolla_toolbox`, `cron` and `fluentd`,
 `site.yml:84-140`), `inventory/multinode`
-has no `chrony` or `chrony-server` group, and kolla 2026.1 has no `docker/chrony` image. Kolla-Ansible does not deploy
+has no `chrony` or `chrony-server` group, and kolla 2026.1 has no `kolla/docker/chrony` image. Kolla-Ansible does not deploy
 a time service. Time sync is left to the host, and the only code that deals with it is a precheck ([Before and after a
 run](#before-and-after-a-run)), unchanged in substance since 2023.1 (2026.1 only names the block and moves its `when`
 to the top, `roles/prechecks/tasks/timesync_checks.yml:2-4`). The page keeps its sections so that links to it still resolve;
-each says what applies in 2026.1.
+each says what applies in 2026.2.
 
 ## Where to look
 
@@ -28,7 +28,7 @@ each says what applies in 2026.1.
   §1.1](../operations/apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox):
   `kolla-ansible reconfigure -i multinode -t common,cron,fluentd`.
 - [Command quick lookup by tag](../operations/command-quick-lookup.md), row `-t chrony reconfigure`: no `chrony` role or
-  play in 2026.1; only the `always`-tagged plays run (fact gathering, `site.yml:2-6` and `gather-facts.yml:26`, `:62`;
+  play in 2026.2; only the `always`-tagged plays run (fact gathering, `site.yml:2-6` and `gather-facts.yml:26`, `:62`;
   host grouping, `site.yml:8-71`; its `always` tag is at `:71`) [CODE].
 - Host time sync itself is checked by `kolla-ansible prechecks` (`kolla_ansible/cli/commands.py:102-125` sets
   `kolla_action=precheck`; the prechecks play runs on the group `kolla_action_precheck`, `site.yml:73-82`) [CODE].
@@ -73,7 +73,7 @@ each says what applies in 2026.1.
      the command's return code is not 0 (`timesync_checks.yml:5-30`);
   2. `timedatectl status`; fails when its output lacks `synchronized: yes` (`timesync_checks.yml:32-48`).
 - `roles/prechecks/tasks/datetime_checks.yml:2-13` also fails when `/etc/localtime` is missing, on all hosts; it is
-  bind-mounted into the containers (e.g. `roles/iscsi/defaults/main.yml:43`) [CODE]. **Changed in 2026.1:** the
+  bind-mounted into the containers (e.g. `roles/iscsi/defaults/main.yml:43`) [CODE]. **Since 2026.1:** the
   `/etc/timezone` check of the Debian family is gone, together with the `/etc/timezone` bind mount of almost every
   container (Debian trixie no longer ships the file; upstream commit `536f4ae1a`). Three containers still mount it on
   Debian-family hosts: the Prometheus OpenStack network and Valkey exporters and `neutron_ovn_vpn_agent`
@@ -92,7 +92,7 @@ each says what applies in 2026.1.
   [§4.8](../reference/factsheets/a-infra-lb-ovn.md#48-operationally-notable); [fact sheet D
   §5.12](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#512-chrony)): the VIP as internal time
   source, `ip_nonlocal_bind` on the chrony servers, the public pool default, a chrony restart stepping the clock. None
-  of them applies to 2026.1: there is no chrony container, configuration or VIP time source to restart or reconfigure.
+  of them applies to 2026.2: there is no chrony container, configuration or VIP time source to restart or reconfigure.
 - [NOT AVAILABLE] Which time source the hosts use, and how the operator configures it: the host NTP daemon is outside
   the Kolla-Ansible code. The precheck only proves that one of five daemons is active and that `timedatectl` reports a
   synchronised clock at precheck time; no deploy or reconfigure task checks it again.
@@ -109,7 +109,7 @@ each says what applies in 2026.1.
 
 The rows of the card are explained in [How to read a service card](index.md#how-to-read-a-service-card).
 
-<!-- Service card removed: there is no chrony role in 2026.1. -->
+<!-- Service card removed: there is no chrony role in 2026.2. -->
 
 ## Related
 

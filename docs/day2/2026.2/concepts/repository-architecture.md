@@ -1,15 +1,15 @@
 ---
 title: Repository architecture
-description: "How Kolla-Ansible 2026.1 is built: the Python CLI, site.yml, role anatomy, the shared check-containers step, custom modules and the collection."
+description: "How Kolla-Ansible 2026.2 is built: the Python CLI, site.yml, role anatomy, the shared check-containers step, custom modules and the collection."
 tags: [deploy, reconfigure, genconfig, handlers, kolla-set-configs, serial, images, inventory, docker, podman, check]
 remember:
   - "<code>reconfigure</code> is <code>deploy</code>: it re-runs Keystone registration, DB creation and the bootstrap (DB sync) container of most services. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: a container restarts only when the shared check-containers step finds it different (image, parameters, <code>kolla_set_configs --check</code>, systemd unit), and only that container's handler is notified. <span class=\"ev ev-code\">CODE</span>"
   - "A config change is applied by a full stop/start, never a reload; the stop timeout is the 60 s of <code>docker_graceful_timeout</code>, written into each container's systemd unit. <span class=\"ev ev-code\">CODE</span>"
-  - "New in 2026.1: the <code>common</code> role is split into four plays, <code>logs</code>, <code>kolla_toolbox</code>, <code>cron</code> and <code>fluentd</code>; the <code>common</code> tag reaches only the first two. <span class=\"ev ev-code\">CODE</span>"
-  - "New in 2026.1: the <code>kolla_toolbox</code> module runs <code>ansible-runner</code> inside the toolbox container, so it needs the 2026.1 toolbox image. <span class=\"ev ev-code\">CODE</span>"
+  - "Since 2026.1: the <code>common</code> role is split into four plays, <code>logs</code>, <code>kolla_toolbox</code>, <code>cron</code> and <code>fluentd</code>; the <code>common</code> tag reaches only the first two. <span class=\"ev ev-code\">CODE</span>"
+  - "Since 2026.1: the <code>kolla_toolbox</code> module runs <code>ansible-runner</code> inside the toolbox container, so it needs the 2026.1 toolbox image. <span class=\"ev ev-code\">CODE</span>"
 quiz:
-  - q: "In 2026.1, what decides whether a running container is restarted by <code>deploy</code> or <code>reconfigure</code>?"
+  - q: "In 2026.2, what decides whether a running container is restarted by <code>deploy</code> or <code>reconfigure</code>?"
     options: ["The config task that wrote a changed file notifies the restart handler", "The shared check-containers step: it compares each container and notifies only the handlers of the containers that differ"]
     answer: 1
     explain: "The config step of almost every role notifies no handler. <code>service-check-containers</code> runs <code>compare_container</code> for each enabled container and notifies <code>Restart &lt;service&gt; container</code> only for those reported changed; in 2026.1 it also prints which handlers it notifies <span class=\"ev ev-code\">CODE</span>."
@@ -29,7 +29,7 @@ quiz:
     answer: 1
     explain: "<code>Reconfigure</code> sets <code>kolla_serial</code> to the constant 0, and the command's own extra vars are placed after the user's; ansible-core merges <code>-e</code> options in order, so the later value replaces yours <span class=\"ev ev-code\">CODE</span>."
     see: "2-from-cli-to-ansible-playbook"
-  - q: "In 2026.1, which plays does <code>kolla-ansible reconfigure -t common</code> run?"
+  - q: "In 2026.2, which plays does <code>kolla-ansible reconfigure -t common</code> run?"
     options: ["The four plays that replace the old common role: logs, kolla_toolbox, cron and fluentd", "Only the <code>logs</code> and <code>kolla_toolbox</code> plays: <code>cron</code> and <code>fluentd</code> carry only their own tag"]
     answer: 1
     explain: "The <code>common</code> tag is on the <code>logs</code> and <code>kolla_toolbox</code> plays only; <code>cron</code> and <code>fluentd</code> need <code>-t cron</code> and <code>-t fluentd</code> <span class=\"ev ev-code\">CODE</span>."
@@ -55,7 +55,7 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 > - **Since 2025.1: one shared step decides restarts.** The config step of almost every role no longer notifies a
 >   handler. Every role's `check-containers.yml` imports `service-check-containers`, which compares each container
 >   (image, parameters, `kolla_set_configs --check`, systemd unit) and notifies only the handlers of the containers
->   that differ. **Changed in 2026.1:** the comparison lists every difference in `comparison_failures`, and the
+>   that differ. **Since 2026.1:** the comparison lists every difference in `comparison_failures`, and the
 >   notify task prints the handlers it notifies [CODE] ([§4.3](#43-the-config--check--handler-pattern)).
 > - **A config change is applied by a full stop/start, never a reload.** The handler recreates the container when the
 >   image or parameters differ and otherwise restarts its systemd unit; the stop timeout is the 60 s of
@@ -67,11 +67,11 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 >   user's `-e` options, and ansible-core keeps the last value, so these two commands always run each play on all its
 >   hosts at once; `deploy` and the others pass no `kolla_serial`, so `-e kolla_serial=N` still batches them [CODE]
 >   ([§2](#2-from-cli-to-ansible-playbook)).
-> - **New in 2026.1: `common` is split into four plays.** `logs` and `kolla_toolbox` carry the tag `common`;
+> - **Since 2026.1: `common` is split into four plays.** `logs` and `kolla_toolbox` carry the tag `common`;
 >   `cron` and `fluentd` carry only their own tag, so `-t common reconfigure` no longer touches them. The inventory
 >   groups `kolla-logs` and `kolla-toolbox` are renamed `kolla_logs` and `kolla_toolbox`, and no precheck looks for
 >   them [CODE] ([§5.1](#51-the-common-role-and-the-common_run-guard)).
-> - **New in 2026.1: the `kolla_toolbox` module runs `ansible-runner` inside the toolbox container** and fails when
+> - **Since 2026.1: the `kolla_toolbox` module runs `ansible-runner` inside the toolbox container** and fails when
 >   the container has no `ansible-runner`, which the 2025.1 image lacks. Every Keystone, MariaDB and RabbitMQ task
 >   that goes through it needs the 2026.1 toolbox first [CODE]
 >   ([§6](#6-custom-modules--container-lifecycle-via-kolla_container)).
@@ -79,13 +79,13 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 >   ansible-collection-kolla, which `kolla-ansible install-deps` installs from `requirements.yml`; the collection
 >   installs Docker or Podman and, **since 2026.1**, writes `kolla.target` [CODE] ([§1](#1-top-level-layout)).
 
-> Scope: the `22.2.0` tag of `openstack/kolla-ansible` (commit `a3badc9`), with ansible-collection-kolla at the
-> `stable/2026.1` branch that `requirements.yml` pins (studied at commit `0662888`; the branch has no 2026.1 tag). Unprefixed
+> Scope: the `22.2.0` tag of `openstack/kolla-ansible` (commit `4b493ef`), with ansible-collection-kolla at the
+> `stable/2026.1` branch that `requirements.yml` pins (studied at commit `ab3f6c2`; the branch has no 2026.2 tag). Unprefixed
 > paths are relative to the `ansible/` directory of the kolla-ansible checkout (`site.yml`, `roles/…`,
 > `group_vars/…`, `library/…`, `module_utils/…`); paths that start with `kolla_ansible/`, `tools/`, `etc/` or `doc/`,
-> and `setup.cfg`, `requirements.txt`, `requirements.yml` and `requirements-core.yml`, are at the root of the
-> checkout. Paths prefixed `ansible-collection-kolla`, `kolla` or `ansible-core 2.20.12` point into the collection, the
-> kolla image repository (`22.2.0`, commit `c4e2308`) or the Ansible source. The evidence labels **[CODE]** and
+> and `pyproject.toml`, `setup.cfg`, `requirements.txt`, `requirements.yml` and `requirements-core.yml`, are at the root of the
+> checkout. Paths prefixed `ansible-collection-kolla`, `kolla` or `ansible-core 2.21.7` point into the collection, the
+> kolla image repository (`22.2.0`, commit `27e4241`) or the Ansible source. The evidence labels **[CODE]** and
 > **[NOT AVAILABLE]** are defined once, in [Evidence labels](../start/conventions.md#evidence-labels).
 
 ---
@@ -94,24 +94,24 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 
 | Path | What it is | Why it matters for Day 2 |
 |---|---|---|
-| `kolla_ansible/cmd/kolla_ansible.py`, `kolla_ansible/cli/commands.py`, `kolla_ansible/ansible.py` | **Since 2025.1.** The `kolla-ansible` console script (`setup.cfg:42-47`) is a `cliff` application (`kolla_ansible/cmd/kolla_ansible.py:15,21-29`). Each sub-command is a class in `commands.py`, registered under `kolla_ansible.cli` (`setup.cfg:49-75`); `ansible.py` builds and runs the `ansible-playbook` command (`kolla_ansible/ansible.py:232-304`). Unchanged in 2026.1 except `commands.py` ([§2](#2-from-cli-to-ansible-playbook)) | Decides which playbook runs and which extra vars are added ([§2](#2-from-cli-to-ansible-playbook)) |
-| `requirements.txt` | Python requirements of the package, among them `ansible-core>=2.19,!=2.19.0,<2.21` (`requirements.txt:14`; 2025.1: `>=2.17,<2.19`) | The CLI does not check the installed version at run time (no version check in `kolla_ansible/`); `prechecks` does, and fails outside 2.19 to 2.20 (`roles/prechecks/vars/main.yml:4-5`, `roles/prechecks/tasks/package_checks.yml:22-32`). A 2025.1 control host on ansible-core 2.18 must change its Ansible before it runs 2026.1 |
-| `requirements.yml` | Ansible Galaxy requirements: one collection, `https://opendev.org/openstack/ansible-collection-kolla`, `type: git`, `version: stable/2026.1` (`requirements.yml:2-5`) | Installed by `kolla-ansible install-deps` (`kolla_ansible/cli/commands.py:94-99`, `kolla_ansible/ansible.py:307-318`), which now retries `ansible-galaxy collection install --force` up to five times (`kolla_ansible/utils.py:96-127`). Without it `bootstrap-servers` cannot find its role. A branch, not a tag: what is installed is whatever the branch holds at install time |
-| `requirements-core.yml` | Seven Galaxy collections with upper bounds: `ansible.netcommon`, `ansible.posix`, `ansible.utils`, `community.crypto`, `community.general`, `community.docker`, `containers.podman` (`requirements-core.yml:2-23`); **changed in 2026.1**, each upper bound is one major version higher (e.g. `community.docker` `<6` becomes `<7`) | `install-deps` always installs it, after `requirements.yml` (`kolla_ansible/ansible.py:315-318`) |
-| ansible-collection-kolla (`openstack.kolla`, ansible-collection-kolla `galaxy.yml:2-3`) | Separate repository, roles only (no modules or plugins): `apparmor_libvirt`, `baremetal`, `docker`, `docker_sdk`, `etc_hosts`, `journal` (**new in 2026.1**), `kolla_user`, `packages`, `podman`, `podman_sdk` | Holds the host-bootstrap code. kolla-ansible references it in one place: `kolla-host.yml:13` (`role: openstack.kolla.baremetal`). `baremetal` imports `etc_hosts`, `journal`, `packages`, `openstack.kolla.{{ container_engine }}`, `kolla_user`, `openstack.kolla.{{ container_engine }}_sdk` and `apparmor_libvirt`, with `container_engine` defaulting to `kolla_container_engine` or `docker` (ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-8`, `install.yml:30-36`, `post-install.yml:2-18`, `defaults/main.yml:19`). **New in 2026.1:** it also writes `/etc/systemd/system/kolla.target` (ansible-collection-kolla `roles/baremetal/tasks/post-install.yml:47-52`), which the 2025.1 `common` role did |
-| `site.yml` | The main playbook (69 plays once `gather-facts.yml`, `mariadb.yml`, `rabbitmq.yml` and `nova.yml` are expanded: 49 + 2 + 5 + 3 + 10; 71 in 2025.1). **Changed in 2026.1:** every play and `import_playbook` has a `name` | Every `deploy`, `reconfigure`, `upgrade`, `pull`, `stop`, `prechecks`, `check`, `genconfig`, `validate-config`, `deploy-containers` run goes through it |
+| `kolla_ansible/cmd/kolla_ansible.py`, `kolla_ansible/cli/commands.py`, `kolla_ansible/ansible.py` | **Since 2025.1.** The `kolla-ansible` console script (`pyproject.toml:32-37`; **since 2026.2** the package metadata is in `pyproject.toml`, `setup.cfg` keeps only `data_files`) is a `cliff` application (`kolla_ansible/cmd/kolla_ansible.py:15,21-29`). Each sub-command is a class in `commands.py`, registered under `kolla_ansible.cli` (`pyproject.toml:39-65`); `ansible.py` builds and runs the `ansible-playbook` command (`kolla_ansible/ansible.py:232-304`). Unchanged in 2026.2 ([§2](#2-from-cli-to-ansible-playbook)) | Decides which playbook runs and which extra vars are added ([§2](#2-from-cli-to-ansible-playbook)) |
+| `requirements.txt` | Python requirements of the package, among them `ansible-core>=2.20,<2.22` (`requirements.txt:14`; 2026.1: `>=2.19,!=2.19.0,<2.21`); **since 2026.2** Python 3.12 or later (`pyproject.toml:14`; 2026.1: 3.11) | The CLI does not check the installed version at run time (no version check in `kolla_ansible/`); `prechecks` does, and fails outside 2.20 to 2.21 (`roles/prechecks/vars/main.yml:4-5`, `roles/prechecks/tasks/package_checks.yml:22-32`). A 2026.1 control host on ansible-core 2.19 must change its Ansible before it runs 2026.2 |
+| `requirements.yml` | Ansible Galaxy requirements: one collection, `https://opendev.org/openstack/ansible-collection-kolla`, `type: git`, `version: stable/2026.2` (`requirements.yml:2-5`) | Installed by `kolla-ansible install-deps` (`kolla_ansible/cli/commands.py:94-99`, `kolla_ansible/ansible.py:307-318`), which now retries `ansible-galaxy collection install --force` up to five times (`kolla_ansible/utils.py:96-127`). Without it `bootstrap-servers` cannot find its role. A branch, not a tag: what is installed is whatever the branch holds at install time |
+| `requirements-core.yml` | Seven Galaxy collections with upper bounds: `ansible.netcommon`, `ansible.posix`, `ansible.utils`, `community.crypto`, `community.general`, `community.docker`, `containers.podman` (`requirements-core.yml:2-23`); **since 2026.2**, `community.general` `<14` and `community.docker` `<6` (`requirements-core.yml:15-20`; 2026.1: `<12` and `<5`), the others unchanged | `install-deps` always installs it, after `requirements.yml` (`kolla_ansible/ansible.py:315-318`) |
+| ansible-collection-kolla (`openstack.kolla`, ansible-collection-kolla `galaxy.yml:2-3`) | Separate repository, roles only (no modules or plugins): `apparmor_libvirt`, `baremetal`, `docker`, `docker_sdk`, `etc_hosts`, `journal` (**since 2026.1**), `kolla_user`, `packages`, `podman`, `podman_sdk` | Holds the host-bootstrap code. kolla-ansible references it in one place: `kolla-host.yml:13` (`role: openstack.kolla.baremetal`). `baremetal` imports `etc_hosts`, `journal`, `packages`, `openstack.kolla.{{ container_engine }}`, `kolla_user`, `openstack.kolla.{{ container_engine }}_sdk` and `apparmor_libvirt`, with `container_engine` defaulting to `kolla_container_engine` or `docker` (ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-8`, `install.yml:30-36`, `post-install.yml:2-18`, `defaults/main.yml:19`). **Since 2026.1:** it also writes `/etc/systemd/system/kolla.target` (ansible-collection-kolla `roles/baremetal/tasks/post-install.yml:47-52`), which the 2025.1 `common` role did |
+| `site.yml` | The main playbook (69 plays once `gather-facts.yml`, `mariadb.yml`, `rabbitmq.yml` and `nova.yml` are expanded: 49 + 2 + 5 + 3 + 10; 71 in 2025.1). **Since 2026.1:** every play and `import_playbook` has a `name` | Every `deploy`, `reconfigure`, `upgrade`, `pull`, `stop`, `prechecks`, `check`, `genconfig`, `validate-config`, `deploy-containers` run goes through it |
 | `gather-facts.yml` | Imported first by `site.yml` (`site.yml:2-3`) and by `kolla-host.yml` (`kolla-host.yml:2-3`) | Fact gathering, including the special `--limit` path (see [Compute scaling](compute-scaling-and-performance.md)) |
 | `mariadb.yml`, `rabbitmq.yml` | Imported by `site.yml:144-145` and `:521-522` | MariaDB in 5 plays, RabbitMQ in 3 plays; the restart plays use `serial: "33%"` (`mariadb.yml:25,44`; `rabbitmq.yml:37`) |
 | `nova.yml` | Imported by `site.yml:682-683` | Nova is split into 10 plays (see [Nova deep dive](../components/nova-deep-dive.md)) |
 | `kolla-host.yml` | `bootstrap-servers`: `gather-facts.yml`, then one play on `baremetal` with `serial: kolla_serial` applying `openstack.kolla.baremetal` (`kolla-host.yml:1-14`) | Installs the container engine and changes the host OS. Can restart or reload the Docker daemon (ansible-collection-kolla `roles/docker/handlers/main.yml:2-8`) |
-| `destroy.yml`, `prune-images.yml`, `mariadb-backup.yml`, `mariadb-recovery.yml`, `post-deploy.yml`, `certificates.yml`, `octavia-certificates.yml`, `bifrost.yml`, `nova-libvirt-cleanup.yml`, `rabbitmq-reset-state.yml`, `rabbitmq-upgrade.yml`, `migrate-container-engine.yml` | Single-purpose playbooks. **Changed in 2026.1:** the two MariaDB playbooks are spelled with a hyphen, and `migrate-valkey.yml` is gone with its command. `rabbitmq-upgrade.yml` is still shipped, but no CLI command runs it (`setup.cfg:49-75`) | See [Operations](../operations/index.md) |
-| `roles/` | 75 role directories, none with a `meta/` directory. 52 are applied by the plays of `site.yml`; 6 by their own playbooks (`bifrost`, `certificates`, `octavia-certificates`, `destroy`, `prune-images`, `container-engine-migration`); 16 are helper roles imported by the others. **Changed in 2026.1:** new `logs`, `kolla_toolbox`, `cron`, `fluentd` and `prometheus-node-exporters`; gone `influxdb`, `telegraf`, `redis`, `kuryr`, `zun` and `venus`. `roles/common/` is left with one template, `kolla-toolbox.json.j2`, that no task uses (no reference to it under `ansible/`) | [§4](#4-anatomy-of-a-service-role) and [§5](#5-shared-helper-roles) |
-| `group_vars/all/*.yml` | **Changed in 2026.1:** the single `group_vars/all.yml` of 2025.1 is split into 52 files, 1,598 lines in all, one per topic (`common.yml`, `database.yml`, `nova.yml`, …; e.g. `kolla_container_engine: "docker"` at `group_vars/all/common.yml:221`), and most `"yes"`/`"no"` values are written `true`/`false`. A few `database_*` variables are defined both in `common.yml` and in `database.yml` with the same value (e.g. `group_vars/all/common.yml:367`, `group_vars/all/database.yml:11`) | Lowest-priority defaults. `globals.yml` overrides them |
+| `destroy.yml`, `prune-images.yml`, `mariadb-backup.yml`, `mariadb-recovery.yml`, `post-deploy.yml`, `certificates.yml`, `octavia-certificates.yml`, `bifrost.yml`, `nova-libvirt-cleanup.yml`, `rabbitmq-reset-state.yml`, `rabbitmq-upgrade.yml`, `migrate-container-engine.yml` | Single-purpose playbooks. **Since 2026.1:** the two MariaDB playbooks are spelled with a hyphen, and `migrate-valkey.yml` is gone with its command. `rabbitmq-upgrade.yml` is still shipped, but no CLI command runs it (`pyproject.toml:39-65`) | See [Operations](../operations/index.md) |
+| `roles/` | 75 role directories, none with a `meta/` directory. 52 are applied by the plays of `site.yml`; 6 by their own playbooks (`bifrost`, `certificates`, `octavia-certificates`, `destroy`, `prune-images`, `container-engine-migration`); 16 are helper roles imported by the others. **Since 2026.1:** new `logs`, `kolla_toolbox`, `cron`, `fluentd` and `prometheus-node-exporters`; gone `influxdb`, `telegraf`, `redis`, `kuryr`, `zun` and `venus`. `roles/common/` is left with one template, `kolla-toolbox.json.j2`, that no task uses (no reference to it under `ansible/`) | [§4](#4-anatomy-of-a-service-role) and [§5](#5-shared-helper-roles) |
+| `group_vars/all/*.yml` | **Since 2026.1:** the single `group_vars/all.yml` of 2025.1 is split into 52 files, 1,598 lines in all, one per topic (`common.yml`, `database.yml`, `nova.yml`, …; e.g. `kolla_container_engine: "docker"` at `group_vars/all/common.yml:221`), and most `"yes"`/`"no"` values are written `true`/`false`. A few `database_*` variables are defined both in `common.yml` and in `database.yml` with the same value (e.g. `group_vars/all/common.yml:367`, `group_vars/all/database.yml:11`) | Lowest-priority defaults. `globals.yml` overrides them |
 | `inventory/{all-in-one,multinode}` | Example inventories that define 177 groups each | Group membership drives where every container runs ([§8](#8-inventory-model)) |
-| `library/` | Custom modules: `kolla_container`, `kolla_toolbox`, `kolla_container_facts`. **Since 2025.1:** `kolla_container_volume_facts` is gone; its job and the old `get_container_env`/`get_container_state` actions moved to `kolla_container_facts`. **Changed in 2026.1:** `kolla_toolbox` is rewritten around `ansible-runner` | Main container interface: the service roles' container lifecycle goes through `kolla_container`. Many role tasks also run `{{ kolla_container_engine }} exec`/`inspect` directly ([§6](#6-custom-modules--container-lifecycle-via-kolla_container)) |
+| `library/` | Custom modules: `kolla_container`, `kolla_toolbox`, `kolla_container_facts`. **Since 2025.1:** `kolla_container_volume_facts` is gone; its job and the old `get_container_env`/`get_container_state` actions moved to `kolla_container_facts`. **Since 2026.1:** `kolla_toolbox` is rewritten around `ansible-runner` | Main container interface: the service roles' container lifecycle goes through `kolla_container`. Many role tasks also run `{{ kolla_container_engine }} exec`/`inspect` directly ([§6](#6-custom-modules--container-lifecycle-via-kolla_container)) |
 | `module_utils/` | `kolla_container_worker.py` (shared comparison logic), `kolla_docker_worker.py` (Docker SDK calls), `kolla_podman_worker.py` (Podman SDK calls), `kolla_systemd_worker.py` (one systemd unit per container) | Where `kolla_container` actually decides and acts ([§6](#6-custom-modules--container-lifecycle-via-kolla_container)) |
 | `action_plugins/` | `merge_configs` (INI merge) and `merge_yaml` | How `/etc/kolla/config` overrides are merged ([§7](#7-configuration-generation-and-overrides)) |
-| `filter_plugins/`, `kolla_ansible/*.py` | Jinja filters: `service_enabled_and_mapped_to_host`, `select_services_enabled_and_mapped_to_host`, `kolla_address`, `kolla_url`, `put_address_in_context`, `database_shards_info`, and, **new in 2026.1**, `bcrypt_hash` (`kolla_ansible/filters.py:130-149`) and the Nova cell filters of `kolla_ansible/nova_filters.py`; role-local filters in `roles/fluentd/filter_plugins/` (in `roles/common/` in 2025.1) and `roles/nova-cell/filter_plugins/` | Decide placement of a service on a host ([§4.4](#44-containers-and-placement)) |
+| `filter_plugins/`, `kolla_ansible/*.py` | Jinja filters: `service_enabled_and_mapped_to_host`, `select_services_enabled_and_mapped_to_host`, `kolla_address`, `kolla_url`, `put_address_in_context`, `database_shards_info`, and, **since 2026.1**, `bcrypt_hash` (`kolla_ansible/filters.py:130-149`) and the Nova cell filters of `kolla_ansible/nova_filters.py`; role-local filters in `roles/fluentd/filter_plugins/` (in `roles/common/` in 2025.1) and `roles/nova-cell/filter_plugins/` | Decide placement of a service on a host ([§4.4](#44-containers-and-placement)) |
 | `etc/kolla/globals.yml`, `etc/kolla/passwords.yml` | Templates copied to `/etc/kolla/` by the operator | `globals.yml`, `passwords.yml` and every `.yml`, `.yaml` or `.json` file in `/etc/kolla/globals.d/` are passed as **extra-vars** ([§2.1](#21-variable-precedence-that-matters)) |
 | `tools/cleanup-*`, `tools/kolla-libvirt-guests-{docker,podman}.service`, `tools/virt-guest-shutdown.target` | Host utilities | `cleanup-host` deletes network namespaces and links (`tools/cleanup-host:5-22`; see [Risk register](../risk/risk-register.md)) |
 | `doc/source/` | Documentation (`user/ansible-tuning.rst`, `reference/deployment-and-bootstrapping/bootstrap-servers.rst`, …) | Used only to cross-check, never as the source of truth |
@@ -150,7 +150,7 @@ code (`kolla_ansible/utils.py:174-191`, `kolla_ansible/ansible.py:297-304`).
 
 | Command | Playbook | Extra vars added | `kolla_serial` passed? | Evidence |
 |---|---|---|---|---|
-| `prechecks` | `site.yml` | `kolla_action=precheck`; **new in 2026.1**, `kolla_test_images=yes` with `--use-test-images` | no | `kolla_ansible/cli/commands.py:102-125` |
+| `prechecks` | `site.yml` | `kolla_action=precheck`; **since 2026.1**, `kolla_test_images=yes` with `--use-test-images` | no | `kolla_ansible/cli/commands.py:102-125` |
 | `check` | `site.yml` | `kolla_action=check` | no | `:526-537` |
 | `bootstrap-servers` | `kolla-host.yml` | `kolla_action=bootstrap-servers`, `ansible_python_interpreter=auto_silent` (dropped when the user passes their own `-e ansible_python_interpreter=…`, `:67-77`) | no (the playbook has its own `serial: kolla_serial`) | `:173-185` |
 | `deploy` | `site.yml` | `kolla_action=deploy` | **no** | `:250-261` |
@@ -162,22 +162,22 @@ code (`kolla_ansible/utils.py:174-191`, `kolla_ansible/ansible.py:297-304`).
 | `validate-config` | `site.yml` | `kolla_action=config_validate` | no | `:158-170` |
 | `stop` | `site.yml` | `kolla_action=stop`, `kolla_action_stop_ignore_missing=yes\|no` (needs `--yes-i-really-really-mean-it`; `--ignore-missing` is new) | no | `:307-337` |
 | `destroy` | `destroy.yml` | `kolla_action=destroy`, `destroy_include_dev`, `destroy_include_images` (needs `--yes-i-really-really-mean-it`) | no | `:340-381` |
-| `mariadb-recovery` | `mariadb-recovery.yml` (**renamed in 2026.1**) | `kolla_action=deploy` | no | `kolla_ansible/cli/commands.py:498-509`; name at `setup.cfg:72` |
-| `mariadb-backup` | `mariadb-backup.yml` (**renamed in 2026.1**) | `kolla_action=backup`, `mariadb_backup_type=full\|incremental` (`--full` is the default) | no | `kolla_ansible/cli/commands.py:465-495`; name at `setup.cfg:71` |
-| `post-deploy` | `post-deploy.yml` | `kolla_action=post-deploy` (**new in 2026.1**) | no | `kolla_ansible/cli/commands.py:278-289` |
-| `prune-images` | `prune-images.yml` | `kolla_action=prune-images` (**new in 2026.1**; needs `--yes-i-really-really-mean-it`) | no | `kolla_ansible/cli/commands.py:384-406` |
+| `mariadb-recovery` | `mariadb-recovery.yml` (**renamed in 2026.1**) | `kolla_action=deploy` | no | `kolla_ansible/cli/commands.py:498-509`; name at `pyproject.toml:52` |
+| `mariadb-backup` | `mariadb-backup.yml` (**renamed in 2026.1**) | `kolla_action=backup`, `mariadb_backup_type=full\|incremental` (`--full` is the default) | no | `kolla_ansible/cli/commands.py:465-495`; name at `pyproject.toml:51` |
+| `post-deploy` | `post-deploy.yml` | `kolla_action=post-deploy` (**since 2026.1**) | no | `kolla_ansible/cli/commands.py:278-289` |
+| `prune-images` | `prune-images.yml` | `kolla_action=prune-images` (**since 2026.1**; needs `--yes-i-really-really-mean-it`) | no | `kolla_ansible/cli/commands.py:384-406` |
 | `install-deps` | – | runs `ansible-galaxy collection install` for `requirements.yml` and `requirements-core.yml`, then exits | – | `kolla_ansible/cli/commands.py:94-99`; `kolla_ansible/ansible.py:307-318` |
 
 The 2026.1 CLI also has `gather-facts`, `certificates`, `octavia-certificates` (`--check-expiry <days>` adds
 `octavia_certs_check_expiry=yes` and `octavia_certs_expiry_limit`), `deploy-bifrost`, `deploy-servers`,
 `upgrade-bifrost`, `rabbitmq-reset-state`, `nova-libvirt-cleanup` and `migrate-container-engine`
 (`kolla_ansible/cli/commands.py:80-91, :202-247, :409-462, :512-523, :540-553`), none of which passes `kolla_serial`.
-**Changed in 2026.1:** `migrate-valkey` is gone, and every command except `install-deps` now passes a `kolla_action`
+**Since 2026.1:** `migrate-valkey` is gone, and every command except `install-deps` now passes a `kolla_action`
 of its own: `gather-facts`, `certificates`, `octavia-certificates`, `post-deploy`, `prune-images`,
 `rabbitmq-reset-state`, `nova-libvirt-cleanup` and `migrate-container-engine` did not in 2025.1
 (`kolla_ansible/cli/commands.py:87,209,232,285,402,458,519,549`). As the command's extra vars come after the user's
 `-e`, an `-e kolla_action=…` no longer changes what these commands run [CODE]. `rabbitmq-upgrade` is not a command
-(`setup.cfg:49-75`).
+(`pyproject.toml:39-65`).
 
 Consequences [CODE]:
 
@@ -188,9 +188,9 @@ Consequences [CODE]:
   constant of the module, not an environment variable (`kolla_ansible/cli/commands.py:20-22`), and `Reconfigure` and
   `Upgrade` add `kolla_serial` with that value (`:151,300`). The command's extra vars come after the user's `-e`
   options (`kolla_ansible/ansible.py:261-266`), and ansible-core merges the `-e` options in the order given, a later
-  value replacing an earlier one (ansible-core 2.20.12 `lib/ansible/utils/vars.py:78-89,184-206`). So
+  value replacing an earlier one (ansible-core 2.21.7 `lib/ansible/utils/vars.py:78-89,184-206`). So
   `kolla-ansible reconfigure -e kolla_serial=1` still runs with `kolla_serial=0`, which means *all hosts of a play in
-  one batch*: ansible-core turns a serial value of 0 or less into a single batch of every host (ansible-core 2.20.12
+  one batch*: ansible-core turns a serial value of 0 or less into a single batch of every host (ansible-core 2.21.7
   `lib/ansible/executor/playbook_executor.py:281-288`). How a real run behaves is checked in no lab [NOT AVAILABLE].
 - **Other commands take a user `kolla_serial`.** `deploy` and the rest pass no `kolla_serial`, so a user
   `-e kolla_serial=N` reaches the plays; without it they fall back to `kolla_serial|default("0")`.
@@ -219,7 +219,7 @@ Consequences [CODE]:
 
 `globals.yml`, `passwords.yml` and the `globals.d/` files are passed with `-e @file`. That is **extra-vars, the
 highest precedence in Ansible**: ansible-core merges role defaults first, group vars and host vars later, and
-extra-vars last (ansible-core 2.20.12 `lib/ansible/vars/manager.py:215-235,281-299,416-417`). Consequences
+extra-vars last (ansible-core 2.21.7 `lib/ansible/vars/manager.py:215-235,281-299,416-417`). Consequences
 [CODE]:
 
 - A value in `globals.yml` cannot be overridden per host or per group in the inventory. Per-host variation
@@ -229,7 +229,7 @@ extra-vars last (ansible-core 2.20.12 `lib/ansible/vars/manager.py:215-235,281-2
   switches such as `enable_barbican`, `openstack_tag`, `nova_compute_virt_type` or `kolla_container_engine` have
   fleet-wide effects (see [Operations](../operations/index.md)).
 - Among extra-vars, the later file wins: a `globals.d/` file overrides `globals.yml` and `passwords.yml`, and a
-  user `-e` overrides all three (order above; ansible-core 2.20.12 `lib/ansible/utils/vars.py:184-206`).
+  user `-e` overrides all three (order above; ansible-core 2.21.7 `lib/ansible/utils/vars.py:184-206`).
 - The same holds for the collection: `openstack.kolla.baremetal` and the roles it imports read the variables of the
   run, so a Docker, Podman or host setting placed in `globals.yml` overrides the collection's role defaults.
 
@@ -258,7 +258,7 @@ Facts about the structure [CODE, `site.yml`]:
 1. **One play per service, in a fixed order.** There is no dependency resolver. The deployment order *is* the order of
    plays in `site.yml` (see [Execution flow](deployment-execution-flow.md)). As since 2025.1, the
    `openvswitch`, `ovs-dpdk`, `ovn-controller` and `ovn-db` plays run *before* `nova.yml` (`site.yml:626-680`,
-   import at `:682-683`), and `neutron` follows `nova.yml` (`site.yml:685-705`). **Changed in 2026.1:** four plays
+   import at `:682-683`), and `neutron` follows `nova.yml` (`site.yml:685-705`). **Since 2026.1:** four plays
    replace `common` (`site.yml:84-140`, [§5.1](#51-the-common-role-and-the-common_run-guard)); `opensearch` now runs
    right after the loadbalancer play (`site.yml:393-404`), where 2025.1 ran it after `keystone`; a
    `prometheus-node-exporters` play follows `prometheus` (`site.yml:480-492`); and the `influxdb`, `telegraf`, `redis`,
@@ -297,7 +297,7 @@ Facts about the structure [CODE, `site.yml`]:
      `<name>_max_fail_percentage | default(kolla_max_fail_percentage) | default(100)` (e.g. `site.yml:11-14,88-91`;
      `kolla-host.yml:9-12`). Neither variable is defined under `ansible/` (`kolla_max_fail_percentage` is only a
      commented example, `etc/kolla/globals.yml:32`), so the value is 100. ansible-core stops a batch only when the
-     share of failed hosts is *greater than* the percentage (ansible-core 2.20.12
+     share of failed hosts is *greater than* the percentage (ansible-core 2.21.7
      `lib/ansible/plugins/strategy/linear.py:364-378`), so by default no play is cut short by failures of other
      hosts. This matters for the `check` command, which fails a host when one of its containers is missing or
      stopped ([§5](#5-shared-helper-roles)). The `kolla_toolbox` play keeps the name `common_max_fail_percentage`
@@ -311,7 +311,7 @@ Facts about the structure [CODE, `site.yml`]:
        `ovn` (`site.yml:663, :678`).
      - The `prechecks` play has no tag at all (`site.yml:73-82`).
 4. **The four roles that replace `common` are plays, not dependencies.** No role has a `meta/` directory, so nothing
-   pulls them in. **Changed in 2026.1:** they run in four plays of their own, `logs` on `kolla_logs`, `kolla_toolbox`
+   pulls them in. **Since 2026.1:** they run in four plays of their own, `logs` on `kolla_logs`, `kolla_toolbox`
    on `kolla_toolbox`, `cron` on `cron` and `fluentd` on `fluentd` (`site.yml:84-140`); the four groups are children of
    `common` = control, network, compute, storage, monitoring in the example inventories (`inventory/multinode:49-54,
    :187-197`) ([§5.1](#51-the-common-role-and-the-common_run-guard)).
@@ -359,7 +359,7 @@ There is no `meta/main.yml`: no role in `roles/` has a `meta/` directory [CODE].
 
 - **`--list-tasks` is blind to role internals.** It shows only the `include_tasks` placeholder of every role: the
   listing walks the statically compiled play (`play.compile()`) and does not load dynamically included files
-  (ansible-core 2.20.12 `lib/ansible/cli/playbook.py:189-215`); dynamic includes are loaded at run time
+  (ansible-core 2.21.7 `lib/ansible/cli/playbook.py:189-215`); dynamic includes are loaded at run time
   (`lib/ansible/plugins/strategy/linear.py:270-273`). You cannot use `--list-tasks` (now `kolla-ansible <action>
   -lt`, whose own help says it "has no affect on kolla-ansible", `kolla_ansible/ansible.py:88-94`) to see what a tag
   will do in Kolla-Ansible.
@@ -367,7 +367,7 @@ There is no `meta/main.yml`: no role in `roles/` has a `meta/` directory [CODE].
   `nova`), not tags written on the `include_tasks` statement itself (see [Tags
   §2](../risk/tags.md#2-ansible-29-semantics-that-kolla-relies-on)). An include is not statically loaded, so the block
   of included tasks skips the include's tags and inherits those of the role, its dependency chain and the play
-  (ansible-core 2.20.12 `lib/ansible/playbook/task_include.py:48`, `lib/ansible/playbook/block.py:226-277`).
+  (ansible-core 2.21.7 `lib/ansible/playbook/task_include.py:48`, `lib/ansible/playbook/block.py:226-277`).
 
 ### 4.2 `reconfigure` is `deploy`
 
@@ -392,8 +392,8 @@ differences between `deploy` and `reconfigure` are:
   or `reconfigure` names both (`nova.yml:55,91,173`; `mariadb.yml:90`; `rabbitmq.yml:69`; `site.yml:167-168`).
   Neutron's DB-sync container (`bootstrap_neutron`) is imported without any condition
   (`roles/neutron/tasks/bootstrap.yml:40-41`), so it runs on every `deploy` and `reconfigure`;
-  `neutron_enable_rolling_upgrade` (`roles/neutron/defaults/main.yml:808`) is read only by
-  `roles/neutron/tasks/upgrade.yml:24,28`. Nova's bootstrap plays run on both `deploy` and `reconfigure`
+  **since 2026.2** `neutron_enable_rolling_upgrade` and the legacy upgrade are gone: `upgrade` always runs the rolling
+  path (`roles/neutron/tasks/upgrade.yml:5-6`). Nova's bootstrap plays run on both `deploy` and `reconfigure`
   (`nova.yml:49-55,85-91`).
 
 ### 4.3 The config → check → handler pattern
@@ -428,7 +428,7 @@ sequenceDiagram
   host, then the `copy` logic compares checksums on the target (`action_plugins/merge_configs.py:174-230`). So
   *every* config task costs one SSH round trip per host per item, even when nothing changes (see [Compute
   scaling](compute-scaling-and-performance.md)).
-- **Since 2025.1: the config step does not notify.** **Changed in 2026.1:** three config tasks still notify a restart
+- **Since 2025.1: the config step does not notify.** **Since 2026.1:** three config tasks still notify a restart
   handler: the Cinder Huawei XML files (`roles/cinder/tasks/external_huawei.yml:2-11`), as in 2025.1, and, new,
   `neutron_ovn_vpn_agent.ini` (`roles/neutron/tasks/config.yml:298-311`) and the `config.json` of the Prometheus node
   exporter and cAdvisor (`roles/prometheus-node-exporters/tasks/config.yml:20-31`); the Placement WSGI case of 2025.1
@@ -440,9 +440,9 @@ sequenceDiagram
   `service-check-containers`, which runs `compare_container` once per enabled container mapped to the host, built
   from the `<role>_services` dict (`roles/service-check-containers/tasks/main.yml:4-29`). A separate debug task then
   notifies `Restart <key> container` for **only the items reported changed**
-  (`roles/service-check-containers/tasks/main.yml:34-42`); **new in 2026.1**, that task prints "Notifying handlers:
+  (`roles/service-check-containers/tasks/main.yml:34-42`); **since 2026.1**, that task prints "Notifying handlers:
   …" with the handler names, or "Nothing changed - not notifying handlers" (`:37-38`). Services marked `iterate` go
-  through `iterated.yml` (`:44-52`): the `ovn-db` role, and, **new in 2026.1**, `nova-compute-ironic` when
+  through `iterated.yml` (`:44-52`): the `ovn-db` role, and, **since 2026.1**, `nova-compute-ironic` when
   `nova_multi_compute_ironic_config` is set (`roles/nova-cell/defaults/main.yml:75`). `compare_container`
   (`module_utils/kolla_container_worker.py:63-87`) reports a change when any of the following holds; **changed in
   2026.1**, it runs every test instead of stopping at the first one, and returns the differences in
@@ -459,7 +459,7 @@ sequenceDiagram
     (`:156-165`) and so does exit code 137 (`:177-182`); with Podman (`module_utils/kolla_podman_worker.py:521-559`)
     a container that is not `running` counts as changed (`:519-521`). Since 2025.1, `--check` also
     fails when the command the container runs differs from `config.json` and when a file of the defaults state is no
-    longer listed in `config.json` (kolla `docker/base/set_configs.py:669-675,678-731,744-746`). The defaults
+    longer listed in `config.json` (kolla `kolla/docker/base/set_configs.py:669-675,678-731,744-746`). The defaults
     state is never pruned, so that second test keeps failing, and restarting the container, until the container is
     recreated ([Findings F21](../reference/findings.md#f21)); or
   - the container's systemd unit file is missing or differs from the one the module would write
@@ -492,7 +492,7 @@ sequenceDiagram
   ([§6](#6-custom-modules--container-lifecycle-via-kolla_container)).
 - **Handlers run in definition order, on every notified host of the batch at once.** Unless `kolla_serial` is set,
   "Restart nova-compute container" restarts nova_compute on all notified computes in the same step [CODE: ansible-core
-  2.20.12 `lib/ansible/executor/play_iterator.py:215` copies the play's handlers in definition order and `:427-446`
+  2.21.7 `lib/ansible/executor/play_iterator.py:215` copies the play's handlers in definition order and `:427-446`
   walks them per host; the linear strategy runs tasks, and the handlers inserted at `flush_handlers`, in lockstep
   across the hosts of the batch, `lib/ansible/plugins/strategy/linear.py:52-96`]. Since `reconfigure` and `upgrade`
   force `kolla_serial=0` ([§2](#2-from-cli-to-ansible-playbook)), only a `deploy` (or another command that passes no
@@ -525,9 +525,9 @@ among the new ones). They are listed in [Generated inventory
 
 | Role | Used by | What it does | Scope |
 |---|---|---|---|
-| `logs`, `kolla_toolbox`, `cron`, `fluentd` | **New in 2026.1**, they replace the 2025.1 `common` role; each runs in its own play (`site.yml:84-140`); no role depends on them | `logs` creates the `kolla_logs` volume and the `/var/log/kolla` link, on `deploy` and `reconfigure` only (`roles/logs/tasks/main.yml:2-17`). The other three deploy the `kolla_toolbox`, `cron` and `fluentd` containers on the hosts of their groups (children of `common`: every host of the example inventory); `cron` renders `logrotate.conf` and `fluentd` renders `fluentd.conf`. `kolla.target`, which the 2025.1 `common` role installed, is now written by the collection ([§1](#1-top-level-layout)) | Once per host per run that executes the play ([§5.1](#51-the-common-role-and-the-common_run-guard)) |
-| `service-check-containers` | The `check-containers.yml` of 49 roles (e.g. `roles/glance/tasks/check-containers.yml:2-4`) | `compare_container` for every enabled container mapped to the host, then notifies the restart handlers of the changed ones only and, **new in 2026.1**, prints their names (`roles/service-check-containers/tasks/main.yml:4-52`) | per host × per container ([§4.3](#43-the-config--check--handler-pattern)) |
-| `service-check` | The `check.yml` of 48 roles (e.g. `roles/keystone/tasks/check.yml`); the `check.yml` of `prometheus-node-exporters` is empty, so `check` does not look at the node exporter and cAdvisor | `kolla-ansible check`: reads the containers with `kolla_container_facts` and fails the host when one is missing or not running (`roles/service-check/tasks/main.yml:2-25`). **Changed in 2026.1:** its unhealthy test reads `value.Status`, which the facts do not carry, so 22.2.0 never reports an unhealthy container (`roles/service-check/tasks/main.yml:26-40`; fixed after 22.2.0) | per host |
+| `logs`, `kolla_toolbox`, `cron`, `fluentd` | **Since 2026.1**, they replace the 2025.1 `common` role; each runs in its own play (`site.yml:84-140`); no role depends on them | `logs` creates the `kolla_logs` volume and the `/var/log/kolla` link, on `deploy` and `reconfigure` only (`roles/logs/tasks/main.yml:2-17`). The other three deploy the `kolla_toolbox`, `cron` and `fluentd` containers on the hosts of their groups (children of `common`: every host of the example inventory); `cron` renders `logrotate.conf` and `fluentd` renders `fluentd.conf`. `kolla.target`, which the 2025.1 `common` role installed, is now written by the collection ([§1](#1-top-level-layout)) | Once per host per run that executes the play ([§5.1](#51-the-common-role-and-the-common_run-guard)) |
+| `service-check-containers` | The `check-containers.yml` of 49 roles (e.g. `roles/glance/tasks/check-containers.yml:2-4`) | `compare_container` for every enabled container mapped to the host, then notifies the restart handlers of the changed ones only and, **since 2026.1**, prints their names (`roles/service-check-containers/tasks/main.yml:4-52`) | per host × per container ([§4.3](#43-the-config--check--handler-pattern)) |
+| `service-check` | The `check.yml` of 48 roles (e.g. `roles/keystone/tasks/check.yml`); the `check.yml` of `prometheus-node-exporters` is empty, so `check` does not look at the node exporter and cAdvisor | `kolla-ansible check`: reads the containers with `kolla_container_facts` and fails the host when one is missing or not running (`roles/service-check/tasks/main.yml:2-25`). **Since 2026.1:** its unhealthy test reads `value.Status`, which the facts do not carry, so 22.2.0 never reports an unhealthy container (`roles/service-check/tasks/main.yml:26-40`; fixed after 22.2.0) | per host |
 | `service-ks-register` | 27 roles | Creates the Keystone service, endpoints, project, user, role and grants through `kolla_toolbox` | `run_once`: once per play, or once per batch when `kolla_serial` is set (`roles/service-ks-register/tasks/main.yml:4-10`) |
 | `service-rabbitmq` | nova-cell only (`roles/nova-cell/tasks/rabbitmq.yml:3-31`, imported from `bootstrap.yml:39-40`) | Creates RabbitMQ vhost and user through `kolla_toolbox`, for the cell's RPC and notify transports | once per cell, on the cell's first nova-conductor host |
 | `service-images-pull` | the `pull.yml` of 49 roles | `kolla_container pull_image` for every enabled container mapped to the host, with retries (`roles/service-images-pull/tasks/main.yml:2-18`) | per host × per container |
@@ -535,7 +535,7 @@ among the new ones). They are listed in [Generated inventory
 | `service-precheck` | the `precheck.yml` of 45 roles | Validates that the inventory groups exist | per host |
 | `service-cert-copy` | `copy-certs.yml` of 39 roles | Copies the CA (and backend certs) into each service config dir when `kolla_copy_ca_into_containers` or the service's backend TLS is set (e.g. `roles/glance/tasks/config.yml:36-37`, `roles/glance/defaults/main.yml:261`) | per host × per service |
 | `service-config-validate` | `config_validate.yml` of 25 roles | `validate-config`: runs the oslo-config validator for each enabled service mapped to the host (`roles/service-config-validate/tasks/main.yml:2-13`) | per host × per service |
-| `service-uwsgi-config` | **Changed in 2026.1:** 22 roles (3 in 2025.1: `nova`, `placement`, `cinder`), from `config.yml` (e.g. `roles/placement/tasks/config.yml:59-63`): aodh, barbican, blazar, cinder, cloudkitty, cyborg, designate, glance, gnocchi, heat, horizon, ironic, keystone, magnum, manila, masakari, mistral, neutron, nova, octavia, placement, trove | Renders the uWSGI configuration of the API services; the Apache WSGI provider and the `*_wsgi_provider` variables are gone | per host × per service |
+| `service-uwsgi-config` | **Since 2026.1:** 22 roles (3 in 2025.1: `nova`, `placement`, `cinder`), from `config.yml` (e.g. `roles/placement/tasks/config.yml:59-63`): aodh, barbican, blazar, cinder, cloudkitty, cyborg, designate, glance, gnocchi, heat, horizon, ironic, keystone, magnum, manila, masakari, mistral, neutron, nova, octavia, placement, trove | Renders the uWSGI configuration of the API services; the Apache WSGI provider and the `*_wsgi_provider` variables are gone | per host × per service |
 | `service-image-info` | `nova-cell` only (`roles/nova-cell/tasks/version-check.yml`) | Reads image information for the `nova_libvirt` version check | per host |
 | `loadbalancer-config` | every role's `loadbalancer.yml` (35 roles) | Imports `haproxy-config` (when `haproxy_config_install`) and `proxysql-config` (when `enable_proxysql`, **in 2026.1 equal to `enable_mariadb`**, `group_vars/all/proxysql.yml:2`) (`roles/loadbalancer-config/tasks/main.yml:2-10`) | per loadbalancer host |
 | `haproxy-config` | `loadbalancer-config` only | Renders `/etc/kolla/haproxy/services.d/<svc>.cfg` (custom templates under `/etc/kolla/config/haproxy-config/` win), adds the service to `external-frontend-map` when `haproxy_single_external_frontend` is set, and opens external ports in firewalld when enabled (`roles/haproxy-config/tasks/main.yml:2-67`) | per loadbalancer host |
@@ -545,7 +545,7 @@ among the new ones). They are listed in [Generated inventory
 
 ### 5.1 The `common` role and the `common_run` guard
 
-The guard does not exist in 2026.1 either, and neither does the `common` role. **Changed in 2026.1:** the 2025.1
+The guard does not exist in 2026.2 either, and neither does the `common` role. **Since 2026.1:** the 2025.1
 `common` play is replaced by four roles, each with its own play, and each role's `tasks/main.yml` is only the usual
 dispatch (`roles/cron/tasks/main.yml:2-3`):
 
@@ -566,14 +566,14 @@ No file under `ansible/` mentions `common_run` [CODE]. How the four plays run:
 - **The four plays run before the loadbalancer play and any service play**, on every host of their groups, once per
   run.
 - **`-t common` selects `logs` and `kolla_toolbox` only.** The included tasks inherit the play tags (ansible-core
-  2.20.12 `lib/ansible/playbook/block.py:268-277`; included blocks are filtered by tag at
+  2.21.7 `lib/ansible/playbook/block.py:268-277`; included blocks are filtered by tag at
   `lib/ansible/plugins/strategy/linear.py:294`), and the `cron` and `fluentd` plays do not carry `common`. So
   `-t common reconfigure` no longer renders `logrotate.conf` or `fluentd.conf`: that takes `-t cron` and
   `-t fluentd` [CODE]. An operator procedure written for 2025.1 that relies on `-t common` for a fluentd or cron change
   does nothing for that change in 2026.1 ([R25](../risk/risk-register.md#r25)).
 - **The inventory groups are renamed.** `kolla-logs` and `kolla-toolbox` become `kolla_logs` and `kolla_toolbox`
-  (`inventory/multinode:189-193`; 2025.1 `inventory/multinode:204-208`). No precheck looks for them: the prechecks
-  check only the `loadbalancer` group (`roles/prechecks/tasks/inventory_checks.yml:2-11`), and the group check of
+  (`inventory/multinode:189-193`; 2025.1 `inventory/multinode:204-208`). No precheck looks for them: **since 2026.2** the prechecks
+  check no inventory group at all (the `loadbalancer` group check is removed, `roles/prechecks/tasks/main.yml:1-32`), and the group check of
   `service-precheck` runs inside each service's play, which has no host when its group is missing
   (`roles/service-precheck/tasks/main.yml:2-15`). Reading of the code: with a 2025.1 inventory, the `logs` and
   `kolla_toolbox` plays match no host and are skipped without error, which leaves the 2025.1 `kolla_toolbox` container
@@ -607,8 +607,8 @@ No file under `ansible/` mentions `common_run` [CODE]. How the four plays run:
 
 | Module | Purpose | Key behaviour (evidence) |
 |---|---|---|
-| `kolla_container` (`library/kolla_container.py`, 429 lines, plus `module_utils/kolla_container_worker.py` 706, `kolla_docker_worker.py` 534, `kolla_podman_worker.py` 794, `kolla_systemd_worker.py` 217) | Every container lifecycle operation of the service roles (278 `kolla_container:` tasks under `roles/`; 275 in 2025.1) | Actions: `compare_container`, `compare_image`, `create_volume`, `ensure_image`, `pull_image`, `recreate_or_restart_container`, `remove_container`, `remove_image`, `remove_volume`, `restart_container`, `start_container`, `stop_container`, `stop_and_remove_container` (`kolla_container.py:278-291`); since 2025.1, `get_container_env` and `get_container_state` are in `kolla_container_facts`, and an `ignore_missing` parameter lets `stop_container` skip a missing container (`:334`; `kolla_docker_worker.py:438-442`). **Changed in 2026.1:** `compare_container` returns `comparison_failures` ([§4.3](#43-the-config--check--handler-pattern)), and the Podman worker no longer has its own copy of it. Picks `DockerWorker` when `container_engine` is `docker`, `PodmanWorker` otherwise (`kolla_container.py:418-423`); `container_engine` comes from `docker_common_options` (`group_vars/all/common.yml:69`) and defaults to `docker` in the module (`kolla_container.py:375`). Uses host networking with both engines (`kolla_docker_worker.py:292`; `kolla_podman_worker.py:79`). Every non-oneshot container gets a systemd unit `kolla-<name>-container.service` that starts, stops and restarts it ([below](#how-kolla_container-decides)) |
-| `kolla_toolbox` (`library/kolla_toolbox.py`) | Runs an Ansible module *inside* the `kolla_toolbox` container. **Rewritten in 2026.1:** it writes a one-task playbook and an inventory into a private directory of the container, pushed as a tar archive, runs `/opt/ansible/bin/ansible-runner run <dir> --playbook main.json`, reads the result from the runner's events and removes the directory (`library/kolla_toolbox.py:180-198,371-435`). The module arguments no longer appear on a command line (2025.1 ran `ansible localhost -m <module> -a <args>`) | Used for MySQL, Keystone (`openstack.cloud.*`), RabbitMQ (`rabbitmq_user/vhost`) and Open vSwitch operations. Takes a required `container_engine` parameter, `docker` or `podman` (`library/kolla_toolbox.py:508-510`). Supports check mode, written into the playbook (`:179-180`). **New in 2026.1:** it first checks that `ansible-runner` exists in the container and fails with "The 'ansible-runner' binary was not found in the kolla_toolbox container" otherwise (`:369-376`); the 2026.1 toolbox image has it (kolla `docker/kolla-toolbox/Dockerfile.j2:88`), the 2025.1 image does not. So every task that uses the module fails until the `kolla_toolbox` container runs the 2026.1 image: a full `deploy` or `upgrade` updates it in its second play, a run limited by tag or `--limit`, or an inventory without the `kolla_toolbox` group ([§5.1](#51-the-common-role-and-the-common_run-guard)), does not [CODE]. What such a run shows on a real cloud is [NOT AVAILABLE]. The OpenStack modules authenticate with the `kolla-admin-internal` and `kolla-admin-system-internal` clouds of the toolbox's `clouds.yaml` (`group_vars/all/common.yml:300-304`; `roles/kolla_toolbox/templates/clouds.yaml.j2:1-57`), and `openstack_auth` is reduced to the admin password, so an operator override of the other `openstack_auth` keys in `globals.yml` no longer reaches them |
+| `kolla_container` (`library/kolla_container.py`, 429 lines, plus `module_utils/kolla_container_worker.py` 706, `kolla_docker_worker.py` 534, `kolla_podman_worker.py` 794, `kolla_systemd_worker.py` 217) | Every container lifecycle operation of the service roles (278 `kolla_container:` tasks under `roles/`; 275 in 2025.1) | Actions: `compare_container`, `compare_image`, `create_volume`, `ensure_image`, `pull_image`, `recreate_or_restart_container`, `remove_container`, `remove_image`, `remove_volume`, `restart_container`, `start_container`, `stop_container`, `stop_and_remove_container` (`kolla_container.py:278-291`); since 2025.1, `get_container_env` and `get_container_state` are in `kolla_container_facts`, and an `ignore_missing` parameter lets `stop_container` skip a missing container (`:334`; `kolla_docker_worker.py:438-442`). **Since 2026.1:** `compare_container` returns `comparison_failures` ([§4.3](#43-the-config--check--handler-pattern)), and the Podman worker no longer has its own copy of it. Picks `DockerWorker` when `container_engine` is `docker`, `PodmanWorker` otherwise (`kolla_container.py:418-423`); `container_engine` comes from `docker_common_options` (`group_vars/all/common.yml:69`) and defaults to `docker` in the module (`kolla_container.py:375`). Uses host networking with both engines (`kolla_docker_worker.py:292`; `kolla_podman_worker.py:79`). Every non-oneshot container gets a systemd unit `kolla-<name>-container.service` that starts, stops and restarts it ([below](#how-kolla_container-decides)) |
+| `kolla_toolbox` (`library/kolla_toolbox.py`) | Runs an Ansible module *inside* the `kolla_toolbox` container. **Rewritten in 2026.1:** it writes a one-task playbook and an inventory into a private directory of the container, pushed as a tar archive, runs `/opt/ansible/bin/ansible-runner run <dir> --playbook main.json`, reads the result from the runner's events and removes the directory (`library/kolla_toolbox.py:180-198,371-435`). **Since 2026.2** keys whose value is an empty string or an `omit` placeholder are dropped from the module arguments (`library/kolla_toolbox.py:166-177,191`). The module arguments no longer appear on a command line (2025.1 ran `ansible localhost -m <module> -a <args>`) | Used for MySQL, Keystone (`openstack.cloud.*`), RabbitMQ (`rabbitmq_user/vhost`) and Open vSwitch operations. Takes a required `container_engine` parameter, `docker` or `podman` (`library/kolla_toolbox.py:508-510`). Supports check mode, written into the playbook (`:179-180`). **Since 2026.1:** it first checks that `ansible-runner` exists in the container and fails with "The 'ansible-runner' binary was not found in the kolla_toolbox container" otherwise (`:369-376`); the 2026.1 toolbox image has it (kolla `kolla/docker/kolla-toolbox/Dockerfile.j2:88`), the 2025.1 image does not. So every task that uses the module fails until the `kolla_toolbox` container runs the 2026.1 image: a full `deploy` or `upgrade` updates it in its second play, a run limited by tag or `--limit`, or an inventory without the `kolla_toolbox` group ([§5.1](#51-the-common-role-and-the-common_run-guard)), does not [CODE]. What such a run shows on a real cloud is [NOT AVAILABLE]. The OpenStack modules authenticate with the `kolla-admin-internal` and `kolla-admin-system-internal` clouds of the toolbox's `clouds.yaml` (`group_vars/all/common.yml:300-304`; `roles/kolla_toolbox/templates/clouds.yaml.j2:1-57`), and `openstack_auth` is reduced to the admin password, so an operator override of the other `openstack_auth` keys in `globals.yml` no longer reaches them |
 | `kolla_container_facts` | Actions `get_containers`, `get_containers_env`, `get_volumes`, `get_containers_names`, `get_containers_state`; takes a required `container_engine` (`library/kolla_container_facts.py:254-261`) | Used by prechecks, `check`, upgrade logic and bifrost (59 files under `roles/`; e.g. `roles/glance/tasks/precheck.yml:9-16`); `get_volumes` replaces the removed `kolla_container_volume_facts` (`roles/neutron/tasks/neutron_plugin_agent_check.yml:17`, `roles/ovn-db/tasks/lookup_cluster.yml:6`) |
 
 The `bslurp` module of Ussuri is still absent from `library/`. Fernet keys are distributed by `fernet-push.sh`, run
@@ -625,7 +625,7 @@ restart path now waits for WSREP sync through `kolla_toolbox`'s `mysql_query` mo
 with the `tools/cleanup-containers` script, passing the engine (`roles/destroy/tasks/cleanup_containers.yml:2-3`; the
 script accepts `docker` or `podman`, `tools/cleanup-containers:4-10`); `prune-images` uses the `docker_prune` module
 with Docker and `podman image prune` with Podman (`roles/prune-images/tasks/prune_images.yml:2-17`). `docker_prune`
-is not part of ansible-core 2.20.12 (`lib/ansible/modules/` has no docker module); `requirements-core.yml:18-20`
+is not part of ansible-core 2.21.7 (`lib/ansible/modules/` has no docker module); `requirements-core.yml:18-20`
 lists `community.docker`, but which collection provides `docker_prune` is not read in this study [NOT AVAILABLE].
 And `bootstrap-servers` runs `docker start` on the previously running containers after a Docker package upgrade
 (ansible-collection-kolla `roles/docker/tasks/install.yml:47-79`) [CODE].
@@ -673,8 +673,8 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
   "restart_policy is *not* checked in the container" is still in `kolla_container.py:19`, but a changed policy
   changes the unit, which `compare_container` does detect ([§4.3](#43-the-config--check--handler-pattern)).
 - **Since 2025.1: the unit is part of `kolla.target`.** The template adds `PartOf=kolla.target`
-  (`kolla_systemd_worker.py:20-40`, line `:27`); the unit template is unchanged in 2026.1, so a unit written by 2025.1
-  is not reported as changed for that reason. **Changed in 2026.1:** the target itself is installed by
+  (`kolla_systemd_worker.py:20-40`, line `:27`); the unit template is unchanged in 2026.2, so a unit written by 2025.1
+  is not reported as changed for that reason. **Since 2026.1:** the target itself is installed by
   `bootstrap-servers` (ansible-collection-kolla `roles/baremetal/tasks/post-install.yml:47-52`), no longer by a
   Kolla-Ansible role, so a host added after the upgrade gets `kolla.target` only if `bootstrap-servers` runs on it.
   `compare_container` compares the whole unit text (`kolla_systemd_worker.py:161-174`) [CODE].
@@ -701,7 +701,7 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
 
 1. **INI files go through `merge_configs`.** `merge_configs` (`action_plugins/merge_configs.py`) renders each listed
    source as a Jinja template *on the deploy host*, merges them as INI (later sources win), then calls the `copy`
-   action (`merge_configs.py:174-230`). **Changed in 2026.1:** each source, the role template as well as the files of
+   action (`merge_configs.py:174-230`). **Since 2026.1:** each source, the role template as well as the files of
    `/etc/kolla/config/`, is marked as a trusted template and rendered with `lstrip_blocks=True`, so a `{% if %}` or
    `{% for %}` line no longer leaves its leading whitespace in the output (`merge_configs.py:152-172`; the same for
    `merge_yaml`, `action_plugins/merge_yaml.py:95-108`). Where that changes the merged file, the next run sees a
@@ -733,7 +733,7 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
 4. **The container receives its config through a manifest.** The `config.json` (rendered from `<service>.json.j2`)
    tells `kolla_set_configs`, inside the image, which files to copy from `/var/lib/kolla/config_files` (bind-mounted
    from `/etc/kolla/<service>/`) to their final location, and which command to start; the command is written to
-   `/run_command` (kolla `docker/base/set_configs.py:356-376`). With `config_strategy: COPY_ALWAYS`
+   `/run_command` (kolla `kolla/docker/base/set_configs.py:356-376`). With `config_strategy: COPY_ALWAYS`
    (`group_vars/all/common.yml:177`) the copy happens at every container start (`set_configs.py:644-666`). That is why a
    restart is enough to apply a changed or added config file, and why Kolla-Ansible never applies config by
    reloading a service.
@@ -741,7 +741,7 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
    A restart also applies most removals [CODE]. Before copying, `kolla_set_configs` (kolla 22.2.0) reads a state
    file kept inside the container, `/etc/kolla/defaults/state`, and for every destination it has ever written either
    restores the image's original file (saved under `/etc/kolla/defaults/`) or deletes it when the image had none; it
-   then records any new destinations (kolla `docker/base/set_configs.py:37-38, :413-474, :476-499, :501-538,
+   then records any new destinations (kolla `kolla/docker/base/set_configs.py:37-38, :413-474, :476-499, :501-538,
    :540-556`). So a file whose entry was dropped from `config.json` (e.g. a removed Keystone policy file,
    `roles/keystone/templates/keystone-api.json.j2:33-38`), or whose optional source is gone (the copy then skips it,
    `set_configs.py:150-158`), returns to the image default or disappears at the next start. **Since 2025.1:**
@@ -773,10 +773,10 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
     (`multinode:172-173`).
   - `[openvswitch:children] network, compute, manila-share` (`multinode:95-98`).
   - `[common:children]` = control, network, compute, storage, monitoring, and `cron`, `fluentd`, `kolla_logs`,
-    `kolla_toolbox` are children of `common` (`multinode:49-54, :187-197`). **Changed in 2026.1:** `kolla_logs` and
+    `kolla_toolbox` are children of `common` (`multinode:49-54, :187-197`). **Since 2026.1:** `kolla_logs` and
     `kolla_toolbox` were `kolla-logs` and `kolla-toolbox`; an inventory copied from 2025.1 has the old names
     ([§5.1](#51-the-common-role-and-the-common_run-guard)).
-  - **New in 2026.1:** `neutron-periodic-worker`, `neutron-rpc-server` and `neutron-ovn-maintenance-worker`, children
+  - **Since 2026.1:** `neutron-periodic-worker`, `neutron-rpc-server` and `neutron-ovn-maintenance-worker`, children
     of `control` (`multinode:253-257,266-267`), whose services fail the service precheck when the group is missing;
     and `cinder-volume`/`cinder-backup` are now children of `cinder` (= `control`) instead of `storage`, with new
     `cinder-volume-lvm`, `cinder-volume-multiple`, `cinder-backup-lvm` and `cinder-backup-multiple` groups
@@ -788,7 +788,7 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
     `hacluster-remote`, `openvswitch`, `neutron-ovn-metadata-agent`, `neutron-ovn-agent`, `iscsid`,
     `ceilometer-compute`, `ceilometer-ipmi`, `cyborg-agent`, `multipathd`, `prometheus-node-exporter`,
     `prometheus-cadvisor`, `prometheus-libvirt-exporter`, `prometheus-openstack-network-exporter` (**new in
-    2026.1**), `masakari-instancemonitor`, `ovn-controller-compute`. **Changed in 2026.1:** `telegraf`, `zun-compute`
+    2026.1**), `masakari-instancemonitor`, `ovn-controller-compute`. **Since 2026.1:** `telegraf`, `zun-compute`
     and `zun-cni-daemon` are gone with their services.
   - Through nesting: `cron`, `fluentd`, `kolla_logs` and `kolla_toolbox` (via `common`), and `ovn-controller` (via
     `ovn-controller-compute`). Since 2025.1, `cyborg` is `control` only (`multinode:136-137`), so only `cyborg-agent`
@@ -804,7 +804,7 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
   - keepalived priority is the index in `groups['loadbalancer']` plus 1
     (`roles/loadbalancer/templates/keepalived/keepalived.conf.j2:15`; [fact sheet A
     §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) C);
-  - **ProxySQL is the only database load balancer in 2026.1** (`enable_proxysql: "{{ enable_mariadb }}"`,
+  - **ProxySQL is the only database load balancer in 2026.2** (`enable_proxysql: "{{ enable_mariadb }}"`,
     `group_vars/all/proxysql.yml:2`; `mariadb_loadbalancer: proxysql`, `group_vars/all/mariadb.yml:41`; in 2025.1 it
     was the default and HAProxy the alternative). ProxySQL gets every host of a shard as a writer, weight 100 for the
     first host and 10 for the others, with `max_writers: 1`

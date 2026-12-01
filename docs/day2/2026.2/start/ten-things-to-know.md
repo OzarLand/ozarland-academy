@@ -1,13 +1,13 @@
 ---
 title: Ten things to know before a production run
-description: Ten things to know before running Kolla-Ansible 2026.1 on production, each with the section that gives the evidence.
+description: Ten things to know before running Kolla-Ansible 2026.2 on production, each with the section that gives the evidence.
 tags: [reconfigure, deploy, serial, tags, limit, images, kolla-set-configs, genconfig, handlers, haproxy, rabbitmq, risk]
 remember:
   - "<code>reconfigure</code> is <code>deploy</code> for 53 of the 54 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code> <span class=\"ev ev-code\">CODE</span>."
   - "Config is applied by a full stop/start through the container's systemd unit, never a reload, and the stop timeout is 60 s, with Docker or Podman <span class=\"ev ev-code\">CODE</span>."
   - "Since 2025.1: only the containers that drifted restart, a service tag no longer restarts HAProxy, and <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>; only <code>deploy -e kolla_serial=N</code> batches a run <span class=\"ev ev-code\">CODE</span>."
   - "<code>deploy</code> never pulls an image that is already present: rebuilt images under the same tag need <code>pull</code> <span class=\"ev ev-code\">CODE</span>."
-  - "New in 2026.1: <code>-t common</code> reaches only the <code>logs</code> and <code>kolla_toolbox</code> plays, and the <code>kolla_toolbox</code> container must run its 2026.1 image before the other services are upgraded <span class=\"ev ev-code\">CODE</span>."
+  - "Since 2026.1: <code>-t common</code> reaches only the <code>logs</code> and <code>kolla_toolbox</code> plays, and the <code>kolla_toolbox</code> container must run its 2026.1 image before the other services are upgraded <span class=\"ev ev-code\">CODE</span>."
 quiz:
   - q: "What is the only lightweight path to apply config?"
     options: ["<code>reconfigure</code>", "<code>deploy</code> with a service tag", "<code>genconfig</code> followed by <code>deploy-containers</code>"]
@@ -33,7 +33,7 @@ quiz:
 
 # Ten things to know before a production run
 
-Ten things to know before running Kolla-Ansible 2026.1 on production. Each item restates a 2026.1 page and links to
+Ten things to know before running Kolla-Ansible 2026.2 on production. Each item restates a 2026.1 page and links to
 the section that gives the evidence; the main citations are repeated here. What a lab run has not confirmed is left
 for the community to confirm.
 
@@ -68,7 +68,7 @@ for the community to confirm.
    one node at a time with three nodes), and each RabbitMQ node is drained first
    (`roles/rabbitmq/tasks/restart_services.yml:10-20`). Every play sets `max_fail_percentage`, 100 by default
    (`site.yml:88-91`): a failed host only drops out, unless every host of a batch fails, which ends the playbook
-   (ansible-core 2.20.12 `lib/ansible/executor/playbook_executor.py:193-195`) ([Execution flow
+   (ansible-core 2.21.7 `lib/ansible/executor/playbook_executor.py:193-195`) ([Execution flow
    §5](../concepts/deployment-execution-flow.md#5-batching-serial-and-its-interaction-with-order)) [CODE].
 5. **A service tag is never just that service.** For API services it runs Keystone registration and DB sync, and it
    reaches hosts outside the service's own group through delegated steps. It does not run `common` ([Tags
@@ -79,7 +79,7 @@ for the community to confirm.
    ([F18](../reference/findings.md#f18), [R29](../risk/risk-register.md#r29)). `--skip-tags haproxy` keeps the
    frontend file untouched ([Reconfigure a single service
    §1.2](../operations/reconfigure-a-service.md#12-avoid-touching-haproxy-during-a-service-run)).
-6. **`-t common` no longer does all the work.** **Changed in 2026.1:** the `common` role is split into four plays.
+6. **`-t common` no longer does all the work.** **Since 2026.1:** the `common` role is split into four plays.
    `logs` and `kolla_toolbox` carry the tag `common` (`site.yml:92-94`, `:107-109`); `cron` and `fluentd` carry only
    their own tags (`:122-123`, `:137-138`). Fluentd and logrotate changes need `-t cron,fluentd` (or
    `-t common,cron,fluentd`) or a run without tags; a service tag leaves them pending
@@ -138,6 +138,6 @@ for the community to confirm.
   2026.1 run on a cloud deployed by 2025.1
 - [Risk register](../risk/risk-register.md) — the risks [R1–R35](../risk/risk-register.md#r1), with their precautions
 - [Technical findings](../reference/findings.md) — the headline findings, each with its evidence
-  ([F23](../reference/findings.md#f23) to [F33](../reference/findings.md#f33) are new in 2026.1 or 22.2.0)
+  ([F23](../reference/findings.md#f23) to [F33](../reference/findings.md#f33) are since 2026.1 or 22.2.0)
 - [Operations](../operations/index.md) — the operation pages, each with its commands
 - [Ten things to know (2025.1)](../../2025.1/start/ten-things-to-know/) — the same page for the previous release

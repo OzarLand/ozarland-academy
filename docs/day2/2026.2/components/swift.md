@@ -6,10 +6,10 @@ tags: [swift, upgrade, dependencies, unknowns]
 
 # Swift
 
-**Removed in 2025.1, still absent in 2026.1** [CODE]. Kolla Ansible 2025.1 dropped the `swift` role: the release note
+**Removed in 2025.1, still absent in 2026.2** [CODE]. Kolla Ansible 2025.1 dropped the `swift` role: the release note
 says "Support for deploying ``Swift`` has been removed" (release note `remove-swift-5ebd7b5c4a2cb5b7.yaml`). In 22.2.0
 there is still no swift play in `site.yml`, no `ansible/roles/swift/` directory and no `enable_swift` under
-`group_vars/all/`, and kolla 22.2.0 builds no swift image (no `docker/swift*` directory). The `swift` tag selects no
+`group_vars/all/`, and kolla 22.2.0 builds no swift image (no `kolla/docker/swift*` directory). The `swift` tag selects no
 play ([Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row
 "removed services"). The 2024.1 study of the role is in the [2024.1 Swift page](../../2024.1/components/swift/).
 
@@ -35,7 +35,7 @@ No 2025.1 or 2026.1 task looks at a deployed Swift [CODE]:
   servers, until the operator deletes them.
 - **The Keystone service and endpoints stay.** 2024.1 registered a `swift` service of type `object-store`; no task
   removes it.
-- **Logging:** since 2025.1 no fluentd input or logrotate entry lists swift. **Changed in 2026.1:** the unused
+- **Logging:** since 2025.1 no fluentd input or logrotate entry lists swift. **Since 2026.1:** the unused
   `cron-logrotate-swift.conf.j2` template of 2025.1 is gone too (no file named `*swift*` under `ansible/` outside the
   `ceph-rgw` role).
 
@@ -66,5 +66,5 @@ No 2025.1 or 2026.1 task looks at a deployed Swift [CODE]:
 - [Glance](glance.md) — the silent switch to the `file` store in 2025.1
 - [Cinder](cinder.md) — the Swift backup driver is gone
 - [HAProxy and keepalived](haproxy-keepalived.md) — frontends are not removed when a service disappears
-- [Tags](../risk/tags.md) — the `swift` tag selects nothing in 2026.1
+- [Tags](../risk/tags.md) — the `swift` tag selects nothing in 2026.2
 - [Components](index.md) — the other component pages

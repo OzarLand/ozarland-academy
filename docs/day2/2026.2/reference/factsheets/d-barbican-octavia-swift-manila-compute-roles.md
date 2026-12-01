@@ -6,11 +6,11 @@ tags: [barbican, octavia, swift, manila, iscsi, scaling]
 
 # Fact sheet D
 
-Source: Kolla-Ansible tag `22.2.0` (commit `a3badc9`), kolla tag `22.2.0` (commit `c4e2308`),
+Source: Kolla-Ansible tag `22.2.0` (commit `4b493ef`), kolla tag `22.2.0` (commit `27e4241`),
 ansible-collection-kolla `22.2.0` (commit `09189c7`). All paths below are relative to the repo root.
 Labels: **FACT** (the default, not written out) = read directly from the cited source: kolla-ansible, the kolla image
-repository (cited as kolla `docker/...`), the collection (cited as ansible-collection-kolla `roles/...`) or Ansible
-(cited as ansible-core 2.20.12 `lib/ansible/...`). **NOT AVAILABLE** = these sources do not establish it, often because
+repository (cited as kolla `kolla/docker/...`), the collection (cited as ansible-collection-kolla `roles/...`) or Ansible
+(cited as ansible-core 2.21.7 `lib/ansible/...`). **NOT AVAILABLE** = these sources do not establish it, often because
 it depends on upstream OpenStack, Ceph, libvirt, iSCSI, Redis, Valkey, Pacemaker or container-engine behaviour that is
 not in them. The points marked NOT AVAILABLE are to be confirmed by the community.
 Out of scope here, because other fact sheets cover them: site.yml mechanics, nova/nova-cell/neutron/openvswitch/common,
@@ -35,7 +35,7 @@ rendered and `/dev/shm` always mounted ([F17](../findings.md#f17)).
 Common facts used throughout:
 - Every role below has `tasks/main.yml` = `include_tasks: "{{ kolla_action }}.yml"` (for example
   `ansible/roles/barbican/tasks/main.yml:2-3`). **No role has a meta dependency on `common`**: no role in
-  `ansible/roles/` has a `meta/` directory. **Changed in 2026.1:** what was the `common` play is four plays, `logs` and
+  `ansible/roles/` has a `meta/` directory. **Since 2026.1:** what was the `common` play is four plays, `logs` and
   `kolla_toolbox` (tag `common`), `cron` and `fluentd` (their own tags) (`ansible/site.yml:84-140`). The roles `chrony`,
   `skydive`, `nova-hyperv` and `monasca` still do not exist, `swift` is gone since 2025.1, and **`zun`, `kuryr`,
   `telegraf` and `venus` are removed in 2026.1** (sections 3 and 5.4, 5.7, 5.8, 5.10 to 5.13).
@@ -45,7 +45,7 @@ Common facts used throughout:
   constant `ANSIBLE_SERIAL = 0` (`kolla_ansible/cli/commands.py:22,151,300`). A batched run is
   `deploy -e kolla_serial=N`; then, in every play, `run_once` tasks (keystone registration, DB bootstrap) run once per
   batch: each batch is a separate run of the play, and a `run_once` task is queued for the first host of the batch only
-  (ansible-core 2.20.12 `lib/ansible/executor/playbook_executor.py:170-195`,
+  (ansible-core 2.21.7 `lib/ansible/executor/playbook_executor.py:170-195`,
   `lib/ansible/plugins/strategy/linear.py:131,194,237`).
 - Every play below sets `max_fail_percentage` (default 100, for example `ansible/site.yml:850-853` for barbican); with
   100 it never stops a play early (see [Repository architecture](../../concepts/repository-architecture.md)).
@@ -56,7 +56,7 @@ Common facts used throughout:
   `rabbit_transient_quorum_queue` are always rendered in the `[oslo_messaging_rabbit]` section of the barbican,
   octavia, manila, ceilometer, zun, cyborg and masakari templates (for example
   `ansible/roles/barbican/templates/barbican.conf.j2:86-98`), and the `/dev/shm` volume is no longer conditional
-  ([F17](../findings.md#f17)). **Changed in 2026.1:** zun is gone from that list; `rabbit_qos_prefetch_count` is written
+  ([F17](../findings.md#f17)). **Since 2026.1:** zun is gone from that list; `rabbit_qos_prefetch_count` is written
   with stream fanout ([RabbitMQ](../../components/rabbitmq.md)); and on Debian and Ubuntu every volume list loses
   `/etc/timezone`. With the new images, the first 2026.1 run recreates every container of these roles.
 
@@ -78,7 +78,7 @@ Default inventory: all three groups are children of `barbican`, which has `contr
 
 | Service | Container | Group | Enabled | Notable |
 |---|---|---|---|---|
-| barbican-api | `barbican_api` | barbican-api | `true` | **Changed in 2026.1:** a `wsgi: barbican.wsgi.api:application` key (`ansible/roles/barbican/defaults/main.yml:11`); haproxy `barbican_api` (internal) and `barbican_api_external`, both with `tls_backend: barbican_enable_tls_backend`, `option httpchk GET /healthcheck` and `http-check expect status 200` (`defaults/main.yml:12-33`). Named volume `barbican:/var/lib/barbican/` (`defaults/main.yml:149`) |
+| barbican-api | `barbican_api` | barbican-api | `true` | **Since 2026.1:** a `wsgi: barbican.wsgi.api:application` key (`ansible/roles/barbican/defaults/main.yml:11`); haproxy `barbican_api` (internal) and `barbican_api_external`, both with `tls_backend: barbican_enable_tls_backend`, `option httpchk GET /healthcheck` and `http-check expect status 200` (`defaults/main.yml:12-33`). Named volume `barbican:/var/lib/barbican/` (`defaults/main.yml:149`) |
 | barbican-keystone-listener | `barbican_keystone_listener` | barbican-keystone-listener | `true` | no haproxy |
 | barbican-worker | `barbican_worker` | barbican-worker | `true` | no haproxy |
 
@@ -93,7 +93,7 @@ Keystone registration: service type `key-manager` (`defaults/main.yml:195-201`),
   check-containers.yml (compare_container, notify restart of the changed containers) → clone.yml (dev mode only) →
   bootstrap.yml → flush handlers.
 - **reconfigure** = deploy (`ansible/roles/barbican/tasks/reconfigure.yml:2-3`). So keystone registration and the DB
-  bootstrap container **re-run on every reconfigure**. Still holds in 2026.1.
+  bootstrap container **re-run on every reconfigure**. Still holds in 2026.2.
 - **upgrade** (`ansible/roles/barbican/tasks/upgrade.yml:1-12`): config → check-containers → bootstrap_service (DB sync
   only, no DB/user creation) → flush. No keystone re-registration.
 - **stop / pull / precheck / deploy-containers / loadbalancer / config_validate** use the standard helpers
@@ -106,8 +106,8 @@ Keystone registration: service type `key-manager` (`defaults/main.yml:195-201`),
 
 | Output on host | Source and override chain |
 |---|---|
-| `/etc/kolla/<svc>/config.json` | `templates/<svc>.json.j2` (`config.yml:54-60`); **changed in 2026.1:** the API command is `uwsgi /etc/barbican/barbican-api-uwsgi.ini` (`templates/barbican-api.json.j2:2`) |
-| `/etc/kolla/barbican-api/barbican-api-uwsgi.ini` | **New in 2026.1:** `service-uwsgi-config`, port `barbican_api_listen_port`, workers `barbican_api_workers`, TLS cert and key when `barbican_enable_tls_backend` (`config.yml:36-52`) |
+| `/etc/kolla/<svc>/config.json` | `templates/<svc>.json.j2` (`config.yml:54-60`); **since 2026.1:** the API command is `uwsgi /etc/barbican/barbican-api-uwsgi.ini` (`templates/barbican-api.json.j2:2`) |
+| `/etc/kolla/barbican-api/barbican-api-uwsgi.ini` | **Since 2026.1:** `service-uwsgi-config`, port `barbican_api_listen_port`, workers `barbican_api_workers`, TLS cert and key when `barbican_enable_tls_backend` (`config.yml:36-52`) |
 | `/etc/kolla/barbican-api/vassals/barbican-api.ini` | **Removed in 2026.1** with the uWSGI emperor: the merge with `{{node_custom_config}}/barbican-api/barbican-api.ini` and its per-host variant is gone, so an override there is no longer read, with no warning |
 | `/etc/kolla/barbican-api/barbican-api-paste.ini` | only if `{{node_custom_config}}/barbican/barbican-api-paste.ini` exists (`config.yml:62-82`) |
 | `/etc/kolla/<svc>/barbican.conf` | merge: template → `global.conf` → `barbican.conf` → `barbican/<svc>.conf` → `barbican/<host>/barbican.conf` (`config.yml:84-97`) |
@@ -152,7 +152,7 @@ with no `kolla_action` guard any more.
   conf template (`barbican.conf.j2:37`) and is not mounted into the containers (`defaults/main.yml:150-172`). No task
   generates the MKEK or HMAC keys: a grep for `mkek|gen_hmac|barbican-manage` in `ansible/` finds only the conf template
   (`barbican.conf.j2:41,43`). On the image side, since 2025.1, the `barbican` user also joins the `hsmusers` group
-  (kolla `docker/barbican/barbican-base/Dockerfile.j2:12`). **NOT AVAILABLE:** what else an HSM setup needs (for
+  (kolla `kolla/docker/barbican/barbican-base/Dockerfile.j2:12`). **NOT AVAILABLE:** what else an HSM setup needs (for
   example a custom image or extra volumes, plus manual key generation).
 - Running `kolla-ansible deploy -t barbican` alone does not run the keystone play, so the `barbican_notifications` topic
   is not enabled in keystone.conf. **NOT AVAILABLE:** whether barbican-keystone-listener then receives project-deletion
@@ -178,7 +178,7 @@ inventory its hosts are the same control hosts.
 
 ### 2.2 Services (`ansible/roles/octavia/defaults/main.yml:2-64`)
 
-`octavia_api` (**changed in 2026.1:** uWSGI, `wsgi: octavia.wsgi.api:application` (`ansible/roles/octavia/defaults/main.yml:11`); haproxy `octavia_api`/`octavia_api_external` on port 9876, with `listen_port`, `tls_backend`, `option httpchk GET /` and `http-check expect status 200` and, on the
+`octavia_api` (**since 2026.1:** uWSGI, `wsgi: octavia.wsgi.api:application` (`ansible/roles/octavia/defaults/main.yml:11`); haproxy `octavia_api`/`octavia_api_external` on port 9876, with `listen_port`, `tls_backend`, `option httpchk GET /` and `http-check expect status 200` and, on the
 external entry, `external_fqdn` and `octavia_api_public_port`, `:12-33`), `octavia_driver_agent`
 (`enabled: enable_octavia_driver_agent`, `:34-40`; default: only with `neutron_plugin_agent: ovn`,
 `ansible/group_vars/all/octavia.yml:3`), `octavia_health_manager`, `octavia_housekeeping`, `octavia_worker`. The other four
@@ -224,8 +224,8 @@ Keystone: service type `load-balancer` (`defaults/main.yml:258-264`). User `octa
 | (lookup) | `get_resources_info.yml` when `octavia_auto_configure` (`ansible/roles/octavia/tasks/config.yml:2-4`) | – |
 | policy file | first-found in `{{node_custom_config}}/octavia/` (`config.yml:16-43`), copied with `become` | none |
 | backend TLS certs | `copy-certs.yml` when `octavia_copy_certs` (`config.yml:45-48`) | none |
-| config.json | `templates/<svc>.json.j2` (`config.yml:50-56`); **changed in 2026.1:** the API command is `uwsgi /etc/octavia/octavia-api-uwsgi.ini` (`templates/octavia-api.json.j2:2`) | none |
-| `octavia-api-uwsgi.ini` (octavia-api) | **New in 2026.1:** `service-uwsgi-config` (`config.yml:58-74`) | none |
+| config.json | `templates/<svc>.json.j2` (`config.yml:50-56`); **since 2026.1:** the API command is `uwsgi /etc/octavia/octavia-api-uwsgi.ini` (`templates/octavia-api.json.j2:2`) | none |
+| `octavia-api-uwsgi.ini` (octavia-api) | **Since 2026.1:** `service-uwsgi-config` (`config.yml:58-74`) | none |
 | `octavia-wsgi.conf` (octavia-api) | **Removed in 2026.1** with Apache and its override path (`octavia/<host>/octavia-wsgi.conf`, `octavia/octavia-wsgi.conf`) | – |
 | `octavia.conf` (all services) | merge: template → `global.conf` → `octavia.conf` → `octavia/<svc>.conf` → `octavia/<host>/octavia.conf` (`config.yml:76-89`) | none |
 | SSH private key for the amphora keypair | role template `octavia-ssh-key.j2` into octavia-worker, only when `octavia_auto_configure` (`config.yml:100-110`) | none |
@@ -238,7 +238,7 @@ Volumes are passed with `reject('equalto','')` (for example `handlers/main.yml:1
 
 ### 2.5 OpenStack resources: Kolla creates none
 
-**Still not true by default in 2026.1.** With `octavia_auto_configure` (default: true when `amphora` is in
+**Still not true by default in 2026.2.** With `octavia_auto_configure` (default: true when `amphora` is in
 `octavia_provider_drivers`, which it is by default, `ansible/group_vars/all/octavia.yml:12`;
 `octavia_provider_drivers` at `ansible/roles/octavia/defaults/main.yml:389`), `deploy` and `reconfigure` run `prepare.yml`, which creates, `run_once`
 and delegated to `groups['octavia-api'][0]`: the amphora flavor (`amphora`, 1 vCPU, 1024 MB, 5 GB, not public,
@@ -264,7 +264,7 @@ The template consumes the IDs:
   `server_ca.key.pem` in use.
 - Barbican: if `enable_barbican`, the region and endpoint for the cert manager are set (`octavia.conf.j2:21-25`).
   **NOT AVAILABLE:** whether TLS-terminated listeners need barbican.
-- **The jobboard, changed in 2026.1: Valkey only.** `enable_octavia_jobboard` still defaults to true whenever octavia
+- **The jobboard, since 2026.1: Valkey only.** `enable_octavia_jobboard` still defaults to true whenever octavia
   is enabled with the amphora provider (`ansible/group_vars/all/octavia.yml:4`). The `[task_flow]` section loops over
   **`groups['valkey']`** with `valkey_master_password` and `valkey_sentinel_port`; the Redis branch is gone with the
   `redis` role (`octavia.conf.j2:175-187`). The sentinel name follows `valkey_sentinel_monitor_name` (`octavia.conf.j2:184`;
@@ -317,7 +317,7 @@ MariaDB (`octavia.conf.j2:41-45`, plus the persistence DB at `:186`; `?ssl_ca=` 
 **since 2025.1**, quorum and transient quorum queues always on, with stream fanout behind
 `om_enable_rabbitmq_stream_fanout` (`octavia.conf.j2:132-147`). Memcached ×2 loops (`:59,76`), keystone (`:47-76`,
 `www_authenticate_uri = keystone_public_url` at `:63`), glance, neutron (`valid_interfaces = internal`, `:159-174`) and
-nova via internal endpoints (`:154-174`), and Valkey with the jobboard (`:175-187`). **New in 2026.1:** `[service_auth]`
+nova via internal endpoints (`:154-174`), and Valkey with the jobboard (`:175-187`). **Since 2026.1:** `[service_auth]`
 writes the `octavia` user, `octavia_service_auth_project` and `cafile` explicitly (`:47-55`). With
 `neutron_plugin_agent: ovn`, the OVN NB connection and, **since 2025.1**, the SB connection that bypasses any OVN
 relay, `ovn_sb_connection_no_relay` (`octavia.conf.j2:30-34`; `ansible/group_vars/all/ovn.yml:18-21`). Topology is
@@ -327,7 +327,7 @@ relay, `ovn_sb_connection_no_relay` (`octavia.conf.j2:30-34`; `ansible/group_var
 
 ## 3. Swift
 
-**Removed in 2025.1, still absent in 2026.1.** Kolla Ansible 22.2.0 has no `swift` role, no swift play in
+**Removed in 2025.1, still absent in 2026.2.** Kolla Ansible 22.2.0 has no `swift` role, no swift play in
 `ansible/site.yml`, no `enable_swift` under `ansible/group_vars/all/`, and kolla 22.2.0 builds no swift image (2025.1
 release note `remove-swift-5ebd7b5c4a2cb5b7.yaml`). The 2024.1 study of the role (plays, "old-style" services, ring
 files, task flow, ports and oddities) is in the
@@ -345,7 +345,7 @@ What a cloud that ran Swift under 2024.1 may still carry, all listed on the
 - Glance loses its `swift` store with no check, Cinder backup loses its Swift driver branch, and Horizon loses its Swift
   settings (§1 to §4 of [fact sheet C](c-glance-placement-cinder-horizon-heat.md)).
 
-**Changed in 2026.1:** the unused swift logrotate template of 2025.1 is gone too. **NOT AVAILABLE:** whether the old
+**Since 2026.1:** the unused swift logrotate template of 2025.1 is gone too. **NOT AVAILABLE:** whether the old
 swift containers keep serving correctly once the rest of the control plane is on 2026.1. To be confirmed by the
 community.
 
@@ -381,7 +381,7 @@ are under `manila` (control) (`ansible/inventory/multinode:127-128,320-330`). `o
 
 | Service | Container | Notable |
 |---|---|---|
-| manila-api | `manila_api` | **Changed in 2026.1:** uWSGI, `wsgi: manila.wsgi.api:application` (`ansible/roles/manila/defaults/main.yml:11`); haproxy port 8786 (`ansible/group_vars/all/manila.yml:17`), `listen_port` on both entries, `external_fqdn`/`manila_api_public_port` on the external one, and `option httpchk GET /healthcheck` with `http-check expect status 200` on both backends (`defaults/main.yml:12-31`) |
+| manila-api | `manila_api` | **Since 2026.1:** uWSGI, `wsgi: manila.wsgi.api:application` (`ansible/roles/manila/defaults/main.yml:11`); haproxy port 8786 (`ansible/group_vars/all/manila.yml:17`), `listen_port` on both entries, `external_fqdn`/`manila_api_public_port` on the external one, and `option httpchk GET /healthcheck` with `http-check expect status 200` on both backends (`defaults/main.yml:12-31`) |
 | manila-scheduler | `manila_scheduler` | — |
 | manila-share | `manila_share` | **privileged**, `/run:/run` (`:shared` only with Docker), `/lib/modules:ro`, plus the engine's `run_default_volumes_<engine>` (empty for Docker) (`defaults/main.yml:40-48,172-178`; `ansible/group_vars/all/common.yml:81-88`). Its handler adds `ipc_mode: host` (`handlers/main.yml:45-56`), which is not in the services dict, so `service-check-containers` does not compare it (`ansible/roles/service-check-containers/tasks/main.yml:21`) |
 | manila-data | `manila_data` | **privileged**, `/dev/:/dev/`, `/run` as above (`defaults/main.yml:49-57,189-194`) |
@@ -414,8 +414,8 @@ joins both lists (`defaults/main.yml:271`). Each is gated by `enable_manila_back
 |---|---|---|
 | A `manila-share/ceph/` sub-directory (`external_ceph.yml:2-12`), then per enabled entry of `manila_ceph_backends`: `ceph/<cluster>.conf` **merged** from `{{node_custom_config}}/manila/<cluster>.conf` and `.../manila/manila-share/<cluster>.conf` (`external_ceph.yml:14-25`), and the keyring `ceph/<cluster>.client.<ceph_manila_user>.keyring` templated from `{{node_custom_config}}/manila/<cluster>.client.<ceph_manila_user>.keyring` (`external_ceph.yml:27-36`; `ceph_manila_user: "manila"`, `ansible/group_vars/all/manila.yml:11`); only with `enable_manila_backend_cephfs_native` or `_cephfs_nfs` on manila-share hosts (`config.yml:12-16`) | For the default cluster `ceph` the operator file names stay `ceph.conf` and `ceph.client.manila.keyring`; `config.json` copies the whole `ceph/` directory to `/etc/ceph` (`templates/manila-share.json.j2:9-15`) and the backend sections read `/etc/ceph/<cluster>.conf` (`manila-share.conf.j2:116-151`). **Since 2025.1:** `ceph_manila_keyring` is gone; an override of it is no longer read | none |
 | backend CA bundle | `copy-certs.yml` when `manila_copy_certs` (`config.yml:37-40`) | none |
-| `manila-api/manila-api-uwsgi.ini` | **New in 2026.1:** `service-uwsgi-config` (`config.yml:42-55`; the task is misnamed "Configure uWSGI for cloudkitty-api") | none |
-| config.json | `config.yml:57-63`; **changed in 2026.1:** the API runs `uwsgi`, and the Apache `wsgi-manila.conf` with its override path is gone | none |
+| `manila-api/manila-api-uwsgi.ini` | **Since 2026.1:** `service-uwsgi-config` (`config.yml:42-55`; the task is misnamed "Configure uWSGI for cloudkitty-api") | none |
+| config.json | `config.yml:57-63`; **since 2026.1:** the API runs `uwsgi`, and the Apache `wsgi-manila.conf` with its override path is gone | none |
 | manila.conf (api, data, scheduler) | template → global.conf → manila.conf → `manila/<svc>.conf` → `manila/<host>/manila.conf` (`config.yml:65-80`) | none |
 | manila-share manila.conf | `manila.conf.j2` **+** `manila-share.conf.j2` → global.conf → manila.conf → `{{node_custom_config}}/manila-share.conf` → manila/manila-share.conf → `manila/<host>/manila.conf` (`config.yml:82-100`) | none |
 | policy | `config.yml:102-110`, **now with `become: true`** | none |
@@ -430,7 +430,7 @@ The restart decision is taken by the container check: a changed file restarts th
   (`manila.conf.j2:62-74`), memcached (`manila.conf.j2:51`).
 - manila-share.conf additionally loops over memcached 3× (`manila-share.conf.j2:35,52,70`) and holds **glance, cinder,
   nova and neutron service-user passwords** (`manila-share.conf.j2:8-70`).
-- Ceph is external only: there is no ceph deployment role in 2026.1 (`ansible/roles/` has no `ceph` role; only
+- Ceph is external only: there is no ceph deployment role in 2026.2 (`ansible/roles/` has no `ceph` role; only
   `ceph-rgw`, which has "no container deployment" and only configures the load balancer,
   `ansible/roles/ceph-rgw/defaults/main.yml:2-4`). The config is supplied by the operator (`external_ceph.yml`).
 
@@ -456,7 +456,7 @@ Default multinode membership (compute ∈): collectd (`ansible/inventory/multino
 (`ansible/inventory/multinode:72-73`), iscsid (`ansible/inventory/multinode:312-315`), ceilometer-compute and
 ceilometer-ipmi (`ansible/inventory/multinode:396-400`), cyborg-agent (`ansible/inventory/multinode:419-420`),
 multipathd (`ansible/inventory/multinode:446-448`), prometheus-node-exporter, prometheus-cadvisor and
-prometheus-libvirt-exporter (`ansible/inventory/multinode:526-531,539-544,556-557`), **new in 2026.1**
+prometheus-libvirt-exporter (`ansible/inventory/multinode:526-531,539-544,556-557`), **since 2026.1**
 prometheus-openstack-network-exporter (`ansible/inventory/multinode:559-561`), masakari-instancemonitor
 (`ansible/inventory/multinode:575-576`), ovn-controller-compute (`ansible/inventory/multinode:582-583`). **Removed in
 2026.1:** the `telegraf`, `zun-compute`, `zun-cni-daemon` and `kuryr` groups and plays, with their roles (release notes
@@ -472,7 +472,7 @@ What changed for every role below in 2026.1 (the cross-cutting facts are in [fac
 and `check-containers.yml` imports `service-check-containers`, which compares each container with its definition and
 configuration and notifies the restart handler only for the containers that differ
 (`ansible/roles/service-check-containers/tasks/main.yml:4-42`). Each role also has a `check.yml` for
-`kolla-ansible check`. **Exception, new in 2026.1:** the new `prometheus-node-exporters` role still notifies from its
+`kolla-ansible check`. **Exception, since 2026.1:** the new `prometheus-node-exporters` role still notifies from its
 config task and has an empty `check.yml` (§5.5). On the first 2026.1 run every container gets a new image, and on
 Debian and Ubuntu loses its `/etc/timezone` mount.
 
@@ -486,12 +486,12 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
 | Role (enable flag, default) | Compute containers | Restart trigger | Config: per-host or global? | Data-plane / VM impact |
 |---|---|---|---|---|
 | ceilometer (`enable_ceilometer` false; ipmi `enable_ceilometer_ipmi` false, `ansible/group_vars/all/ceilometer.yml:2-3`) | `ceilometer_compute` (privileged, `/run`, `nova_libvirt` volume), `ceilometer_ipmi` | container check | **Global**: rabbit rpc and notify, memcached | VM impact NOT AVAILABLE (`ceilometer_compute` runs only `ceilometer-polling`, `ansible/roles/ceilometer/templates/ceilometer-compute.json.j2:2`) |
-| iscsi (`enable_iscsid` derived, `ansible/group_vars/all/iscsi.yml:2`) | `iscsid` (privileged, ipc host, `/dev`, `/run`, `/sys/kernel/config`, `iscsi_info:/etc/iscsi`); **changed in 2026.1:** with `enable_cinder_backend_iscsi` but no LVM, compute hosts get none ([F28](../findings.md#f28)) | container check | Per-host (config.json only) | **Risk topic**, outcome NOT AVAILABLE; see 5.2 |
+| iscsi (`enable_iscsid` derived, `ansible/group_vars/all/iscsi.yml:2`) | `iscsid` (privileged, ipc host, `/dev`, `/run`, `/sys/kernel/config`, `iscsi_info:/etc/iscsi`); **since 2026.1:** with `enable_cinder_backend_iscsi` but no LVM, compute hosts get none ([F28](../findings.md#f28)) | container check | Per-host (config.json only) | **Risk topic**, outcome NOT AVAILABLE; see 5.2 |
 | multipathd (`enable_multipathd` false) | `multipathd` (privileged, ipc host) | container check | Per-host (role template or operator override) | **Risk topic**, outcome NOT AVAILABLE; see 5.3 |
 | collectd (false) | `collectd` (privileged, `/sys`, `/dev` ro) | container check | Per-host | none |
 | telegraf | **removed in 2026.1** (see 5.4) | – | – | old container left running |
-| prometheus-node-exporters (**new role in 2026.1**, with `enable_prometheus`, false) | `prometheus_node_exporter` (pid host, `/:/host:ro,rslave`), `prometheus_cadvisor` (`/var/run:rw`, `/var/lib/docker:ro`) | **config task notify** (also on `genconfig`) plus container check | Per-host | none on compute |
-| prometheus (false) | `prometheus_libvirt_exporter` (`/run/libvirt:ro`; enabled with prometheus when nova uses kvm or qemu, `ansible/group_vars/all/prometheus.yml:22`), **new in 2026.1** `prometheus_openstack_network_exporter` (pid host, `/run/ovn:ro`, `/run/openvswitch:ro`, `ansible/roles/prometheus/defaults/main.yml:127-135,479-484`) | container check | Per-host on compute. The **server** config lists every compute | none on compute; prometheus_server restarts when computes are added |
+| prometheus-node-exporters (**new role in 2026.2**, with `enable_prometheus`, false) | `prometheus_node_exporter` (pid host, `/:/host:ro,rslave`), `prometheus_cadvisor` (`/var/run:rw`, `/var/lib/docker:ro`) | **config task notify** (also on `genconfig`) plus container check | Per-host | none on compute |
+| prometheus (false) | `prometheus_libvirt_exporter` (`/run/libvirt:ro`; enabled with prometheus when nova uses kvm or qemu, `ansible/group_vars/all/prometheus.yml:22`), **since 2026.1** `prometheus_openstack_network_exporter` (pid host, `/run/ovn:ro`, `/run/openvswitch:ro`, `ansible/roles/prometheus/defaults/main.yml:127-135,479-484`) | container check | Per-host on compute. The **server** config lists every compute | none on compute; prometheus_server restarts when computes are added |
 | masakari (false) | `masakari_instancemonitor` (privileged) | container check | Per-host | none directly; see 5.6 |
 | hacluster (`enable_hacluster` = `enable_masakari_hostmonitor` = `enable_masakari`, `ansible/group_vars/all/hacluster.yml:2`, `ansible/group_vars/all/masakari.yml:4`) | `hacluster_pacemaker_remote` (ipc host) | container check | Per-host (shared Pacemaker authkey) | NOT AVAILABLE; see 5.15 |
 | zun | **removed in 2026.1** (see 5.7) | – | – | old containers left running |
@@ -544,12 +544,12 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
 - Play: `ansible/site.yml:494-506`, hosts `iscsid`, `tgtd`, `&enable_iscsid_True`.
 - `enable_iscsid` is `enable_cinder and enable_cinder_backend_iscsi` (`ansible/group_vars/all/iscsi.yml:2`), and
   `enable_cinder_backend_iscsi` defaults to `enable_cinder_backend_lvm` (`ansible/group_vars/all/cinder.yml:4-5`).
-- Per-host enablement (`ansible/roles/iscsi/defaults/main.yml:58-77`), **changed in 2026.1:** the expression is meant
+- Per-host enablement (`ansible/roles/iscsi/defaults/main.yml:58-77`), **since 2026.1:** the expression is meant
   to enable iscsid on compute hosts, and on the cinder-volume and cinder-backup hosts of the computed groups (`-multiple`,
   `-lvm` or plain, §3 of [fact sheet C](c-glance-placement-cinder-horizon-heat.md#3-cinder)) only with LVM, when cinder
   and the iscsi backend are enabled; or on ironic-conductor hosts with ironic. Because of how Jinja2 parses the inline
   `if` without `else`, with `enable_cinder_backend_iscsi` on and LVM off it is false on compute hosts too, which 2025.1
-  enabled ([F28](../findings.md#f28); evaluated with ansible-core 2.20.12 on a dummy inventory, no lab). tgtd
+  enabled ([F28](../findings.md#f28); evaluated with ansible-core 2.21.7 on a dummy inventory, no lab). tgtd
   runs only with the LVM backend and `cinder_target_helper == tgtadm`. Since the play only targets `&enable_iscsid_True`
   hosts, ironic without the cinder iSCSI backend gets no iscsid.
 - Containers (`ansible/roles/iscsi/defaults/main.yml:2-20`): both privileged, `ipc_mode: host`, with volumes `/dev`,
@@ -568,12 +568,12 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
   backend, for example a third-party iSCSI SAN).
 - **VM impact (NOT AVAILABLE):** whether iSCSI sessions survive an iscsid restart, and whether session recovery or
   re-login after a path or portal failure, and os-brick attach/detach from nova-compute, fail or stall while iscsid is
-  down. The `iscsi_info` named volume holds the initiator IQN (kolla `docker/iscsid/extend_start.sh:3-7`). **NOT
+  down. The `iscsi_info` named volume holds the initiator IQN (kolla `kolla/docker/iscsid/extend_start.sh:3-7`). **NOT
   AVAILABLE:** whether recreating the volume (for example after `destroy`) changes the IQN and breaks array ACLs.
 - **tgtd restart (consequences NOT AVAILABLE):** the command is only `tgtd -d 1 -f --iscsi portal=...` with empty
   `config_files` (`ansible/roles/iscsi/templates/tgtd.json.j2:2-3`); the portal address is `tgtd_interface_address`,
   default `api_interface_address` (`ansible/roles/iscsi/defaults/main.yml:22`). The image only inserts
-  `include /var/lib/cinder/volumes/*` into `/etc/tgt/targets.conf` (kolla `docker/tgtd/Dockerfile.j2:21`), and
+  `include /var/lib/cinder/volumes/*` into `/etc/tgt/targets.conf` (kolla `kolla/docker/tgtd/Dockerfile.j2:21`), and
   nothing runs `tgt-admin` at start. The tgtd container does **not** mount the `cinder` volume
   (`ansible/roles/iscsi/defaults/main.yml:48-54`). **NOT AVAILABLE:** whether a tgtd restart drops every exported LVM
   target and its sessions until cinder-volume re-creates them, and whether I/O to attached LVM volumes stalls or fails
@@ -601,7 +601,7 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
 - **VM impact (NOT AVAILABLE):** whether dm maps persist across a restart, whether path checking and failback pause
   while multipathd is down, and whether a path failure in that window causes I/O errors or queueing depending on
   `no_path_retry`. Restarts run in the same handler step on all notified multipathd hosts of the batch: at
-  `flush_handlers` the notified hosts switch to the handlers state (ansible-core 2.20.12
+  `flush_handlers` the notified hosts switch to the handlers state (ansible-core 2.21.7
   `lib/ansible/plugins/strategy/__init__.py:870-890`), and the linear strategy inserts the play's handlers like tasks
   for every such host (`lib/ansible/plugins/strategy/linear.py:93-94`); with serial 0 the batch is every host
   (`lib/ansible/executor/playbook_executor.py:286-288`).
@@ -622,7 +622,7 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
 
 ### 5.5 prometheus (node-exporter, cadvisor, libvirt-exporter, openstack-network-exporter)
 
-- **Changed in 2026.1:** node-exporter and cadvisor moved to their own role and play, `prometheus-node-exporters`
+- **Since 2026.1:** node-exporter and cadvisor moved to their own role and play, `prometheus-node-exporters`
   (`ansible/site.yml:480-492`, hosts `prometheus-node-exporter` and `prometheus-cadvisor`, tags `prometheus` and
   `prometheus-node-exporters`). Its config task notifies the restart handlers directly and the handlers have no
   `kolla_action` guard, so `kolla-ansible genconfig` can restart both containers on every host
@@ -639,7 +639,7 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
   (`ansible/roles/prometheus-node-exporters/defaults/main.yml:42-49`). The command passes `--listen_ip` with the host's
   api address (since 2025.1) and `--port={{ prometheus_cadvisor_port }}` (18080, `ansible/group_vars/all/prometheus.yml:56`)
   (`ansible/roles/prometheus-node-exporters/templates/prometheus-cadvisor.json.j2:2`).
-- **New in 2026.1, openstack-network-exporter:** `prometheus_openstack_network_exporter` on compute and network hosts,
+- **Since 2026.1, openstack-network-exporter:** `prometheus_openstack_network_exporter` on compute and network hosts,
   enabled with `enable_prometheus` (`ansible/group_vars/all/prometheus.yml:26`), `pid_mode: host`, with `/run/ovn` and
   `/run/openvswitch` read-only and still an `/etc/timezone` mount on Debian (`ansible/roles/prometheus/defaults/main.yml:127-135,479-484`);
   port 1981 (`ansible/group_vars/all/prometheus.yml:86`). Its config file comes from
@@ -709,7 +709,7 @@ looks at them [CODE]. The 2025.1 study is in the
 
 - Play: `ansible/site.yml:857-870` still uses **`serial: '{{ serial|default("0") }}'`** (`ansible/site.yml:864`), not
   `kolla_serial`. A batched run with `-e kolla_serial=N` is therefore ignored for cyborg. This **oddity** is still
-  present in 2026.1.
+  present in 2026.2.
 - `cyborg-agent` runs on compute and is privileged (`ansible/roles/cyborg/defaults/main.yml:32-36`).
 - `cyborg.conf` is rendered for all services (`ansible/roles/cyborg/tasks/config.yml:69-82`). It contains DB connection
   credentials (`ansible/roles/cyborg/templates/cyborg.conf.j2:16`, with `?ssl_ca=` since 2026.1), placement service
@@ -724,24 +724,24 @@ looks at them [CODE]. The 2025.1 study is in the
 
 ### 5.10 skydive (agent)
 
-**Still does not exist in 2026.1.** `ansible/roles/` has no `skydive` role, `ansible/site.yml` has no skydive play, and
+**Still does not exist in 2026.2.** `ansible/roles/` has no `skydive` role, `ansible/site.yml` has no skydive play, and
 `ansible/inventory/multinode` has no skydive group (a grep for `skydive` in `ansible/` finds nothing).
 
 ### 5.11 monasca (agents)
 
-**Still nothing in 2026.1.** There is no `monasca` role, play, group or cleanup command (a grep for `monasca` in
+**Still nothing in 2026.2.** There is no `monasca` role, play, group or cleanup command (a grep for `monasca` in
 `ansible/` finds nothing). Containers that an older release left behind are not cleaned up by any 2026.1 playbook.
 
 ### 5.12 chrony
 
-**Still does not exist in 2026.1** (see [Chrony](../../components/chrony.md)): `ansible/roles/` has no `chrony` role,
+**Still does not exist in 2026.2** (see [Chrony](../../components/chrony.md)): `ansible/roles/` has no `chrony` role,
 `ansible/site.yml` has no chrony play, and `ansible/inventory/multinode` has no chrony group. Time sync is left to the
 host; `kolla-ansible prechecks` checks it (`ansible/roles/prechecks/tasks/timesync_checks.yml`). **NOT AVAILABLE:**
 which time source the hosts use.
 
 ### 5.13 nova-hyperv
 
-**Still does not exist in 2026.1**: `ansible/roles/` has no `nova-hyperv` role, `ansible/site.yml` has no hyperv play,
+**Still does not exist in 2026.2**: `ansible/roles/` has no `nova-hyperv` role, `ansible/site.yml` has no hyperv play,
 and `ansible/inventory/multinode` has no `hyperv` group (a grep for `hyperv` in `ansible/` finds only the hypervisor
 lookups of nova-cell, `ansible/roles/nova-cell/tasks/deploy.yml:34`, `ansible/roles/nova-cell/tasks/config.yml:60-115`).
 
@@ -781,7 +781,7 @@ neutron-ovn-metadata-agent ini on compute also lists the NB and SB connections
 
 ### 6.1 grep `for host in groups` over `ansible/roles/*/templates`
 
-Memcached loops (`groups['memcached']`) appear in 24 roles in 2026.1 (26 in 2025.1, plus telegraf's membership
+Memcached loops (`groups['memcached']`) appear in 24 roles in 2026.2 (26 in 2025.1, plus telegraf's membership
 test): aodh, barbican, blazar, **ceilometer**, cinder, cloudkitty, **cyborg**, designate, glance, gnocchi, heat (×2),
 horizon (memcached branch only; with valkey on, it loops over `groups['valkey']` instead), ironic, keystone (×2),
 magnum, manila (×4), masakari (api/engine only), mistral, **neutron**, nova (×2), octavia (×2), placement (×2),
@@ -814,7 +814,7 @@ Other group loops:
 
 ### 6.2 Config files on COMPUTE hosts that embed per-cluster host lists
 
-In 2026.1 a changed file restarts its container through the container check (§5), not through a notify.
+In 2026.2 a changed file restarts its container through the container check (§5), not through a notify.
 
 | File on compute (`/etc/kolla/...`) | Container restarted | Lists embedded | Evidence |
 |---|---|---|---|
@@ -839,7 +839,7 @@ controllers), then running deploy or reconfigure across the fleet:
 - re-templates the files above on **every compute**;
 - makes the container check flag, and the handlers recreate or restart, ceilometer_compute, ceilometer_ipmi,
   cyborg_agent, the neutron agents, nova_compute (cross-ref) and others;
-- runs those restarts in the same handler step on all notified hosts of the batch (ansible-core 2.20.12
+- runs those restarts in the same handler step on all notified hosts of the batch (ansible-core 2.21.7
   `lib/ansible/plugins/strategy/__init__.py:870-890`, `lib/ansible/plugins/strategy/linear.py:93-94`); with the
   default `kolla_serial` of `"0"` the batch is every host (`lib/ansible/executor/playbook_executor.py:286-288`), and
   the CLI sets no serial of its own except 0 for `reconfigure` and `upgrade` ([F19](../findings.md#f19)). **NOT AVAILABLE:** whether this
@@ -872,7 +872,7 @@ Status against 2025.1 in each item.
    on by default with the amphora provider and still needs a backend that is off by default; **since 2026.1,** only
    Valkey is accepted (`ansible/group_vars/all/valkey.yml:2`; `ansible/roles/octavia/tasks/precheck.yml:69-75`), the
    sentinel name follows `valkey_sentinel_monitor_name` (`octavia.conf.j2:184`), and `upgrade` does not create the
-   persistence database (`ansible/roles/octavia/tasks/upgrade.yml:1-12`). **New in 2026.1:** the Apache
+   persistence database (`ansible/roles/octavia/tasks/upgrade.yml:1-12`). **Since 2026.1:** the Apache
    `octavia-wsgi.conf` override is no longer read (2.4).
 6. Manila: **fixed in 2025.1,** the policy copy now has `become: true`
    (`ansible/roles/manila/tasks/config.yml:102-110`). The service-instance password still defaults to `manila`
@@ -905,7 +905,7 @@ Status against 2025.1 in each item.
     every deploy/reconfigure (bootstrap containers are removed on exit by default,
     `ansible/library/kolla_container.py:319`). Still present.
 16. kuryr: **removed in 2026.1** with zun (5.8).
-17. **New in 2026.1:** `prometheus-node-exporters` notifies its restart handlers from the config task, so
+17. **Since 2026.1:** `prometheus-node-exporters` notifies its restart handlers from the config task, so
     `kolla-ansible genconfig` can restart node-exporter and cadvisor, and its empty `check.yml` makes
     `kolla-ansible check` skip them (5.5).
 
@@ -915,7 +915,7 @@ To be confirmed by the community. None of these points was run on a lab.
 
 - NOT AVAILABLE: whether 2024.1 swift containers left running keep serving correctly once the rest of the control plane
   is on 2026.1 (§3).
-- NOT AVAILABLE (new in 2026.1): what the zun, kuryr and telegraf containers left by 2025.1 do once the rest of the
+- NOT AVAILABLE (since 2026.1): what the zun, kuryr and telegraf containers left by 2025.1 do once the rest of the
   cloud is on 2026.1, and whether `bootstrap-servers` closes the Docker TCP 2375 listener opened for zun (5.4, 5.7, 5.8).
 - NOT AVAILABLE: what an iscsid, tgtd or multipathd restart does to attached volumes under I/O (session state, path
   failover, the guest view); for tgtd, whether the LVM targets come back without a cinder-volume restart.

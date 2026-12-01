@@ -21,7 +21,7 @@ deployment](index.md#assumed-deployment).
 >   a rebuilt image, and a new `openstack_tag` applied with `deploy` recreates every container on every host [CODE]
 >   ([§2](#2-how-image-pulling-and-recreation-work-code)). Risks of doing so: [§4](#4-risks).
 > - **Images:** `pull` never changes running containers, and `deploy`/`reconfigure` never pull an image that is already
->   present locally [CODE] ([§1.1](#11-images)). Both still hold in 2026.1, for the Docker and the Podman worker.
+>   present locally [CODE] ([§1.1](#11-images)). Both still hold in 2026.2, for the Docker and the Podman worker.
 > - **Since 2025.1** [CODE]: only the container whose image changed is recreated (no loop-notify any more); the
 >   common play no longer pulls the fluentd image; `upgrade` always runs with `kolla_serial=0`, so it can be split
 >   only with `--limit` ([§1.1](#11-images)).
@@ -95,7 +95,7 @@ kolla-ansible prune-images -i multinode --yes-i-really-really-mean-it
   (`roles/prune-images/tasks/prune_images.yml:2-17`) [CODE]:
   - Docker: the `docker_prune` module with `images: yes`, the filter `label: kolla_version` and a timeout of
     `docker_image_prune_timeout` (300 s, `roles/prune-images/defaults/main.yml:2`). `docker_prune` is not an
-    ansible-core module: ansible-core 2.20.12 redirects it to `community.docker.docker_prune`
+    ansible-core module: ansible-core 2.21.7 redirects it to `community.docker.docker_prune`
     (`lib/ansible/config/ansible_builtin_runtime.yml:756-757`), which `requirements-core.yml:18-20` pins below 5;
     **since 2025.1**, `kolla-ansible install-deps` always installs that file (`kolla_ansible/ansible.py:307-318`).
   - Podman: `podman image prune --force --filter 'label=kolla_version'`, as a `command` task; the comment says that
@@ -140,7 +140,7 @@ family, the new default `nofile` ulimit has the same effect on most containers c
 | Case | Who downloads | What restarts | Source |
 |---|---|---|---|
 | Same tag, rebuilt image, `deploy` without `pull` | nobody (image already present) | nothing | the local tag still resolves to the image the container runs (`module_utils/kolla_docker_worker.py:71-80,108-123`; Podman `module_utils/kolla_podman_worker.py:271-284,359-377`) |
-| `-t nova pull` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because they belong to the fluentd, kolla_toolbox and cron plays (**changed in 2026.1:** four plays tagged `common` replace the one `common` play) and no role declares them as a dependency (no `roles/*/meta` in 2026.1) | nothing | `site.yml:84-140`, `nova.yml:103-122,125-147`, `roles/nova/tasks/pull.yml:1-4`, `roles/nova-cell/tasks/pull.yml:1-4`; `roles/service-images-pull/tasks/main.yml:2-18` (no `notify`) |
+| `-t nova pull` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because they belong to the fluentd, kolla_toolbox and cron plays (**since 2026.1:** four plays tagged `common` replace the one `common` play) and no role declares them as a dependency (no `roles/*/meta` in 2026.1) | nothing | `site.yml:84-140`, `nova.yml:103-122,125-147`, `roles/nova/tasks/pull.yml:1-4`, `roles/nova-cell/tasks/pull.yml:1-4`; `roles/service-images-pull/tasks/main.yml:2-18` (no `notify`) |
 | `-t nova deploy` after that pull (only the nova-compute image rebuilt) | – | nova_compute **recreated** on every compute; **since 2025.1:** nova_libvirt and nova_ssh are not restarted | recreate if the container differs, else restart (`module_utils/kolla_docker_worker.py:358-380`); the shared check step notifies `Restart <item> container` for the changed items only (`roles/nova-cell/tasks/check-containers.yml:2-4`, `roles/service-check-containers/tasks/main.yml:4-42`) |
 | New `openstack_tag`, `pull` | every host: 10 images per compute, 22 per controller, 12 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:40-127`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults; [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
 | New `openstack_tag`, `deploy` | the rabbitmq image (version check) and the `nova_libvirt` image (libvirt checks on the first compute) are pulled lazily if `pull` was not run; the others in the handlers | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, proxysql, MariaDB (33 % batches), RabbitMQ (33 % batches)… | `openstack_tag` is built from `openstack_release` (`group_vars/all/common.yml:309-312`) and every `<svc>_tag` defaults to it (e.g. `roles/nova/defaults/main.yml:116`); `module_utils/kolla_docker_worker.py:108-123`; `roles/mariadb/handlers/main.yml:59-65` + `mariadb.yml:19-37`, `roles/rabbitmq/handlers/main.yml:2-4` (a `group_by` into `rabbitmq_restart`) + `rabbitmq.yml:31-51`; `roles/rabbitmq/tasks/version-check.yml:28-47` |
@@ -183,10 +183,10 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:162-166`).
   - no RPC-pin reload plays (`nova.yml:181-260`, each with `kolla_action == 'upgrade'`);
   - no online data migrations (`nova.yml:262-308`, same condition), except Placement's: its bootstrap container
     (`KOLLA_BOOTSTRAP`, `roles/placement/tasks/bootstrap_service.yml:10-11`) runs `placement-manage db
-    online_data_migrations` on every deploy (kolla `docker/placement/placement-api/extend_start.sh:5-9`). **Changed
+    online_data_migrations` on every deploy (kolla `kolla/docker/placement/placement-api/extend_start.sh:5-9`). **Changed
     in 2026.1:** `ironic_enable_rolling_upgrade` is gone (commit `61529bed4`, "ironic: Drop legacy upgrade option"),
     and Ironic's deploy bootstrap always runs with `KOLLA_UPGRADE` (`roles/ironic/tasks/bootstrap_service.yml:8-16`),
-    which runs `ironic-dbsync upgrade` only (kolla `docker/ironic/ironic-api/extend_start.sh:11-14`); its online data
+    which runs `ironic-dbsync upgrade` only (kolla `kolla/docker/ironic/ironic-api/extend_start.sh:11-14`); its online data
     migrations run in `upgrade` only (`KOLLA_OSM`, `roles/ironic/tasks/upgrade.yml:48`);
   - RabbitMQ: both `deploy` and `upgrade` restart it in batches of 33 %, each node put in maintenance mode first when
     the cluster has more than one node (`roles/rabbitmq/handlers/main.yml:2-4`, `rabbitmq.yml:31-51`,
@@ -199,7 +199,7 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:162-166`).
   - Neutron (default `neutron_enable_rolling_upgrade: yes`, `roles/neutron/defaults/main.yml:808`): instead of
     expand → restart → contract (`roles/neutron/tasks/rolling_upgrade.yml:17-92`), `bootstrap_neutron` runs
     `neutron-db-manage … upgrade head` for neutron and for each enabled subproject with the new image **before** the
-    handlers restart the old `neutron_server` containers (kolla `docker/neutron/neutron-server/extend_start.sh:5-13`;
+    handlers restart the old `neutron_server` containers (kolla `kolla/docker/neutron/neutron-server/extend_start.sh:5-13`;
     `roles/neutron/tasks/deploy.yml:27-31`, `roles/neutron/tasks/bootstrap_service.yml:2-21`,
     `roles/neutron/defaults/main.yml:777`) [CODE]. `neutron_subprojects` lists neutron-fwaas, networking-sfc,
     neutron-dynamic-routing, neutron-vpnaas, vmware-nsx and tap-as-a-service (`roles/neutron/defaults/main.yml:728-738`);

@@ -1,6 +1,6 @@
 ---
 title: Placement
-description: Where the 2026.1 study covers Placement (role placement), from its uWSGI switch and reconfigure to what its bootstrap container runs, Nova and open points.
+description: Where the 2026.2 study covers Placement (role placement), from its uWSGI switch and reconfigure to what its bootstrap container runs, Nova and open points.
 tags: [placement, reconfigure, one-shot, uwsgi, risk, dependencies, bugs, unknowns]
 ---
 
@@ -14,15 +14,15 @@ This page is the starting point for Placement, the `placement` role: one contain
 the DB sync and the online data migrations on every deploy and reconfigure ([Component dependencies
 §3](dependencies.md#3-control-plane-services)).
 
-**Changed in 2026.1** [CODE]:
+**Since 2026.1** [CODE]:
 
 - **uWSGI only:** `placement_wsgi_provider`, the Apache virtual host template `placement-api-wsgi.conf.j2` and its
   override path (`/etc/kolla/config/placement/placement-api-wsgi.conf` and the per-host variant) are gone; the command
   is always `uwsgi /etc/placement/placement-api-uwsgi.ini` (`roles/placement/templates/placement-api.json.j2:2`,
   `roles/placement/tasks/config.yml:59-74`). A cloud that kept `placement_wsgi_provider: apache` in 2025.1 switches to
   uWSGI at its first 2026.1 run, and its Apache override is no longer read. The image start script no longer sources
-  `kolla_httpd_setup` (kolla `docker/placement/placement-api/extend_start.sh`, the only change of the kolla
-  `docker/placement` directory).
+  `kolla_httpd_setup` (kolla `kolla/docker/placement/placement-api/extend_start.sh`, the only change of the kolla
+  `kolla/docker/placement` directory).
 - **HAProxy check:** both backends add `http-check expect status 200` to `option httpchk GET /`
   (`roles/placement/defaults/main.yml:21-22`, `:32-33`).
 - **Database:** TLS to the database (`roles/placement/defaults/main.yml:158`, `:164`).
@@ -59,9 +59,9 @@ the DB sync and the online data migrations on every deploy and reconfigure ([Com
   the queue settings of [F17](../reference/findings.md#f17) do not reach it. `placement_copy_certs` drives the CA copy
   (`roles/placement/defaults/main.yml:163`); the image name takes `docker_image_name_prefix`
   (`roles/placement/defaults/main.yml:71`).
-- **Still holds in 2026.1:** the deploy flow register → clone (if) → config → check-containers → bootstrap → flush
+- **Still holds in 2026.2:** the deploy flow register → clone (if) → config → check-containers → bootstrap → flush
   (`roles/placement/tasks/deploy.yml:2-19`); the bootstrap container runs `db sync` and `online_data_migrations`
-  (kolla `docker/placement/placement-api/extend_start.sh:5-9`).
+  (kolla `kolla/docker/placement/placement-api/extend_start.sh:5-9`).
 
 The lists below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to
 check around a run and what stays open; the service card follows them.
@@ -124,11 +124,11 @@ check around a run and what stays open; the service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), second row `site.yml`: placement
-  haproxy include lacks `when: enable_placement` (`site.yml:313-317`). Status: still holds in 2026.1 [CODE].
+  haproxy include lacks `when: enable_placement` (`site.yml:313-317`). Status: still holds in 2026.2 [CODE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: Placement's `KOLLA_BOOTSTRAP` runs
   `db sync` + `online_data_migrations` on every deploy/reconfigure (`roles/placement/tasks/bootstrap_service.yml:10-12`,
   `roles/placement/tasks/deploy.yml:15-16`, `roles/placement/tasks/bootstrap.yml:40-41`; kolla
-  `docker/placement/placement-api/extend_start.sh:5-9`). The kolla `docker/placement` directory differs from 2025.1
+  `kolla/docker/placement/placement-api/extend_start.sh:5-9`). The kolla `kolla/docker/placement` directory differs from 2025.1
   only by the removed `kolla_httpd_setup` call at the end of `extend_start.sh` (diff of the two trees).
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": Placement's
   `KOLLA_BOOTSTRAP` container also runs `online_data_migrations`, on every deploy/reconfigure [CODE].

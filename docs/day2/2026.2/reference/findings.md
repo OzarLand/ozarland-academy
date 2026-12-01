@@ -6,20 +6,20 @@ remember:
   - "Since 2025.1: the restart blast radius is per container. A nova-compute-only change restarts <code>nova_compute</code> alone; loop-notify amplification is left in one 2026.1 task only, the node exporters' <code>config.json</code>. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: <code>-t &lt;service&gt;</code> rewrites that service's HAProxy frontend but no longer restarts HAProxy, so the new frontend waits for a run of the loadbalancer play. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>, whatever you pass with <code>-e</code>; batch with <code>deploy -e kolla_serial=N</code>. <span class=\"ev ev-code\">CODE</span>"
-  - "New in 2026.1: every task that uses the <code>kolla_toolbox</code> module fails until the <code>kolla_toolbox</code> container runs the 2026.1 image, which has <code>ansible-runner</code>. <span class=\"ev ev-code\">CODE</span>"
-  - "New in 2026.1: <code>-t common</code> no longer reaches cron and fluentd, <code>genconfig</code> can restart three kinds of containers, and in 22.2.0 <code>kolla-ansible check</code> never reports an unhealthy container. <span class=\"ev ev-code\">CODE</span>"
+  - "Since 2026.1: every task that uses the <code>kolla_toolbox</code> module fails until the <code>kolla_toolbox</code> container runs the 2026.1 image, which has <code>ansible-runner</code>. <span class=\"ev ev-code\">CODE</span>"
+  - "Since 2026.1: <code>-t common</code> no longer reaches cron and fluentd, <code>genconfig</code> can restart three kinds of containers, and in 22.2.0 <code>kolla-ansible check</code> never reports an unhealthy container. <span class=\"ev ev-code\">CODE</span>"
 quiz:
-  - q: "In 2026.1, a config change touches one nova-compute container only. Which containers of that host restart?"
+  - q: "In 2026.2, a config change touches one nova-compute container only. Which containers of that host restart?"
     options: ["Every container of that role on that host, as in 2024.1", "Only <code>nova_compute</code>, the container whose check reports a change"]
     answer: 1
     explain: "F1 no longer holds for nova in 2026.1 <span class=\"ev ev-code\">CODE</span>: the nova config tasks do not notify, and <code>service-check-containers</code> notifies only the items its <code>compare_container</code> loop found changed."
     see: "f1--loop-notify-amplification"
-  - q: "In 2026.1, you add a backend option to Keystone's HAProxy frontend and run <code>kolla-ansible deploy -t keystone</code>. When does HAProxy use the new frontend?"
+  - q: "In 2026.2, you add a backend option to Keystone's HAProxy frontend and run <code>kolla-ansible deploy -t keystone</code>. When does HAProxy use the new frontend?"
     options: ["At the end of the run: the frontend task restarts HAProxy", "Not until a run that includes the loadbalancer play's final check, for example <code>-t haproxy</code> or a run without tags"]
     answer: 1
     explain: "F18 <span class=\"ev ev-code\">CODE</span>: the frontend task no longer notifies, and the final <code>check-containers</code> include of the loadbalancer play carries only the play tags (<code>haproxy</code>, <code>keepalived</code>, <code>loadbalancer</code>), so <code>-t keystone</code> skips it. Ansible's own listing shows it. Left for the community to confirm."
     see: "f18---t-service-no-longer-restarts-haproxy"
-  - q: "What does <code>kolla-ansible reconfigure -e kolla_serial=1</code> do in 2026.1?"
+  - q: "What does <code>kolla-ansible reconfigure -e kolla_serial=1</code> do in 2026.2?"
     options: ["Reconfigures one host at a time", "Runs with <code>kolla_serial=0</code>: the command adds its own value after yours"]
     answer: 1
     explain: "F19 <span class=\"ev ev-code\">CODE</span>: <code>Reconfigure</code> and <code>Upgrade</code> set <code>kolla_serial</code> to 0 in their own extra vars, which come after the user's <code>-e</code>, and the later value wins. Use <code>deploy -e kolla_serial=1</code>, which runs the same tasks."
@@ -52,8 +52,8 @@ The study consolidates three things. This page holds the first:
 > - **Twenty-two headline findings ([F1–F22](#f1))**, first established on `ussuri-eol` (F16 and F17 on `2024.1-eom`,
 >   F18 to F22 on `2025.1-eom`), re-checked against `22.2.0`, each with its 2026.1 evidence and why it matters, plus
 >   **eleven new 2026.1 findings** ([F23](#f23) to [F33](#f33)) ([Headline findings](#headline-findings)).
-> - **Still hold in 2026.1:** same-tag image rebuilds ([F4](#f4)), `reconfigure` = `deploy` ([F5](#f5), now 53 of 54
->   roles), global inputs in per-host files ([F6](#f6)), [F7](#f7) and [F10](#f10) (re-read in ansible-core 2.20.12),
+> - **Still hold in 2026.2:** same-tag image rebuilds ([F4](#f4)), `reconfigure` = `deploy` ([F5](#f5), now 53 of 54
+>   roles), global inputs in per-host files ([F6](#f6)), [F7](#f7) and [F10](#f10) (re-read in ansible-core 2.21.7),
 >   `--limit` not confining actions ([F8](#f8), with more delegated steps), sequential delegated facts ([F9](#f9), now
 >   with a variable to narrow them), [F12](#f12), [F15](#f15), the unit-file restart after an upgrade ([F16](#f16),
 >   for units that 2024.1 code wrote; 2026.1 adds no new unit text) and quorum queues ([F17](#f17), the only choice
@@ -67,7 +67,7 @@ The study consolidates three things. This page holds the first:
 >   conductor, also in `genconfig` ([F20](#f20)); a dropped `config.json` entry makes the check restart the container on
 >   every run until it is recreated ([F21](#f21)); `ovs_wrapper` does not reach the Open vSwitch daemons on stop
 >   ([F22](#f22)). All five are read from the code and are left for the community to confirm.
-> - **New in 2026.1:** the `kolla_toolbox` module needs the 2026.1 toolbox image ([F23](#f23)); `genconfig` can restart
+> - **Since 2026.1:** the `kolla_toolbox` module needs the 2026.1 toolbox image ([F23](#f23)); `genconfig` can restart
 >   containers ([F24](#f24)); in 22.2.0 `kolla-ansible check` reports no unhealthy container and skips the node
 >   exporters ([F25](#f25)); `prechecks` fails with the default image registry ([F26](#f26)); operator override
 >   templates render with `lstrip_blocks` ([F27](#f27)); `iscsid` is no longer enabled for iSCSI backends without LVM
@@ -80,8 +80,8 @@ The study consolidates three things. This page holds the first:
 
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence
 labels](../start/conventions.md#evidence-labels). The study rests only on reading source code; no run against a host is
-used as evidence. Paths are relative to the kolla-ansible `22.2.0` checkout (commit `a3badc9`); paths prefixed
-`kolla` point into the kolla image repository (`22.2.0`, commit `c4e2308`), and `ansible-core 2.20.12` into the
+used as evidence. Paths are relative to the kolla-ansible `22.2.0` checkout (commit `4b493ef`); paths prefixed
+`kolla` point into the kolla image repository (`22.2.0`, commit `27e4241`), and `ansible-core 2.21.7` into the
 Ansible source.
 
 ## Headline findings
@@ -110,50 +110,50 @@ Ansible source.
 | [F20](#f20) | Every compute lists all hypervisors through the first conductor (since 2025.1) |
 | [F21](#f21) | A dropped `config.json` entry restarts the container on every run until it is recreated (since 2025.1) |
 | [F22](#f22) | `ovs_wrapper` does not stop the Open vSwitch daemons cleanly (since 2025.1) |
-| [F23](#f23) | The `kolla_toolbox` module needs the 2026.1 toolbox image (new in 2026.1) |
-| [F24](#f24) | `genconfig` can restart containers (new in 2026.1) |
+| [F23](#f23) | The `kolla_toolbox` module needs the 2026.1 toolbox image (since 2026.1) |
+| [F24](#f24) | `genconfig` can restart containers (since 2026.1) |
 | [F25](#f25) | `kolla-ansible check` reports no unhealthy container and skips the node exporters (new in 22.2.0) |
-| [F26](#f26) | `prechecks` fails with the default image registry (new in 2026.1) |
-| [F27](#f27) | Operator override templates render with `lstrip_blocks` (new in 2026.1) |
-| [F28](#f28) | `iscsid` is no longer enabled for iSCSI backends without LVM (new in 2026.1) |
+| [F26](#f26) | `prechecks` fails with the default image registry (since 2026.1) |
+| [F27](#f27) | Operator override templates render with `lstrip_blocks` (since 2026.1) |
+| [F28](#f28) | `iscsid` is no longer enabled for iSCSI backends without LVM (since 2026.1) |
 | [F29](#f29) | `enable_letsencrypt: true` drops the ACME routes in HAProxy (new in 22.2.0) |
-| [F30](#f30) | Galera no longer flushes the InnoDB log at each commit (new in 2026.1) |
-| [F31](#f31) | The `rsync` SST switch of the MariaDB upgrade is undone before any node restarts (new in 2026.1) |
+| [F30](#f30) | Galera no longer flushes the InnoDB log at each commit (since 2026.1) |
+| [F31](#f31) | The `rsync` SST switch of the MariaDB upgrade is undone before any node restarts (since 2026.1) |
 | [F32](#f32) | Nova cell mappings are never updated: `create_cell` always runs, `update_cell` never (new since 2025.2) |
-| [F33](#f33) | With LVM and another backend, Cinder hosts outside `cinder-volume` get no Ceph or Huawei files (new in 2026.1) |
+| [F33](#f33) | With LVM and another backend, Cinder hosts outside `cinder-volume` get no Ceph or Huawei files (since 2026.1) |
 
 <a id="f1"></a>
 
 ### F1 — Loop-notify amplification
 
-**Still no longer holds in 2026.1** [CODE], except in one task of the new `prometheus-node-exporters` role. The
+**Still no longer holds in 2026.2** [CODE], except in one task of the new `prometheus-node-exporters` role. The
 ansible-core mechanism is still there; Kolla's other tasks no longer use it.
 
 | | |
 |---|---|
 | **Finding** | **Ussuri to 2024.1:** when a looped config/check task notified `Restart {{ item.key }} container` and *one* item changed, the handlers of *all* executed items were notified, so a nova-compute-only change restarted `nova_libvirt` and `nova_ssh` too. **Since 2025.1:** the config tasks no longer notify. **2026.1** keeps three exceptions: the Cinder Huawei XML files, the `neutron_ovn_vpn_agent.ini` file and the `config.json` of the node exporters (Placement's WSGI file of 2025.1 is gone, [F24](#f24)). The last one is a looped task, so a change to one of its two items restarts both `prometheus_node_exporter` and `prometheus_cadvisor`: loop-notify amplification, in one role. Every role's `check-containers.yml` imports the shared `service-check-containers` role, which runs `compare_container` in a loop without `notify`, then notifies from a separate, non-looped task the handlers of only the items whose result is changed. A nova-compute-only change restarts `nova_compute` alone; a scheduler-only change restarts `nova_scheduler`; a change of one agent's file on a network node restarts that agent |
-| **Evidence** | [CODE] `roles/service-check-containers/tasks/main.yml:4-29` (the loop, with `register: container_check` and no `notify`), `:34-42` (`notify` built from `container_check.results \| select('changed')`); `roles/nova-cell/tasks/check-containers.yml:2-4`, `roles/neutron/tasks/check-containers.yml:2-4` (import of the shared role); `roles/nova-cell/tasks/config.yml:117-125` (config task without `notify`); `releasenotes/notes/refactor-container-check-27624449c47f5e6e.yaml:3-21`. The 2026.1 exceptions: `roles/cinder/tasks/external_huawei.yml:2-11`, `roles/neutron/tasks/config.yml:298-311`, `roles/prometheus-node-exporters/tasks/config.yml:20-31` (looped over `prometheus_services`, the two services of `roles/prometheus-node-exporters/defaults/main.yml:5,13`). The ansible-core side is unchanged: a looped task with `notify` still notifies the handlers of every executed item when the task result is changed (ansible-core 2.20.12 `lib/ansible/plugins/strategy/__init__.py:621-635`); walk-through in [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-since-20251-code) |
+| **Evidence** | [CODE] `roles/service-check-containers/tasks/main.yml:4-29` (the loop, with `register: container_check` and no `notify`), `:34-42` (`notify` built from `container_check.results \| select('changed')`); `roles/nova-cell/tasks/check-containers.yml:2-4`, `roles/neutron/tasks/check-containers.yml:2-4` (import of the shared role); `roles/nova-cell/tasks/config.yml:117-125` (config task without `notify`); `releasenotes/notes/refactor-container-check-27624449c47f5e6e.yaml:3-21`. The 2026.1 exceptions: `roles/cinder/tasks/external_huawei.yml:2-11`, `roles/neutron/tasks/config.yml:298-311`, `roles/prometheus-node-exporters/tasks/config.yml:20-31` (looped over `prometheus_services`, the two services of `roles/prometheus-node-exporters/defaults/main.yml:5,13`). The ansible-core side is unchanged: a looped task with `notify` still notifies the handlers of every executed item when the task result is changed (ansible-core 2.21.7 `lib/ansible/plugins/strategy/__init__.py:621-635`); walk-through in [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-since-20251-code) |
 | **Why it matters** | Restart blast radius is now per container. libvirt restarts only when its own image, options or files change. A global input still restarts every container whose files it reaches ([F6](#f6)) |
 
 <a id="f2"></a>
 
 ### F2 — `-t common` is a no-op
 
-**Holds again in part in 2026.1** [CODE]. `-t common` is no longer a no-op, but since the `common` role was split it
+**Holds again in part in 2026.2** [CODE]. `-t common` is no longer a no-op, but since the `common` role was split it
 reaches only two of the four plays that replace it: `logs` and `kolla_toolbox` carry the play tag `common`, `cron`
 and `fluentd` do not.
 
 | | |
 |---|---|
-| **Finding** | **Ussuri:** `-t common` was a no-op, because tags on the dynamic `include_tasks` do not propagate to the included tasks. **2023.1 to 2025.1:** `common` was a play of its own with play-level `tags: common`, so `-t common` rendered the fluentd, cron and kolla-toolbox configs and restarted what changed. **Changed in 2026.1:** the `common` role is gone; four plays replace it. `logs` (tags `common`, `logs`) and `kolla_toolbox` (tags `common`, `kolla_toolbox`) are reached by `-t common`; `cron` (tag `cron`) and `fluentd` (tag `fluentd`) are not. Each role's `main.yml` is still a bare `include_tasks: "{{ kolla_action }}.yml"`, reached only from its own play, whose tags the included tasks inherit. A service tag (e.g. `-t nova`) skips all four. The fluentd image is no longer pulled by `-t common`, and `kolla.target` is now written by `bootstrap-servers`, not by these plays |
-| **Evidence** | [CODE] `site.yml:84-140` (the four plays; tags at `:92-94`, `:107-109`, `:122-123`, `:137-138`); `roles/cron/tasks/main.yml:2-3`, `roles/fluentd/tasks/main.yml:2-3`, `roles/kolla_toolbox/tasks/main.yml:2-3`; collection `roles/baremetal/tasks/post-install.yml:47-52` (`kolla.target`); ansible-core 2.20.12 `lib/ansible/playbook/taggable.py:46` (`tags` is an extending attribute), `lib/ansible/playbook/block.py:227-277` (a block's value extends its parent's, role's and play's, `:291-300` for the play), `lib/ansible/plugins/strategy/linear.py:294` (included blocks are filtered by tag) ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code); [R25](../risk/risk-register.md#r25); [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)) |
+| **Finding** | **Ussuri:** `-t common` was a no-op, because tags on the dynamic `include_tasks` do not propagate to the included tasks. **2023.1 to 2025.1:** `common` was a play of its own with play-level `tags: common`, so `-t common` rendered the fluentd, cron and kolla-toolbox configs and restarted what changed. **Since 2026.1:** the `common` role is gone; four plays replace it. `logs` (tags `common`, `logs`) and `kolla_toolbox` (tags `common`, `kolla_toolbox`) are reached by `-t common`; `cron` (tag `cron`) and `fluentd` (tag `fluentd`) are not. Each role's `main.yml` is still a bare `include_tasks: "{{ kolla_action }}.yml"`, reached only from its own play, whose tags the included tasks inherit. A service tag (e.g. `-t nova`) skips all four. The fluentd image is no longer pulled by `-t common`, and `kolla.target` is now written by `bootstrap-servers`, not by these plays |
+| **Evidence** | [CODE] `site.yml:84-140` (the four plays; tags at `:92-94`, `:107-109`, `:122-123`, `:137-138`); `roles/cron/tasks/main.yml:2-3`, `roles/fluentd/tasks/main.yml:2-3`, `roles/kolla_toolbox/tasks/main.yml:2-3`; collection `roles/baremetal/tasks/post-install.yml:47-52` (`kolla.target`); ansible-core 2.21.7 `lib/ansible/playbook/taggable.py:46` (`tags` is an extending attribute), `lib/ansible/playbook/block.py:227-277` (a block's value extends its parent's, role's and play's, `:291-300` for the play), `lib/ansible/plugins/strategy/linear.py:294` (included blocks are filtered by tag) ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code); [R25](../risk/risk-register.md#r25); [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)) |
 | **Why it matters** | A 2025.1 habit breaks silently: `-t common` after a logging or logrotate change now runs, reports success and leaves `fluentd.conf` and the logrotate file unchanged. Use `-t cron,fluentd` (or `-t common,cron,fluentd` for all four) or a run without tags. As before, a service-tagged run never applies these changes: a fluentd/logrotate change made when enabling a service with `deploy -t <svc>` waits for a run of these plays ([R2](../risk/risk-register.md#r2)) |
 
 <a id="f3"></a>
 
 ### F3 — `docker_graceful_timeout` and `docker_client_timeout` are ignored
 
-**Still no longer holds in 2026.1** [CODE], as in 2023.1 to 2025.1. `kolla_container` still declares the two options
+**Still no longer holds in 2026.2** [CODE], as in 2023.1 to 2025.1. `kolla_container` still declares the two options
 without an argument default, so the values from `docker_common_options` are used; containers (except one-shots) run
 under a systemd unit whose `ExecStop` carries the graceful timeout, for Docker and Podman
 ([R24](../risk/risk-register.md#r24)).
@@ -168,7 +168,7 @@ under a systemd unit whose `ExecStop` carries the graceful timeout, for Docker a
 
 ### F4 — Same-tag image rebuilds are not picked up by `deploy`/`reconfigure`/`upgrade`
 
-**Still holds in 2026.1** [CODE], for the Docker worker and for the Podman worker.
+**Still holds in 2026.2** [CODE], for the Docker worker and for the Podman worker.
 
 | | |
 |---|---|
@@ -180,43 +180,43 @@ under a systemd unit whose `ExecStop` carries the graceful timeout, for Docker a
 
 ### F5 — `reconfigure` = `deploy`
 
-**Still holds in 2026.1** [CODE], in 53 of 54 roles (swift is gone; bifrost keeps its own logic).
+**Still holds in 2026.2** [CODE], in 53 of 54 roles (swift is gone; bifrost keeps its own logic).
 
 | | |
 |---|---|
 | **Finding** | **`reconfigure` = `deploy`** for 53 of the 54 roles that have a `tasks/reconfigure.yml` (only bifrost has its own logic). A reconfigure re-runs Keystone registration, DB creation/grants and the DB-sync bootstrap containers of the services. `bootstrap_neutron` is imported without any condition and runs on every `deploy` and `reconfigure`; `neutron_enable_rolling_upgrade` is read only by `upgrade.yml`. No task tests `kolla_action == "reconfigure"` alone, so `deploy` and `reconfigure` run the same tasks, which is what makes `deploy -e kolla_serial=N` the batchable form of a reconfigure ([F19](#f19)) |
 | **Evidence** | [CODE] `roles/*/tasks/reconfigure.yml` (e.g. `roles/nova-cell/tasks/reconfigure.yml:2-3`); `roles/neutron/tasks/deploy.yml:27-28`, `roles/neutron/tasks/bootstrap.yml:40-41`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/tasks/upgrade.yml:22-28`, `roles/neutron/defaults/main.yml:808` ([Repository architecture §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)). One-shot containers counted from the code: `-t nova` starts 6 on `control01` when cell0 is mapped and the cell is unchanged (API DB sync, `map_cell0`, `list_cells` ×3, cell DB sync: `nova.yml:49-55`, `roles/nova/tasks/bootstrap.yml:58-62`, `roles/nova/tasks/map_cell0.yml:2-42, :83-85`, `roles/nova-cell/tasks/bootstrap.yml:45-49`, `create_cells.yml:2-5`, `discover_computes.yml:9-11,5-6`, `get_cell_settings.yml:2-21`), and **since 2025.1**, 2 more on the first compute, `libvirt_version_check` and `nova_libvirt_script_check` (`roles/nova-cell/tasks/version-check.yml:9-27,86-104`); on `reconfigure -t neutron` the neutron role starts one, `bootstrap_neutron`, on the first `neutron-server` host (`roles/neutron/tasks/bootstrap_service.yml:20-21`). [NOT AVAILABLE] Totals for a run without a tag, which depend on the enabled services |
-| **Why it matters** | A "reconfigure" applies schema migrations if the image tag moved, for Neutron too (`neutron-db-manage … upgrade head` for neutron and each enabled subproject, kolla `docker/neutron/neutron-server/extend_start.sh:5-13`). There is never a "config only" path except `genconfig` + `deploy-containers` (`kolla_ansible/cli/commands.py:128-140`, `:264-275`) |
+| **Why it matters** | A "reconfigure" applies schema migrations if the image tag moved, for Neutron too (`neutron-db-manage … upgrade head` for neutron and each enabled subproject, kolla `kolla/docker/neutron/neutron-server/extend_start.sh:5-13`). There is never a "config only" path except `genconfig` + `deploy-containers` (`kolla_ansible/cli/commands.py:128-140`, `:264-275`) |
 
 <a id="f6"></a>
 
 ### F6 — Global inputs are rendered into per-host files
 
-**Still holds in 2026.1** [CODE].
+**Still holds in 2026.2** [CODE].
 
 | | |
 |---|---|
 | **Finding** | **Global inputs are rendered into per-host files.** `enable_*` flags, RabbitMQ/memcached membership, service passwords, the oslo.messaging options and the external FQDN end up in compute-side files |
-| **Evidence** | [CODE] `group_vars/all/common.yml:274-277,287-290` (`rpc_transport_url`, `notify_transport_url`: every RabbitMQ host, user and password); `roles/nova-cell/templates/nova.conf.j2:53,73,204,222-227` (transport URLs, console base URL from the public FQDN, quorum and stream options, [F17](#f17)); `roles/neutron/templates/neutron.conf.j2:98` (memcached list), rendered for the OVS agent on computes too (`roles/neutron/tasks/config.yml:62-95`); `roles/fluentd/tasks/config.yml:70-131`, `roles/cron/tasks/config.yml:28-88` (`fluentd.conf` and the logrotate file from the global `enable_*` flags; **changed in 2026.1:** two roles instead of `common`) |
+| **Evidence** | [CODE] `group_vars/all/common.yml:274-277,287-290` (`rpc_transport_url`, `notify_transport_url`: every RabbitMQ host, user and password); `roles/nova-cell/templates/nova.conf.j2:53,73,204,222-227` (transport URLs, console base URL from the public FQDN, quorum and stream options, [F17](#f17)); `roles/neutron/templates/neutron.conf.j2:98` (memcached list), rendered for the OVS agent on computes too (`roles/neutron/tasks/config.yml:62-95`); `roles/fluentd/tasks/config.yml:70-131`, `roles/cron/tasks/config.yml:28-88` (`fluentd.conf` and the logrotate file from the global `enable_*` flags; **since 2026.1:** two roles instead of `common`) |
 | **Why it matters** | Small central changes cause fleet-wide restarts, now limited to the containers whose files changed ([F1](#f1)) |
 
 <a id="f7"></a>
 
 ### F7 — `--list-tasks` cannot show what a tag runs
 
-**Still holds in 2026.1** [CODE], re-read in ansible-core 2.20.12 and seen in its own listing.
+**Still holds in 2026.2** [CODE], re-read in ansible-core 2.21.7 and seen in its own listing.
 
 | | |
 |---|---|
 | **Finding** | **`--list-tasks` cannot show what a tag runs**, and `--list-hosts` shows 0 hosts for `&enable_*` plays. **Corrected in 2026.1:** the 2025.1 study said the listings cannot be produced through the `kolla-ansible` CLI. `--list-tags` cannot, but `-lt`/`--list-tasks` is passed to `ansible-playbook`, although its help says it has no effect (`kolla_ansible/ansible.py:88-94`, `:240-241`). The study's listings come from `ansible-playbook` directly ([Ansible listings](listings/index.md)) |
-| **Evidence** | [CODE] ansible-core 2.20.12 `lib/ansible/cli/playbook.py:176` (host patterns are resolved before any task runs), `:210-215` (the listing walks the statically compiled play, where a dynamic include is one task), `lib/ansible/inventory/manager.py:461-463` (an `&` pattern intersects with a group that does not exist yet); `site.yml:16-70` (the `enable_*` groups are created by `group_by` at run time); [list-tasks-nova.txt](listings/list-tasks-nova.txt) (ansible-core 2.20.12 output on the 22.2.0 tree: one `include_tasks` line per nova play, and `Could not match supplied host pattern` warnings for the groups created at run time) |
+| **Evidence** | [CODE] ansible-core 2.21.7 `lib/ansible/cli/playbook.py:176` (host patterns are resolved before any task runs), `:210-215` (the listing walks the statically compiled play, where a dynamic include is one task), `lib/ansible/inventory/manager.py:461-463` (an `&` pattern intersects with a group that does not exist yet); `site.yml:16-70` (the `enable_*` groups are created by `group_by` at run time); [list-tasks-nova.txt](listings/list-tasks-nova.txt) (ansible-core 2.21.7 output on the 22.2.0 tree: one `include_tasks` line per nova play, and `Could not match supplied host pattern` warnings for the groups created at run time) |
 | **Why it matters** | Operators need `genconfig` or staging to predict a run ([Predict and inspect a run](../operations/predict-a-run.md)) |
 
 <a id="f8"></a>
 
 ### F8 — `--limit` does not confine actions
 
-**Still holds in 2026.1** [CODE], with more delegated steps.
+**Still holds in 2026.2** [CODE], with more delegated steps.
 
 | | |
 |---|---|
@@ -228,32 +228,32 @@ under a systemd unit whose `ExecStop` carries the graceful timeout, for Docker a
 
 ### F9 — With `--limit`, all hosts' facts are gathered sequentially
 
-**Still holds in 2026.1 by default** [CODE], re-read in ansible-core 2.20.12; the list can now be narrowed.
+**Still holds in 2026.2 by default** [CODE], re-read in ansible-core 2.21.7; the list can now be narrowed.
 
 | | |
 |---|---|
 | **Finding** | **With `--limit`, all hosts' facts are gathered sequentially** by the limited hosts (delegated loop). **Since 2025.1:** the hosts gathered are those of `kolla_ansible_delegate_facts_hosts`, `groups['all']` by default, which an operator can set to a shorter list |
-| **Evidence** | [CODE] `gather-facts.yml:34-62` (each limited host loops over its share of the list, `:47`; skipped for hosts in the limit and for hosts that already have facts, `:59-61`); `group_vars/all/common.yml:22`; `doc/source/user/ansible-tuning.rst:164-203`; loop items run one after another in the same worker (ansible-core 2.20.12 `lib/ansible/executor/task_executor.py:259`, each item through `_execute` at `:309`) ([R23](../risk/risk-register.md#r23); [Compute scaling §6](../concepts/compute-scaling-and-performance.md#6-scaling-at-3-10-and-30-computes-read-from-the-code)) |
+| **Evidence** | [CODE] `gather-facts.yml:34-62` (each limited host loops over its share of the list, `:47`; skipped for hosts in the limit and for hosts that already have facts, `:59-61`); `group_vars/all/common.yml:22`; `doc/source/user/ansible-tuning.rst:164-203`; loop items run one after another in the same worker (ansible-core 2.21.7 `lib/ansible/executor/task_executor.py:213`, each item through `_execute` at `:309`) ([R23](../risk/risk-register.md#r23); [Compute scaling §6](../concepts/compute-scaling-and-performance.md#6-scaling-at-3-10-and-30-computes-read-from-the-code)) |
 | **Why it matters** | O(total hosts) serial latency on every limited run without fact caching, unless the list is narrowed |
 
 <a id="f10"></a>
 
 ### F10 — `kolla_serial` makes `run_once` steps repeat per batch
 
-**Still holds in 2026.1** [CODE], re-read in ansible-core 2.20.12, for the commands that accept `kolla_serial`
+**Still holds in 2026.2** [CODE], re-read in ansible-core 2.21.7, for the commands that accept `kolla_serial`
 ([F19](#f19)).
 
 | | |
 |---|---|
 | **Finding** | **`kolla_serial` makes `run_once` steps repeat per batch** (API DB sync ×3 with serial 1 and the three controllers of the `multinode` inventory; in 2026.1 also the libvirt version check's one-shot containers, once per batch of the nova-cell play) and orders a play's restarts by host-pattern order (computes before conductors in the nova-cell play) |
-| **Evidence** | [CODE] ansible-core 2.20.12 `lib/ansible/executor/playbook_executor.py:174-182` (one strategy run per batch, with the inventory restricted to the batch), `:267` (batches follow the play's host order), `lib/ansible/plugins/strategy/linear.py:182,226-227` (a `run_once` task is queued for the first host left, then the host loop stops), `lib/ansible/inventory/manager.py:423-425` (restriction to the batch); `roles/nova/tasks/bootstrap_service.yml:2-21`; `roles/nova-cell/tasks/version-check.yml:26,39`; `nova.yml:29-55,125-147`; `inventory/multinode:3-6,89-90,207-208` ([Tags §2.5](../risk/tags.md#25-run_once-with-serial-code)) |
+| **Evidence** | [CODE] ansible-core 2.21.7 `lib/ansible/executor/playbook_executor.py:174-182` (one strategy run per batch, with the inventory restricted to the batch), `:267` (batches follow the play's host order), `lib/ansible/plugins/strategy/linear.py:182,226-227` (a `run_once` task is queued for the first host left, then the host loop stops), `lib/ansible/inventory/manager.py:423-425` (restriction to the batch); `roles/nova/tasks/bootstrap_service.yml:2-21`; `roles/nova-cell/tasks/version-check.yml:26,39`; `nova.yml:29-55,125-147`; `inventory/multinode:3-6,89-90,207-208` ([Tags §2.5](../risk/tags.md#25-run_once-with-serial-code)) |
 | **Why it matters** | Batching reduces blast radius but multiplies bootstrap work, and exposes ordering within a play |
 
 <a id="f11"></a>
 
 ### F11 — The `openvswitch_agent.ini` merge includes the operator's `ml2_conf.ini` overrides
 
-**Still no longer holds in 2026.1** [CODE], as in 2023.1 to 2025.1. `ml2_conf.ini` is rendered only for `neutron-server` and
+**Still no longer holds in 2026.2** [CODE], as in 2023.1 to 2025.1. `ml2_conf.ini` is rendered only for `neutron-server` and
 `neutron-infoblox-ipam-agent`; `openvswitch_agent.ini` has its own template and override files
 ([R5](../risk/risk-register.md#r5)).
 
@@ -267,11 +267,11 @@ under a systemd unit whose `ExecStop` carries the graceful timeout, for Docker a
 
 ### F12 — The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start when `enable_neutron_agent_ha: yes`
 
-**Still holds in 2026.1, off by default** [CODE]: the agent wrappers, on by default since 2026.1, skip the cleanup.
+**Still holds in 2026.2, off by default** [CODE]: the agent wrappers, on by default since 2026.1, skip the cleanup.
 
 | | |
 |---|---|
-| **Finding** | **The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start** when `enable_neutron_agent_ha: yes` (default `no`); its comment says this removes all L3 namespaces (what the command does is neutron code: [NOT AVAILABLE]). **Since 2025.1:** the cleanup is skipped when `neutron_agents_wrappers` is on; **changed in 2026.1**, that is the default (`"yes"`; 2025.1 `"no"`), so the cleanup runs only when an operator turns the wrappers off |
+| **Finding** | **The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start** when `enable_neutron_agent_ha: yes` (default `no`); its comment says this removes all L3 namespaces (what the command does is neutron code: [NOT AVAILABLE]). **Since 2025.1:** the cleanup is skipped when `neutron_agents_wrappers` is on; **since 2026.1**, that is the default (`"yes"`; 2025.1 `"no"`), so the cleanup runs only when an operator turns the wrappers off |
 | **Evidence** | [CODE] `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`; `group_vars/all/neutron.yml:10`; `roles/neutron/defaults/main.yml:723` |
 | **Why it matters** | [NOT AVAILABLE] Whether an L3 agent restart interrupts router traffic on that node ([Q4](../troubleshooting/open-questions.md#q4)). `neutron_l3_agent_failover_delay` (default `0`, `roles/neutron/defaults/main.yml:703`) spaces the restarts of running L3 agents across hosts when set above `0`; with the default they are not spaced (`roles/neutron/handlers/main.yml:112-179`) ([R6](../risk/risk-register.md#r6)) |
 
@@ -284,7 +284,7 @@ agents still come after it.
 
 | | |
 |---|---|
-| **Finding** | **2024.1:** the nova-cell play ran before the `openvswitch` and `neutron` plays. **Since 2025.1, unchanged in 2026.1:** the `openvswitch`, `ovs-dpdk`, `ovn-controller` and `ovn-db` plays run before the `nova.yml` import, and the `neutron` play right after it. On a new compute, `nova_compute` therefore starts after Open vSwitch and before `neutron_openvswitch_agent` |
+| **Finding** | **2024.1:** the nova-cell play ran before the `openvswitch` and `neutron` plays. **Since 2025.1, unchanged in 2026.2:** the `openvswitch`, `ovs-dpdk`, `ovn-controller` and `ovn-db` plays run before the `nova.yml` import, and the `neutron` play right after it. On a new compute, `nova_compute` therefore starts after Open vSwitch and before `neutron_openvswitch_agent` |
 | **Evidence** | [CODE] `site.yml:626-638` (`Apply role openvswitch`), `:626-678` (the four network plays), `site.yml:682-683` (`import_playbook: nova.yml`, whose `Apply role nova-cell` play is `nova.yml:125-147`), `site.yml:685-705` (`Apply role neutron`) |
 | **Why it matters** | [NOT AVAILABLE] Whether instances can be scheduled on such a compute before the neutron play finishes ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)); relevant when adding computes one by one |
 
@@ -292,24 +292,24 @@ agents still come after it.
 
 ### F14 — `kolla_set_configs --check` has blind spots
 
-**Since 2025.1** [CODE]: kolla's `docker/base/set_configs.py` now compares the command and the list of files.
+**Since 2025.1** [CODE]: kolla's `kolla/docker/base/set_configs.py` now compares the command and the list of files.
 
 | | |
 |---|---|
 | **Finding** | **`kolla_set_configs --check` has blind spots, fewer than in 2024.1.** It compares the `config_files` entries of `config.json` (content, mode, owner). **Since 2025.1:** it also reports a difference when the running command, saved in `/run_command` at start, differs from the `command` of `config.json` (so memcached's settings, all in its command, are now detected), and when a file recorded in the defaults state is no longer in `config.json`. **Still blind:** a change confined to the `permissions` section of `config.json`. A newly added optional file reports drift (exit 1), like any missing destination. `preserve_properties` entries (prometheus extras) and directory sources with subdirectories report drift on every run. With `kolla_container_engine: podman`, a container that is not `running` counts as drift before any check, and an exit code other than 0 or 1 (137 included) fails the task, where the Docker worker treats 137 as drift |
-| **Evidence** | [CODE] kolla `docker/base/set_configs.py:179-212` (`_cmp_file`), `:192-198,219-224` (prometheus extras), `:233-255` (`check`), `:331-337` (`/run_command` written), `:367` (`handle_permissions`, not on the check path, `:677-679`), `:602-608` (`ConfigFileCommandDiffers`), `:611-658` (`StateMismatch`); `module_utils/kolla_docker_worker.py:147-186`; `module_utils/kolla_podman_worker.py:523-559`; `roles/memcached/templates/memcached.json.j2:1-23` ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)) |
+| **Evidence** | [CODE] kolla `kolla/docker/base/set_configs.py:179-212` (`_cmp_file`), `:192-198,219-224` (prometheus extras), `:233-255` (`check`), `:331-337` (`/run_command` written), `:367` (`handle_permissions`, not on the check path, `:677-679`), `:602-608` (`ConfigFileCommandDiffers`), `:611-658` (`StateMismatch`); `module_utils/kolla_docker_worker.py:147-186`; `module_utils/kolla_podman_worker.py:523-559`; `roles/memcached/templates/memcached.json.j2:1-23` ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)) |
 | **Why it matters** | "`genconfig` + `--check`" ([Predict and inspect a run](../operations/predict-a-run.md)) is more reliable than in 2024.1, but a permissions-only change is still not reported. Since restarts now come only from the check ([F1](#f1)), a `config.json` change that the check misses is not applied by any run until the container restarts for another reason. The new dropped-entry test has the opposite problem: it never stops firing ([F21](#f21)) |
 
 <a id="f15"></a>
 
 ### F15 — What the bootstrap containers run differs per image
 
-**Still holds in 2026.1** [CODE]: the five kolla start scripts are unchanged from 2024.1.
+**Still holds in 2026.2** [CODE]: the five kolla start scripts are unchanged from 2024.1.
 
 | | |
 |---|---|
 | **Finding** | **What the bootstrap containers run differs per image.** Nova's bootstrap containers run with `KOLLA_UPGRADE` (schema sync, no online data migrations outside `upgrade`). Placement's `KOLLA_BOOTSTRAP` container also runs `online_data_migrations`, on every deploy/reconfigure. Heat's does not re-apply a changed `heat_domain_admin_password` to Keystone (it creates the domain user only when `heat_user_domain` is missing). neutron-server's migrates neutron and each enabled subproject; the bootstrap and the rolling `upgrade` use the same list, the enabled `neutron_subprojects` |
-| **Evidence** | [CODE] kolla `docker/nova/nova-api/extend_start.sh:9-30`, `docker/nova/nova-conductor/extend_start.sh:3-17`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/heat/heat-api/extend_start.sh:5-17`, `docker/neutron/neutron-server/extend_start.sh:5-13,17-34`; `roles/nova/tasks/bootstrap_service.yml:11`, `roles/nova-cell/tasks/bootstrap_service.yml:11`, `roles/placement/tasks/bootstrap_service.yml:11`, `roles/heat/tasks/bootstrap_service.yml:11,22`, `roles/neutron/defaults/main.yml:728-738,777,782` |
+| **Evidence** | [CODE] kolla `kolla/docker/nova/nova-api/extend_start.sh:9-30`, `kolla/docker/nova/nova-conductor/extend_start.sh:3-17`, `kolla/docker/placement/placement-api/extend_start.sh:5-9`, `kolla/docker/heat/heat-api/extend_start.sh:5-17`, `kolla/docker/neutron/neutron-server/extend_start.sh:5-13,17-34`; `roles/nova/tasks/bootstrap_service.yml:11`, `roles/nova-cell/tasks/bootstrap_service.yml:11`, `roles/placement/tasks/bootstrap_service.yml:11`, `roles/heat/tasks/bootstrap_service.yml:11,22`, `roles/neutron/defaults/main.yml:728-738,777,782` |
 | **Why it matters** | What a "reconfigure" or a tag-changing "deploy" does to databases depends on the image, not only on kolla-ansible ([Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run)) |
 
 <a id="f16"></a>
@@ -317,21 +317,21 @@ agents still come after it.
 
 ### F16 — The first 2025.1 check restarts a container whose unit 2024.1 wrote
 
-**Still holds in 2026.1, for units that 2024.1 code wrote** [CODE]. 2026.1 brings no new unit text:
+**Still holds in 2026.2, for units that 2024.1 code wrote** [CODE]. 2026.1 brings no new unit text:
 `module_utils/kolla_systemd_worker.py` is unchanged from 2025.1, so a unit that a 2025.1 run wrote is not flagged by
 2026.1.
 
 | | |
 |---|---|
 | **Finding** | **The systemd unit template changed again, and the unit text is part of the container check.** The 2025.1 template adds `PartOf=kolla.target`. `compare_container` reports a change when `check_unit_change` finds that the unit file on disk differs from the rendered template, whole text compared. So the first 2025.1 (or later) check of a container whose unit was written by 2024.1 code reports it as changed, even when nothing else differs, and `service-check-containers` notifies its restart handler, which rewrites the unit, reloads systemd and enables it. **Also since 2025.1:** the default container dimensions set a `nofile` ulimit on every host with Docker (2024.1 set it only on Red Hat family hosts), and `compare_container` compares ulimits, so with Docker on Debian or Ubuntu such a container differs in its options and is **recreated**. A container that a 2025.1 run creates, recreates or restarts gets the new unit and is not flagged again. One-shot containers have no unit |
-| **Evidence** | [CODE] `module_utils/kolla_systemd_worker.py:20-40` (template, `PartOf` at `:27`), `:155-168` (`check_unit_change`: whole text), `:173-186` (`create_unit_file`: write, reload, enable); `module_utils/kolla_container_worker.py:63-87` (`compare_container`), `:426-455,478-488` (ulimits compared); **since 2026.1** the Podman worker has no `compare_container` of its own and uses the same one, `module_utils/kolla_podman_worker.py:227-236,483-499` (Podman filters the two limits out); `group_vars/all/common.yml:101-124` (default dimensions); `module_utils/kolla_docker_worker.py:358` (`recreate_or_restart_container`), `:455-475` (`restart_container`); collection `roles/baremetal/tasks/post-install.yml:47-52` (`kolla.target`, **changed in 2026.1:** written by `bootstrap-servers`) ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)) |
+| **Evidence** | [CODE] `module_utils/kolla_systemd_worker.py:20-40` (template, `PartOf` at `:27`), `:155-168` (`check_unit_change`: whole text), `:173-186` (`create_unit_file`: write, reload, enable); `module_utils/kolla_container_worker.py:63-87` (`compare_container`), `:426-455,478-488` (ulimits compared); **since 2026.1** the Podman worker has no `compare_container` of its own and uses the same one, `module_utils/kolla_podman_worker.py:227-236,483-499` (Podman filters the two limits out); `group_vars/all/common.yml:101-124` (default dimensions); `module_utils/kolla_docker_worker.py:358` (`recreate_or_restart_container`), `:455-475` (`restart_container`); collection `roles/baremetal/tasks/post-install.yml:47-52` (`kolla.target`, **since 2026.1:** written by `bootstrap-servers`) ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)) |
 | **Why it matters** | On a cloud that went from 2024.1 through 2025.1 to 2026.1, only a container that no 2025.1 run touched still has a 2024.1 unit. After an upgrade from 2024.1, a `deploy`/`reconfigure` that the operator expects to be a no-op restarts every checked container whose unit no 2025.1 run has rewritten yet (for example a role left out of a tagged or `--limit` upgrade), and recreates it with Docker on Debian or Ubuntu. Run that first apply as its own controlled step ([Controlled batches §1.1](../operations/controlled-batches.md#11-compute-changes-in-controlled-batches-recommended-pattern)). Which containers restart on a real platform is left for the community to confirm |
 
 <a id="f17"></a>
 
 ### F17 — RabbitMQ quorum queues are on by default
 
-**Since 2025.1, the only choice; unchanged in 2026.1** [CODE].
+**Since 2025.1, the only choice; unchanged in 2026.2** [CODE].
 
 | | |
 |---|---|
@@ -360,7 +360,7 @@ agents still come after it.
 | | |
 |---|---|
 | **Finding** | **`kolla-ansible reconfigure` and `kolla-ansible upgrade` always run with `kolla_serial=0`.** The value is a module constant of the new Python CLI (2024.1 read `ANSIBLE_SERIAL` from the environment). The command's own extra vars are added after the user's `-e` options, and ansible-core keeps the later value, so `reconfigure -e kolla_serial=1` runs every play on all its hosts at once. `deploy`, `deploy-containers` and `bootstrap-servers` set no `kolla_serial` and accept the user's value |
-| **Evidence** | [CODE] `kolla_ansible/cli/commands.py:20-22` (`ANSIBLE_SERIAL = 0`), `:151` (Reconfigure), `:300` (Upgrade); `kolla_ansible/ansible.py:261-266` (user `-e`, then the command's extra vars); ansible-core 2.20.12 `lib/ansible/utils/vars.py:78-89,184-206` (`-e` options merged in order, the later value replaces the earlier) ([Controlled batches §1.2](../operations/controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure)) |
+| **Evidence** | [CODE] `kolla_ansible/cli/commands.py:20-22` (`ANSIBLE_SERIAL = 0`), `:151` (Reconfigure), `:300` (Upgrade); `kolla_ansible/ansible.py:261-266` (user `-e`, then the command's extra vars); ansible-core 2.21.7 `lib/ansible/utils/vars.py:78-89,184-206` (`-e` options merged in order, the later value replaces the earlier) ([Controlled batches §1.2](../operations/controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure)) |
 | **Why it matters** | A rolling reconfigure is `deploy -e kolla_serial=N`, which runs the same tasks ([F5](#f5)). A rolling upgrade with `kolla_serial` is not possible through the CLI. Check for the community: `upgrade -e kolla_serial=30%` and check the batches in the output |
 
 <a id="f20"></a>
@@ -372,8 +372,8 @@ agents still come after it.
 | | |
 |---|---|
 | **Finding** | **The nova-cell `config.yml` writes a `compute_id` file for every compute from a Nova API answer.** For each compute it runs `openstack.cloud.resources` (type `hypervisor`) through `kolla_toolbox`, delegated to the first conductor, without `run_once` and without `failed_when`; then it matches the compute's node name and writes the hypervisor id, or a UUID derived from the node name when no hypervisor matches. A run on C computes makes C such calls on one controller, each listing every hypervisor. It runs in `deploy`, `reconfigure` and `genconfig`, since `genconfig` runs `config.yml` too. `nova-compute.json.j2` copies the file to `/var/lib/nova/compute_id` |
-| **Evidence** | [CODE] `roles/nova-cell/tasks/config.yml:51-115` (`:63-78` the list, delegated at `:78`; `:98-106` matched id; `:109-115` generated UUID); `roles/nova-cell/tasks/main.yml:2-3`; `library/kolla_toolbox.py:371-435` (**changed in 2026.1:** an `ansible-runner` run inside the container, [F23](#f23)); `roles/nova-cell/templates/nova-compute.json.j2:10-15` ([Compute scaling §3](../concepts/compute-scaling-and-performance.md#3-expensive-tasks-and-their-scaling-factors)) |
-| **Why it matters** | A no-change `reconfigure -t nova` now depends on the Nova API being up, and loads the first conductor and the API in proportion to C², read from the code. A failed call fails that compute. The 2025.1 upgrade restarted `nova_compute` everywhere because its `config.json` gained the entry; `nova-compute.json.j2` keeps it unchanged in 2026.1. Check for the community: time and load of a `-t nova` run with many computes, and `genconfig` with the Nova API down |
+| **Evidence** | [CODE] `roles/nova-cell/tasks/config.yml:51-115` (`:63-78` the list, delegated at `:78`; `:98-106` matched id; `:109-115` generated UUID); `roles/nova-cell/tasks/main.yml:2-3`; `library/kolla_toolbox.py:371-435` (**since 2026.1:** an `ansible-runner` run inside the container, [F23](#f23)); `roles/nova-cell/templates/nova-compute.json.j2:10-15` ([Compute scaling §3](../concepts/compute-scaling-and-performance.md#3-expensive-tasks-and-their-scaling-factors)) |
+| **Why it matters** | A no-change `reconfigure -t nova` now depends on the Nova API being up, and loads the first conductor and the API in proportion to C², read from the code. A failed call fails that compute. The 2025.1 upgrade restarted `nova_compute` everywhere because its `config.json` gained the entry; `nova-compute.json.j2` keeps it unchanged in 2026.2. Check for the community: time and load of a `-t nova` run with many computes, and `genconfig` with the Nova API down |
 
 <a id="f21"></a>
 
@@ -384,7 +384,7 @@ agents still come after it.
 | | |
 |---|---|
 | **Finding** | **`kolla_set_configs --check` raises `StateMismatch` (exit 1) when a destination recorded in the container's defaults state is no longer a destination of `config.json`, and nothing ever removes a recorded destination from that state.** The state file is in the container layer and survives a restart; only a recreate starts a new one. So once an entry is dropped (for example `libvirt_enable_sasl` or `kolla_copy_ca_into_containers` turned off), every `deploy`, `reconfigure` and `deploy-containers` reports the container as changed and restarts it, until a new image or changed parameters recreate it. The same state code (unchanged since 2024.1) also swaps each saved entry in place, so from the third start the "original" kept for a destination that existed in the image is an earlier rendered file |
-| **Evidence** | [CODE] kolla `docker/base/set_configs.py:678-731` (`execute_config_check`, `:648-658` `StateMismatch`), `:496-518` (`remove_or_restore_configs`: no key removed, entry swapped at `:516`), `:521-557` (`backup_configs`: keys only added), `:560-576` (`handle_defaults`, state rewritten at `:576`), `:38,473-478` (state in `/etc/kolla/defaults`); `module_utils/kolla_docker_worker.py:173-176` (exit 1 is a change). A run of these functions outside a container, with one image file and one dropped entry, gave `StateMismatch` after the restart and an earlier rendered file in place of the image's ([Kolla images §2.3](../concepts/kolla-images.md#23-kolla_set_configs-copy-and-permissions), [§6](../concepts/kolla-images.md#6-day-2-consequences) item 4) |
+| **Evidence** | [CODE] kolla `kolla/docker/base/set_configs.py:678-731` (`execute_config_check`, `:648-658` `StateMismatch`), `:496-518` (`remove_or_restore_configs`: no key removed, entry swapped at `:516`), `:521-557` (`backup_configs`: keys only added), `:560-576` (`handle_defaults`, state rewritten at `:576`), `:38,473-478` (state in `/etc/kolla/defaults`); `module_utils/kolla_docker_worker.py:173-176` (exit 1 is a change). A run of these functions outside a container, with one image file and one dropped entry, gave `StateMismatch` after the restart and an earlier rendered file in place of the image's ([Kolla images §2.3](../concepts/kolla-images.md#23-kolla_set_configs-copy-and-permissions), [§6](../concepts/kolla-images.md#6-day-2-consequences) item 4) |
 | **Why it matters** | A cloud where an option was turned off sees the same containers restart on every run, which looks like drift that never settles; for `nova_libvirt` that is a restart of the hypervisor's libvirt on every run. Check for the community: turn off `libvirt_enable_sasl` on one compute, run `reconfigure` twice, watch the restarts and the check output, then check whether removing the container and running `deploy-containers` ends the loop |
 
 <a id="f22"></a>
@@ -396,26 +396,26 @@ agents still come after it.
 | | |
 |---|---|
 | **Finding** | **Both Open vSwitch containers now run under kolla's `ovs_wrapper`, whose stop handler cannot reach the daemon.** On TERM or QUIT the wrapper runs `ovs-appctl -T1 -t /run/openvswitch/$1.$child.ctl exit`, then exits 0. Inside the handler function `$1` is the function's own first argument, and `trap` passes none, so the path is `/run/openvswitch/.<pid>.ctl`, not the daemon's control socket. The daemon is not asked to exit; the wrapper, which is the container's main process, exits at once |
-| **Evidence** | [CODE] kolla `docker/openvswitch/openvswitch-base/ovs_wrapper.sh:3-19`; `roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2`, `roles/openvswitch/templates/openvswitch-db-server.json.j2:2`. A bash run of the same handler pattern printed `/run/openvswitch/.<pid>.ctl` ([Kolla images §2.6](../concepts/kolla-images.md#26-signals-and-pid-1)) |
+| **Evidence** | [CODE] kolla `kolla/docker/openvswitch/openvswitch-base/ovs_wrapper.sh:3-19`; `roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2`, `roles/openvswitch/templates/openvswitch-db-server.json.j2:2`. A bash run of the same handler pattern printed `/run/openvswitch/.<pid>.ctl` ([Kolla images §2.6](../concepts/kolla-images.md#26-signals-and-pid-1)) |
 | **Why it matters** | `ovs-vswitchd` and `ovsdb-server` then end when the container's processes are killed, without their own shutdown. [NOT AVAILABLE] Whether that changes anything for flows and `conf.db` compared with a clean exit. Check for the community: stop `openvswitch_vswitchd` and read the end of `ovs-vswitchd.log` |
 
 <a id="f23"></a>
 
 ### F23 — The `kolla_toolbox` module needs the 2026.1 toolbox image
 
-**New in 2026.1** [CODE]; to be confirmed by the community.
+**Since 2026.1** [CODE]; to be confirmed by the community.
 
 | | |
 |---|---|
 | **Finding** | **The `kolla_toolbox` module now runs `ansible-runner` inside the `kolla_toolbox` container, and fails when the running container has none.** 2025.1 ran `ansible localhost -m <module> -a <args>` in the container. 2026.1 checks for `/opt/ansible/bin/ansible-runner` first, then pushes a private data directory (inventory and a one-task playbook) as a tar archive, runs `ansible-runner run`, reads the result from the runner events and removes the directory: five container execs and one archive upload per call. Only the 2026.1 toolbox image has `ansible-runner`. Every task that uses the module (Keystone registration, Keystone bootstrap, the OVS post-config items, the hypervisor list of [F20](#f20), …) fails until the `kolla_toolbox` container runs the 2026.1 image. A run without tags updates it in the second play of `site.yml`; a tagged run that does not include `kolla_toolbox` or `common`, a `--limit` that leaves out the toolbox host, or an inventory that still has the 2025.1 group name `kolla-toolbox`, does not |
-| **Evidence** | [CODE] `library/kolla_toolbox.py:371-435` (`main`), `:369-376` (the check and its message), `:290`, `:307-310`, `:323`, `:392`, `:413` (the execs and the upload); kolla `docker/kolla-toolbox/Dockerfile.j2:88` (`ansible-runner` in the 2026.1 image; the 2025.1 file has none); `site.yml:98-111` (the `kolla_toolbox` play, second after `logs`); `inventory/multinode:192` (`[kolla_toolbox:children]`, 2025.1 `kolla-toolbox`); upstream commit `976d2d8` ("kolla_toolbox: fix secrets leaking", Closes-Bug #2131197) |
+| **Evidence** | [CODE] `library/kolla_toolbox.py:371-435` (`main`), `:369-376` (the check and its message), `:290`, `:307-310`, `:323`, `:392`, `:413` (the execs and the upload); kolla `kolla/docker/kolla-toolbox/Dockerfile.j2:88` (`ansible-runner` in the 2026.1 image; the 2025.1 file has none); `site.yml:98-111` (the `kolla_toolbox` play, second after `logs`); `inventory/multinode:192` (`[kolla_toolbox:children]`, 2025.1 `kolla-toolbox`); upstream commit `976d2d8` ("kolla_toolbox: fix secrets leaking", Closes-Bug #2131197) |
 | **Why it matters** | Secrets no longer appear in the process list or the syslog "Invoked with" lines, which is the reason for the change. The cost is an ordering constraint at the upgrade: update the toolbox first (`kolla-ansible upgrade -t kolla_toolbox`, or a run without tags), and rename the inventory groups before that. Each call is also heavier on the host that runs it ([Compute scaling §3](../concepts/compute-scaling-and-performance.md#3-expensive-tasks-and-their-scaling-factors)); the added time is [NOT AVAILABLE]. Check for the community: after pulling the 2026.1 images, run `deploy -t keystone` before the toolbox is updated, and read the error |
 
 <a id="f24"></a>
 
 ### F24 — `genconfig` can restart containers
 
-**New in 2026.1, as cases** [CODE]; to be confirmed by the community.
+**Since 2026.1, as cases** [CODE]; to be confirmed by the community.
 
 | | |
 |---|---|
@@ -439,7 +439,7 @@ agents still come after it.
 
 ### F26 — `prechecks` fails with the default image registry
 
-**New in 2026.1** [CODE].
+**Since 2026.1** [CODE].
 
 | | |
 |---|---|
@@ -451,7 +451,7 @@ agents still come after it.
 
 ### F27 — Operator override templates render with `lstrip_blocks`
 
-**New in 2026.1** [CODE]; which overrides are affected is left for the community to confirm.
+**Since 2026.1** [CODE]; which overrides are affected is left for the community to confirm.
 
 | | |
 |---|---|
@@ -463,7 +463,7 @@ agents still come after it.
 
 ### F28 — `iscsid` is no longer enabled for iSCSI backends without LVM
 
-**New in 2026.1** [CODE]; the two cases were evaluated with ansible-core 2.20.12 on a dummy local inventory, not on a
+**Since 2026.1** [CODE]; the two cases were evaluated with ansible-core 2.21.7 on a dummy local inventory, not on a
 cloud; to be confirmed by the community.
 
 | | |
@@ -488,7 +488,7 @@ cloud; to be confirmed by the community.
 
 ### F30 — Galera no longer flushes the InnoDB log at each commit
 
-**New in 2026.1** [CODE]; its effect on durability is left for the community to confirm.
+**Since 2026.1** [CODE]; its effect on durability is left for the community to confirm.
 
 | | |
 |---|---|
@@ -500,7 +500,7 @@ cloud; to be confirmed by the community.
 
 ### F31 — The `rsync` SST switch of the MariaDB upgrade is undone before any node restarts
 
-**New in 2026.1, read from the code** [CODE]; to be confirmed by the community.
+**Since 2026.1, read from the code** [CODE]; to be confirmed by the community.
 
 | | |
 |---|---|
@@ -512,25 +512,25 @@ cloud; to be confirmed by the community.
 
 ### F32 — Nova cell mappings are never updated
 
-**New since 2025.2, present in 2026.1** [CODE]; the condition was evaluated with ansible-core 2.20.12 on a dummy local
+**New since 2025.2, present in 2026.2** [CODE]; the condition was evaluated with ansible-core 2.21.7 on a dummy local
 inventory, not on a cloud; what `nova-manage` does is left for the community to confirm.
 
 | | |
 |---|---|
 | **Finding** | **The cell tasks test `nova_cell_settings \| bool`, but `nova_cell_settings` is the dict that `extract_cell` returns for an existing cell, or `None`.** The `bool` filter of ansible-core 2.20 turns any value that is not a known boolean string or integer into `false`, with a deprecation warning. So `Create cell` (`not nova_cell_settings \| bool`) runs on every deploy and reconfigure, and `Update cell` and the cell0 update (`nova_cell_settings \| bool`) never run. A change of a cell's transport URL (RabbitMQ hosts, user, password, port) or database URL (address, password, the per-cell user `nova_<cell name>` of 2026.1) is no longer written to the cell mapping. 2025.1 tested `\| length` |
-| **Evidence** | [CODE] `roles/nova-cell/tasks/create_cells.yml:31-33`, `:60-63`; `roles/nova/tasks/map_cell0.yml:79-81`; `roles/nova-cell/tasks/get_cell_settings.yml:23-27`; `kolla_ansible/nova_filters.py:21-58` (`extract_cell` returns a dict or `None`); ansible-core 2.20.12 `lib/ansible/plugins/filter/core.py:101-134` (`to_bool`); commit `3380770ae` ("Bump ansible-core to 2.18/2.19", first in 21.0.0); 2025.1 `roles/nova-cell/tasks/create_cells.yml:29`. Unchanged on `stable/2026.1` and `master` when the tree was read. A local playbook with ansible-core 2.20.12 printed `False` for a cell dict and for `None`, ran the create branch and skipped the update branch |
+| **Evidence** | [CODE] `roles/nova-cell/tasks/create_cells.yml:31-33`, `:60-63`; `roles/nova/tasks/map_cell0.yml:79-81`; `roles/nova-cell/tasks/get_cell_settings.yml:23-27`; `kolla_ansible/nova_filters.py:21-58` (`extract_cell` returns a dict or `None`); ansible-core 2.21.7 `lib/ansible/plugins/filter/core.py:101-134` (`to_bool`); commit `3380770ae` ("Bump ansible-core to 2.18/2.19", first in 21.0.0); 2025.1 `roles/nova-cell/tasks/create_cells.yml:29`. Unchanged on `stable/2026.1` and `master` when the tree was read. A local playbook with ansible-core 2.21.7 printed `False` for a cell dict and for `None`, ran the create branch and skipped the update branch |
 | **Why it matters** | After a RabbitMQ or database change, the API services, the scheduler and the super conductor keep the old URL of the cell from the mapping, while the cell's own services use the new one from `nova.conf`. `create_cell` with an URL that no cell has may add a second mapping with the same name; the next run then fails in `extract_cell` with "has duplicates. Manual cleanup required." (`kolla_ansible/nova_filters.py:55-58`). What `nova-manage cell_v2 create_cell` does in each case is [NOT AVAILABLE]. Check for the community: after a deploy, compare `nova-manage cell_v2 list_cells --verbose` with the `transport_url` and `[database] connection` of the conductors; a workaround is to run `nova-manage cell_v2 update_cell` by hand ([Nova deep dive §7](../components/nova-deep-dive.md#7-upgrade-path-specifics)) |
 
 <a id="f33"></a>
 
 ### F33 — With LVM and another backend, Cinder hosts outside `cinder-volume` get no Ceph or Huawei files
 
-**New in 2026.1** [CODE]; read from the tasks and templates, not run; left for the community to confirm.
+**Since 2026.1** [CODE]; read from the tasks and templates, not run; left for the community to confirm.
 
 | | |
 |---|---|
 | **Finding** | **With the LVM backend and another backend enabled, `cinder-volume` and `cinder-backup` run on the hosts of `cinder-volume-multiple` and `cinder-backup-multiple`, but the Ceph and Huawei config steps still select the hosts of `cinder-volume` and `cinder-backup`.** A host of the `-multiple` groups that is in neither plain group (the `storage` hosts of the example inventory) gets no `ceph/` directory and no Huawei XML files, while the `config.json` of its `cinder_volume` and `cinder_backup` lists them as required sources. `kolla_set_configs` stops on a required source that is missing, so these containers would not start |
-| **Evidence** | [CODE] `roles/cinder/defaults/main.yml:44-47`, `:58-61` (the computed groups); `roles/cinder/tasks/config.yml:12-23` (the Huawei and Ceph includes, gated on `groups['cinder-volume']` and `groups['cinder-backup']`); `roles/cinder/tasks/external_ceph.yml:2-15` (the `ceph/` directories); `roles/cinder/templates/cinder-volume.json.j2:9-22` (the Huawei entries, `optional` false when Huawei is on, and the `ceph` entry without `optional`); `inventory/multinode:283-301` (the new groups); kolla `docker/base/set_configs.py:154-155`, `:237-238` (`MissingRequiredSource`); commit `df63282b3` ("cinder: Change default destination for cinder-volume/backup containers", the same change as [F28](#f28)). Unchanged on `stable/2026.1` when the tree was read |
+| **Evidence** | [CODE] `roles/cinder/defaults/main.yml:44-47`, `:58-61` (the computed groups); `roles/cinder/tasks/config.yml:12-23` (the Huawei and Ceph includes, gated on `groups['cinder-volume']` and `groups['cinder-backup']`); `roles/cinder/tasks/external_ceph.yml:2-15` (the `ceph/` directories); `roles/cinder/templates/cinder-volume.json.j2:9-22` (the Huawei entries, `optional` false when Huawei is on, and the `ceph` entry without `optional`); `inventory/multinode:283-301` (the new groups); kolla `kolla/docker/base/set_configs.py:154-155`, `:237-238` (`MissingRequiredSource`); commit `df63282b3` ("cinder: Change default destination for cinder-volume/backup containers", the same change as [F28](#f28)). Unchanged on `stable/2026.1` when the tree was read |
 | **Why it matters** | The documented way to combine LVM with Ceph or Huawei (the `-multiple` groups) leaves the LVM storage hosts without the files of the other backend. An inventory where every host of the `-multiple` groups is also in `cinder-volume` and `cinder-backup` is not affected. Check for the community: with LVM and Ceph on and the example inventory, whether `cinder_volume` on a `storage` host starts, and what `/etc/kolla/cinder-volume/ceph/` holds there ([Cinder](../components/cinder.md)) |
 
 ## Related
@@ -544,5 +544,5 @@ inventory, not on a cloud; what `nova-manage` does is left for the community to 
 - [Kolla images](../concepts/kolla-images.md) — the image side of F14, F15 and F23
 - [Repository architecture](../concepts/repository-architecture.md) — `kolla_container`, the systemd unit and the
   plays that replace the `common` role (F2, F3, F16)
-- [Ansible listings](listings/index.md) — the ansible-core 2.20.12 listings behind F7 and F18
+- [Ansible listings](listings/index.md) — the ansible-core 2.21.7 listings behind F7 and F18
 - [Per-role fact sheets](factsheets/index.md) — errata with their evidence

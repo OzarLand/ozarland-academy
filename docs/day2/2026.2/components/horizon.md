@@ -1,6 +1,6 @@
 ---
 title: Horizon
-description: Where the 2026.1 study covers Horizon (role horizon), from what -t horizon runs and its settings files to the single compress attempt and sessions in memcached.
+description: Where the 2026.2 study covers Horizon (role horizon), from what -t horizon runs and its settings files to the single compress attempt and sessions in memcached.
 tags: [horizon, memcached, images, risk, dependencies, unknowns]
 ---
 
@@ -12,7 +12,7 @@ example inventory (`inventory/multinode:109-110`), selected by the tag `horizon`
 only when `horizon_backend_database` is true (`roles/horizon/tasks/deploy.yml:13-15`). As in 2024.1 and 2025.1, that variable is
 a plain `false` (`group_vars/all/horizon.yml:22`) [CODE] ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)).
 
-**Changed in 2026.1** [CODE]:
+**Since 2026.1** [CODE]:
 
 - **uWSGI instead of Apache:** the container runs `uwsgi /etc/horizon/horizon-uwsgi.ini`
   (`roles/horizon/templates/horizon.json.j2:2`), rendered by `service-uwsgi-config` with
@@ -20,7 +20,7 @@ a plain `false` (`group_vars/all/horizon.yml:22`) [CODE] ([Tags §3](../risk/tag
   1) (`roles/horizon/defaults/main.yml:28`, `:150-151`, `roles/horizon/tasks/config.yml:51-67`). The Apache virtual
   host `horizon.conf` and its override path (`/etc/kolla/config/horizon/horizon.conf` and the per-host variant) are
   gone, so an operator override there (timeouts, request size, headers) is no longer read, with no warning; the image
-  start script no longer sources `kolla_httpd_setup` (kolla `docker/horizon/extend_start.sh`, diff with 2025.1).
+  start script no longer sources `kolla_httpd_setup` (kolla `kolla/docker/horizon/extend_start.sh`, diff with 2025.1).
 - **Backend port 8080 with HAProxy:** `horizon_listen_port` is `8080` when `enable_haproxy` is on, and 80 or 443 only
   without HAProxy (`group_vars/all/horizon.yml:53`; release note `horizon-port-584efee771a14fd9.yaml`). The HAProxy
   members, the container healthcheck and the precheck follow it (`roles/horizon/defaults/main.yml:123`,
@@ -42,7 +42,7 @@ a plain `false` (`group_vars/all/horizon.yml:22`) [CODE] ([Tags §3](../risk/tag
 
 **Since 2025.1** [CODE]:
 - **One `compress` attempt:** the image start script runs `manage.py compress --force` once, under `set -o errexit`
-  (kolla `docker/horizon/extend_start.sh:3`, `:226-230`; still so in 2026.1); the 2024.1 loop of five attempts is gone. A failing
+  (kolla `kolla/docker/horizon/extend_start.sh:3`, `:226-230`; still so in 2026.1); the 2024.1 loop of five attempts is gone. A failing
   `compress` now stops the start at the first failure (below).
 - **Restarts:** the config tasks notify nothing; `check-containers.yml` imports `service-check-containers`, which
   restarts `horizon` only when its configuration or definition changed
@@ -58,7 +58,7 @@ a plain `false` (`group_vars/all/horizon.yml:22`) [CODE] ([Tags §3](../risk/tag
 - **Other:** both HAProxy backends add `option httpchk` (`roles/horizon/defaults/main.yml:40,61`), which a
   `-t horizon` run renders without restarting HAProxy ([F18](../reference/findings.md#f18)); `horizon_copy_certs` drives
   the CA copy; the image name takes `docker_image_name_prefix`; the settings hash also covers
-  `/etc/openstack-dashboard/themes` (kolla `docker/horizon/extend_start.sh:193-197`).
+  `/etc/openstack-dashboard/themes` (kolla `kolla/docker/horizon/extend_start.sh:193-197`).
 - **No rolling reconfigure** through the CLI ([F19](../reference/findings.md#f19)); a batched run is
   `kolla-ansible deploy -t horizon -e kolla_serial=N`.
 
@@ -107,7 +107,7 @@ below the table). It does not run the plays that replace `common` in 2026.1 (`lo
   `config.json` copies them into `/etc/openstack-dashboard/local_settings.d/`
   (`roles/horizon/templates/horizon.json.j2:18-29`), a directory the image creates and links into the
   `openstack_dashboard` package, next to a `local_settings.py` copied from Horizon's example file (kolla
-  `docker/horizon/Dockerfile.j2:56-63`). What follows for an operator:
+  `kolla/docker/horizon/Dockerfile.j2:56-63`). What follows for an operator:
   1. An override kept at the pre-2024.1 names, `/etc/kolla/config/horizon/local_settings` or `custom_local_settings`,
      is not read by any task: the lookup falls through to the role template, with no warning. It must be moved to the
      new names.
@@ -116,7 +116,7 @@ below the table). It does not run the plays that replace `common` in 2026.1 (`lo
      `_9999-custom-settings.py.j2` is empty. An operator file at the new names replaces the whole role template, as
      before. [NOT AVAILABLE] In which order Horizon loads `local_settings.py` and the files of `local_settings.d`, and
      where the `CACHES` that the 2025.1 `_9998` extended was defined: that is Horizon code, not in these sources.
-     **Changed in 2026.1:** `_9998` defines `CACHES` in full (`:21-55`), so the question no longer applies.
+     **Since 2026.1:** `_9998` defines `CACHES` in full (`:21-55`), so the question no longer applies.
     3. No task of the role removes older `local_settings` and `custom_local_settings` files from `/etc/kolla/horizon/` (no
      `state: absent` under `roles/horizon/`); they are not listed in `config.json`.
 - **Removed dashboards (since 2024.1)** [CODE]. The freezer, murano, sahara, senlin, solum and vitrage entries are
@@ -131,10 +131,10 @@ below the table). It does not run the plays that replace `common` in 2026.1 (`lo
 - [Kolla images §5.2](../concepts/kolla-images.md#52-horizon-static-assets): a recreate (new image, changed parameters)
   or a settings change makes the next start regenerate the static assets; a plain restart with unchanged settings does
   not [CODE]. The settings hash covers `/etc/openstack-dashboard/local_settings.d`, where the two kolla files now live
-  (kolla `docker/horizon/extend_start.sh:190-208`). **Since 2025.1:** `manage.py compress --force` runs once
+  (kolla `kolla/docker/horizon/extend_start.sh:190-208`). **Since 2025.1:** `manage.py compress --force` runs once
   (`:226-230`); the script runs under `set -o errexit` (`:3`), so a failing `compress` ends the script at once.
-  `kolla_start` sources this script (kolla `docker/base/start.sh:23`), so the start fails before `kolla_httpd_setup`
-  and httpd (kolla `docker/httpd/extend_start.sh:1`) [CODE]. [NOT AVAILABLE] How long such a start takes, and why
+  `kolla_start` sources this script (kolla `kolla/docker/base/start.sh:23`), so the start fails before `kolla_httpd_setup`
+  and httpd (kolla `kolla/docker/httpd/extend_start.sh:1`) [CODE]. [NOT AVAILABLE] How long such a start takes, and why
   `compress` would fail; to be confirmed by the community.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `<svc>`
   API service: safe on its own "yes, it is the intended unit"; horizon runs neither Keystone registration nor DB sync,
@@ -163,8 +163,8 @@ below the table). It does not run the plays that replace `common` in 2026.1 (`lo
   "memcached": the sources do not establish whether cached tokens are lost when the membership changes or the container
   restarts, and the effect on auth latency and Horizon sessions.
 - [fact sheet C §4.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#48-operational-notes),
-  "Operational notes", three points, checked against 2026.1: sessions live in memcached unless the DB backend is used
-  (**changed in 2026.1:** in valkey when `enable_valkey` is on, else in memcached,
+  "Operational notes", three points, checked against 2026.2: sessions live in memcached unless the DB backend is used
+  (**since 2026.1:** in valkey when `enable_valkey` is on, else in memcached,
   `roles/horizon/templates/_9998-kolla-settings.py.j2:6-55` [CODE]; NOT AVAILABLE: whether a horizon restart or a
   memcached restart logs users out); image side: when `collectstatic` and `compress` run (NOT AVAILABLE: how long they
   take); Horizon config is independent of host count except for the memcached list (the `groups[...]` lookups of
@@ -179,7 +179,7 @@ below the table). It does not run the plays that replace `common` in 2026.1 (`lo
   single failure stops the start).
 - The image start script still handles the pre-2024.1 names: it links `/etc/openstack-dashboard/custom_local_settings` when
   that file exists and includes `local_settings` and `custom_local_settings` in the settings hash (kolla
-  `docker/horizon/extend_start.sh:17-23,193-196`) [CODE]. Kolla-Ansible 2026.1 does not write either file
+  `kolla/docker/horizon/extend_start.sh:17-23,193-196`) [CODE]. Kolla-Ansible 2026.2 does not write either file
   (`roles/horizon/templates/horizon.json.j2:18-29`), so under Kolla-Ansible these branches find nothing.
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), [Open
   questions](../troubleshooting/open-questions.md) and [Findings](../reference/findings.md) have no entry specific to

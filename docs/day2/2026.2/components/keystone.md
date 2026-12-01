@@ -1,6 +1,6 @@
 ---
 title: Keystone
-description: "The 2026.1 study of Keystone: uWSGI instead of Apache, a federation container, an unbatched reconfigure, restart risk, Fernet keys and open points."
+description: "The 2026.2 study of Keystone: uWSGI instead of Apache, a federation container, an unbatched reconfigure, restart risk, Fernet keys and open points."
 tags: [keystone, reconfigure, serial, one-shot, risk, dependencies, bugs, unknowns]
 ---
 
@@ -17,7 +17,7 @@ and zun): registration runs `run_once`
 `group_vars/all/common.yml:300-301`) [CODE] ([Component
 dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses)).
 
-**Changed in 2026.1** [CODE]:
+**Since 2026.1** [CODE]:
 - **uWSGI instead of Apache:** the `keystone` container now starts `uwsgi` with a `keystone-api-uwsgi.ini` rendered by
   the shared `service-uwsgi-config` role (`roles/keystone/templates/keystone-startup.sh.j2:22`,
   `roles/keystone/templates/keystone-api.json.j2:31-32`, `roles/keystone/tasks/config.yml:130-150`), with
@@ -46,7 +46,7 @@ dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-se
   `kolla-ansible check` fails when one of the containers is missing or stopped (in 22.2.0 not when it is unhealthy,
   [F25](../reference/findings.md#f25)) (`roles/keystone/tasks/check.yml:2-4`).
 - **Other services authenticate users against the public URL:** `www_authenticate_uri` is now `keystone_public_url`
-  in 22 template lines of 22 roles in 2026.1 (25 lines of 23 roles in 2025.1; 2024.1 used `keystone_internal_url`)
+  in 22 template lines of 22 roles in 2026.2 (25 lines of 23 roles in 2025.1; 2024.1 used `keystone_internal_url`)
   ([fact sheet B §3.10][sheet-b-310]). A 2025.1 cloud already renders it.
 - **Messaging:** `keystone.conf` always renders `use_queue_manager = true`, `rabbit_quorum_queue = true` and
   `rabbit_transient_quorum_queue = true` (`roles/keystone/templates/keystone.conf.j2:62,71,76`), and the `keystone`
@@ -156,7 +156,7 @@ check around a run and what stays open; the service card follows them.
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `keystone`: fernet cron generator
   hour calculation; precheck vs generator expiry limits; push script stops at the first unreachable peer. Status: all
-  three still hold in 2026.1 [CODE], and the files involved are unchanged from 2025.1: the generator computes
+  three still hold in 2026.2 [CODE], and the files involved are unchanged from 2025.1: the generator computes
   `hour = time % HOUR_SPAN` (`roles/keystone/files/fernet_rotate_cron_generator.py:69`); the precheck asserts
   `fernet_token_expiry <= 604800` (`roles/keystone/tasks/precheck.yml:49-66`) while the generator is fed
   `fernet_key_rotation_interval` (`roles/keystone/tasks/config.yml:189-194`); `fernet-push.sh` runs under

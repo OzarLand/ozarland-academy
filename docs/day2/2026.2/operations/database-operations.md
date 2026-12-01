@@ -25,21 +25,21 @@ kolla-ansible mariadb-recovery -i multinode             # ONLY when the whole Ga
 ```
 
 **Since 2025.1: the command names** [CODE]. The Python command line registers `mariadb-backup` and
-`mariadb-recovery`, with hyphens (`setup.cfg:71-72`); the 2024.1 names `mariadb_backup` and `mariadb_recovery` are not
+`mariadb-recovery`, with hyphens (`pyproject.toml:51-52`); the 2024.1 names `mariadb_backup` and `mariadb_recovery` are not
 registered any more, so scripts and cron entries that call them must be updated. `mariadb-backup` runs
 `mariadb-backup.yml` with `kolla_action=backup` and `mariadb_backup_type` set by `--full` (default) or `--incremental`
 (`kolla_ansible/cli/commands.py:465-495`); `mariadb-recovery` runs `mariadb-recovery.yml` with `kolla_action=deploy`
 (`kolla_ansible/cli/commands.py:498-509`), and the playbook itself sets `mariadb_recover: true`
-(`mariadb-recovery.yml:12-13`). **Changed in 2026.1:** the two playbook files are renamed with hyphens too
+(`mariadb-recovery.yml:12-13`). **Since 2026.1:** the two playbook files are renamed with hyphens too
 (`mariadb_backup.yml` and `mariadb_recovery.yml` in 2025.1); a wrapper that calls `ansible-playbook` on the old file
-names must be updated. **Still holds in 2026.1:** both plays set `max_fail_percentage`, from
+names must be updated. **Still holds in 2026.2:** both plays set `max_fail_percentage`, from
 `mariadb_backup_max_fail_percentage` or `mariadb_recovery_max_fail_percentage`, then `kolla_max_fail_percentage`, then
 100 (`mariadb-backup.yml:4-7`, `mariadb-recovery.yml:4-7`); with the default 100 nothing changes ([Write config first,
 apply in controlled batches §1.3](controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
 
 **Backup.** [CODE] The backup runs on the first host of each MariaDB shard group (`mariadb_backup_host`,
 `roles/mariadb/defaults/main.yml:87`; one shard, hence the first `mariadb` host, unless `mariadb_shard_id` is set per
-host, `group_vars/all/mariadb.yml:30-39`). **Changed in 2026.1:** only hosts of the default shard qualify
+host, `group_vars/all/mariadb.yml:30-39`). **Since 2026.1:** only hosts of the default shard qualify
 (`mariadb_backup_possible`, `roles/mariadb/defaults/main.yml:91`); in 2025.1 that limit applied with HAProxy only. It runs in a one-shot `mariabackup` container
 started from the image of the running MariaDB container, or the configured image when there is none
 (`roles/mariadb/tasks/backup.yml:2-35`), which writes to the `mariadb_backup` volume
@@ -60,19 +60,19 @@ backup schema (`mysql`) and the backup user's privileges are the same as in 2025
   `database_address`, the internal FQDN, so with ProxySQL the server it talked to could be another node. **Changed in
   2026.1:** the backup user is always `backup_shard_<id>` (`roles/mariadb/defaults/main.yml:89`); the 2025.1 `backup`
   user of the HAProxy mode is gone with that mode.
-- **New file layout in the `mariadb_backup` volume** (kolla `docker/mariadb-server/backup.sh:7-52`). A full
+- **New file layout in the `mariadb_backup` volume** (kolla `kolla/docker/mariadb-server/backup.sh:7-52`). A full
   backup goes to `full-<dd-mm-YYYY-epoch>/mysqlbackup-<dd-mm-YYYY-epoch>.qp.xbc.xbs.gz` and its path is recorded in
   `last_full_file` (`:9-21`); 2024.1 wrote `mysqlbackup-<date>.qp.xbc.xbs.gz` at the top of the volume and recorded the
   date in `last_full_date`. An incremental backup now unpacks the last full backup to a temporary directory, takes a
   delta against it with `--incremental-basedir` and writes it to `incr-<time>-since-<full date>/` (`:25-52`); it
   **fails with "No full backup file found."** when `last_full_file` does not exist (`:28-31`). Consequence: after an
   upgrade from 2024.1, take a full backup before the first incremental one, and update any tooling that reads
-  `last_full_date` or expects the old file names. The script is unchanged in 2026.1 (kolla `docker/mariadb-server/backup.sh`,
+  `last_full_date` or expects the old file names. The script is unchanged in 2026.2 (kolla `kolla/docker/mariadb-server/backup.sh`,
   identical to 2025.1). [NOT AVAILABLE] The restore steps for the new layout, and the disk
   space the temporary copy of the full backup needs; to be confirmed by the community.
 - **The replica variable is not used.** With ProxySQL `group_vars/all/mariadb.yml:42` sets `mariadb_backup_target` to
   `replica`, but no task reads it, and the kolla image's `kolla_mariadb_backup_replica.sh` (kolla
-  `docker/mariadb-server/Dockerfile.j2:56`) is still never called in 2026.1: the backup task runs
+  `kolla/docker/mariadb-server/Dockerfile.j2:56`) is still never called in 2026.1: the backup task runs
   `kolla_mariadb_backup.sh` ([fact sheet B
   §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities),
   item 13).
@@ -86,7 +86,7 @@ group; the host that sees no larger seqno writes its name to a file on the Ansib
 (`roles/mariadb/tasks/recover_cluster.yml:7-99`). The bootstrap host gets `safe_to_bootstrap: 1` in `grastate.dat`,
 starts with `--wsrep-new-cluster` and is set primary; the others start, then the bootstrap host is restarted normally
 (`roles/mariadb/tasks/recover_cluster.yml:105-243`), and the run ends with `check.yml`
-(`roles/mariadb/tasks/recover_cluster.yml:245-246`). **Changed in 2026.1** [CODE]:
+(`roles/mariadb/tasks/recover_cluster.yml:245-246`). **Since 2026.1** [CODE]:
 
 - The primary is set through the config file, not a SQL statement: before it starts, the bootstrap host's `galera.cnf`
   is rendered with `pc.bootstrap=yes` in `wsrep_provider_options` (`roles/mariadb/tasks/recover_cluster.yml:118-132`,

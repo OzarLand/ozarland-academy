@@ -1,6 +1,6 @@
 ---
 title: Add a compute node
-description: "The three limited commands that add a compute in 2026.1, what deploy --limit touches on the new host and on the others, and the /etc/hosts caveat."
+description: "The three limited commands that add a compute in 2026.2, what deploy --limit touches on the new host and on the others, and the /etc/hosts caveat."
 tags: [nova, neutron, bootstrap-servers, pull, deploy, limit, facts, scaling]
 ---
 
@@ -40,13 +40,13 @@ Details in [§2](#2-add-a-compute-node).
   deployment.
 - Facts for **all** hosts are still gathered, sequentially from `compute004`: the second play of `gather-facts.yml`
   loops over `kolla_ansible_delegate_facts_hosts` (default `groups['all']`) with a delegated `setup`
-  (`gather-facts.yml:34-62`, `group_vars/all/common.yml:22`; loop items run one after another, ansible-core 2.20.12
-  `lib/ansible/executor/task_executor.py:259-293`). Enable fact caching for large inventories: with cached facts the
+  (`gather-facts.yml:34-62`, `group_vars/all/common.yml:22`; loop items run one after another, ansible-core 2.21.7
+  `lib/ansible/executor/task_executor.py:213-243`). Enable fact caching for large inventories: with cached facts the
   delegated `setup` is skipped (`gather-facts.yml:60-61`).
 - Discovery runs from the first compute of the batch, delegated to `nova-conductor[0]`
   (`roles/nova-cell/tasks/deploy.yml:31-50`, `roles/nova-cell/tasks/wait_discover_computes.yml:60-61,95-98`,
   `roles/nova-cell/tasks/discover_computes.yml:5-6`). That host is outside the limit, but `delegate_to` works: Ansible
-  looks the delegated host up in the whole inventory [CODE ansible-core 2.20.12 `lib/ansible/vars/manager.py:534-547`].
+  looks the delegated host up in the whole inventory [CODE ansible-core 2.21.7 `lib/ansible/vars/manager.py:534-547`].
 - `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited). Still holds
   in 2026.1: the file is written by the `openstack.kolla.etc_hosts` role, imported first by `openstack.kolla.baremetal`
   and run on the play hosts only (collection `roles/baremetal/tasks/main.yml:2-4`, `roles/etc_hosts/tasks/main.yml:2-4`,
@@ -62,7 +62,7 @@ Details in [§2](#2-add-a-compute-node).
 task files:
 
 - **On compute004:** 10 containers created, one per `compare_container` item of a compute: fluentd, kolla_toolbox,
-  cron (the `common` role in 2025.1, **changed in 2026.1** to three roles of their own), iscsid (with Cinder and its iSCSI backend), openvswitch_db, openvswitch_vswitchd,
+  cron (the `common` role in 2025.1, **since 2026.1** to three roles of their own), iscsid (with Cinder and its iSCSI backend), openvswitch_db, openvswitch_vswitchd,
   neutron_openvswitch_agent, nova_libvirt, nova_ssh, nova_compute (`roles/fluentd/defaults/main.yml:2-11`,
   `roles/kolla_toolbox/defaults/main.yml:2-14`, `roles/cron/defaults/main.yml:2-11`;
   `roles/iscsi/defaults/main.yml:3-6,66-71`, `group_vars/all/iscsi.yml:2`, play `site.yml:494-506`;
@@ -76,7 +76,7 @@ task files:
   `/etc/kolla/nova-compute/compute_id` with a UUID derived from the host's node name (`hypervisor_nodename | to_uuid`),
   and `config.json` copies it to `/var/lib/nova/compute_id` (`roles/nova-cell/tasks/config.yml:51-115`, generated at
   `:109-115`; `roles/nova-cell/templates/nova-compute.json.j2:10-15`). The UUID is a name-based `uuid5` [CODE
-  ansible-core 2.20.12 `lib/ansible/plugins/filter/core.py:346-354`], so a new compute that reuses a former host's node
+  ansible-core 2.21.7 `lib/ansible/plugins/filter/core.py:346-354`], so a new compute that reuses a former host's node
   name gets the same `compute_id`. [NOT AVAILABLE] What Nova does when that id still belongs to a deleted compute node
   record; to be confirmed by the community. The list call needs the Nova API: if it fails, the new compute fails
   ([F20](../reference/findings.md#f20)).

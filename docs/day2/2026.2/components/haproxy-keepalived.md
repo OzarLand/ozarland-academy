@@ -1,6 +1,6 @@
 ---
 title: HAProxy + Keepalived
-description: "Where the 2026.1 study covers HAProxy, keepalived, ProxySQL and haproxy_ssh: what the tags run, the restart order, the VIP unknowns, known bugs."
+description: "Where the 2026.2 study covers HAProxy, keepalived, ProxySQL and haproxy_ssh: what the tags run, the restart order, the VIP unknowns, known bugs."
 tags: [haproxy, keepalived, loadbalancer, proxysql, letsencrypt, tags, handlers, serial, inventory, risk, dependencies, bugs, unknowns]
 ---
 
@@ -42,21 +42,21 @@ evidence, what to check around a run and what stays open; the service card follo
 >   `roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:16-18`). `intermediate` or `legacy` restore older
 >   settings. Which clients break is [NOT AVAILABLE] from the code.
 > - **Layer-7 health checks:** the `haproxy` dicts of 28 roles added `option httpchk` to their HTTP backends in 2025.1
->   (one role in 2024.1); 30 roles in 2026.1, where cyborg, etcd, octavia, rabbitmq and tacker gained it and mariadb,
+>   (one role in 2024.1); 30 roles in 2026.2, where cyborg, etcd, octavia, rabbitmq and tacker gained it and mariadb,
 >   venus and zun lost it (e.g. `roles/keystone/defaults/main.yml:22`).
 > - **`haproxy_run.sh` execs HAProxy** with `-f /etc/haproxy/services.d/` instead of piping the file list through
 >   `xargs` (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:42`), so HAProxy replaces the shell and receives
 >   the container's stop signal ([Kolla images §2.6](../concepts/kolla-images.md#26-signals-and-pid-1)).
 > - **Keepalived ProxySQL check:** `check_alive_proxysql.sh` now runs `mariadb … -e "SELECT 1"` on the ProxySQL admin
 >   socket with the admin password (`roles/loadbalancer/templates/keepalived/check_alive_proxysql.sh.j2:6-12`); the
->   keepalived image gains the MariaDB client (kolla `docker/keepalived/Dockerfile.j2:12-22`). The check-script tasks
+>   keepalived image gains the MariaDB client (kolla `kolla/docker/keepalived/Dockerfile.j2:12-22`). The check-script tasks
 >   no longer notify keepalived (`roles/loadbalancer/tasks/config.yml:62-93`).
 > - **Certificates:** the PEM copies moved to `copy-certs.yml`, which runs when `loadbalancer_copy_certs` is true and
 >   follows `letsencrypt_managed_certs` (`roles/loadbalancer/tasks/config.yml:169-171`,
 >   `roles/loadbalancer/tasks/copy-certs.yml:2-32`, `roles/loadbalancer/defaults/main.yml:195-203`,
 >   `group_vars/all/letsencrypt.yml:11-18`). The certificate rotation for Let's Encrypt is unchanged in principle, under a new
->   script name, `update-loadbalancer-cert` (kolla `docker/letsencrypt/letsencrypt-lego/sync-and-update-certificate.sh:84,89`,
->   `docker/haproxy/haproxy-ssh/update-loadbalancer-cert.sh:23,50`).
+>   script name, `update-loadbalancer-cert` (kolla `kolla/docker/letsencrypt/letsencrypt-lego/sync-and-update-certificate.sh:84,89`,
+>   `kolla/docker/haproxy/haproxy-ssh/update-loadbalancer-cert.sh:23,50`).
 > - **Single external frontend:** the role default was renamed to `haproxy_single_external_frontend_public_port`
 >   (`roles/loadbalancer/defaults/main.yml:187`), the name `group_vars/all/haproxy.yml:21` sets, so the 2024.1 port mismatch
 >   between the frontend and the endpoints is gone.
@@ -67,7 +67,7 @@ evidence, what to check around a run and what stays open; the service card follo
 >   port 9101, `haproxy_threads`, HTTP/2 on TLS binds.
 
 > [!IMPORTANT]
-> **Changed in 2026.1** [CODE]
+> **Since 2026.1** [CODE]
 >
 > - **ProxySQL follows MariaDB:** `enable_proxysql: "{{ enable_mariadb }}"` (`group_vars/all/proxysql.yml:2`). Setting
 >   `enable_proxysql: false` lets `haproxy-config` run for the `mariadb` project
@@ -121,7 +121,7 @@ evidence, what to check around a run and what stays open; the service card follo
 ### Evidence
 
 - **Fact sheet:** [fact sheet A §1](../reference/factsheets/a-infra-lb-ovn.md#1-haproxy-role-haproxy--keepalived)
-  (the `loadbalancer` role in 2026.1); `haproxy-config`: [fact sheet A
+  (the `loadbalancer` role in 2026.2); `haproxy-config`: [fact sheet A
   §2](../reference/factsheets/a-infra-lb-ovn.md#2-haproxy-config-role)
 - **Image side:** [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) (rows `haproxy`,
   `keepalived`)
@@ -188,9 +188,9 @@ evidence, what to check around a run and what stays open; the service card follo
 
 ### Known limits and open points
 
-- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against 2026.1:
+- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against 2026.2:
   restart instead of reload still holds (the image's `kolla_ensure_haproxy_latest_config`, kolla
-  `docker/haproxy/haproxy/Dockerfile.j2:19`, is never called from `ansible/`, [Kolla images
+  `kolla/docker/haproxy/haproxy/Dockerfile.j2:19`, is never called from `ansible/`, [Kolla images
   §5](../concepts/kolla-images.md#5-per-image-start-behaviour)); only Let's Encrypt certificates are reloaded without a restart, through the admin socket (above). Stale `services.d` files are still never removed (`haproxy-config` only templates,
   `roles/haproxy-config/tasks/main.yml:2-21`; the only removal is `mariadb.cfg` when ProxySQL is enabled,
   `roles/loadbalancer/tasks/config.yml:51-60`, which applies by default, and the three files that `upgrade` deletes
@@ -221,7 +221,7 @@ evidence, what to check around a run and what stays open; the service card follo
   ([R24](../risk/risk-register.md#r24)) [CODE]. **Since 2025.1:** `haproxy_run.sh` now `exec`s HAProxy
   (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:42`), so HAProxy gets the stop signal directly; what it
   does with in-flight connections in its `-W` master-worker mode is [NOT AVAILABLE: HAProxy semantics].
-- [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally notable behaviour", read against 2026.1: any change means a full restart of haproxy, never a reload, staged backups
+- [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally notable behaviour", read against 2026.2: any change means a full restart of haproxy, never a reload, staged backups
   first and VIP holder last (R8 above); whether a haproxy restart causes VIP failover or a VIP outage is [NOT
   AVAILABLE]; keepalived priority depends on inventory order; stale frontends are never removed; `-t haproxy` does not
   run `logs`, `kolla_toolbox`, `cron` or `fluentd`, which are their own plays (`site.yml:84-140`); non-local bind is still set by the role, now through the
@@ -237,7 +237,7 @@ evidence, what to check around a run and what stays open; the service card follo
   socket, and the ProxySQL admin socket when ProxySQL is enabled (one `check_alive_<service>.sh` per enabled service,
   `roles/loadbalancer/tasks/config.yml:78-93`; `vrrp_script` with `interval 2`, `fall 2`, `rise 10`,
   `keepalived.conf.j2:1-8`) [CODE]. Since 2024.1: with no script under `/checks`, `check_alive.sh` does not test the HAProxy socket and reaches its end
-  without a failing check (kolla `docker/keepalived/check_alive.sh:9-33`). **Since 2025.1:** the ProxySQL check
+  without a failing check (kolla `kolla/docker/keepalived/check_alive.sh:9-33`). **Since 2025.1:** the ProxySQL check
   logs in with the admin password instead of a socket `show info`
   (`roles/loadbalancer/templates/keepalived/check_alive_proxysql.sh.j2:6-12`), so a wrong `proxysql_admin_password`
   makes the check fail and can move the VIP; and a `keepalived.conf` or check-script change no longer restarts

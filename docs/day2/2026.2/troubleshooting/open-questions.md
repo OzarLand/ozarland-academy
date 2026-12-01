@@ -1,6 +1,6 @@
 ---
 title: Open questions
-description: The open questions of the 2026.1 study, Q1 to Q23, each with why it matters and its status, either not available from the sources, answered or obsolete.
+description: The open questions of the 2026.2 study, Q1 to Q23, each with why it matters and its status, either not available from the sources, answered or obsolete.
 tags: [unknowns, evidence, nova, libvirt, virtlogd, neutron, openvswitch, haproxy, keepalived, mariadb, rabbitmq, keystone, etcd, glance, podman, bootstrap-servers, check-mode, scaling, images, one-shot, kolla-set-configs]
 ---
 
@@ -8,7 +8,7 @@ tags: [unknowns, evidence, nova, libvirt, virtlogd, neutron, openvswitch, haprox
 
 The open questions of the study, Q1 to Q25. The summary table lists them, and each question has a section that gives
 why it matters and its status. Q1 to Q23 are the questions of the earlier studies, re-checked against the 2026.1
-sources; Q24 and Q25 are new in 2026.1.
+sources; Q24 and Q25 are since 2026.1.
 
 > [!NOTE]
 > **Key answers**
@@ -19,21 +19,21 @@ sources; Q24 and Q25 are new in 2026.1.
 >   ([Questions](#questions)). [Q1](#q1) asks whether running VMs survive a `nova_libvirt` restart or recreate.
 > - **Since 2025.1:** [Q1](#q1) and [Q3](#q3) gain a part (virtlogd now runs in `nova_libvirt`; `ovs_wrapper` now
 >   runs the Open vSwitch daemons), [Q4](#q4) depends on the new `neutron_agents_wrappers`, [Q16](#q16) narrows
->   because quorum queues are now the only choice. **Changed in 2026.1:** [Q20](#q20) and [Q21](#q21) now concern the
+>   because quorum queues are now the only choice. **Since 2026.1:** [Q20](#q20) and [Q21](#q21) now concern the
 >   step from 2025.1 to 2026.1, and [Q21](#q21) is answered in part (the RabbitMQ 4.0 to 4.2 step is allowed).
 > - **Since 2025.1:** what a `nova_libvirt` restart does to guest console logging now that virtlogd runs in the
 >   container ([Q22](#q22)), and whether the dropped-entry check really restarts a container on every run until it is
 >   recreated ([Q23](#q23)).
-> - **New in 2026.1:** what an upgrade does with a 2025.1 inventory and a 2025.1 `kolla_toolbox` ([Q24](#q24)), and
+> - **Since 2026.1:** what an upgrade does with a 2025.1 inventory and a 2025.1 `kolla_toolbox` ([Q24](#q24)), and
 >   which operator overrides render differently with `lstrip_blocks` ([Q25](#q25)).
 
 ## Summary
 
 These questions cannot be settled by reading the sources, except Q14, which is answered in its section by reading the
-kolla image sources. For Q6, the 2026.1 plays and the ansible-core 2.20.12 code answer whether later batches proceed;
+kolla image sources. For Q6, the 2026.1 plays and the ansible-core 2.21.7 code answer whether later batches proceed;
 the state of the failed node and the availability risk stay [NOT AVAILABLE]. For Q17, the 2026.1 handlers show what
 each host includes, not the order across hosts. Q10 was asked for the Ansible versions Ussuri allows (2.8 and 2.9);
-2026.1 allows ansible-core 2.19 and 2.20, and only 2.20.12 is in these sources, so its 2026.1 form is answered only in
+2026.1 allows ansible-core 2.19 and 2.20, and only 2.21.7 is in these sources, so its 2026.1 form is answered only in
 part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q21 is answered in part. The others are [NOT AVAILABLE].
 
 | # | Question |
@@ -49,7 +49,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | [Q9](#q9) | Check mode (`--check --diff`) usability |
 | [Q10](#q10) | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
 | [Q11](#q11) | Fernet key distribution failure modes |
-| [Q12](#q12) | Glance backend switch on enabling Swift (no longer applies in 2026.1) |
+| [Q12](#q12) | Glance backend switch on enabling Swift (no longer applies in 2026.2) |
 | [Q13](#q13) | `bootstrap-servers` re-run effects on a live compute |
 | [Q14](#q14) | Behaviour of the kolla images' `extend_start.sh` (what `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` run) |
 | [Q15](#q15) | From 2024.1: behaviour of the Podman path on a host |
@@ -61,8 +61,8 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | [Q21](#q21) | RabbitMQ version before the upgrade, and the step to 4.2 (answered in part) |
 | [Q22](#q22) | Since 2025.1: guest console logging across a `nova_libvirt` restart |
 | [Q23](#q23) | Since 2025.1: does a dropped `config.json` entry restart a container on every run? |
-| [Q24](#q24) | New in 2026.1: upgrade with a 2025.1 inventory and a 2025.1 `kolla_toolbox` |
-| [Q25](#q25) | New in 2026.1: which operator overrides render differently with `lstrip_blocks` |
+| [Q24](#q24) | Since 2026.1: upgrade with a 2025.1 inventory and a 2025.1 `kolla_toolbox` |
+| [Q25](#q25) | Since 2026.1: which operator overrides render differently with `lstrip_blocks` |
 
 ## Questions
 
@@ -73,7 +73,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | | |
 |---|---|
 | **Question** | Do running VMs survive a `nova_libvirt` restart or recreate? |
-| **Why it matters** | In 2026.1 [F1](../reference/findings.md#f1) no longer holds, so `nova_libvirt` restarts only when its own check reports a change, but that check now also fires on a changed command, and on every run after a dropped entry until the container is recreated ([F21](../reference/findings.md#f21)). The first 2026.1 run changes its command to `kolla_nova_libvirt_start`, so every `nova_libvirt` restarts or is recreated then ([Kolla images §5.1](../concepts/kolla-images.md#51-nova-libvirt-the-start-path-is-passive), [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
+| **Why it matters** | In 2026.2 [F1](../reference/findings.md#f1) no longer holds, so `nova_libvirt` restarts only when its own check reports a change, but that check now also fires on a changed command, and on every run after a dropped entry until the container is recreated ([F21](../reference/findings.md#f21)). The first 2026.1 run changes its command to `kolla_nova_libvirt_start`, so every `nova_libvirt` restarts or is recreated then ([Kolla images §5.1](../concepts/kolla-images.md#51-nova-libvirt-the-start-path-is-passive), [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
 | **Status** | [NOT AVAILABLE] |
 | **Outside this study** | The runbook [Restarting nova_libvirt does not stop instances](../../../runbooks/lifecycle/restarting-nova-libvirt-does-not-stop-instances/) and [lab exercise 4](../../../lab/exercises/04-restart-nova-libvirt/) restart `nova_libvirt` on a lab and report that the instances kept running (observed on 2026.1). It is an observation on another release (2026.1), not evidence for 2025.1: this study stays [NOT AVAILABLE]. |
 
@@ -127,7 +127,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 |---|---|
 | **Question** | MariaDB rolling restart under load with a failure in wave 1: do later waves proceed? |
 | **Why it matters** | [R9](../risk/risk-register.md#r9) |
-| **Status** | **Control flow answered from the source** [CODE], unchanged from 2024.1. The handlers only put the hosts into the `mariadb_restart` and `mariadb_start` groups, and separate plays with `serial: "33%"` restart them; no MariaDB play sets `any_errors_fatal`, and each sets `max_fail_percentage` from `mariadb_max_fail_percentage`, then `kolla_max_fail_percentage`, default 100 (`roles/mariadb/handlers/main.yml:59-74`, `mariadb.yml:19-55`). A node that fails its port or WSREP wait (`roles/mariadb/tasks/restart_services.yml:18-53`) marks only its own host failed. With the default of 100: when that is every host of the batch (always so with three nodes, one host per batch, ansible-core 2.20.12 `lib/ansible/utils/helpers.py:23-32`), ansible-core ends the playbook and the later batches are not restarted (`lib/ansible/executor/playbook_executor.py:189-195`, `:205-206`); when other hosts of the batch succeed, the next batch still restarts its nodes. With `-e mariadb_max_fail_percentage=0` (or `kolla_max_fail_percentage`), the first failed node marks the rest of its batch failed and ends the run before the next batch (`lib/ansible/plugins/strategy/linear.py:364-378`, `lib/ansible/executor/playbook_executor.py:184-187`) ([MariaDB](../components/mariadb.md#known-limits-and-open-points), [Controlled batches §1.3](../operations/controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage), [fact sheet B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order)). [NOT AVAILABLE] Whether the failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the quorum and availability risk is |
+| **Status** | **Control flow answered from the source** [CODE], unchanged from 2024.1. The handlers only put the hosts into the `mariadb_restart` and `mariadb_start` groups, and separate plays with `serial: "33%"` restart them; no MariaDB play sets `any_errors_fatal`, and each sets `max_fail_percentage` from `mariadb_max_fail_percentage`, then `kolla_max_fail_percentage`, default 100 (`roles/mariadb/handlers/main.yml:59-74`, `mariadb.yml:19-55`). A node that fails its port or WSREP wait (`roles/mariadb/tasks/restart_services.yml:18-53`) marks only its own host failed. With the default of 100: when that is every host of the batch (always so with three nodes, one host per batch, ansible-core 2.21.7 `lib/ansible/utils/helpers.py:23-32`), ansible-core ends the playbook and the later batches are not restarted (`lib/ansible/executor/playbook_executor.py:189-195`, `:205-206`); when other hosts of the batch succeed, the next batch still restarts its nodes. With `-e mariadb_max_fail_percentage=0` (or `kolla_max_fail_percentage`), the first failed node marks the rest of its batch failed and ends the run before the next batch (`lib/ansible/plugins/strategy/linear.py:364-378`, `lib/ansible/executor/playbook_executor.py:184-187`) ([MariaDB](../components/mariadb.md#known-limits-and-open-points), [Controlled batches §1.3](../operations/controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage), [fact sheet B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order)). [NOT AVAILABLE] Whether the failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the quorum and availability risk is |
 
 <a id="q7"></a>
 
@@ -156,7 +156,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | | |
 |---|---|
 | **Question** | Check mode (`--check --diff`) usability |
-| **Why it matters** | [Predict and inspect a run](../operations/predict-a-run.md#1-commands-and-what-they-show), [Tags §2.6](../risk/tags.md#26---list-tasks-is-not-usable-for-kolla-code): `kolla_container` does not declare check-mode support (`library/kolla_container.py:358-362`), so ansible-core skips it under `--check` (ansible-core 2.20.12 `lib/ansible/module_utils/basic.py:452-453`) [CODE]; yet five `kolla_container` tasks set `check_mode: false` and start one-shot containers even under `--check`, two of them since 2025.1 (`roles/nova-cell/tasks/get_cell_settings.yml:21`, `roles/nova-cell/tasks/version-check.yml:25,25`, `roles/rabbitmq/tasks/version-check.yml:47`, `roles/nova/tasks/upgrade.yml:27`) [CODE]. The new `kolla-ansible check` command is not check mode: it runs normally and only reads container facts ([Kolla images §2.7](../concepts/kolla-images.md#27-healthcheck-scripts)) |
+| **Why it matters** | [Predict and inspect a run](../operations/predict-a-run.md#1-commands-and-what-they-show), [Tags §2.6](../risk/tags.md#26---list-tasks-is-not-usable-for-kolla-code): `kolla_container` does not declare check-mode support (`library/kolla_container.py:358-362`), so ansible-core skips it under `--check` (ansible-core 2.21.7 `lib/ansible/module_utils/basic.py:452-453`) [CODE]; yet five `kolla_container` tasks set `check_mode: false` and start one-shot containers even under `--check`, two of them since 2025.1 (`roles/nova-cell/tasks/get_cell_settings.yml:21`, `roles/nova-cell/tasks/version-check.yml:25,25`, `roles/rabbitmq/tasks/version-check.yml:47`, `roles/nova/tasks/upgrade.yml:27`) [CODE]. The new `kolla-ansible check` command is not check mode: it runs normally and only reads container facts ([Kolla images §2.7](../concepts/kolla-images.md#27-healthcheck-scripts)) |
 | **Status** | [NOT AVAILABLE] |
 
 <a id="q10"></a>
@@ -167,7 +167,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 |---|---|
 | **Question** | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
 | **Why it matters** | Ussuri allows 2.8. Since 2025.1, Ansible 2.8 and 2.9 are out; 2026.1 requires ansible-core 2.19.1 to 2.20 (`requirements.txt:14`, `roles/prechecks/vars/main.yml:4-5`), so the question becomes whether 2.19 and 2.20 behave the same |
-| **Status** | **Answered in part** [CODE]. [F2](../reference/findings.md#f2) is a matter of play tags, whatever the Ansible version: **since 2026.1** `-t common` reaches the `logs` and `kolla_toolbox` plays and not `cron` or `fluentd` (`site.yml:84-140`). **Since 2025.1:** [F1](../reference/findings.md#f1) no longer holds either, also whatever the version, because the config tasks no longer notify and `service-check-containers` notifies only the items reported changed (`roles/service-check-containers/tasks/main.yml:34-42`; [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-since-20251-code)). The loop-notify behaviour itself is unchanged in ansible-core 2.20.12 (`lib/ansible/plugins/strategy/__init__.py:623-636`, `lib/ansible/executor/task_executor.py:779-780`), and the tag inheritance of dynamic includes is in `lib/ansible/playbook/block.py:227-277` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)). [NOT AVAILABLE] Whether ansible-core 2.19 has the same code: only 2.20.12 is in these sources |
+| **Status** | **Answered in part** [CODE]. [F2](../reference/findings.md#f2) is a matter of play tags, whatever the Ansible version: **since 2026.1** `-t common` reaches the `logs` and `kolla_toolbox` plays and not `cron` or `fluentd` (`site.yml:84-140`). **Since 2025.1:** [F1](../reference/findings.md#f1) no longer holds either, also whatever the version, because the config tasks no longer notify and `service-check-containers` notifies only the items reported changed (`roles/service-check-containers/tasks/main.yml:34-42`; [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-since-20251-code)). The loop-notify behaviour itself is unchanged in ansible-core 2.21.7 (`lib/ansible/plugins/strategy/__init__.py:627-636`, `lib/ansible/executor/task_executor.py:631-632`), and the tag inheritance of dynamic includes is in `lib/ansible/playbook/block.py:227-277` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)). [NOT AVAILABLE] Whether ansible-core 2.19 has the same code: only 2.21.7 is in these sources |
 
 <a id="q11"></a>
 
@@ -183,13 +183,13 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 
 ### Q12 — Glance backend switch on enabling Swift
 
-**No longer applies in 2026.1.**
+**No longer applies in 2026.2.**
 
 | | |
 |---|---|
 | **Question** | Glance backend switch on enabling Swift |
 | **Why it matters** | [R21](../risk/risk-register.md#r21). 2025.1 has no `swift` role, and the glance defaults no longer mention Swift (no `swift` in `roles/glance/defaults/main.yml`) [CODE] |
-| **Status** | No longer applies: Kolla-Ansible 2026.1 cannot enable Swift. A cloud that ran Swift with 2024.1 is covered by [Q19](#q19) |
+| **Status** | No longer applies: Kolla-Ansible 2026.2 cannot enable Swift. A cloud that ran Swift with 2024.1 is covered by [Q19](#q19) |
 
 <a id="q13"></a>
 
@@ -209,7 +209,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 |---|---|
 | **Question** | Behaviour of the kolla images' `extend_start.sh` (what `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` run) |
 | **Why it matters** | [F5](../reference/findings.md#f5), [F15](../reference/findings.md#f15) |
-| **Status** | **Answered from the source** [CODE], see [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run). Still holds in 2026.1: Nova's bootstrap containers run with `KOLLA_UPGRADE` (`roles/nova/tasks/bootstrap_service.yml:10-11`, `roles/nova-cell/tasks/bootstrap_service.yml:10-11`): `api_db sync` + `db sync --local_cell` (nova-api, kolla `docker/nova/nova-api/extend_start.sh:16-20`), `db sync --local_cell` (nova-conductor, kolla `docker/nova/nova-conductor/extend_start.sh:9-12`), so Nova's online data migrations never run outside `upgrade`; the images' `KOLLA_BOOTSTRAP` branches are unreachable. Placement's `KOLLA_BOOTSTRAP` runs `db sync` + `online_data_migrations` on every deploy/reconfigure (`roles/placement/tasks/bootstrap_service.yml:11`, kolla `docker/placement/placement-api/extend_start.sh:5-9`). Glance adds `db_load_metadefs` (kolla `docker/glance/glance-api/extend_start.sh:5-9`). Heat creates `heat_user_domain`/`heat_domain_admin` only if the domain is absent, so a changed `heat_domain_admin_password` is never pushed to Keystone (kolla `docker/heat/heat-api/extend_start.sh:5-17`). neutron-server's `KOLLA_BOOTSTRAP` migrates neutron and every enabled subproject, the same list as the rolling upgrade (`roles/neutron/defaults/main.yml:728-738,777,782`). octavia-api's bootstrap runs `upgrade head` and `upgrade_persistence` (kolla `docker/octavia/octavia-api/extend_start.sh:5-9`). RabbitMQ writes the Erlang cookie only in its bootstrap container (kolla `docker/rabbitmq/extend_start.sh:7-18`). Agent, OVS and OVN images have no one-shot branch. **Since 2025.1:** every one-shot that runs `kolla_start` also runs `kolla_install_projects`, and two nova-libvirt one-shots, `libvirt_version_check` and `nova_libvirt_script_check`, replace `kolla_start` with their own command (`roles/nova-cell/tasks/version-check.yml:8-89`; [Kolla images §4.1](../concepts/kolla-images.md#41-one-shots-that-bypass-kolla_start)) |
+| **Status** | **Answered from the source** [CODE], see [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run). Still holds in 2026.2: Nova's bootstrap containers run with `KOLLA_UPGRADE` (`roles/nova/tasks/bootstrap_service.yml:10-11`, `roles/nova-cell/tasks/bootstrap_service.yml:10-11`): `api_db sync` + `db sync --local_cell` (nova-api, kolla `kolla/docker/nova/nova-api/extend_start.sh:16-20`), `db sync --local_cell` (nova-conductor, kolla `kolla/docker/nova/nova-conductor/extend_start.sh:9-12`), so Nova's online data migrations never run outside `upgrade`; the images' `KOLLA_BOOTSTRAP` branches are unreachable. Placement's `KOLLA_BOOTSTRAP` runs `db sync` + `online_data_migrations` on every deploy/reconfigure (`roles/placement/tasks/bootstrap_service.yml:11`, kolla `kolla/docker/placement/placement-api/extend_start.sh:5-9`). Glance adds `db_load_metadefs` (kolla `kolla/docker/glance/glance-api/extend_start.sh:5-9`). Heat creates `heat_user_domain`/`heat_domain_admin` only if the domain is absent, so a changed `heat_domain_admin_password` is never pushed to Keystone (kolla `kolla/docker/heat/heat-api/extend_start.sh:5-17`). neutron-server's `KOLLA_BOOTSTRAP` migrates neutron and every enabled subproject, the same list as the rolling upgrade (`roles/neutron/defaults/main.yml:728-738,777,782`). octavia-api's bootstrap runs `upgrade head` and `upgrade_persistence` (kolla `kolla/docker/octavia/octavia-api/extend_start.sh:5-9`). RabbitMQ writes the Erlang cookie only in its bootstrap container (kolla `kolla/docker/rabbitmq/extend_start.sh:7-18`). Agent, OVS and OVN images have no one-shot branch. **Since 2025.1:** every one-shot that runs `kolla_start` also runs `kolla_install_projects`, and two nova-libvirt one-shots, `libvirt_version_check` and `nova_libvirt_script_check`, replace `kolla_start` with their own command (`roles/nova-cell/tasks/version-check.yml:8-89`; [Kolla images §4.1](../concepts/kolla-images.md#41-one-shots-that-bypass-kolla_start)) |
 
 <a id="q15"></a>
 
@@ -220,7 +220,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | | |
 |---|---|
 | **Question** | How do the Podman worker, the Podman Python client, Podman and systemd behave on a real host when `kolla_container_engine: podman`? |
-| **Why it matters** | `kolla_container_engine` defaults to `"docker"` (`group_vars/all/common.yml:221`), and any other value makes `kolla_container` use the Podman worker (`library/kolla_container.py:418-423`), which talks to the Podman socket through the Podman Python client (`module_utils/kolla_podman_worker.py:22,75`) [CODE]. With Podman the worker writes and enables a systemd unit at creation for every container, one-shots included (`module_utils/kolla_podman_worker.py:603-615`), and stops every long-running container through its unit (`:676-694`). In 2026.1 the neutron agent wrappers also start child containers through the Podman socket ([Kolla images §2.5](../concepts/kolla-images.md#25-the-extend_start-chain)). Every Podman statement of the study is code-only ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container), [Limits of the study](../reference/method-and-limits.md#limits-of-this-study)) |
+| **Why it matters** | `kolla_container_engine` defaults to `"docker"` (`group_vars/all/common.yml:221`), and any other value makes `kolla_container` use the Podman worker (`library/kolla_container.py:418-423`), which talks to the Podman socket through the Podman Python client (`module_utils/kolla_podman_worker.py:22,75`) [CODE]. With Podman the worker writes and enables a systemd unit at creation for every container, one-shots included (`module_utils/kolla_podman_worker.py:603-615`), and stops every long-running container through its unit (`:676-694`). In 2026.2 the neutron agent wrappers also start child containers through the Podman socket ([Kolla images §2.5](../concepts/kolla-images.md#25-the-extend_start-chain)). Every Podman statement of the study is code-only ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container), [Limits of the study](../reference/method-and-limits.md#limits-of-this-study)) |
 | **Status** | [NOT AVAILABLE] The Podman Python client, Podman and systemd are not in these sources, and no Podman host was used |
 
 <a id="q16"></a>
@@ -245,7 +245,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 |---|---|
 | **Question** | In which order do the etcd members really restart, on `upgrade` and outside it, and do etcd clients fail meanwhile? |
 | **Why it matters** | The etcd play has no `serial` (`site.yml:524-534`), so `kolla_serial` does not batch it; quorum depends on the order of the handler restarts ([Controlled batches §1.2](../operations/controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure), [Change control-plane membership §2](../operations/change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller)) |
-| **Status** | **Handlers answered from the source** [CODE], unchanged in 2026.1. The handlers look up the leader (`roles/etcd/handlers/main.yml:9-15`); outside `upgrade` and `config` they restart the non-leaders in a loop over the four values of `groups.etcd.index(host) % 4` (`:38-52`), then the leader, whose handler is defined last (`:54-61`). On `upgrade` the non-leader handler loops over `groups.etcd` without using `item` (`:27-34`), so each non-leader includes the restart tasks once per etcd member. Each restart waits for the client port and for `etcdctl endpoint health` (`roles/etcd/tasks/restart_services.yml:17-42`). [NOT AVAILABLE] How ansible-core orders, across hosts, the files included by one looped handler, so whether the `% 4` waves really restart one after another and whether the `upgrade` restarts are really one by one; whether etcd clients fail while the members restart |
+| **Status** | **Handlers answered from the source** [CODE], unchanged in 2026.2. The handlers look up the leader (`roles/etcd/handlers/main.yml:9-15`); outside `upgrade` and `config` they restart the non-leaders in a loop over the four values of `groups.etcd.index(host) % 4` (`:38-52`), then the leader, whose handler is defined last (`:54-61`). On `upgrade` the non-leader handler loops over `groups.etcd` without using `item` (`:27-34`), so each non-leader includes the restart tasks once per etcd member. Each restart waits for the client port and for `etcdctl endpoint health` (`roles/etcd/tasks/restart_services.yml:17-42`). [NOT AVAILABLE] How ansible-core orders, across hosts, the files included by one looped handler, so whether the `% 4` waves really restart one after another and whether the `upgrade` restarts are really one by one; whether etcd clients fail while the members restart |
 
 <a id="q18"></a>
 
@@ -292,7 +292,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | | |
 |---|---|
 | **Question** | Which RabbitMQ version does a cloud run before its first 2026.1 run, and does the version check let it through? |
-| **Why it matters** | `upgrade` runs the version check first (`roles/rabbitmq/tasks/upgrade.yml:2-3`), which fails unless the step is one minor version, a jump listed in `rabbitmq_allowed_upgrades`, or no version change (`roles/rabbitmq/tasks/version-check.yml:66-95`, `roles/rabbitmq/defaults/main.yml:131-138`) [CODE]. **Changed in 2026.1:** the one `rabbitmq` image installs RabbitMQ 4.2 (kolla `docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`, `docker/rabbitmq/Dockerfile.j2:29`). The 2025.1 `rabbitmq` image, the one Kolla-Ansible 2025.1 used, pinned 4.0, and kolla 2025.1 also offered a `rabbitmq-4-1` image (read in the kolla `2025.1-eom` tree, whose image directories `rabbitmq` and `rabbitmq-4-1` pin `4.0.*` and `4.1.*`) ([RabbitMQ](../components/rabbitmq.md#before-and-after-a-run)) |
+| **Why it matters** | `upgrade` runs the version check first (`roles/rabbitmq/tasks/upgrade.yml:2-3`), which fails unless the step is one minor version, a jump listed in `rabbitmq_allowed_upgrades`, or no version change (`roles/rabbitmq/tasks/version-check.yml:66-95`, `roles/rabbitmq/defaults/main.yml:131-138`) [CODE]. **Since 2026.1:** the one `rabbitmq` image installs RabbitMQ 4.2 (kolla `kolla/docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`, `kolla/docker/rabbitmq/Dockerfile.j2:29`). The 2025.1 `rabbitmq` image, the one Kolla-Ansible 2025.1 used, pinned 4.0, and kolla 2025.1 also offered a `rabbitmq-4-1` image (read in the kolla `2025.1-eom` tree, whose image directories `rabbitmq` and `rabbitmq-4-1` pin `4.0.*` and `4.1.*`) ([RabbitMQ](../components/rabbitmq.md#before-and-after-a-run)) |
 | **Status** | **Answered in part** [CODE]: from 4.0 or 4.1, the step to 4.2 is allowed (`"4.0": ["4.1", "4.2"]`, and 4.1 to 4.2 is one minor version). From 3.13, also allowed. [NOT AVAILABLE] The version each cloud actually runs, and what clients see during the 4.0 to 4.2 step |
 
 <a id="q22"></a>
@@ -304,7 +304,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | | |
 |---|---|
 | **Question** | When `nova_libvirt` restarts or is recreated, what happens to the console output of the running guests, now that it goes through a virtlogd that runs in that container? |
-| **Why it matters** | `qemu.conf` sets `stdio_handler = "logd"` (2024.1: `"file"`), and `kolla_nova_libvirt_start` starts `virtlogd` in the background before `libvirtd` (`roles/nova-cell/templates/qemu.conf.j2:1`, kolla `docker/nova/nova-libvirt/kolla_nova_libvirt_start.sh:9,12`) [CODE]. A restart stops virtlogd while the guests keep running ([Kolla images §5.1](../concepts/kolla-images.md#51-nova-libvirt-the-start-path-is-passive), [§6](../concepts/kolla-images.md#6-day-2-consequences) item 20) |
+| **Why it matters** | `qemu.conf` sets `stdio_handler = "logd"` (2024.1: `"file"`), and `kolla_nova_libvirt_start` starts `virtlogd` in the background before `libvirtd` (`roles/nova-cell/templates/qemu.conf.j2:1`, kolla `kolla/docker/nova/nova-libvirt/kolla_nova_libvirt_start.sh:9,12`) [CODE]. A restart stops virtlogd while the guests keep running ([Kolla images §5.1](../concepts/kolla-images.md#51-nova-libvirt-the-start-path-is-passive), [§6](../concepts/kolla-images.md#6-day-2-consequences) item 20) |
 | **Status** | [NOT AVAILABLE] libvirt, QEMU and virtlogd are not in these sources. Check for the community: restart `nova_libvirt` with a running guest and check its console log and its state |
 
 <a id="q23"></a>
@@ -316,14 +316,14 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | | |
 |---|---|
 | **Question** | After an entry is removed from a service's `config.json`, does every later `deploy`, `reconfigure` or `deploy-containers` really restart that container until it is recreated, and is removing the container a safe way out? |
-| **Why it matters** | [F21](../reference/findings.md#f21): `--check` raises `StateMismatch` for a recorded destination that is no longer listed, and the defaults state that records it is never pruned (kolla `docker/base/set_configs.py:561-622,678-731`) [CODE]; a run of these functions outside a container behaves that way |
+| **Why it matters** | [F21](../reference/findings.md#f21): `--check` raises `StateMismatch` for a recorded destination that is no longer listed, and the defaults state that records it is never pruned (kolla `kolla/docker/base/set_configs.py:561-622,678-731`) [CODE]; a run of these functions outside a container behaves that way |
 | **Status** | [NOT AVAILABLE] No real container was run. Check for the community: turn off `libvirt_enable_sasl` on one compute and run `reconfigure` twice ([Kolla images, To be confirmed by the community](../concepts/kolla-images.md#to-be-confirmed-by-the-community)) |
 
 <a id="q24"></a>
 
 ### Q24 — Upgrade with a 2025.1 inventory and a 2025.1 `kolla_toolbox`
 
-**New in 2026.1.**
+**Since 2026.1.**
 
 | | |
 |---|---|
@@ -335,7 +335,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 
 ### Q25 — Which operator overrides render differently with `lstrip_blocks`
 
-**New in 2026.1.**
+**Since 2026.1.**
 
 | | |
 |---|---|

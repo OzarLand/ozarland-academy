@@ -1,6 +1,6 @@
 ---
 title: Pre-execution checklist
-description: In 2026.1, the eight checks to make before every production run of kolla-ansible, and what to add on the first 2026.1 run on a cloud deployed by 2025.1.
+description: In 2026.2, the eight checks to make before every production run of kolla-ansible, and what to add on the first 2026.1 run on a cloud deployed by 2025.1.
 tags: [genconfig, kolla-set-configs, serial, max-fail-percentage, pull, limit, mariadb-backup, prechecks, kolla-toolbox, timezone, risk]
 remember:
   - "Before every production run: know the diff, the restart set and the batch size; pull first; health gates and workload gates; scope; rollback material."
@@ -39,7 +39,7 @@ scenarios:
         why: "Step 8 says it directly: do not <code>prune-images</code> before you are done. It prunes Kolla images by their <code>kolla_version</code> label; which ones it removes depends on the prune defaults of Docker or Podman <span class=\"ev ev-na\">NOT AVAILABLE</span>."
     see: "1-the-checklist"
   - title: "Prechecks fail on the first 2026.1 run"
-    situation: "You moved the deployment host to Kolla-Ansible 2026.1. Your 2025.1 cloud has always pulled its images from the defaults, <code>quay.io/openstack.kolla</code>. <code>kolla-ansible prechecks -i multinode</code> fails on the registry check, with a message that says those images are meant for testing. A colleague proposes to skip <code>prechecks</code> this time, since <code>upgrade</code> does not run that check, and to go ahead."
+    situation: "You moved the deployment host to Kolla-Ansible 2026.2. Your 2025.1 cloud has always pulled its images from the defaults, <code>quay.io/openstack.kolla</code>. <code>kolla-ansible prechecks -i multinode</code> fails on the registry check, with a message that says those images are meant for testing. A colleague proposes to skip <code>prechecks</code> this time, since <code>upgrade</code> does not run that check, and to go ahead."
     ask: "What would you do?"
     choices:
       - text: "Skip <code>prechecks</code> and run the upgrade: the check is new and the images worked in 2025.1."
@@ -89,7 +89,7 @@ needs.
 >   pull first; health gates and workload gates; scope; rollback material (steps 1 to 8 of [§1](#1-the-checklist)).
 > - **Since 2025.1:** only drifted containers restart; a service tag no longer restarts HAProxy; `reconfigure` and
 >   `upgrade` cannot be batched with `kolla_serial` ([F19](../reference/findings.md#f19)) [CODE].
-> - **Changed in 2026.1:** `genconfig` can restart three kinds of containers ([F24](../reference/findings.md#f24));
+> - **Since 2026.1:** `genconfig` can restart three kinds of containers ([F24](../reference/findings.md#f24));
 >   `kolla-ansible check` in 22.2.0 does not report unhealthy containers ([F25](../reference/findings.md#f25));
 >   `-t common` no longer reaches cron and fluentd ([F2](../reference/findings.md#f2)) [CODE].
 > - **First 2026.1 run on a cloud deployed by 2025.1:** run untagged `prechecks`, which now fail on the default
@@ -109,7 +109,7 @@ needs.
      (when either `config.json` changes); the Placement case of 2025.1 is gone ([F24](../reference/findings.md#f24)).
    - `genconfig` also re-renders `/etc/kolla/haproxy/services.d/` for the tagged services (`site.yml:164-173`,
      `roles/haproxy-config/tasks/main.yml:2-21`), while the loadbalancer check step is skipped under `config`
-     (`site.yml:385-391`). In 2026.1 a frontend change reaches HAProxy only through `-t haproxy reconfigure` or an
+     (`site.yml:385-391`). In 2026.2 a frontend change reaches HAProxy only through `-t haproxy reconfigure` or an
      untagged run, and that restart is staged, backups first and the VIP holder last
      (`roles/loadbalancer/handlers/main.yml:9-34`). Copy `services.d` before `genconfig` to diff it.
    - Then diff `/etc/kolla/<service>/` against the previous version. Keep `/etc/kolla` under version control on
@@ -119,7 +119,7 @@ needs.
      from the running one, a recorded file is no longer listed (both since 2025.1), a listed file differs or is missing
      from the container, a new `optional` file included, a required source is missing or `config.json` is invalid;
      exit 2 = unexpected error, such as a `config.json` that cannot be opened, which fails the check task on that host
-     instead of restarting, whenever the container exists: **changed in 2026.1**, the config check runs even when the
+     instead of restarting, whenever the container exists: **since 2026.1**, the config check runs even when the
      container's parameters already differ, `module_utils/kolla_container_worker.py:63-87`; with Podman, 137 fails the
      task too, where Docker treats it as drift). The check does not see a changed image, volume, dimension or systemd unit,
      which restart the container as well (`module_utils/kolla_container_worker.py:63-132`). See [Predict and inspect a
@@ -144,7 +144,7 @@ needs.
    - cyborg uses the wrong variable (`serial: '{{ serial|default("0") }}'`, `site.yml:864`).
    - Every play sets `max_fail_percentage`, from `<service>_max_fail_percentage`, then `kolla_max_fail_percentage`,
      then 100 (e.g. `site.yml:103-106`). With 100 a failed host only drops out and the next batches run, unless every
-     host of a batch fails: ansible-core then stops the playbook (ansible-core 2.20.12
+     host of a batch fails: ansible-core then stops the playbook (ansible-core 2.21.7
      `lib/ansible/executor/playbook_executor.py:190-194`), so with `-e kolla_serial=1`, or in the 33% restart plays of
      a three-node mariadb or rabbitmq, one failed host ends the run. To stop a rolling run at the first bad batch, set
      `kolla_max_fail_percentage` lower ([Controlled
@@ -172,7 +172,7 @@ needs.
    - Add `--skip-tags haproxy` when the frontends are not meant to change: every task of the loadbalancer play
      inherits its play tags `haproxy`, `keepalived` and `loadbalancer` (`site.yml:157-160`; [Tags
      §4](../risk/tags.md#4-practical-consequences)).
-   - **Changed in 2026.1:** the `common` role is gone, and four plays replace it. `-t common` reaches only `logs` and
+   - **Since 2026.1:** the `common` role is gone, and four plays replace it. `-t common` reaches only `logs` and
      `kolla_toolbox`; `cron` and `fluentd` need their own tags (`site.yml:84-140`, tags at `:92-94`, `:107-109`,
      `:122-123`, `:137-138`; [F2](../reference/findings.md#f2)). Service tags run none of the four
      (`roles/cron/tasks/main.yml:2-3`).
@@ -183,7 +183,7 @@ needs.
      (`roles/prune-images/tasks/prune_images.yml:2-17`); [NOT AVAILABLE] which images that removes, dangling only or
      tagged ones too: it depends on the prune defaults of Docker or Podman.
    - A MariaDB backup (`kolla-ansible mariadb-backup`, `kolla_ansible/cli/commands.py:465-495`; [Database
-     operations](database-operations.md)). **Changed in 2026.1:** the playbook file is now `mariadb-backup.yml`
+     operations](database-operations.md)). **Since 2026.1:** the playbook file is now `mariadb-backup.yml`
      (2025.1 `mariadb_backup.yml`). It works only with `enable_mariabackup: true` set and applied to mariadb
      beforehand: the playbook applies the role only when that flag is true (`mariadb-backup.yml:8-11`), the default is
      `false` (`group_vars/all/mariadb.yml:3`; 2025.1 `"no"`), and the mariabackup config is rendered only with it
@@ -198,17 +198,17 @@ yet upgraded. Add these checks to §1 [CODE]:
 
 1. **Run untagged `prechecks` first, and decide on the registry** ([F26](../reference/findings.md#f26)).
    - The `prechecks` role is an untagged play (`site.yml:73-82`), so a tagged run skips its checks.
-   - **New in 2026.1:** it fails when the images come from the defaults `quay.io` and `openstack.kolla`
+   - **Since 2026.1:** it fails when the images come from the defaults `quay.io` and `openstack.kolla`
      (`group_vars/all/common.yml:28-29`), unless `--use-test-images` is given (`roles/prechecks/tasks/registry_checks.yml:2-8`;
      `kolla_ansible/cli/commands.py:107-121`). `deploy` and `upgrade` do not run this check.
-   - **Changed in 2026.1:** the host OS list no longer has CentOS Stream 9 or Rocky 9 (`roles/prechecks/vars/main.yml:11-17`),
+   - **Since 2026.1:** the host OS list no longer has CentOS Stream 9 or Rocky 9 (`roles/prechecks/vars/main.yml:11-17`),
      and an `enable_redis` left on fails (`roles/prechecks/tasks/service_checks.yml:60-65`). The full list is in [Fact
      sheet E §5](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#5-ansiblerolesprechecks-kolla-ansible-prechecks).
    - The RabbitMQ queue checks are unchanged: when a `rabbitmq` container exists, they fail on any queue that is not a
      quorum queue (`roles/rabbitmq/tasks/precheck.yml:111-165`). A 2025.1 cloud already rendered quorum queues;
-     **changed in 2026.1**, the CI upgrade job no longer skips these checks (`roles/kolla-ansible-upgrade/tasks/main.yml:23-32`).
+     **since 2026.1**, the CI upgrade job no longer skips these checks (`roles/kolla-ansible-upgrade/tasks/main.yml:23-32`).
 2. **Run `bootstrap-servers` before the upgrade, in a window.** The CI upgrade job does it on the 2025.1 cloud first
-   (`roles/kolla-ansible-upgrade/tasks/main.yml:12-21`). **Changed in 2026.1:** a change of the Docker proxy drop-in
+   (`roles/kolla-ansible-upgrade/tasks/main.yml:12-21`). **Since 2026.1:** a change of the Docker proxy drop-in
    now restarts Docker, and with it every container of the host ([Fact sheet E
    §2.2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#22-what-restarts-docker-in-20261), blast radius in
    [§2.4](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#24-blast-radius-of-a-restart)). Plan it per host,

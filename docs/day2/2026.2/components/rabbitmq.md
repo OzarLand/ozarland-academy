@@ -1,6 +1,6 @@
 ---
 title: RabbitMQ
-description: "The 2026.1 study of RabbitMQ: quorum and stream queues always on, RabbitMQ 4.2, the monitoring user, prechecks, the version check, membership and upgrade risks."
+description: "The 2026.2 study of RabbitMQ: quorum and stream queues always on, RabbitMQ 4.2, the monitoring user, prechecks, the version check, membership and upgrade risks."
 tags: [rabbitmq, serial, upgrade, inventory, risk, dependencies, bugs, unknowns]
 ---
 
@@ -22,15 +22,15 @@ the tag `rabbitmq`: apply the role (no `serial`), restart the hosts the handler 
   `om_enable_rabbitmq_stream_fanout` keeps its default `true` (`group_vars/all/common.yml:298`;
   `roles/nova/templates/nova.conf.j2:142-156`) ([F17](../reference/findings.md#f17)).
 - **Version:** the default image moved from RabbitMQ 3.13 to 4.0 (kolla,
-  2025.1 `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`), and there is no `kolla-ansible rabbitmq-upgrade`
+  2025.1 `kolla/docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`), and there is no `kolla-ansible rabbitmq-upgrade`
   command any more.
 - **Restarts:** no config task notifies; the shared `service-check-containers` role compares the container and
   notifies `Restart rabbitmq container` (`roles/rabbitmq/tasks/check-containers.yml:2-4`); `check.yml` runs the
   `service-check` role of `kolla-ansible check` (`roles/rabbitmq/tasks/check.yml:2-4`).
 
-**Changed in 2026.1** [CODE]:
+**Since 2026.1** [CODE]:
 - **Version:** kolla builds a single `rabbitmq` image with **RabbitMQ 4.2** and Erlang 27 (kolla
-  `docker/rabbitmq/Dockerfile.j2:27-30`, `docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-7`); the 2025.1
+  `kolla/docker/rabbitmq/Dockerfile.j2:27-30`, `kolla/docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-7`); the 2025.1
   `rabbitmq-4-1` image is gone. The version check now reads its allowed jumps from `rabbitmq_allowed_upgrades`
   (`roles/rabbitmq/defaults/main.yml:131-138`): 4.0 → 4.2 and 4.1 → 4.2 both pass (below).
 - **Monitoring user:** `rabbitmq_monitoring_user` defaults to `openstack-monitoring` (`group_vars/all/rabbitmq.yml:8`;
@@ -69,17 +69,17 @@ them.
 - **Command:** [Change control-plane membership
   §1.1](../operations/change-control-plane-membership.md#11-remove-or-replace-a-controller), [Command quick lookup by
   tag](../operations/command-quick-lookup.md)
-- **RabbitMQ version step** [CODE]: since 2025.1 the CLI has no `rabbitmq-upgrade` command (`setup.cfg:49-75`). The
-  playbook `rabbitmq-upgrade.yml` is still in the 2026.1 tree: it imports `rabbitmq.yml` with `kolla_action: upgrade`
+- **RabbitMQ version step** [CODE]: since 2025.1 the CLI has no `rabbitmq-upgrade` command (`pyproject.toml:39-65`). The
+  playbook `rabbitmq-upgrade.yml` is still in the 2026.2 tree: it imports `rabbitmq.yml` with `kolla_action: upgrade`
   and the image `rabbitmq-<rabbitmq_version_suffix with dots replaced by hyphens>` (`rabbitmq-upgrade.yml:19-23`;
-  `rabbitmq_version_suffix` defaults to `""`, `roles/rabbitmq/defaults/main.yml:118`). **Changed in 2026.1:** kolla
-  builds one RabbitMQ image only, `rabbitmq` with RabbitMQ 4.2 (kolla `docker/rabbitmq/Dockerfile.j2:27-30`), so no
+  `rabbitmq_version_suffix` defaults to `""`, `roles/rabbitmq/defaults/main.yml:118`). **Since 2026.1:** kolla
+  builds one RabbitMQ image only, `rabbitmq` with RabbitMQ 4.2 (kolla `kolla/docker/rabbitmq/Dockerfile.j2:27-30`), so no
   suffixed image exists for that playbook to use. The normal `upgrade` (or `deploy`) of the `rabbitmq` image is the
   version step: from the 2025.1 default image (4.0) or from the 2025.1 `rabbitmq-4-1` image (4.1), the version check
   lets the step to 4.2 pass (below). [NOT AVAILABLE] Whether the cliff CLI can run `rabbitmq-upgrade.yml` some other
   way; the commands of `kolla_ansible/cli/commands.py` each name their playbook.
 - **Reset the state:** `kolla-ansible rabbitmq-reset-state` runs `stop_app`, `force_reset` (or `reset` when
-  `force_reset` fails, new in 2026.1), `start_app` and `await_online_nodes` on every rabbitmq host at once
+  `force_reset` fails, since 2026.1), `start_app` and `await_online_nodes` on every rabbitmq host at once
   (`kolla_ansible/cli/commands.py:451-462`; `roles/rabbitmq/tasks/reset-state.yml:1-24`) [CODE].
 
 ### Impact and risk
@@ -92,7 +92,7 @@ them.
   `roles/*/templates`; 26 templates in 24 roles in 2025.1, the ironic-inspector and zun templates are gone; e.g.
   `roles/nova/templates/nova.conf.j2:151-157`, `roles/nova-cell/templates/nova.conf.j2:222-228`,
   `roles/neutron/templates/neutron.conf.j2:116-122`) [CODE]. A 2025.1 cloud already renders these options.
-  **Changed in 2026.1:** the same sections render `rabbit_qos_prefetch_count = 50` instead of `1` while stream fanout is
+  **Since 2026.1:** the same sections render `rabbit_qos_prefetch_count = 50` instead of `1` while stream fanout is
   on (`roles/nova/templates/nova.conf.j2:153-156`, `group_vars/all/common.yml:296`), so the first 2026.1 run that renders
   configs changes the messaging config of those services, computes included, and restarts them. [NOT AVAILABLE] What a
   prefetch of 50 changes for the services' RPC behaviour; to be confirmed by the community.
@@ -104,7 +104,7 @@ them.
   §2](dependencies.md#2-infrastructure-components)
 - **Transport URLs:** `rpc_transport_url` and `notify_transport_url` list every host of the `rabbitmq` group one by
   one (`group_vars/all/common.yml:274-277,287-290`); nova-cell builds its own URLs from the same group by default
-  (`roles/nova-cell/defaults/main.yml:252,267-282`) [CODE]. Still holds in 2026.1: a change of the `rabbitmq`
+  (`roles/nova-cell/defaults/main.yml:252,267-282`) [CODE]. Still holds in 2026.2: a change of the `rabbitmq`
   membership changes the `transport_url` of every service that uses them.
 
 ### Evidence
@@ -149,7 +149,7 @@ them.
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
   maintenance; batch with `--limit`; verify RabbitMQ cluster health first.
 - [R10](../risk/risk-register.md#r10), precautions for a RabbitMQ image change (`upgrade`): maintenance window; watch
-  for agent and compute services reported down. Still holds in 2026.1: `upgrade` does not stop every broker; the role
+  for agent and compute services reported down. Still holds in 2026.2: `upgrade` does not stop every broker; the role
   renders the config, enables all stable feature flags on the running brokers, then checks the containers
   (`roles/rabbitmq/tasks/upgrade.yml:1-15`, `feature-flags.yml:2-5`), and the restart play drains, recreates and waits
   for each node in `serial: "33%"` batches (`rabbitmq.yml:31-51`, `roles/rabbitmq/tasks/restart_services.yml:10-51`)
@@ -158,7 +158,7 @@ them.
   (`roles/rabbitmq/tasks/deploy.yml:2-3`, `upgrade.yml:2-3`), and so does `reconfigure` (`reconfigure.yml:2-3`). When a
   `rabbitmq` container exists, once, on the first host of the group (`version-check.yml:2-20`), it reads the running
   version with `rabbitmqctl --version` and the new one from a one-shot `rabbitmq_version_check` container of the
-  target image (`:22-47`). **Changed in 2026.1:** it then splits both into major and minor (`:49-64`) and asserts that
+  target image (`:22-47`). **Since 2026.1:** it then splits both into major and minor (`:49-64`) and asserts that
   the step is one minor version within the same major, a jump listed in `rabbitmq_allowed_upgrades`, or no step at all
   (`:66-80`). The list allows 3.13 → 4.0, 4.1 or 4.2 and 4.0 → 4.1 or 4.2 (`roles/rabbitmq/defaults/main.yml:131-138`).
   Otherwise it fails with "Invalid upgrade path detected!" and the allowed jumps for the running version (`:81-95`);
@@ -166,9 +166,9 @@ them.
   (`:97-102`). The whole block carries the tag `rabbitmq-version-check` (`:5`), so `--skip-tags rabbitmq-version-check`
   skips it.
 - **Consequence for an upgrade from 2025.1** [CODE, from the image pins]: the 2025.1 `rabbitmq` image pinned RabbitMQ
-  4.0 (kolla, 2025.1 `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), the optional 2025.1 `rabbitmq-4-1`
-  image 4.1 (kolla, 2025.1 `docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:3`), and the 2026.1 image pins 4.2
-  (kolla `docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`). 4.1 → 4.2 is a standard minor step and 4.0 → 4.2 is in
+  4.0 (kolla, 2025.1 `kolla/docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), the optional 2025.1 `rabbitmq-4-1`
+  image 4.1 (kolla, 2025.1 `kolla/docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:3`), and the 2026.1 image pins 4.2
+  (kolla `kolla/docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`). 4.1 → 4.2 is a standard minor step and 4.0 → 4.2 is in
   `rabbitmq_allowed_upgrades`, so both pass. A cloud that set `rabbitmq_image` to the 2025.1 `rabbitmq-4-1` image must
   remove that override: no `rabbitmq-4-1` image is built for 2026.1. [NOT AVAILABLE] Which RabbitMQ version a given cloud
   runs, and whether the brokers of a 4.0 cluster go to 4.2 in one rolling step without trouble; to be confirmed by the
@@ -186,10 +186,10 @@ them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `rabbitmq`: the image writes
-  `.erlang.cookie` only in the bootstrap container (kolla `docker/rabbitmq/extend_start.sh:7-18`), which runs
+  `.erlang.cookie` only in the bootstrap container (kolla `kolla/docker/rabbitmq/extend_start.sh:7-18`), which runs
   only when the volume was just created (`roles/rabbitmq/tasks/bootstrap.yml:2-26`); a cookie change recreates the
   brokers (env compare, `roles/rabbitmq/defaults/main.yml:13-16`, `roles/service-check-containers/tasks/main.yml:19`)
-  but they keep the old cookie, while `kolla_toolbox` gets the new one. Status: still holds in 2026.1 [CODE];
+  but they keep the old cookie, while `kolla_toolbox` gets the new one. Status: still holds in 2026.2 [CODE];
   consequences [NOT AVAILABLE].
 - The data volume is `rabbitmq_datadir_volume` (default `rabbitmq`, `group_vars/all/rabbitmq.yml:13`;
   `roles/rabbitmq/defaults/main.yml:55`), but the bootstrap still creates, and gates on, the volume named after
@@ -210,13 +210,13 @@ them.
   Erlang cookie; what oslo.messaging does with existing classic transient queues once transient quorum queues and
   stream fanout are rendered ([F17](../reference/findings.md#f17)). These points are to be confirmed by the community.
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: RabbitMQ writes the Erlang cookie
-  only in its bootstrap container (kolla `docker/rabbitmq/extend_start.sh:7-18`).
+  only in its bootstrap container (kolla `kolla/docker/rabbitmq/extend_start.sh:7-18`).
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files [CODE].
-- [F17](../reference/findings.md#f17), "RabbitMQ quorum queues are on by default": the only choice in 2026.1 [CODE].
+- [F17](../reference/findings.md#f17), "RabbitMQ quorum queues are on by default": the only choice in 2026.2 [CODE].
 - [fact sheet B
   §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities),
-  "Operationally notable behaviour, risks and oddities". Checked against 2026.1 [CODE]: reconfigure with a config
+  "Operationally notable behaviour, risks and oddities". Checked against 2026.2 [CODE]: reconfigure with a config
   change is a drained restart in `serial: "33%"` batches (`roles/rabbitmq/tasks/reconfigure.yml:2-3`,
   `rabbitmq.yml:31-51`); `upgrade` is not a full outage of the message bus: `roles/rabbitmq/tasks/upgrade.yml:1-15` has
   no cluster-wide stop ([R10](../risk/risk-register.md#r10)); uncontrolled full stop (the brokers come back through the
@@ -263,6 +263,6 @@ The rows of the card are explained in [How to read a service card](index.md#how-
   are listed one by one in the configs of the services that use them
 - [Common: logs, kolla_toolbox, cron, fluentd](common.md) — `kolla_toolbox` gets the new cookie when
   `rabbitmq_cluster_cookie` changes and the `kolla_toolbox` play runs
-- [Technical findings F17](../reference/findings.md#f17) — quorum queues, the only choice in 2026.1
+- [Technical findings F17](../reference/findings.md#f17) — quorum queues, the only choice in 2026.2
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — the eight checks before every production run
 - [Components](index.md) — the other component pages

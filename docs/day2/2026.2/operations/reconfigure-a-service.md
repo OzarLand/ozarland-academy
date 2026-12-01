@@ -1,6 +1,6 @@
 ---
 title: Reconfigure a single service
-description: What a single-service reconfigure such as -t keystone runs in 2026.1, what the tag also touches, what restarts on drift, the risks and the verification.
+description: What a single-service reconfigure such as -t keystone runs in 2026.2, what the tag also touches, what restarts on drift, the risks and the verification.
 tags: [keystone, glance, placement, cinder, heat, haproxy, reconfigure, tags, one-shot, limit, genconfig, serial]
 remember:
   - "Since 2025.1: a service tag no longer restarts HAProxy. <code>-t &lt;svc&gt;</code> rewrites <code>services.d/&lt;svc&gt;*.cfg</code>, but only a run with <code>-t haproxy</code> (or no tag) applies it, with a staged HAProxy restart. <span class=\"ev ev-code\">CODE</span>"
@@ -61,7 +61,7 @@ quiz:
 What `kolla-ansible reconfigure -t <svc>` does in 2026.1 for one API service, with keystone as the command example:
 after the gather-facts and group_by plays, which run on all hosts, the loadbalancer play runs on the loadbalancer hosts
 (it rewrites the service's frontend file, and, **since 2025.1**, restarts nothing) and the service play on the
-service hosts (the service's containers that drifted restart). **Changed in 2026.1:** the `common` role is gone; the
+service hosts (the service's containers that drifted restart). **Since 2026.1:** the `common` role is gone; the
 `logs`, `kolla_toolbox`, `cron` and `fluentd` plays that replace it carry their own tags, so a service tag runs none of
 them. The page also says what a narrow tag touches besides the service, and what changes on the first 2026.1 run of a
 cloud deployed by 2025.1.
@@ -118,7 +118,7 @@ kolla-ansible reconfigure -i multinode -t keystone
   - per container: **since 2025.1**, the shared check step (`roles/keystone/tasks/check-containers.yml:2-4`,
     `roles/service-check-containers/tasks/main.yml:4-42`) notifies the restart handler of each keystone container that
     drifted, and only of those (`keystone`, `keystone_fernet` and `keystone_ssh`, all three `enabled: true`
-    unconditionally, `roles/keystone/defaults/main.yml:6,39,58`; **new in 2026.1**, `keystone_httpd` too when
+    unconditionally, `roles/keystone/defaults/main.yml:6,39,58`; **since 2026.1**, `keystone_httpd` too when
     `enable_keystone_federation` is true, `:49-51`). Hosts without drift do not restart. Drifted
     hosts restart in parallel: the keystone play reads `serial: '{{ kolla_serial|default("0") }}'` (`site.yml:541`),
     and `reconfigure` always passes `kolla_serial=0` after the user's `-e` (`kolla_ansible/cli/commands.py:20-22,
@@ -152,7 +152,7 @@ Even with a narrow tag, the code guarantees that the run also touches:
 | Implicit effect | Mechanism | Evidence |
 |---|---|---|
 | **HAProxy frontend files of the service, on all loadbalancer hosts**; **no** HAProxy restart (since 2025.1) | loadbalancer play includes `<svc>/loadbalancer.yml` under the same tag; that file imports `loadbalancer-config` with `tags: always`, which imports `haproxy-config` (and `proxysql-config` when `enable_proxysql`). With `haproxy_single_external_frontend` (default `false`), the service's block of `external-frontend-map` is also written. **Since 2025.1:** these tasks notify no handler; the restart comes from the loadbalancer `check-containers` step at the end of the play, which carries only the play tags | `site.yml:147-391`, `roles/keystone/tasks/loadbalancer.yml:9-14`, `roles/loadbalancer-config/tasks/main.yml:2-10`, `roles/haproxy-config/tasks/main.yml:2-21,23-49`, `site.yml:385-391`; [fact sheet A §1.9](../reference/factsheets/a-infra-lb-ovn.md#19-what-exactly-happens-in-the-haproxy-play-for--t-service-and--t-haproxy); [Tags §2.2–2.3](../risk/tags.md#22-handlers-ignore-tags-code) |
-| **The `logs`, `kolla_toolbox`, `cron` and `fluentd` plays on every host of the service play**: **still not in 2026.1** | No role has a `meta/` directory (no meta dependency on them). **Changed in 2026.1:** the `common` role is gone; four plays on the `kolla_logs`, `kolla_toolbox`, `cron` and `fluentd` groups replace it, tagged `common` and `logs`, `common` and `kolla_toolbox`, `cron`, and `fluentd`, so they run only under those tags or a run without tags ([F2](../reference/findings.md#f2)) | `site.yml:84-140`, `roles/cron/tasks/main.yml:2-3`; [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
+| **The `logs`, `kolla_toolbox`, `cron` and `fluentd` plays on every host of the service play**: **still not in 2026.1** | No role has a `meta/` directory (no meta dependency on them). **Since 2026.1:** the `common` role is gone; four plays on the `kolla_logs`, `kolla_toolbox`, `cron` and `fluentd` groups replace it, tagged `common` and `logs`, `common` and `kolla_toolbox`, `cron`, and `fluentd`, so they run only under those tags or a run without tags ([F2](../reference/findings.md#f2)) | `site.yml:84-140`, `roles/cron/tasks/main.yml:2-3`; [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
 | **Keystone registration** (services, endpoints, projects, users, roles of those users, grants) | `register.yml` imports `service-ks-register` from `deploy.yml`, which `reconfigure.yml` imports | `roles/glance/tasks/register.yml:2-8`, `roles/service-ks-register/tasks/main.yml:3-139` |
 | **DB creation/grants and DB schema sync** for most services, Neutron included (its `bootstrap_neutron` container has no `when`, [Reconfigure Neutron §2](reconfigure-neutron.md#2-execution-and-targets)) | `bootstrap.yml` imported by `deploy.yml` | [CODE] 14 one-shot container runs on a no-change redeploy of this service set (cell0 mapped; MariaDB, RabbitMQ and Fernet keys already bootstrapped): 8 DB-sync bootstraps (keystone, glance, placement, nova API, nova cell, neutron, cinder, heat) + map_cell0 + list_cells for cell0 (`roles/nova/tasks/map_cell0.yml:35-42`) + 2× list_cells, counted from each role's `bootstrap_service.yml` (`roles/keystone/tasks/bootstrap_service.yml:34-52`, `roles/glance/tasks/bootstrap_service.yml:20-38`, `roles/placement/tasks/bootstrap_service.yml:2-20`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/cinder/tasks/bootstrap_service.yml:2-20`, `roles/heat/tasks/bootstrap_service.yml:2-30`; nova: [Reconfigure Nova §1.1](reconfigure-nova.md#11-reconfigure-nova-control-plane-and-computes), [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)), + **since 2025.1**, the two libvirt image checks of nova-cell, `libvirt_version_check` and `nova_libvirt_script_check`, on the first compute (`roles/nova-cell/tasks/version-check.yml:9-27,86-104`, run from `roles/nova-cell/tasks/deploy.yml:6-7` when `enable_nova_libvirt_container`) |
 | **RabbitMQ user/vhost** (nova-cell only) | `service-rabbitmq`, imported from `nova-cell/tasks/bootstrap.yml` | `roles/nova-cell/tasks/bootstrap.yml:39-40`, `roles/nova-cell/tasks/rabbitmq.yml:3-31` |
@@ -170,7 +170,7 @@ earlier service runs.
 
 [CODE] `-t haproxy reconfigure` on an unchanged cloud: the loadbalancer role on the 2 loadbalancer hosts
 (`site.yml:147-162`, `inventory/multinode:74-75`); the `logs`, `kolla_toolbox`, `cron` and `fluentd` plays do not
-run (`site.yml:84-140`). **Changed in 2026.1:** the play holds 35 frontend `include_role` tasks, not 38 (the
+run (`site.yml:84-140`). **Since 2026.1:** the play holds 35 frontend `include_role` tasks, not 38 (the
 influxdb, venus and zun frontends are gone with their roles). All 35 are evaluated; 12 run (placement's, which has no
 `when`, and the 11 whose condition is true for this service set: cinder, glance, heat, horizon, keystone, mariadb,
 memcached, neutron, nova, nova-cell, rabbitmq) and the other 23 are skipped by their `when` (`site.yml:170-384`;
@@ -250,7 +250,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
   - **`genconfig` and the frontend** [CODE]: `genconfig` runs with `kolla_action=config`
     (`kolla_ansible/cli/commands.py:128-140`), for which the loadbalancer block also runs (`site.yml:164-173`) and
     writes `services.d/<svc>*.cfg` (`roles/haproxy-config/tasks/main.yml:2-21`), while the loadbalancer check step is
-    skipped (`site.yml:385-391`). In 2026.1 a `-t <svc> reconfigure` does not apply the frontend either, with or
+    skipped (`site.yml:385-391`). In 2026.2 a `-t <svc> reconfigure` does not apply the frontend either, with or
     without `genconfig` first: the new frontend reaches HAProxy only through a `-t haproxy reconfigure` (or a run
     without tags). The service containers are not affected: their check step does run;
   - after: `openstack endpoint list --service <name>` is unchanged for each Keystone service the role registers (each

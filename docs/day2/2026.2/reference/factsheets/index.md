@@ -9,15 +9,15 @@ tags: [evidence, haproxy, keepalived, loadbalancer, letsencrypt, memcached, valk
 Five fact sheets first produced by systematic source reading of `ussuri-eol`, re-studied against `2023.1-eol` and
 `2024.1-eom`, and re-studied again against `22.2.0`: each 2024.1 statement was looked up in the 2025.1 sources and
 re-checked there, and each 2025.1 statement was then re-checked in the 22.2.0 sources. Every **FACT** carries a `path:line` reference relative to the kolla-ansible repository root, the
-kolla image repository (kolla `docker/...`), ansible-collection-kolla (`ansible-collection-kolla roles/...`) or the
-Ansible source (ansible-core 2.20.12 `lib/ansible/...`). Anything these sources do not establish is labelled
-**NOT AVAILABLE**. The 2026.1 trees read are kolla-ansible `22.2.0`, kolla `22.2.0` and
+kolla image repository (kolla `kolla/docker/...`), ansible-collection-kolla (`ansible-collection-kolla roles/...`) or the
+Ansible source (ansible-core 2.21.7 `lib/ansible/...`). Anything these sources do not establish is labelled
+**NOT AVAILABLE**. The 2026.2 trees read are kolla-ansible `22.2.0`, kolla `22.2.0` and
 ansible-collection-kolla `stable/2026.1`.
 
 | Sheet | Scope |
 |---|---|
-| [A — infra / load balancing / OVN](a-infra-lb-ovn.md) | `loadbalancer` (haproxy, keepalived, proxysql, `haproxy-ssh`), the 35 per-service `loadbalancer.yml` includes, `loadbalancer-config`, `haproxy-config`, `proxysql-config`, `letsencrypt`, `memcached`, `ovn-controller` and `ovn-db` (with the SB relays, on by default in 2026.1), `ovs-dpdk`, `service-cert-copy`, `certificates.yml` |
-| [B — MariaDB / RabbitMQ / Keystone](b-mariadb-rabbitmq-keystone.md) | Galera bootstrap/recovery/backup and rolling restart (through ProxySQL, the only internal database load balancer in 2026.1); RabbitMQ (quorum queues and stream fanout on by default); Keystone fernet keys and runtime coupling |
+| [A — infra / load balancing / OVN](a-infra-lb-ovn.md) | `loadbalancer` (haproxy, keepalived, proxysql, `haproxy-ssh`), the 35 per-service `loadbalancer.yml` includes, `loadbalancer-config`, `haproxy-config`, `proxysql-config`, `letsencrypt`, `memcached`, `ovn-controller` and `ovn-db` (with the SB relays, on by default in 2026.2), `ovs-dpdk`, `service-cert-copy`, `certificates.yml` |
+| [B — MariaDB / RabbitMQ / Keystone](b-mariadb-rabbitmq-keystone.md) | Galera bootstrap/recovery/backup and rolling restart (through ProxySQL, the only internal database load balancer in 2026.2); RabbitMQ (quorum queues and stream fanout on by default); Keystone fernet keys and runtime coupling |
 | [C — Glance / Placement / Cinder / Horizon / Heat](c-glance-placement-cinder-horizon-heat.md) | per-role flow, bootstrap on reconfigure, dependencies, restart impact; uWSGI for every API in 2026.1, Cinder's new groups |
 | [D — Barbican / Octavia / Swift / Manila + compute-side roles](d-barbican-octavia-swift-manila-compute-roles.md) | control-plane roles (the Swift role removed in 2025.1) and every role that places containers on compute hosts (zun, kuryr and telegraf removed in 2026.1); templates embedding host lists |
 | [E — host bootstrap and operational playbooks](e-host-bootstrap-ops-playbooks.md) | `bootstrap-servers` (the ansible-collection-kolla roles `baremetal`, `docker` or `podman`, `etc_hosts` and others: Docker restart conditions, `/etc/hosts`), prechecks, destroy, prune-images, fact gathering, the CLI (rewritten in Python since 2025.1), tuning docs |
@@ -65,7 +65,7 @@ How the sheets were checked:
   - keepalived priority from inventory index: still there
     (`roles/loadbalancer/templates/keepalived/keepalived.conf.j2:15`);
   - compute-side memcached lists: still there (`roles/ceilometer/templates/ceilometer.conf.j2:45`).
-- **Ansible behaviours** that the sheets rely on are cited to the ansible-core 2.20.12 source where it shows them, and
+- **Ansible behaviours** that the sheets rely on are cited to the ansible-core 2.21.7 source where it shows them, and
   are marked NOT AVAILABLE where it does not. Earlier studies read the ansible-core version of their release; no
   statement here says what changed inside ansible-core between versions beyond the lines cited.
 
@@ -84,7 +84,7 @@ timeout (`module_utils/kolla_docker_worker.py:34`) and the time the module waits
 (`module_utils/kolla_systemd_worker.py:65,104,113`). A sheet statement of 60 s therefore matches 2026.1, and one of
 10 s describes Ussuri only ([F3](../findings.md#f3)).
 
-**Erratum (sheet A, "There is no reload path anywhere in scope").** Still holds in 2026.1 [CODE]. It is true for the
+**Erratum (sheet A, "There is no reload path anywhere in scope").** Still holds in 2026.2 [CODE]. It is true for the
 handler path: every handler stops and starts or recreates its container, and `kolla_container` has no reload action
 (`library/kolla_container.py:278-291`). Outside the handlers, Kolla sends one signal: the "Refresh nova scheduler cell
 cache" play sends `SIGHUP` to `nova_scheduler` on the nova-scheduler hosts. It does so on `deploy` and `reconfigure`
@@ -103,7 +103,7 @@ is `memcached`, that is when valkey is off (`roles/horizon/templates/_9998-kolla
 `neutron.conf` (`roles/neutron/templates/neutron.conf.j2:98`), which the neutron agents on compute hosts also read,
 so a memcached membership change reaches computes ([Memcached](../../components/memcached.md)).
 
-**Erratum (sheet A, "`tags: always` on the `import_role: haproxy-config` in every `loadbalancer.yml`").** In 2026.1
+**Erratum (sheet A, "`tags: always` on the `import_role: haproxy-config` in every `loadbalancer.yml`").** In 2026.2
 there are 35 `loadbalancer.yml` files (38 in 2025.1, 39 in 2024.1; zun, venus and redis are gone), and each imports
 `loadbalancer-config` (not `haproxy-config`) with `tags: always`; `loadbalancer-config` then imports `haproxy-config`
 and `proxysql-config` under conditions (`roles/loadbalancer-config/tasks/main.yml:2-10`; `enable_proxysql` follows
@@ -118,26 +118,26 @@ every level. The effect is the same [CODE]
 **Erratum (image-side statements, kolla read later).** The kolla image sources were read after the Ussuri sheets were
 written. Re-read in kolla `22.2.0` [CODE]:
 - sheet A: keepalived's `/check_alive.sh` runs every script under `/checks` and fails if one fails (kolla
-  `docker/keepalived/check_alive.sh:9-33`), as in 2024.1. The haproxy socket query is a script that kolla-ansible
+  `kolla/docker/keepalived/check_alive.sh:9-33`), as in 2024.1. The haproxy socket query is a script that kolla-ansible
   renders into that directory (`roles/loadbalancer/templates/keepalived/check_alive_haproxy.sh.j2:6`,
   `roles/loadbalancer/tasks/config.yml:78-83`, mounted at `/checks` by
   `roles/loadbalancer/templates/keepalived/keepalived.json.j2:11-12`). The haproxy image still ships a reload helper
-  (kolla `docker/haproxy/haproxy/ensure_latest_config.sh:5-12`) that no file under kolla-ansible 22.2.0 `ansible/`
+  (kolla `kolla/docker/haproxy/haproxy/ensure_latest_config.sh:5-12`) that no file under kolla-ansible 22.2.0 `ansible/`
   calls; both files are identical to 2025.1;
 - sheet B: the broker's `.erlang.cookie` file is written only by the RabbitMQ bootstrap container, never on a normal
-  broker start (kolla `docker/rabbitmq/extend_start.sh:7-18`);
+  broker start (kolla `kolla/docker/rabbitmq/extend_start.sh:7-18`);
 - sheet C: the placement bootstrap container also runs `db online_data_migrations`, on every deploy and reconfigure
-  (kolla `docker/placement/placement-api/extend_start.sh:5-9`). The glance bootstrap adds `db_load_metadefs` (kolla
-  `docker/glance/glance-api/extend_start.sh:5-9`). The heat bootstrap creates the heat domain and user only when the
-  domain is absent (kolla `docker/heat/heat-api/extend_start.sh:5-17`). The bootstrap branches are as in 2025.1; **since
+  (kolla `kolla/docker/placement/placement-api/extend_start.sh:5-9`). The glance bootstrap adds `db_load_metadefs` (kolla
+  `kolla/docker/glance/glance-api/extend_start.sh:5-9`). The heat bootstrap creates the heat domain and user only when the
+  domain is absent (kolla `kolla/docker/heat/heat-api/extend_start.sh:5-17`). The bootstrap branches are as in 2025.1; **since
   2026.1** the placement and heat scripts no longer source `kolla_httpd_setup`, since both run under uWSGI.
   Horizon runs `collectstatic` only when its settings hash is missing or differs, a dashboard plugin is added or
-  removed, or `FORCE_GENERATE=yes` (kolla `docker/horizon/extend_start.sh:32-46,187-230`). **Since 2025.1:** the
+  removed, or `FORCE_GENERATE=yes` (kolla `kolla/docker/horizon/extend_start.sh:32-46,187-230`). **Since 2025.1:** the
   hash now also covers `/etc/openstack-dashboard/themes` (`:197`), and `compress` runs once instead of being
   retried up to five times (`:228`) ([Kolla images §5.2](../../concepts/kolla-images.md#52-horizon-static-assets));
 - sheet D: the swift images are not deployed by kolla-ansible since 2025.1, whose swift role is removed (see
   [sheet D §3](d-barbican-octavia-swift-manila-compute-roles.md#3-swift)). Config files are still copied into a
-  container only at its start (kolla `docker/base/start.sh:11`, `docker/base/set_configs.py:644-664`); what changed in
+  container only at its start (kolla `kolla/docker/base/start.sh:11`, `kolla/docker/base/set_configs.py:644-664`); what changed in
   those two files in 2026.1 is in [Kolla images](../../concepts/kolla-images.md).
 
 In the same Ussuri pass, sheet E was corrected: like `reconfigure`, `upgrade` overrides a user `-e kolla_serial`.
@@ -147,15 +147,15 @@ environment variable (`kolla_ansible/cli/commands.py:20-22`), and `Reconfigure` 
 `kolla_serial=0` after the user's `-e` options (`:151`, `:300`), so the override remains and can no longer be
 steered: both commands always run each play on all its hosts in one batch ([F19](../findings.md#f19),
 [Repository architecture](../../concepts/repository-architecture.md)). Statements that cite a kolla path (kolla
-`docker/...`, relative to the root of the kolla image repository at `22.2.0`) are [CODE]. Other image-side
+`kolla/docker/...`, relative to the root of the kolla image repository at `22.2.0`) are [CODE]. Other image-side
 statements in the sheets are **NOT AVAILABLE**. See [Kolla images](../../concepts/kolla-images.md).
 
 **Context the sheets do not repeat, since 2025.1.** The Ussuri sheets were written before the Ansible source was
-read for looped tasks. The Ansible behaviour is unchanged in ansible-core 2.20.12 [CODE]: every executed item carries
-the task's `notify` (`lib/ansible/executor/task_executor.py:779-780`), an item whose `when` is false returns before it
+read for looped tasks. The Ansible behaviour is unchanged in ansible-core 2.21.7 [CODE]: every executed item carries
+the task's `notify` (`lib/ansible/executor/task_executor.py:631-632`), an item whose `when` is false returns before it
 is set (`:497-498`), the task counts as changed when any item changed (`:106-113`), and the strategy then saves the
 notifications of every item (`lib/ansible/plugins/strategy/__init__.py:621-635`). In 2024.1 this meant that "restarts
-container X if its config changed" had to be read as "restarts all containers of that role on that host". **In 2026.1
+container X if its config changed" had to be read as "restarts all containers of that role on that host". **In 2026.2
 Kolla no longer relies on it:** the config tasks no longer notify, and `service-check-containers` notifies only the
 containers whose comparison changed, so a sheet statement "restarts container X if its config changed" can be read
 literally ([Tags §2.4][docs-03-loop-notify], [F1](../findings.md#f1)).
@@ -169,11 +169,11 @@ errata](#verification-and-errata), above:
 
 - **Fact sheets [A](a-infra-lb-ovn.md), [B](b-mariadb-rabbitmq-keystone.md) and [E](e-host-bootstrap-ops-playbooks.md)**
   (and any sentence elsewhere) stating that `docker stop` uses `docker_graceful_timeout` = 60 s were wrong for Ussuri,
-  where the effective timeout was 10 s. **In 2026.1 the 60 s statement is right**, as in 2023.1 and 2024.1, and
+  where the effective timeout was 10 s. **In 2026.2 the 60 s statement is right**, as in 2023.1 and 2024.1, and
   `docker_client_timeout` is a working knob ([F3](../findings.md#f3)).
 - **[Fact sheet A](a-infra-lb-ovn.md)**, "no reload path anywhere": true for handlers, but `nova_scheduler` receives a
   `SIGHUP` on every `deploy`/`reconfigure` that runs the `nova`, `nova-api` or `nova-refresh-scheduler-cell-cache` tag
-  (or no tag) and whose `--limit` includes the `nova-scheduler` hosts (`nova.yml:152-173`). Still holds in 2026.1.
+  (or no tag) and whose `--limit` includes the `nova-scheduler` hosts (`nova.yml:152-173`). Still holds in 2026.2.
 - **[Fact sheet B §3.10][sheet-b-310]**, memcached counts: in 2026.1, 21 roles use `memcache_secret_key`, and 24 embed
   the memcached host list (2025.1: 22 and 26; 2024.1: 23 and 27; 2023.1: 29 and 33; Ussuri: 35 and 38).
 - **[Fact sheet A](a-infra-lb-ovn.md)**, `tags: always` on `import_role: haproxy-config` "in every `loadbalancer.yml`":

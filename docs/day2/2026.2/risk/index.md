@@ -6,7 +6,7 @@ tags: [risk, tags, serial, limit, scaling]
 
 # Risk and impact
 
-Potentially dangerous operations on a running Kolla-Ansible 2026.1 platform, what a tag really executes, and why a small
+Potentially dangerous operations on a running Kolla-Ansible 2026.2 platform, what a tag really executes, and why a small
 change can create a large workload. Ratings are relative to a production cloud with running VMs.
 
 <img src="../assets/images/S3-small-change-large-effect.webp" width="1536" height="1024" loading="lazy" alt="Jo, holding a crate, and LUMO, reading, stand by a large brass gear mechanism on a bench where a small brass key lies on a parchment.">
@@ -29,12 +29,12 @@ change can create a large workload. Ratings are relative to a production cloud w
 - **[Risk register](risk-register.md)** — the rated risks, with the IDs R1–R33 of the earlier studies kept and R34–R35
   new (services upgraded before the 2026.1 `kolla_toolbox`, no `iscsid` on the computes for an iSCSI backend without
   LVM), each with what actually happens, its blast radius, VM and API impact, likelihood, severity, precautions and
-  evidence, and whether it still applies to 2026.1 (a risk that no longer applies stays listed with the reason).
-- **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible 2026.1, and what each
+  evidence, and whether it still applies to 2026.2 (a risk that no longer applies stays listed with the reason).
+- **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible 2026.2, and what each
   important tag executes: on which hosts, and which containers can restart. Loop-notify is gone, and a service tag no
   longer restarts HAProxy.
 - **[Tag index](tag-index.md)** — One row per tag: the component page of the tag, or the full row for the tags without
-  a component page (among them `valkey`, and the `swift` tag, which selects nothing in 2026.1).
+  a component page (among them `valkey`, and the `swift` tag, which selects nothing in 2026.2).
 - **[Why a small change creates a large workload](small-change-large-workload.md)** — Seven small changes, each with
   why it is large and its source, and the per-host work that every run pays.
 

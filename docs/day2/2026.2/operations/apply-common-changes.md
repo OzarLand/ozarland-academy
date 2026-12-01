@@ -1,13 +1,13 @@
 ---
 title: Apply common changes (fluentd, cron, kolla_toolbox)
-description: How the four plays that replace the common role in 2026.1 reach every host, which tags reach which play, what restarts and how to verify.
+description: How the four plays that replace the common role in 2026.2 reach every host, which tags reach which play, what restarts and how to verify.
 tags: [fluentd, cron, kolla-toolbox, common, logs, reconfigure, tags, kolla-set-configs]
 impact: [restarts-on-drift]
 ---
 
 # Apply `common` changes (fluentd, cron, kolla_toolbox)
 
-How to push changes of fluentd, cron and kolla_toolbox to hosts. **Changed in 2026.1:** the `common` role is split into
+How to push changes of fluentd, cron and kolla_toolbox to hosts. **Since 2026.1:** the `common` role is split into
 four roles with a play each, `logs`, `kolla_toolbox`, `cron` and `fluentd` (`site.yml:84-140`), and only the first two
 carry the tag `common`. `-t common reconfigure` therefore no longer updates fluentd or cron.
 
@@ -16,19 +16,19 @@ The page uses the definition of [drift](index.md#drift) of the Operations hub.
 > [!NOTE]
 > **Key answers**
 >
-> - **Changed in 2026.1: `-t common` reaches `logs` and `kolla_toolbox` only** [CODE]. Use
+> - **Since 2026.1: `-t common` reaches `logs` and `kolla_toolbox` only** [CODE]. Use
 >   `-t common,cron,fluentd` to reach all four plays, or a run without tags ([§1.1](#11-apply-common-changes-fluentd-cron-kolla_toolbox),
 >   [§2](#2-the-tag-does-nothing), [F2](../reference/findings.md#f2)).
 > - **Since 2025.1: only the container that differs restarts** [CODE]. The restart decision is the shared
 >   `service-check-containers` role, which notifies the handlers of the changed containers only
 >   ([§3](#3-how-common-actually-reaches-hosts), [F1](../reference/findings.md#f1)).
-> - **New in 2026.1: the toolbox comes first at the upgrade** [CODE]. Every other role's `kolla_toolbox` tasks need the
+> - **Since 2026.1: the toolbox comes first at the upgrade** [CODE]. Every other role's `kolla_toolbox` tasks need the
 >   2026.1 toolbox image, and the inventory groups `kolla-logs` and `kolla-toolbox` are renamed `kolla_logs` and
 >   `kolla_toolbox` ([§4](#4-sequence-risks-and-verification), [F23](../reference/findings.md#f23)).
 
 > [!WARNING]
 > [R2](../risk/risk-register.md#r2): fleet-wide restarts after an `enable_*` change — see "Hidden coupling" in
-> [§3](#3-how-common-actually-reaches-hosts). [R25](../risk/risk-register.md#r25) applies again in 2026.1: a
+> [§3](#3-how-common-actually-reaches-hosts). [R25](../risk/risk-register.md#r25) applies again in 2026.2: a
 > `-t common` run succeeds and leaves fluentd and cron unchanged.
 
 ## 1. Commands
@@ -51,17 +51,17 @@ kolla-ansible reconfigure -i multinode -t cron,fluentd --limit 'compute[0:49]'
   [Controlled batches](controlled-batches.md)). Each play's `max_fail_percentage` comes from its own variable
   (`logs_`, `common_` for the toolbox, `cron_`, `fluentd_max_fail_percentage`), then `kolla_max_fail_percentage`, then
   100 (`site.yml:88-91`, `:103-106`, `:118-121`, `:133-136`); with the default 100 it never stops a play early.
-- The `chrony` tag used for this in Ussuri does not exist: there is no `chrony` role or play in 2026.1 (no
+- The `chrony` tag used for this in Ussuri does not exist: there is no `chrony` role or play in 2026.2 (no
   `roles/chrony`, no `chrony` in `site.yml`).
 - **Registry:** since 2025.1 the config step no longer pulls or reads the fluentd image [CODE]. The image is needed only
   when a container is created or recreated.
 
 ## 2. The tag does nothing
 
-**Partly true again in 2026.1** [CODE]. `-t common` is not a no-op: the `logs` and `kolla_toolbox` plays carry the play
+**Partly true again in 2026.2** [CODE]. `-t common` is not a no-op: the `logs` and `kolla_toolbox` plays carry the play
 tag `common` (`site.yml:92-94`, `:107-109`), and the tasks of each role's bare `include_tasks: "{{ kolla_action }}.yml"`
 (`roles/kolla_toolbox/tasks/main.yml:2-3`) inherit it: a block extends its tags with those of its parents up to the
-play (ansible-core 2.20.12 `lib/ansible/playbook/block.py:227-277`; `tags` is an extending field,
+play (ansible-core 2.21.7 `lib/ansible/playbook/block.py:227-277`; `tags` is an extending field,
 `lib/ansible/playbook/taggable.py:46`), and the included block is then filtered by tag
 (`lib/ansible/plugins/strategy/linear.py:294`). But the `cron` and `fluentd` plays carry only `cron` and `fluentd`
 (`site.yml:122-123`, `:137-138`), so for a logging or logrotate change `-t common` does nothing, and says nothing about
@@ -70,7 +70,7 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
 ## 3. How `common` actually reaches hosts
 
 - **Where it runs:** each role runs only in its own play [CODE] (`site.yml:84-140`). No role declares them as a
-  dependency (no `roles/*/meta` directory in 2026.1), and there is no `common_run` guard.
+  dependency (no `roles/*/meta` directory in 2026.2), and there is no `common_run` guard.
 
   | Command | Plays that run |
   |---|---|
@@ -96,7 +96,7 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
     (`roles/fluentd/templates/conf/input/10-openvswitch.conf.j2:31-84`); the local syslog outputs of
     `syslog_facilities` (`roles/fluentd/defaults/main.yml:43`); the Elasticsearch and OpenSearch outputs, with
     `bulk_message_request_threshold` and `chunk_limit_size` (`roles/fluentd/defaults/main.yml:69,74`); and custom files
-    under `{{ node_custom_config }}/fluentd/` [CODE] (`roles/fluentd/tasks/config.yml:38-131`). **Changed in 2026.1:**
+    under `{{ node_custom_config }}/fluentd/` [CODE] (`roles/fluentd/tasks/config.yml:38-131`). **Since 2026.1:**
     the OpenSearch output lists every host of the `opensearch` group instead of one address, and in 22.2.0 ignores
     `opensearch_address` (`roles/fluentd/templates/conf/output/03-opensearch.conf.j2:1-6`; [Known bugs and
     limitations](../troubleshooting/known-bugs-and-limitations.md));
@@ -104,7 +104,7 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
     file at `{{ node_custom_config }}/cron/<host>/cron-logrotate-global.conf` or
     `{{ node_custom_config }}/cron/cron-logrotate-global.conf` replaces the template (`:85-88`);
   - in kolla_toolbox (kolla_toolbox play): the RabbitMQ Erlang cookie, `rabbitmq-env.conf` and `erl_inetrc` (only with
-    `enable_rabbitmq`, `roles/kolla_toolbox/tasks/config.yml:28-74`) and, **new in 2026.1**, `clouds.yaml` (`:76-83`);
+    `enable_rabbitmq`, `roles/kolla_toolbox/tasks/config.yml:28-74`) and, **since 2026.1**, `clouds.yaml` (`:76-83`);
   - on CentOS and Rocky hosts, the host directory `/var/log/journal` (fluentd play,
     `roles/fluentd/tasks/config.yml:20-27`; EL10 only in 2025.1);
   - the `kolla_logs` volume and the `/var/log/kolla` link (logs play, `roles/logs/tasks/main.yml:2-17`, `deploy` and
@@ -136,13 +136,13 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
   - cron: log rotation is delayed.
   - kolla_toolbox: Kolla's own tasks use it through the `kolla_toolbox` module, which fails when the container is not
     running (`library/kolla_toolbox.py:256-265`) or, **since 2026.1**, has no `ansible-runner` (`:369-376`) [CODE]. Its
-    command exits 0 on TERM or QUIT (kolla `docker/kolla-toolbox/kolla_toolbox.sh:3-16`).
+    command exits 0 on TERM or QUIT (kolla `kolla/docker/kolla-toolbox/kolla_toolbox.sh:3-16`).
   - **VM and API impact:** [NOT AVAILABLE]. None of the three is a container that [Tags
     §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) traces to running
     VMs [CODE].
 - **Hidden coupling:** enabling a service that appears in either list (most OpenStack services, e.g. barbican) changes
   `fluentd.conf` and/or `logrotate.conf` on *every* host ([Repository architecture
-  §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)). In 2026.1 [CODE]:
+  §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)). In 2026.2 [CODE]:
   - `enable_valkey` changes both files on every host (`roles/fluentd/tasks/config.yml:102-103`,
     `roles/cron/tasks/config.yml:73`). With Octavia and the amphora driver, the jobboard is on by default
     (`group_vars/all/octavia.yml:4`) and the Octavia precheck now requires Valkey (`roles/octavia/tasks/precheck.yml:69-75`),
@@ -171,9 +171,9 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
   4. flush handlers: `Restart kolla-toolbox container`, followed by the toolbox `ansible --version` init through
      `kolla_container_engine exec` (`roles/kolla_toolbox/handlers/main.yml:2-25`), `Restart cron container`
      (`roles/cron/handlers/main.yml:2`) or `Restart fluentd container` (`roles/fluentd/handlers/main.yml:2`).
-     **Changed in 2026.1:** each restart happens in its own play, so the toolbox restarts on every host before cron and
+     **Since 2026.1:** each restart happens in its own play, so the toolbox restarts on every host before cron and
      fluentd are even configured (2025.1 order: fluentd, toolbox, cron, in one flush).
-- **At the upgrade (new in 2026.1):** rename the inventory groups `kolla-logs` and `kolla-toolbox` before the run; with
+- **At the upgrade (since 2026.1):** rename the inventory groups `kolla-logs` and `kolla-toolbox` before the run; with
   the old names the `logs` and `kolla_toolbox` plays have no hosts and nothing fails until the next `kolla_toolbox`
   task of another role ([Q24](../troubleshooting/open-questions.md#q24)). Update the toolbox before any tagged run of
   another service ([F23](../reference/findings.md#f23)).
@@ -190,7 +190,7 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
   rotation is delayed, and Kolla's own `kolla_toolbox` tasks fail while the container is not running. [NOT AVAILABLE]
   Whether VMs, APIs, networking or storage are affected ([§3](#3-how-common-actually-reaches-hosts)).
 - **Risks:** [R2](../risk/risk-register.md#r2) (fleet-wide restarts after an `enable_*` change),
-  [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a fluentd or cron reconfigure, again in 2026.1, see
+  [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a fluentd or cron reconfigure, again in 2026.2, see
   [§2](#2-the-tag-does-nothing)), [F23](../reference/findings.md#f23) (the toolbox image at the upgrade).
 - **Verification:**
   - before: `genconfig`, then `docker exec -u root <c> /usr/local/bin/kolla_set_configs --check; echo $?` in each of
@@ -208,7 +208,7 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
   restarts after an `enable_*` change) and [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a
   fluentd or cron reconfigure)
 - [Common: logs, kolla_toolbox, cron, fluentd](../components/common.md) — service card and where to look
-- [Chrony](../components/chrony.md) — the Ussuri tag used to push `common` changes; the role does not exist in 2026.1
+- [Chrony](../components/chrony.md) — the Ussuri tag used to push `common` changes; the role does not exist in 2026.2
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Controlled batches](controlled-batches.md) — `genconfig` first, then batches; `kolla_serial` and `--limit`
 - [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) — dynamic `include_tasks` and tag

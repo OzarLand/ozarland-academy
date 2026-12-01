@@ -1,6 +1,6 @@
 ---
 title: Heat
-description: Where the 2026.1 study covers Heat (role heat), from the single-service reconfigure and heat-engine restarts to the domain admin password bug and open points.
+description: Where the 2026.2 study covers Heat (role heat), from the single-service reconfigure and heat-engine restarts to the domain admin password bug and open points.
 tags: [heat, reconfigure, one-shot, risk, dependencies, bugs, unknowns]
 ---
 
@@ -10,10 +10,10 @@ This page is the starting point for Heat, the `heat` role: the containers `heat_
 (`roles/heat/defaults/main.yml:4`, `roles/heat/defaults/main.yml:35`, `roles/heat/defaults/main.yml:66`), on the
 control nodes of the example inventory (`inventory/multinode:115-116`, `inventory/multinode:343-350`), selected by the
 tag `heat` (`site.yml:721-734`). A changed `heat_domain_admin_password` reaches `heat.conf` but is never applied in
-Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `docker/heat/heat-api/extend_start.sh:10-14`; still holds in
+Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `kolla/docker/heat/heat-api/extend_start.sh:10-14`; still holds in
 2026.1; [Component dependencies §3](dependencies.md#3-control-plane-services)).
 
-**Changed in 2026.1** [CODE]:
+**Since 2026.1** [CODE]:
 
 - **`heat-api` and `heat-api-cfn` run under uWSGI instead of Apache:** `uwsgi /etc/heat/heat-api-uwsgi.ini` and
   `uwsgi /etc/heat/heat-api-cfn-uwsgi.ini` (`roles/heat/templates/heat-api.json.j2:2`,
@@ -50,14 +50,14 @@ Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `docker/heat/heat-api/ex
 - **Endpoints:** the URLs are composed from `heat_internal_base_endpoint`, `heat_public_base_endpoint` and the CFN base
   endpoints, now in `group_vars/all/heat.yml` (`group_vars/all/heat.yml:6-7`, `group_vars/all/heat.yml:13-14`,
   `roles/heat/defaults/main.yml:197-201`); the release notes call the `heat-cfn` part a fix of its internal endpoint.
-  With the defaults the URL text is the same as in 2024.1 (same FQDN, port and path), and still in 2026.1.
+  With the defaults the URL text is the same as in 2024.1 (same FQDN, port and path), and still in 2026.2.
 - **Other:** the four HAProxy backends add `option httpchk` (`GET /healthcheck` in 2026.1), rendered by
   `-t heat` without restarting HAProxy ([F18](../reference/findings.md#f18)); `heat_copy_certs`
   (`roles/heat/defaults/main.yml:275`); the image names take `docker_image_name_prefix`; the 2025.1 heat-base image pinned setuptools 81, a pin that the
-  22.2.0 image no longer has (no `setuptools` in kolla `docker/heat/heat-base/Dockerfile.j2`).
-- **Still holds in 2026.1:** the three handlers in the same order; `heat_metadata_server_url` and
+  22.2.0 image no longer has (no `setuptools` in kolla `kolla/docker/heat/heat-base/Dockerfile.j2`).
+- **Still holds in 2026.2:** the three handlers in the same order; `heat_metadata_server_url` and
   `heat_waitcondition_server_url` from the public CFN base endpoint (`roles/heat/templates/heat.conf.j2:6-7`); the
-  bootstrap part of the image start script (kolla `docker/heat/heat-api/extend_start.sh:5-17`). **Changed in 2026.1:**
+  bootstrap part of the image start script (kolla `kolla/docker/heat/heat-api/extend_start.sh:5-17`). **Since 2026.1:**
   the script no longer ends with `. /usr/local/bin/kolla_httpd_setup`, the last line of the 2025.1 kolla script,
   since the API no longer runs under Apache.
 
@@ -130,8 +130,8 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`. For Heat, `reconfigu
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `heat`: `bootstrap_heat` creates
   `heat_user_domain`/`heat_domain_admin` only when the domain is absent: a changed `heat_domain_admin_password` reaches
-  `heat.conf` but never Keystone. Status: [CODE], still holds in 2026.1 (kolla
-  `docker/heat/heat-api/extend_start.sh:8-14`,
+  `heat.conf` but never Keystone. Status: [CODE], still holds in 2026.2 (kolla
+  `kolla/docker/heat/heat-api/extend_start.sh:8-14`,
   `roles/heat/tasks/bootstrap_service.yml:22`); impact [NOT AVAILABLE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: Heat creates
   `heat_user_domain`/`heat_domain_admin` only if the domain is absent, so a changed `heat_domain_admin_password` is

@@ -1,6 +1,6 @@
 ---
 title: Find it fast
-description: Typical operator questions about Kolla-Ansible 2026.1 Day-2 runs, each with the section that answers it and how the answer is labelled there.
+description: Typical operator questions about Kolla-Ansible 2026.2 Day-2 runs, each with the section that answers it and how the answer is labelled there.
 tags: [tags, limit, serial, genconfig, deploy-containers, kolla-set-configs, images, one-shot, scaling, risk, unknowns]
 ---
 

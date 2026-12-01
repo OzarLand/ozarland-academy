@@ -1,6 +1,6 @@
 ---
 title: OVN
-description: "Where the 2026.1 study covers OVN (roles ovn-controller and ovn-db): the new SB relays, what the tags run, what restarts at once, open points."
+description: "Where the 2026.2 study covers OVN (roles ovn-controller and ovn-db): the new SB relays, what the tags run, what restarts at once, open points."
 tags: [ovn, openvswitch, serial, kolla-set-configs, dependencies, unknowns]
 ---
 
@@ -37,13 +37,13 @@ them.
 > - **Play order, since 2025.1** [CODE]: the `ovn-controller` play runs before the `ovn-db` play (`site.yml:652`, `:665`).
 >   On the 2024.1 → 2025.1 upgrade that pointed every chassis at a relay before the relays existed; a 2025.1 cloud has
 >   its relays, so the 2026.1 upgrade only restarts them.
-> - **Changed in 2026.1** [CODE]: every OVN container shares the host's `/run/ovn` and no longer mounts `/etc/timezone`
+> - **Since 2026.1** [CODE]: every OVN container shares the host's `/run/ovn` and no longer mounts `/etc/timezone`
 >   (`roles/ovn-controller/defaults/main.yml:22-26`, `roles/ovn-db/defaults/main.yml:70-87`); the NB and SB commands
 >   lose `--db-nb-addr`/`--db-sb-addr` (`roles/ovn-db/defaults/main.yml:113-128`); the Debian-only relay command line is
 >   gone (`:111-112`); `ovn-northd` takes `ovn_northd_cmdline_extras` (`:145`); and the `setup-ovs` tasks run through
 >   `ansible-runner` in the 2026.1 `kolla_toolbox` image ([F23](../reference/findings.md#f23)). The first 2026.1 run
 >   therefore recreates every OVN container, all DB members at once. CentOS Stream 10 and Rocky 10 images carry OVN
->   26.03 (kolla `docker/base/Dockerfile.j2:40-41`). What the DB cluster does when all members restart on a new OVN
+>   26.03 (kolla `kolla/docker/base/Dockerfile.j2:40-41`). What the DB cluster does when all members restart on a new OVN
 >   release: [NOT AVAILABLE], to be confirmed by the community.
 
 ## Where to look
@@ -90,7 +90,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   when relays are on (`setup-ovs.yml:50`, `group_vars/all/ovn.yml:17`), so the first 2026.1 run moves every chassis from
   the SB cluster to a relay without restarting `ovn_controller`. Whether those modules report *changed* on an
   unchanged host is [NOT AVAILABLE]: their code is not in the studied sources (the kolla-toolbox image installs the
-  `openvswitch.openvswitch` collection, kolla `docker/kolla-toolbox/requirements.yml:13-14`).
+  `openvswitch.openvswitch` collection, kolla `kolla/docker/kolla-toolbox/requirements.yml:13-14`).
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (E): any manual
   `ovn-cms-options` value is overwritten or removed on every deploy, reconfigure and upgrade of `ovn-controller`. The
   value is `enable-chassis-as-gw` on `ovn-controller-network` hosts, plus `availability-zones=` from
@@ -111,7 +111,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
 - **SB relays, since 2025.1** [CODE]: `config.yml` renders one `config.json` and one `ovsdb-relay.json` per relay
   number under `/etc/kolla/ovn-sb-db-relay-<n>/` (`roles/ovn-db/tasks/config.yml:22-25`,
   `roles/ovn-db/tasks/config-relay.yml:2-32`); the relay's upstream is the SB cluster
-  (`roles/ovn-db/templates/ovsdb-relay.json.j2:11`). **Changed in 2026.1:** Debian no longer gets the remote on the
+  (`roles/ovn-db/templates/ovsdb-relay.json.j2:11`). **Since 2026.1:** Debian no longer gets the remote on the
   command line; every relay reads `ovsdb-relay.json` (`roles/ovn-db/defaults/main.yml:107-108`). After the flush, the hosts in both DB groups wait up to 10 × 60 s for each
   relay port (`roles/ovn-db/tasks/bootstrap-db.yml:86-100`). The relay count follows the number of `ovn-controller`
   hosts, so adding the 51st compute adds a relay container on every relay host at the next `ovn-db` run, and
@@ -133,13 +133,13 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   unchanged. `ovn-northd`'s command only changes when `ovn_northd_cmdline_extras` is set
   (`roles/ovn-db/templates/ovn-northd.json.j2:2`).
 - **Image start, since 2024.1:** the ovn-base start script ends by sourcing `kolla_ovn_extend_start`, which creates
-  the container's log file owned by `openvswitch` when it is not readable (kolla `docker/ovn/ovn-base/extend_start.sh:13`,
-  `docker/ovn/ovn-controller/extend_start.sh:3-6`) [CODE]. Kolla-Ansible's manifests, the relay one included, set
+  the container's log file owned by `openvswitch` when it is not readable (kolla `kolla/docker/ovn/ovn-base/extend_start.sh:13`,
+  `kolla/docker/ovn/ovn-controller/extend_start.sh:3-6`) [CODE]. Kolla-Ansible's manifests, the relay one included, set
   `/var/log/kolla/openvswitch` to `root:root`, recursively (`roles/ovn-db/templates/ovn-sb-db-relay.json.j2:30-35`)
   [CODE]; what the two ownerships do to logging is [NOT AVAILABLE]. On RPM-based images the OVN
-  packages are `ovn${KOLLA_RPM_OVN_VERSION}` (kolla `docker/ovn/ovn-base/Dockerfile.j2:12-18`), with
-  `KOLLA_RPM_OVN_VERSION=26.03` (kolla `docker/base/Dockerfile.j2:40-41`); Debian and Ubuntu images install the
-  distribution's `ovn-common` (`docker/ovn/ovn-base/Dockerfile.j2:20-23`).
+  packages are `ovn${KOLLA_RPM_OVN_VERSION}` (kolla `kolla/docker/ovn/ovn-base/Dockerfile.j2:12-18`), with
+  `KOLLA_RPM_OVN_VERSION=26.03` (kolla `kolla/docker/base/Dockerfile.j2:40-41`); Debian and Ubuntu images install the
+  distribution's `ovn-common` (`kolla/docker/ovn/ovn-base/Dockerfile.j2:20-23`).
 - [Reconfigure a single service
   §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure): `ovn` is
   one of the tags that can restart the containers that Tags §3.1 traces to running VMs [CODE]; what those restarts do to
@@ -152,15 +152,15 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   `ovn-ctl` call creates and upgrades the DB schema (`roles/ovn-db/defaults/main.yml:113-114,121-122`).
 - **Since 2025.1, [NOT AVAILABLE]:** what a relay restart or a relay change does to the chassis connected to it. To
   be confirmed by the community.
-- **New in 2026.1, [NOT AVAILABLE]:** what removing `--db-nb-addr`/`--db-sb-addr` changes in what `ovn-ctl` starts,
+- **Since 2026.1, [NOT AVAILABLE]:** what removing `--db-nb-addr`/`--db-sb-addr` changes in what `ovn-ctl` starts,
   and what sharing `/run/ovn` with the host is meant for (the sources set it but do not say why). To be confirmed by
   the community.
 - [Q3](../troubleshooting/open-questions.md#q3): "Data-plane loss during an `openvswitch_vswitchd` restart or recreate".
   Status: [NOT AVAILABLE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: the OVN images have no one-shot
-  branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in kolla `docker/ovn/*`, grep).
+  branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in kolla `kolla/docker/ovn/*`, grep).
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), "Operationally notable",
-  items (A) to (H), read against 2026.1:
+  items (A) to (H), read against 2026.2:
   - the whole DB cluster batch restarts at once (above);
   - a new cluster is seeded from the first `ovn-nb-db`/`ovn-sb-db` host, while a member re-created on an existing
     cluster joins the current leader (`roles/ovn-db/tasks/bootstrap-initial.yml:5-17,65-77`) [CODE]; there is still
@@ -177,7 +177,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
     `ovn-controller` is empty (`roles/ovn-db/tasks/precheck.yml:2-33`, `roles/ovn-controller/tasks/precheck.yml:1`)
     [CODE]. A missing `ovn-sb-db-relay` group with relays on is not checked either.
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (C), **since 2025.1**: the NB, SB, northd and controller manifests still have no `config_files`, but `kolla_set_configs --check`
-  now compares the `command` (kolla `docker/base/set_configs.py:669-675`), so a command-line change written by
+  now compares the `command` (kolla `kolla/docker/base/set_configs.py:669-675`), so a command-line change written by
   `genconfig` is applied by the next `deploy-containers`, `deploy` or `reconfigure` [CODE] ([Kolla images
   §3.1](../concepts/kolla-images.md#31-what-is-compared)).
 - [Kolla images §7](../concepts/kolla-images.md#7-what-is-not-available-from-the-sources): not available from the

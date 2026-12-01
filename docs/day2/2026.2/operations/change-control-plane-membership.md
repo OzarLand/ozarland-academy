@@ -29,20 +29,20 @@ The scenario section is written for the [assumed deployment](index.md#assumed-de
   server lists. In the default inventory both are children of `control` (`inventory/multinode:80-81`,
   `inventory/multinode:106-107`), so a controller change does both. That restarts all nova and neutron containers on all
   computes, and most control-plane services ([R3](../risk/risk-register.md#r3) and [R4](../risk/risk-register.md#r4)
-  in [Risk register](../risk/risk-register.md)). Still holds in 2026.1 [CODE]: `rpc_transport_url` and
+  in [Risk register](../risk/risk-register.md)). Still holds in 2026.2 [CODE]: `rpc_transport_url` and
   `notify_transport_url` loop over the `rabbitmq` group (`group_vars/all/common.yml:271-277`,
   `group_vars/all/common.yml:284-290`). A `memcached`-only change does not touch nova-compute (the cell `nova.conf` has no
   memcache setting; no match in `roles/nova-cell/templates/nova.conf.j2`) but still restarts the neutron agents on
   computes, whose `neutron.conf` lists every memcached host (`roles/neutron/templates/neutron.conf.j2:98`).
-- Galera and RabbitMQ membership changes need their own procedures. Still holds in 2026.1: the rabbitmq and mariadb
+- Galera and RabbitMQ membership changes need their own procedures. Still holds in 2026.2: the rabbitmq and mariadb
   roles never remove a node from the cluster (no member-removal command in `roles/rabbitmq` or `roles/mariadb`), they
   only render the current group into the configuration (`roles/mariadb/templates/galera.cnf.j2:32`,
   `roles/rabbitmq/templates/rabbitmq.conf.j2:23-26`) [CODE] (fact sheets [A](../reference/factsheets/a-infra-lb-ovn.md),
-  [B](../reference/factsheets/b-mariadb-rabbitmq-keystone.md)). With quorum queues now always on in 2026.1
+  [B](../reference/factsheets/b-mariadb-rabbitmq-keystone.md)). With quorum queues now always on in 2026.2
   ([F17](../reference/findings.md#f17)), the rabbitmq role runs no command that adds or removes quorum-queue replicas
   when a node joins or leaves (no such task in `roles/rabbitmq/tasks`) [CODE]; where RabbitMQ then places the replicas
   is [NOT AVAILABLE: RabbitMQ semantics].
-- **etcd membership is handled by the role (still holds in 2026.1)** (when `enable_etcd`, default `no`,
+- **etcd membership is handled by the role (still holds in 2026.2)** (when `enable_etcd`, default `no`,
   `group_vars/all/etcd.yml:2`; `etcd` is a child of `control`, `inventory/multinode:62-63`) [CODE]. A host whose
   `kolla_etcd` volume is new is added with `etcdctl member add`, run on the leader, and started with
   `ETCD_INITIAL_CLUSTER_STATE: "existing"` (`roles/etcd/tasks/bootstrap_services.yml:2-27`,
@@ -94,7 +94,7 @@ The scenario section is written for the [assumed deployment](index.md#assumed-de
   `keystone.conf` carries the transport URL and the memcache server list (`roles/keystone/templates/keystone.conf.j2:4`,
   `roles/keystone/templates/keystone.conf.j2:50`); `keystone_fernet` also gets a new crontab and push script (see
   [§1.1](#11-remove-or-replace-a-controller)). With the default serial 0 these restarts happen on all keystone hosts at
-  once (`site.yml:541`, `roles/keystone/handlers/main.yml:43-69`); `reconfigure` cannot be batched in 2026.1
+  once (`site.yml:541`, `roles/keystone/handlers/main.yml:43-69`); `reconfigure` cannot be batched in 2026.2
   ([F19](../reference/findings.md#f19)), so a batched keystone run is `deploy -t keystone -e kolla_serial=N`.
 - **Plus, under `-t etcd` (when enabled):** the etcd play has no `serial` (`site.yml:524-534`), so `kolla_serial`
   does not batch it. The new member is added and started; then the existing members are restarted by the handlers, the

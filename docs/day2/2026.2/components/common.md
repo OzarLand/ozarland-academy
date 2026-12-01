@@ -1,13 +1,13 @@
 ---
 title: "Common: logs, kolla_toolbox, cron, fluentd"
-description: "Where the 2026.1 study covers logs, kolla_toolbox, cron and fluentd, which replace the common role: their plays and tags, how changes reach hosts, risks."
+description: "Where the 2026.2 study covers logs, kolla_toolbox, cron and fluentd, which replace the common role: their plays and tags, how changes reach hosts, risks."
 tags: [fluentd, cron, kolla-toolbox, logs, tags, kolla-set-configs, risk, dependencies, bugs, unknowns]
 ---
 
 # Common: logs, kolla_toolbox, cron, fluentd
 
 This page is the starting point for the containers that every node of the example inventory runs besides its
-services: `fluentd`, `kolla_toolbox` and `cron`, and the `kolla_logs` volume. **Changed in 2026.1:** the `common` role
+services: `fluentd`, `kolla_toolbox` and `cron`, and the `kolla_logs` volume. **Since 2026.1:** the `common` role
 is gone. Four roles replace it, each with its own play in `site.yml` [CODE]:
 
 | Play | Hosts | Tags | Lines |
@@ -33,7 +33,7 @@ cards follow them.
 - **Scenario:** [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md)
 - **Command:** [Apply `common` changes (fluentd, cron, kolla_toolbox)
   §1.1](../operations/apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox):
-  **changed in 2026.1**, `kolla-ansible reconfigure -i multinode -t common,cron,fluentd` to reach all four plays,
+  **since 2026.1**, `kolla-ansible reconfigure -i multinode -t common,cron,fluentd` to reach all four plays,
   optionally with `--limit`; `-t common` alone no longer updates fluentd or cron
 
 ### Impact and risk
@@ -42,7 +42,7 @@ cards follow them.
   and [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows
   `common`, `cron` and `fluentd`; why a play tag reaches the included tasks: [Tags
   §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)
-- **Risks:** [R2](../risk/risk-register.md#r2); [R25](../risk/risk-register.md#r25) applies again in 2026.1, for cron
+- **Risks:** [R2](../risk/risk-register.md#r2); [R25](../risk/risk-register.md#r25) applies again in 2026.2, for cron
   and fluentd
 
 ### Dependencies
@@ -53,9 +53,9 @@ cards follow them.
   §5](dependencies.md#5-compute-node-dependency-summary)
 - **Image registry:** since 2025.1 the config step no longer touches the image, so `genconfig` and the config tasks
   need no registry access; the image is pulled by `pull`, or by the container creation of `deploy` [CODE].
-- **`kolla_toolbox` and every other role, new in 2026.1:** the `kolla_toolbox` module runs `ansible-runner` inside this
+- **`kolla_toolbox` and every other role, since 2026.1:** the `kolla_toolbox` module runs `ansible-runner` inside this
   container and fails when the running container has none; only the 2026.1 image has it (kolla
-  `docker/kolla-toolbox/Dockerfile.j2:87-88`, `library/kolla_toolbox.py:385-392`). Keystone registration, the OVS
+  `kolla/docker/kolla-toolbox/Dockerfile.j2:87-88`, `library/kolla_toolbox.py:385-392`). Keystone registration, the OVS
   post-config items and the Nova hypervisor list depend on it ([F23](../reference/findings.md#f23)). The toolbox also
   gets a `clouds.yaml` with the clouds `kolla-admin-internal` and `kolla-admin-system-internal`
   (`roles/kolla_toolbox/tasks/config.yml:76-83`, `roles/kolla_toolbox/templates/clouds.yaml.j2:1-57`).
@@ -74,7 +74,7 @@ cards follow them.
 - **Also:** [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md); handlers:
   [Tags §5](../risk/tags.md#5-role--handler-map-core-services)
 
-### What changed in 2026.1
+### What since 2026.1
 
 Read in the 22.2.0 sources and compared with 2025.1 [CODE]:
 
@@ -83,7 +83,7 @@ Read in the 22.2.0 sources and compared with 2025.1 [CODE]:
 | Roles and plays | `common` split into `logs`, `kolla_toolbox`, `cron` and `fluentd`, one play each; `cron` and `fluentd` are not tagged `common` | `site.yml:84-140` |
 | Inventory groups | `kolla-logs` and `kolla-toolbox` renamed `kolla_logs` and `kolla_toolbox`; no precheck looks for them, so a 2025.1 inventory leaves the two plays without hosts ([Q24](../troubleshooting/open-questions.md#q24)) | `inventory/multinode:183-193` |
 | `logs` role | Creates the `kolla_logs` volume and the `/var/log/kolla` link, for `deploy` and `reconfigure` only | `roles/logs/tasks/main.yml:2-17` |
-| `kolla_toolbox` image and module | The image ships `ansible-core==2.20.*` and `ansible-runner` (2025.1: 2.18, no runner); the module runs `ansible-runner` ([F23](../reference/findings.md#f23)) | kolla `docker/kolla-toolbox/Dockerfile.j2:87-88`; `library/kolla_toolbox.py:371-435` |
+| `kolla_toolbox` image and module | The image ships `ansible-core==2.20.*` and `ansible-runner` (2025.1: 2.18, no runner); the module runs `ansible-runner` ([F23](../reference/findings.md#f23)) | kolla `kolla/docker/kolla-toolbox/Dockerfile.j2:87-88`; `library/kolla_toolbox.py:371-435` |
 | `clouds.yaml` | New file in the toolbox, used by the `openstack.cloud` modules instead of `openstack_auth` | `roles/kolla_toolbox/tasks/config.yml:76-83` |
 | fluentd to OpenSearch | The output lists every host of the `opensearch` group, not the internal VIP; in 22.2.0 this ignores `opensearch_address`, so logs meant for an external cluster go to the `opensearch` group; fixed after the tag (commit `9a49b33`) | `roles/fluentd/templates/conf/output/03-opensearch.conf.j2:1-6` ([Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md)) |
 | `/var/log/journal` | Created (`root:systemd-journal`, `2755`) on every CentOS or Rocky host by the fluentd role (2025.1: EL10 only, in `common`) | `roles/fluentd/tasks/config.yml:20-27` |
@@ -108,7 +108,7 @@ containers that `compare_container` reports changed (`roles/cron/tasks/check-con
 - [Apply `common` changes (fluentd, cron, kolla_toolbox)
   §4](../operations/apply-common-changes.md#4-sequence-risks-and-verification), verification: before, `genconfig`, then
   `kolla_set_configs --check` in each of `fluentd`, `cron` and `kolla_toolbox`; a 1 in one of them restarts that
-  container only ([F1](../reference/findings.md#f1)). **New in 2026.1:** with `-v`, the check task shows why under
+  container only ([F1](../reference/findings.md#f1)). **Since 2026.1:** with `-v`, the check task shows why under
   `comparison_failures`. After, `docker ps` shows fresh start times, `docker logs fluentd` has no parse errors and logs
   still reach the configured output.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `common`,
@@ -121,7 +121,7 @@ containers that `compare_container` reports changed (`roles/cron/tasks/check-con
 
 ### Known limits and open points
 
-- [F2](../reference/findings.md#f2), "`-t common` is a no-op": **holds again in part in 2026.1**. `-t common` runs the
+- [F2](../reference/findings.md#f2), "`-t common` is a no-op": **holds again in part in 2026.2**. `-t common` runs the
   `logs` and `kolla_toolbox` plays and leaves `cron` and `fluentd` unchanged, with a successful run
   ([Apply `common` changes §2](../operations/apply-common-changes.md#2-the-tag-does-nothing)). A tagged service run
   still does not apply pending changes of these plays.
@@ -156,7 +156,7 @@ containers that `compare_container` reports changed (`roles/cron/tasks/check-con
 - Journal input: with `enable_fluentd_systemd`, `config.json` asks `kolla_set_configs` to chown `/var/log/journal`
   recursively to `fluentd` (`roles/fluentd/templates/fluentd.json.j2:44-49`), while the volume is mounted read-only
   (`roles/fluentd/defaults/main.yml:54`). A failed chown is logged and does not stop the start (kolla
-  `docker/base/set_configs.py:441-445`) [CODE]; whether fluentd can then read the journal is [NOT AVAILABLE].
+  `kolla/docker/base/set_configs.py:441-445`) [CODE]; whether fluentd can then read the journal is [NOT AVAILABLE].
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 9: a changed `rabbitmq_cluster_cookie`
   recreates the brokers but their cookie file keeps the old value, while `kolla_toolbox` gets the new one
   [CODE; consequences NOT AVAILABLE].
@@ -241,7 +241,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 - [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md) — the commands that
   push `common` changes, what restarts and how to verify
-- [Chrony](chrony.md) — `-t chrony`, the Ussuri way to push `common` changes; no chrony role or play in 2026.1
+- [Chrony](chrony.md) — `-t chrony`, the Ussuri way to push `common` changes; no chrony role or play in 2026.2
 - [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) — the tag semantics that make
   `-t common` work in 2026.1
 - [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard) —

@@ -1,11 +1,11 @@
 ---
 template: journey.html
 title: Your learning journey
-description: "A guided path for beginners through the Kolla-Ansible 2026.1 study: five stages, from the conventions to the findings, progress kept in your browser."
+description: "A guided path for beginners through the Kolla-Ansible 2026.2 study: five stages, from the conventions to the findings, progress kept in your browser."
 tags: [learning, beginner]
 challenges:
   discover:
-    - q: "You change one setting of <code>nova_compute</code> only. In 2026.1, which containers does the next <code>-t nova reconfigure</code> restart on a compute?"
+    - q: "You change one setting of <code>nova_compute</code> only. In 2026.2, which containers does the next <code>-t nova reconfigure</code> restart on a compute?"
       options: ["<code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code>, as in 2024.1", "<code>nova_compute</code> only: the shared check step notifies only the containers it found changed", "None: config changes are reloaded"]
       answer: 1
       explain: "Since 2025.1: the config tasks no longer notify handlers; <code>service-check-containers</code> compares each container and notifies only those that changed, so loop-notify is gone <span class=\"ev ev-code\">CODE</span>."
@@ -34,14 +34,14 @@ challenges:
     - q: "You set <code>kolla_max_fail_percentage: 30</code> and run <code>deploy -e kolla_serial=4</code>. One host fails in each of the first three batches. Does the play stop?"
       options: ["Yes: three failed hosts against a batch of four is 75%, above 30%", "No: ansible-core compares the hosts failed in the current batch with the batch size (1 of 4, 25%, each time); the failed list is cleared at each batch", "No: <code>max_fail_percentage</code> is ignored whenever <code>serial</code> is set"]
       answer: 1
-      explain: "Every play sets <code>max_fail_percentage</code> (default 100, which never stops a play early). ansible-core 2.20.12 compares the hosts failed in the current batch with the batch size and clears the failed-host list at the start of each batch, so failures do not add up across batches <span class=\"ev ev-code\">CODE</span>."
+      explain: "Every play sets <code>max_fail_percentage</code> (default 100, which never stops a play early). ansible-core 2.21.7 compares the hosts failed in the current batch with the batch size and clears the failed-host list at the start of each batch, so failures do not add up across batches <span class=\"ev ev-code\">CODE</span>."
       see: "concepts/deployment-execution-flow/#5-batching-serial-and-its-interaction-with-order"
     - q: "Why does <code>reconfigure -e kolla_serial=4</code> restart a service on every host at once in 2026.1?"
       options: ["Because <code>reconfigure</code> puts <code>kolla_serial=0</code> into its own extra vars, after yours, so 0 wins", "Because <code>kolla_serial</code> is only read from <code>globals.yml</code>", "It does not: it restarts four hosts at a time"]
       answer: 0
       explain: "F19 <span class=\"ev ev-code\">CODE</span>: the Python CLI's <code>Reconfigure</code> and <code>Upgrade</code> set <code>kolla_serial</code> to the constant <code>ANSIBLE_SERIAL = 0</code> after the operator's options. <code>deploy -e kolla_serial=4</code> runs the same tasks in batches of four."
       see: "operations/controlled-batches/#12-rolling-runs-with-kolla_serial-not-with-reconfigure"
-    - q: "In 2026.1, the container definitions no longer mount <code>/etc/timezone</code>. What does that do on the first run on Ubuntu hosts of a cloud deployed by 2025.1?"
+    - q: "In 2026.2, the container definitions no longer mount <code>/etc/timezone</code>. What does that do on the first run on Ubuntu hosts of a cloud deployed by 2025.1?"
       options: ["Nothing: volumes are not compared", "Every container that 2025.1 created differs in its volumes, so the check recreates it", "Only the services whose config changed restart"]
       answer: 1
       explain: "R26 <span class=\"ev ev-code\">CODE</span>: the volumes are a compared parameter, and a parameter change recreates the container (stop, rm, create, start). The systemd unit text, by contrast, is unchanged since 2025.1 (F16)."
@@ -54,7 +54,7 @@ challenges:
     - q: "Why does a no-change <code>-t nova reconfigure</code> still cost a lot of work on a large fleet?"
       options: ["Because Kolla has no \"only if changed\" short-circuit at play level: every compute runs the full per-host chain", "Because every task restarts the nova containers to be safe", "Because the image of every compute is pulled again"]
       answer: 0
-      explain: "Still holds in 2026.1: every run that includes the <code>compute</code> group executes the full per-host chain on every compute, even with no change; since 2025.1, each compute also lists the hypervisors through the first conductor (F20) <span class=\"ev ev-code\">CODE</span>."
+      explain: "Still holds in 2026.2: every run that includes the <code>compute</code> group executes the full per-host chain on every compute, even with no change; since 2025.1, each compute also lists the hypervisors through the first conductor (F20) <span class=\"ev ev-code\">CODE</span>."
       see: "concepts/compute-scaling-and-performance/#5-why-a-small-change-becomes-a-large-workload"
   practise:
     - q: "You run <code>deploy -t keystone</code> after a change to the keystone frontend. What do you run to make HAProxy load it?"
@@ -86,7 +86,7 @@ challenges:
     - q: "A 2025.1 cloud still has classic RabbitMQ queues. What does the 2026.1 code allow?"
       options: ["Keeping them with <code>om_enable_rabbitmq_high_availability</code>", "Nothing else than quorum queues: the classic queues must be migrated before the first 2026.1 run", "Converting them during the first run"]
       answer: 1
-      explain: "F17, R27 <span class=\"ev ev-code\">CODE</span>: quorum queues are the only choice in 2026.1. What oslo.messaging does with existing classic queues, and how long a manual migration takes, is <span class=\"ev ev-na\">NOT AVAILABLE</span> (Q16)."
+      explain: "F17, R27 <span class=\"ev ev-code\">CODE</span>: quorum queues are the only choice in 2026.2. What oslo.messaging does with existing classic queues, and how long a manual migration takes, is <span class=\"ev ev-na\">NOT AVAILABLE</span> (Q16)."
       see: "risk/risk-register/#r27"
     - q: "A cloud has <code>enable_octavia: yes</code>, the default amphora provider, and Valkey not enabled. What does 2026.1 do?"
       options: ["It deploys Valkey automatically for the Octavia jobboard", "Nothing changes: the jobboard is off by default", "<code>prechecks</code> fails; <code>deploy</code>, <code>reconfigure</code> and <code>upgrade</code> do not run that assert and render the jobboard section anyway"]
@@ -107,12 +107,12 @@ challenges:
     - q: "You run <code>kolla-ansible deploy</code> with <code>--limit</code> set to one new compute host. Why does work still run on <code>control01</code>?"
       options: ["Because <code>--limit</code> is ignored by every play that includes the <code>compute</code> group", "It does not: <code>--limit</code> confines every action to the hosts you name", "Because <code>delegate_to: groups[x][0]</code> runs work on hosts outside the limit: the Neutron DB create/grant, the <code>bootstrap_neutron</code> container, cell discovery and, since 2025.1, the hypervisor list"]
       answer: 2
-      explain: "Still holds in 2026.1 (F8): <code>--limit</code> does not confine actions <span class=\"ev ev-code\">CODE</span>. \"Only the new compute\" still executes DB-sync containers on a controller."
+      explain: "Still holds in 2026.2 (F8): <code>--limit</code> does not confine actions <span class=\"ev ev-code\">CODE</span>. \"Only the new compute\" still executes DB-sync containers on a controller."
       see: "reference/findings/#f8"
-    - q: "Kolla-Ansible 2026.1 also accepts ansible-core 2.19. If you run it with 2.19, do the study's statements about Ansible behaviour (<code>run_once</code> with <code>serial</code>, <code>max_fail_percentage</code>) still hold?"
-      options: ["Yes: the study validated them with lab runs on both versions", "Not established: only ansible-core 2.20.12 was read, so the behaviour of 2.19 is not available", "No: the study shows that 2.19 behaves differently"]
+    - q: "Kolla-Ansible 2026.2 also accepts ansible-core 2.19. If you run it with 2.19, do the study's statements about Ansible behaviour (<code>run_once</code> with <code>serial</code>, <code>max_fail_percentage</code>) still hold?"
+      options: ["Yes: the study validated them with lab runs on both versions", "Not established: only ansible-core 2.21.7 was read, so the behaviour of 2.19 is not available", "No: the study shows that 2.19 behaves differently"]
       answer: 1
-      explain: "Only one ansible-core version was read: Kolla-Ansible 2026.1 accepts 2.19.1 to 2.20, and the behaviour of 2.19 is <span class=\"ev ev-na\">NOT AVAILABLE</span>. The study rests only on reading source code, with no runtime or lab evidence."
+      explain: "Only one ansible-core version was read: Kolla-Ansible 2026.2 accepts 2.19.1 to 2.20, and the behaviour of 2.19 is <span class=\"ev ev-na\">NOT AVAILABLE</span>. The study rests only on reading source code, with no runtime or lab evidence."
       see: "reference/method-and-limits/#limits-of-this-study"
     - q: "Does a <code>nova_libvirt</code> restart keep the guests' console logs?"
       options: ["Yes, always", "No, never", "Not established: the console output now goes through a virtlogd that runs in that container, and libvirt, QEMU and virtlogd are not in these sources"]

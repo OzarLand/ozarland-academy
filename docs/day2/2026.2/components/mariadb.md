@@ -1,6 +1,6 @@
 ---
 title: MariaDB/Galera
-description: "The 2026.1 study of MariaDB/Galera: MariaDB 11.4, ProxySQL only, no clustercheck, backup and recovery commands, tag impact, risks and open points."
+description: "The 2026.2 study of MariaDB/Galera: MariaDB 11.4, ProxySQL only, no clustercheck, backup and recovery commands, tag impact, risks and open points."
 tags: [mariadb, mariadb-backup, mariadb-recovery, proxysql, serial, inventory, risk, dependencies, bugs, unknowns]
 ---
 
@@ -15,7 +15,7 @@ selected by the tag `mariadb`. The role is not applied by a play of `site.yml` i
 [CODE]. Each play sets `max_fail_percentage` (`mariadb.yml:8-11`, `:26-29`, `:45-48`, `:62-65`, `:79-82`), which changes
 nothing unless the operator sets it ([Known limits and open points](#known-limits-and-open-points)).
 
-**Changed in 2026.1** [CODE]:
+**Since 2026.1** [CODE]:
 - **ProxySQL only, no clustercheck** (commit `7beb0c8d8`): `enable_proxysql` follows `enable_mariadb`
   (`group_vars/all/proxysql.yml:2`; 2025.1 `group_vars/all.yml:958`, `"yes"`), the `mariadb_clustercheck` container
   and its variables are gone, and the only HAProxy entry left in `mariadb_services` is `mariadb_external_lb`, for an
@@ -31,7 +31,7 @@ nothing unless the operator sets it ([Known limits and open points](#known-limit
 - **Health check:** the container runs MariaDB's `healthcheck.sh --connect --galera_online` with a new
   `healthcheck.cnf` that holds the monitor user (`roles/mariadb/defaults/main.yml:58-62`,
   `roles/mariadb/templates/healthcheck.cnf.j2:1-3`, `roles/mariadb/tasks/config.yml:93-107`; kolla
-  `docker/mariadb-server/Dockerfile.j2:47-51`).
+  `kolla/docker/mariadb-server/Dockerfile.j2:47-51`).
 - **`galera.cnf`:** `innodb_flush_log_at_trx_commit = 0` and `innodb_autoinc_lock_mode = 2`
   (`roles/mariadb/templates/galera.cnf.j2:62-65`, [F30](../reference/findings.md#f30)); an optional operator hook,
   `wsrep-notify.sh` in `/etc/kolla/config/mariadb/`, becomes `wsrep_notify_cmd` (`roles/mariadb/tasks/config.yml:39-57`,
@@ -59,7 +59,7 @@ nothing unless the operator sets it ([Known limits and open points](#known-limit
   `group_vars/all/mariadb.yml:51`) and the container command becomes `/usr/bin/mariadbd-safe`
   (`roles/mariadb/templates/mariadb.json.j2:3`).
 - **Commands:** `kolla-ansible mariadb-backup` and `kolla-ansible mariadb-recovery`, with hyphens
-  (`setup.cfg:71-72`); the backup now reads the backup host itself (`roles/mariadb/templates/backup.my.cnf.j2:5-6`).
+  (`pyproject.toml:51-52`); the backup now reads the backup host itself (`roles/mariadb/templates/backup.my.cnf.j2:5-6`).
 
 The service card below summarises these plays. The lists below say where the study covers how to operate it, its
 impact, its dependencies and the evidence, what to check around a run and what stays open; the service card follows
@@ -137,7 +137,7 @@ them.
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 5 (health gates): before the run, check
   Galera: `wsrep_cluster_size`, `wsrep_local_state_comment=Synced`. Repeat after each batch. **Since 2025.1:**
   `kolla-ansible check -t mariadb` fails when a MariaDB container is missing or stopped (in 22.2.0 not when it is
-  `unhealthy`, [F25](../reference/findings.md#f25)). **Changed in 2026.1:** it then runs `SHOW DATABASES` through the
+  `unhealthy`, [F25](../reference/findings.md#f25)). **Since 2026.1:** it then runs `SHOW DATABASES` through the
   internal VIP, so through ProxySQL, six times 10 s apart at most (`roles/mariadb/tasks/check.yml:6-21`).
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 8 (rollback material): a MariaDB backup
   (`kolla-ansible mariadb-backup`), which needs `enable_mariabackup: yes` (default `no`, `group_vars/all/mariadb.yml:3`;
@@ -168,9 +168,9 @@ them.
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `mariadb`: the restart batches
   have no `any_errors_fatal`; recovery stops healthy nodes. Status in 2026.1 [CODE]: the restart plays set
   `max_fail_percentage`, from `mariadb_max_fail_percentage`, then `kolla_max_fail_percentage`, then 100
-  (`mariadb.yml:26-29`, `:45-48`); neither variable is defined in the 2026.1 tree (`etc/kolla/globals.yml:30-32` only
+  (`mariadb.yml:26-29`, `:45-48`); neither variable is defined in the 2026.2 tree (`etc/kolla/globals.yml:30-32` only
   shows `kolla_max_fail_percentage` commented out), so the value is 100. They still set no `any_errors_fatal`
-  (`mariadb.yml:19-55`). With 100, ansible-core 2.20.12 never breaks the play on the percentage: it compares the failed
+  (`mariadb.yml:19-55`). With 100, ansible-core 2.21.7 never breaks the play on the percentage: it compares the failed
   hosts of the current batch with the batch size and breaks only above 1.0
   (`lib/ansible/plugins/strategy/linear.py:364-376`, `lib/ansible/executor/task_queue_manager.py:380-392`). So a node
   that fails its port or WSREP wait (`roles/mariadb/tasks/restart_services.yml:18-47`) marks only its own host failed;
@@ -197,15 +197,15 @@ them.
   after a full stop. These points are to be confirmed by the community.
 - [What is not known](../troubleshooting/what-is-not-known.md#signals-the-container-runtime-and-image-start-behaviour):
   the sources do not establish dumb-init signal forwarding for `mariadbd-safe` under the MariaDB image's own
-  entrypoint (kolla `docker/mariadb-server/Dockerfile.j2:78-89`), whether xtrace writes one-shot secrets to the
+  entrypoint (kolla `kolla/docker/mariadb-server/Dockerfile.j2:78-89`), whether xtrace writes one-shot secrets to the
   container's stderr, or the cost of the recursive chown on large trees (the MariaDB datadir among them).
 - [fact sheet B
   §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities),
-  "Operationally notable behaviour, risks and oddities". Checked against 2026.1 [CODE]:
+  "Operationally notable behaviour, risks and oddities". Checked against 2026.2 [CODE]:
   - reconfigure with a galera.cnf change: the handlers only sort hosts into `mariadb_restart` and `mariadb_start`
     (`roles/mariadb/handlers/main.yml:59-74`); the `mariadb.yml` restart plays restart them in `serial: "33%"`
     batches (`mariadb.yml:19-55`). **Still holds.**
-  - clustercheck restart is not rolling. **No longer applies in 2026.1:** the clustercheck container and its handler
+  - clustercheck restart is not rolling. **No longer applies in 2026.2:** the clustercheck container and its handler
     are gone (`roles/mariadb/handlers/main.yml:59-74` is the end of the file).
   - WSREP-sync wait: 10 retries 6 s apart (`roles/mariadb/tasks/restart_services.yml:31-47`), skipped for a node that
     joins an existing cluster (`:48-53`). **Still holds,** now through `kolla_toolbox`.
@@ -220,7 +220,7 @@ them.
     (`roles/mariadb/templates/backup.my.cnf.j2:5-6`), run on the first shard host
     (`roles/mariadb/defaults/main.yml:87`).
   - credentials: **since 2025.1**, most logins go through `kolla_toolbox` module arguments
-    (`roles/mariadb/tasks/restart_services.yml:31-42`). **Changed in 2026.1:** the recovery no longer runs
+    (`roles/mariadb/tasks/restart_services.yml:31-42`). **Since 2026.1:** the recovery no longer runs
     `mariadb -uroot -p...` for `pc.bootstrap` (it goes into `galera.cnf`, above), but the upgrade's two SST switches do
     (`roles/mariadb/tasks/upgrade.yml:2-23`, with `no_log`).
   - scale-out restarts the whole cluster, batch by batch: `wsrep_cluster_address` lists every shard host
@@ -233,11 +233,11 @@ them.
   no automatic Galera recovery.
 - [R20](../risk/risk-register.md#r20): a Glance reconfigure or deploy toggles the global MariaDB
   `log_bin_trust_function_creators` 1→0 around db sync (`roles/glance/tasks/bootstrap_service.yml:2-56`) [CODE].
-  **Still holds in 2026.1.**
+  **Still holds in 2026.2.**
 
 ### Since 2025.1
 
-- **ProxySQL by default, no clustercheck by default** (the only choice in 2026.1), and its removal on `upgrade` ([Impact and
+- **ProxySQL by default, no clustercheck by default** (the only choice in 2026.2), and its removal on `upgrade` ([Impact and
   risk](#impact-and-risk)).
 - **Restart decision moved to `service-check-containers`**; the handlers listen to `Restart mariadb container` and lost
   their `config` guard (`roles/mariadb/handlers/main.yml:59-74`) [CODE].

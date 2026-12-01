@@ -1,6 +1,6 @@
 ---
 title: Nova
-description: "Where the 2026.1 study covers Nova: uWSGI only, per-cell database users, the cell-mapping bug F32, restarts limited to changed containers, open points."
+description: "Where the 2026.2 study covers Nova: uWSGI only, per-cell database users, the cell-mapping bug F32, restarts limited to changed containers, open points."
 tags: [nova, libvirt, reconfigure, serial, limit, one-shot, risk, dependencies, unknowns]
 ---
 
@@ -16,12 +16,12 @@ This page is the starting point for Nova, which is split into two roles: `nova` 
 formatting changed), and `site.yml` imports it after the Open vSwitch and OVN plays and before the neutron play
 (`site.yml:626-683`, `site.yml:685`) [CODE].
 
-**Changed in 2026.1** [CODE]:
+**Since 2026.1** [CODE]:
 
 - **Cell mappings are never updated ([F32](../reference/findings.md#f32)).** The create and update tasks test
   `nova_cell_settings | bool`, but `nova_cell_settings` is the dict of an existing cell or `None`, and the `bool`
   filter of ansible-core 2.20 turns both into `false` (`roles/nova-cell/tasks/create_cells.yml:31-33`, `:60-63`,
-  `roles/nova/tasks/map_cell0.yml:79-81`; ansible-core 2.20.12 `lib/ansible/plugins/filter/core.py:101-134`). So
+  `roles/nova/tasks/map_cell0.yml:79-81`; ansible-core 2.21.7 `lib/ansible/plugins/filter/core.py:101-134`). So
   `nova-manage cell_v2 create_cell` runs on every deploy and reconfigure, and `update_cell` never runs, even when the
   cell's transport or database URL changed. 2025.1 tested `| length` (2025.1 `roles/nova-cell/tasks/create_cells.yml:29`).
 - **Named cells get their own database user:** `nova_cell_database_user` is `nova_<cell name>` when `nova_cell_name` is
@@ -95,7 +95,7 @@ formatting changed), and `site.yml` imports it after the Open vSwitch and OVN pl
 - **Upgrade:** `roles/nova/tasks/rolling_upgrade.yml` and `roles/nova-cell/tasks/post-config.yml` are gone; the nova
   upgrade runs config, the upgrade checks, the safety stop and check-containers (`roles/nova/tasks/upgrade.yml:1-60`)
   ([Nova deep dive §7](nova-deep-dive.md#7-upgrade-path-specifics)).
-- **Still holds in 2026.1:** the ten plays of `nova.yml` with their tags, `serial` from `kolla_serial` and
+- **Still holds in 2026.2:** the ten plays of `nova.yml` with their tags, `serial` from `kolla_serial` and
   `max_fail_percentage` (`nova.yml:29-308`, e.g. `nova.yml:140-144`); the handler order of the cell role, `nova_ssh`
   then `nova_libvirt` then `nova_compute` (`roles/nova-cell/handlers/main.yml:70-159`); the bootstrap containers
   running with `KOLLA_UPGRADE` (`roles/nova/tasks/bootstrap_service.yml:11`,
@@ -207,7 +207,7 @@ check around a run and what stays open; the two service cards follow them.
 - [Nova deep dive §2.2](nova-deep-dive.md#22-runtime-dependencies-what-nova-needs-to-operate), runtime dependencies:
   what each Nova component requires at runtime.
 - [R1](../risk/risk-register.md#r1), precautions for any config change touching nova-compute: `genconfig` + `diff`, then
-  `deploy-containers --limit` in batches, or `deploy -e kolla_serial=N`; drain live migrations first. In 2026.1 a
+  `deploy-containers --limit` in batches, or `deploy -e kolla_serial=N`; drain live migrations first. In 2026.2 a
   nova-compute change restarts `nova_compute` only; `nova_libvirt` restarts when its own files, image or container
   definition changed, as at the first 2026.1 run (new image) (`roles/nova-cell/tasks/check-containers.yml:2-4`; [Tags
   §2.4](../risk/tags.md#24-loop-notify-is-gone-since-20251-code)) [CODE].
@@ -245,7 +245,7 @@ check around a run and what stays open; the two service cards follow them.
 - [Nova deep dive §5](nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special), "nova-libvirt: why its restart is
   special": what the code shows about the container is [CODE]: `pid_mode: host` and `cgroupns_mode: host`
   (`roles/nova-cell/defaults/main.yml:10-11`), state on named volumes (`roles/nova-cell/defaults/main.yml:448-460`), a
-  start path that is passive towards running guests (kolla `docker/nova/nova-libvirt/extend_start.sh:1-11`), the 60 s
+  start path that is passive towards running guests (kolla `kolla/docker/nova/nova-libvirt/extend_start.sh:1-11`), the 60 s
   stop timeout of its systemd unit, and the restart handler (`roles/nova-cell/handlers/main.yml:86-108`). What happens to
   running VMs is [NOT AVAILABLE].
 - [Nova deep dive §6](nova-deep-dive.md#6-live-migration-resize-and-consoles), live migration, resize and consoles:
@@ -264,10 +264,10 @@ check around a run and what stays open; the two service cards follow them.
   [NOT AVAILABLE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: Nova's bootstrap containers run with
   `KOLLA_UPGRADE` (`roles/nova/tasks/bootstrap_service.yml:11`, `roles/nova-cell/tasks/bootstrap_service.yml:11`),
-  which runs the schema syncs and exits (kolla `docker/nova/nova-api/extend_start.sh:16-20`,
-  `docker/nova/nova-conductor/extend_start.sh:9-12`); the online data migrations run only in the upgrade-only plays
+  which runs the schema syncs and exits (kolla `kolla/docker/nova/nova-api/extend_start.sh:16-20`,
+  `kolla/docker/nova/nova-conductor/extend_start.sh:9-12`); the online data migrations run only in the upgrade-only plays
   (`nova.yml:262-308`), and the images' `KOLLA_BOOTSTRAP` branches are not reached from the nova roles.
-- [F1](../reference/findings.md#f1), "Loop-notify amplification": **no longer holds in 2026.1** [CODE]. A
+- [F1](../reference/findings.md#f1), "Loop-notify amplification": **no longer holds in 2026.2** [CODE]. A
   nova-compute-only change restarts `nova_compute` only, a scheduler-only change `nova_scheduler` only ([Tags
   §2.4](../risk/tags.md#24-loop-notify-is-gone-since-20251-code)).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
@@ -306,7 +306,7 @@ check around a run and what stays open; the two service cards follow them.
   oslo.messaging does with existing classic queues is [NOT AVAILABLE].
 - [F20](../reference/findings.md#f20), since 2025.1: every compute lists all hypervisors through the first conductor;
   the run time and API load with many computes are [NOT AVAILABLE].
-- [F32](../reference/findings.md#f32), new in 2026.1: `create_cell` runs on every deploy and `update_cell` never; what
+- [F32](../reference/findings.md#f32), since 2026.1: `create_cell` runs on every deploy and `update_cell` never; what
   `nova-manage cell_v2 create_cell` does when a cell with the same name but another URL exists is [NOT AVAILABLE]
   (to be confirmed by the community).
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `masakari`, which names
@@ -325,7 +325,7 @@ check around a run and what stays open; the two service cards follow them.
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 5, 10, 11, 18 and 20: Nova's online data
   migrations never run outside `upgrade` [CODE]; one `chown` per file of `/var/lib/nova` on computes on every
   `COPY_ALWAYS` start (`roles/nova-cell/templates/nova-compute.json.j2:114-125`; kolla
-  `docker/base/set_configs.py:488-495`) [CODE]; nova-libvirt's start path is passive, and VM survival is decided on the
+  `kolla/docker/base/set_configs.py:488-495`) [CODE]; nova-libvirt's start path is passive, and VM survival is decided on the
   stop path [CODE for the start path; NOT AVAILABLE for survival]; SSH host keys of `nova_ssh` change on every
   recreate, since `/etc/ssh` is on none of its volumes (`roles/nova-cell/defaults/main.yml:461-464`) [CODE]; virtlogd
   lives and dies with `nova_libvirt` [CODE].

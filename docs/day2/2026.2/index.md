@@ -1,7 +1,7 @@
 ---
 template: home.html
 title: Kolla-Ansible Academy
-description: "Source-level study of Kolla-Ansible 22.x (OpenStack 2026.1, tag 22.2.0): what each tag really executes and what commands do to a running platform."
+description: "Source-level study of Kolla-Ansible 23.x (OpenStack 2026.1, tag 22.2.0): what each tag really executes and what commands do to a running platform."
 tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 ---
 
@@ -58,7 +58,7 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 Operator situations, from an incident to a failed VM deployment, are mapped to the pages to open first in [Start from a
 situation](start/find-it-fast.md#start-from-a-situation).
 
-## New in 2026.1
+## Since 2026.1
 
 What changes for an operator with 2026.1, and what a cloud deployed by 2025.1 meets on its first 2026.1 run, each with
 the section that gives the evidence. The study reads the code only: what a lab run has not confirmed is left for the
@@ -159,20 +159,20 @@ linked section says, and the linked section is the reference.
 <img src="assets/images/S3-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds an open book, with a compass, route pins and a small lantern on the satchel and belt.">
 
 The portal is a source-level study of Kolla-Ansible `22.2.0` (`openstack/kolla-ansible`, tag `22.2.0`, commit
-`a3badc9`). All conclusions come from the 2026.1 implementation, not from older or newer releases ([Method and limits
+`4b493ef`). All conclusions come from the 2026.1 implementation, not from older or newer releases ([Method and limits
 of the study](reference/method-and-limits.md)). The study of the previous release is the [2025.1
 study](../2025.1/).
 
 | Component | Version |
 |---|---|
 | OpenStack release | 2026.1 (`openstack_release: "2026.1"`, `group_vars/all/common.yml:309`) |
-| Kolla-Ansible | 22.x series, the 2026.1 series: tag `22.2.0`, commit `a3badc9` |
-| Kolla (images) | tag `22.2.0` of `openstack/kolla`, commit `c4e2308` |
-| ansible-collection-kolla | branch `stable/2026.1`, commit `0662888`; the collection has no 2026.1 tag (`requirements.yml` pins the branch, `requirements.yml:5`) |
-| Ansible | ansible-core 2.20.12 (`requirements.txt:14` accepts 2.19.1 to 2.20) |
+| Kolla-Ansible | 23.x series, the 2026.1 series: tag `22.2.0`, commit `4b493ef` |
+| Kolla (images) | tag `22.2.0` of `openstack/kolla`, commit `27e4241` |
+| ansible-collection-kolla | branch `stable/2026.1`, commit `ab3f6c2`; the collection has no 2026.2 tag (`requirements.yml` pins the branch, `requirements.yml:5`) |
+| Ansible | ansible-core 2.21.7 (`requirements.txt:14` accepts 2.19.1 to 2.20) |
 
 - **Source code only.** The study rests only on reading source code: kolla-ansible `22.2.0`, the kolla image
-  repository `22.2.0`, ansible-collection-kolla `stable/2026.1` and the ansible-core 2.20.12 source. The only Ansible
+  repository `22.2.0`, ansible-collection-kolla `stable/2026.1` and the ansible-core 2.21.7 source. The only Ansible
   output used is its `--list-tags`/`--list-tasks` parse of the playbooks, and two Jinja conditions evaluated on a dummy
   local inventory ([F28](reference/findings.md#f28), [F32](reference/findings.md#f32)); none of it runs against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.

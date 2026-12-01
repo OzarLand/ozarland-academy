@@ -1,6 +1,6 @@
 ---
 title: Barbican
-description: Where the 2026.1 study covers Barbican (role barbican), which has no operation page of its own, from its fact sheet to the fleet-wide effect of enable_barbican.
+description: Where the 2026.2 study covers Barbican (role barbican), which has no operation page of its own, from its fact sheet to the fleet-wide effect of enable_barbican.
 tags: [barbican, one-shot, risk, dependencies, unknowns]
 ---
 
@@ -16,7 +16,7 @@ comes from `passwords.yml` (`etc/kolla/passwords.yml:46`, rendered as `kek` in
 `roles/barbican/templates/barbican.conf.j2:50` with the default `simple_crypto` plugin, `group_vars/all/barbican.yml:8`)
 [CODE] ([Component dependencies §3](dependencies.md#3-control-plane-services)).
 
-**Changed in 2026.1** [CODE]:
+**Since 2026.1** [CODE]:
 
 - **`barbican-api` no longer runs uWSGI in emperor mode:** the command is `uwsgi /etc/barbican/barbican-api-uwsgi.ini`
   (`roles/barbican/templates/barbican-api.json.j2:2`), rendered by `service-uwsgi-config` with the module
@@ -50,8 +50,8 @@ comes from `passwords.yml` (`etc/kolla/passwords.yml:46`, rendered as `kek` in
   `-t barbican` without restarting HAProxy ([F18](../reference/findings.md#f18)); `barbican_copy_certs`
   (`roles/barbican/defaults/main.yml:235`); the image names take `docker_image_name_prefix`. On the image side, the
   `barbican` user joins the `hsmusers` group too, and uWSGI is no longer installed by `barbican-base` but by
-  `openstack-base` (kolla `docker/barbican/barbican-base/Dockerfile.j2:12`, kolla
-  `docker/openstack-base/Dockerfile.j2:179`); `barbican_api` still ran `uwsgi --emperor` in 2025.1 (changed in 2026.1,
+  `openstack-base` (kolla `kolla/docker/barbican/barbican-base/Dockerfile.j2:12`, kolla
+  `kolla/docker/openstack-base/Dockerfile.j2:179`); `barbican_api` still ran `uwsgi --emperor` in 2025.1 (since 2026.1,
   above).
 - **Still holds from 2024.1 and in 2026.1:** the `[database]` section (`roles/barbican/templates/barbican.conf.j2:18`); `host_href`
   from the public endpoint (`roles/barbican/templates/barbican.conf.j2:10`), so turning the single external frontend on
@@ -100,7 +100,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-12`) [CODE].
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
   input entry (`enable_X` for most OpenStack services, e.g. barbican: `roles/fluentd/defaults/main.yml:79-80` for the
   fluentd input, `roles/cron/tasks/config.yml:38` for logrotate): treat `enable_*` changes as fleet-wide changes;
-  roll out with `--limit` batches; apply the logging side deliberately. **Changed in 2026.1:** `fluentd.conf` and
+  roll out with `--limit` batches; apply the logging side deliberately. **Since 2026.1:** `fluentd.conf` and
   `logrotate.conf` now belong to the `fluentd` and `cron` plays, tagged `fluentd` and `cron` only
   (`site.yml:113-140`), so they change on an untagged run, `-t fluentd` or `-t cron`, but neither under `-t barbican`
   nor under `-t common` any more [CODE] ([F2](../reference/findings.md#f2)).
@@ -131,7 +131,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-12`) [CODE].
   containers and no task generates the MKEK or HMAC keys (NOT AVAILABLE: what else an HSM setup needs); running
   `kolla-ansible deploy -t barbican` alone does not run the keystone play, so the `barbican_notifications` topic is not
   enabled in keystone.conf (NOT AVAILABLE: whether barbican-keystone-listener then receives project-deletion events);
-  copying the policy file uses `become: true`. All four still hold in 2026.1 [CODE]: `etc/kolla/passwords.yml:46`;
+  copying the policy file uses `become: true`. All four still hold in 2026.2 [CODE]: `etc/kolla/passwords.yml:46`;
   `roles/barbican/templates/barbican.conf.j2:34-46` sets `library_path`, `mkek_label` and `hmac_label`, while `barbican_library_path`
   (`group_vars/all/barbican.yml:9`) appears nowhere else under `ansible/` (no task, no volume); the topic is enabled from the
   keystone role (`roles/keystone/defaults/main.yml:233-234`); `roles/barbican/tasks/config.yml:99-104` copies the
@@ -139,7 +139,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-12`) [CODE].
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
   15: Barbican and other bootstraps (octavia, manila, ceilometer, masakari, zun, cyborg) re-run their DB sync container
-  on every deploy/reconfigure. For Barbican, still holds in 2026.1: `bootstrap_barbican` has no `kolla_action` guard
+  on every deploy/reconfigure. For Barbican, still holds in 2026.2: `bootstrap_barbican` has no `kolla_action` guard
   (`roles/barbican/tasks/bootstrap_service.yml:2-20`) [CODE].
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": a reconfigure re-runs Keystone registration, DB
   creation/grants and the DB-sync bootstrap containers of most services [CODE].

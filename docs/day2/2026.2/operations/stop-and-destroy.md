@@ -47,10 +47,10 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
   `module_utils/kolla_docker_worker.py:437-442`) [CODE].
 - `stop` honours `skip_stop_containers` (e.g. `-e '{"skip_stop_containers": ["nova_libvirt"]}'`) [CODE]
   (`roles/service-stop/tasks/main.yml:11-12`, default `[]` in `group_vars/all/common.yml:262`).
-- **Still holds in 2026.1: `max_fail_percentage` on the plays of both commands.** Every play of `site.yml`, and the
+- **Still holds in 2026.2: `max_fail_percentage` on the plays of both commands.** Every play of `site.yml`, and the
   single play of `destroy.yml`, sets `max_fail_percentage: {{ <svc>_max_fail_percentage |
   default(kolla_max_fail_percentage) | default(100) }}` (e.g. `site.yml:103-106`, `destroy.yml:4-7`) [CODE]. With the
-  default 100, a host that fails drops out and the others carry on: ansible-core 2.20.12 breaks a play only when the
+  default 100, a host that fails drops out and the others carry on: ansible-core 2.21.7 breaks a play only when the
   failed hosts of the current batch exceed that share of the batch, and otherwise stops the playbook only when every
   host of a batch failed (`lib/ansible/plugins/strategy/linear.py:364-378`,
   `lib/ansible/executor/playbook_executor.py:187-200,205-206`). `stop` passes no `kolla_serial` and `destroy.yml` sets
@@ -66,7 +66,7 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
   given `kolla_container_engine`, and `cleanup-containers` accepts only `docker` or `podman`
   (`tools/cleanup-containers:4-10`). It exits with an error, before it removes anything, when `nova_libvirt` runs and
   QEMU processes are found (`:16-22`).
-- **Still holds in 2026.1: `cleanup-containers` disables the units.** For each Kolla container it disables, stops and,
+- **Still holds in 2026.2: `cleanup-containers` disables the units.** For each Kolla container it disables, stops and,
   if failed, resets `kolla-<name>-container.service`, then removes the containers, their volumes, the `/var/log/kolla`
   link and every `kolla-*-container.service` file (`tools/cleanup-containers:43-67`) [CODE].
 - **Since 2025.1: the inventories come from Ansible.** The role hands `ansible_inventory_sources`, joined with
@@ -74,7 +74,7 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
   longer passes `inventories_comma_separated`. `cleanup-host` removes every entry of `/etc/kolla` except
   `passwords.yml`, `globals.yml`, `globals.d`, `kolla-build.conf`, `config`, `certificates` and the entries equal to
   one of those inventory paths (`tools/cleanup-host:60,67-92`) [CODE]. ansible-core makes every `-i` path absolute and
-  normalised, relative to the current directory and without resolving symlinks (ansible-core 2.20.12
+  normalised, relative to the current directory and without resolving symlinks (ansible-core 2.21.7
   `lib/ansible/cli/__init__.py:446`, `lib/ansible/utils/path.py:29-61`, `lib/ansible/utils/vars.py:213-232`). So a
   relative `-i multinode` given from `/etc/kolla` now keeps `/etc/kolla/multinode`; an inventory inside a
   subdirectory of `/etc/kolla` (for example `/etc/kolla/inventory/hosts`) matches no entry, and that entry is removed.

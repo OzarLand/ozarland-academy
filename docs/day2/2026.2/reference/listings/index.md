@@ -1,14 +1,14 @@
 ---
 title: Ansible listings
-description: "ansible-core 2.20.12's own parse of the unmodified Kolla-Ansible 22.2.0 playbooks: the --list-tags and --list-tasks listings and their limits."
+description: "ansible-core 2.21.7's own parse of the unmodified Kolla-Ansible 22.2.0 playbooks: the --list-tags and --list-tasks listings and their limits."
 tags: [tags, evidence]
 ---
 
 # Ansible listings
 
-These two files are ansible-core 2.20.12's own parse of the unmodified Kolla-Ansible `22.2.0` playbooks (commit
-`a3badc9`), produced with the `multinode` example inventory, Kolla-Ansible 22.2.0 installed in the virtual environment
-and ansible-collection-kolla `stable/2026.1` (commit `0662888`) on the collections path. They list what the playbooks
+These two files are ansible-core 2.21.7's own parse of the unmodified Kolla-Ansible `22.2.0` playbooks (commit
+`4b493ef`), produced with the `multinode` example inventory, Kolla-Ansible 22.2.0 installed in the virtual environment
+and ansible-collection-kolla `stable/2026.1` (commit `ab3f6c2`) on the collections path. They list what the playbooks
 contain; nothing was executed against a host. They replace the ansible-core 2.18.20 listings of the 2025.1 study,
 which do not carry over.
 
@@ -38,7 +38,7 @@ warning fits on one line.
 
 What the listings show that changed since 2025.1:
 
-- **69 plays instead of 71.** **Changed in 2026.1:** the single `Apply role common` play is replaced by four plays,
+- **69 plays instead of 71.** **Since 2026.1:** the single `Apply role common` play is replaced by four plays,
   `Apply role logs` (#5, hosts `kolla_logs`, tags `logs` and `common`), `Apply role kolla_toolbox` (#6, tags
   `kolla_toolbox` and `common`), `Apply role cron` (#7, tag `cron` only) and `Apply role fluentd` (#8, tag `fluentd`
   only); see [Repository architecture §5.1](../../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard). The plays of the removed

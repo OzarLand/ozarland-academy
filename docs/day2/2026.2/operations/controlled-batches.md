@@ -1,11 +1,11 @@
 ---
 title: Write config first, apply in controlled batches
-description: "In 2026.1, write config with genconfig, apply it in batches with deploy-containers --limit, or roll a deploy with kolla_serial; reconfigure cannot be batched."
+description: "In 2026.2, write config with genconfig, apply it in batches with deploy-containers --limit, or roll a deploy with kolla_serial; reconfigure cannot be batched."
 tags: [nova, genconfig, deploy-containers, reconfigure, serial, limit, kolla-set-configs, max-fail-percentage]
 remember:
   - "<code>genconfig</code> (no restart for Nova), a review of the diff, then <code>deploy-containers --limit &lt;batch&gt;</code>: each batch restarts only the changed containers of its hosts. <code>genconfig -t nova-cell</code> also renders the conductor and console config on controllers: give them a batch too. <span class=\"ev ev-code\">CODE</span>"
   - "Until all batches are applied, any untagged, <code>-t nova</code> or <code>-t nova-cell</code> run, a container restart or a reboot applies the pending drift: keep the window short. <span class=\"ev ev-code\">CODE</span>"
-  - "Changed in 2026.1: <code>genconfig</code> can restart three kinds of container (Cinder volume with Huawei XML files, the Neutron OVN VPN agent, the Prometheus node exporter and cAdvisor); review those before you rely on \"genconfig restarts nothing\". <span class=\"ev ev-code\">CODE</span>"
+  - "Since 2026.1: <code>genconfig</code> can restart three kinds of container (Cinder volume with Huawei XML files, the Neutron OVN VPN agent, the Prometheus node exporter and cAdvisor); review those before you rely on \"genconfig restarts nothing\". <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>, and <code>ANSIBLE_SERIAL</code> is gone. For a rolling run, use <code>deploy -e kolla_serial=N</code>, which runs the same tasks as <code>reconfigure</code>. <span class=\"ev ev-code\">CODE</span>"
   - "Every play has <code>max_fail_percentage</code>, default 100, which never stops a play early: set <code>kolla_max_fail_percentage</code> (or <code>&lt;service&gt;_max_fail_percentage</code>) lower to stop a rolling run when a batch has failures. <span class=\"ev ev-code\">CODE</span>"
 impact: [writes-config, restarts-on-drift]
@@ -16,7 +16,7 @@ scenarios:
     choices:
       - text: "Let the colleague run <code>reconfigure -t nova</code> now: it only applies the nova fix."
         verdict: "avoid"
-        why: "Between <code>genconfig</code> and the last batch, any other Kolla run that reaches the nova-cell check on those hosts applies the pending drift: an untagged run, <code>-t nova</code> or <code>-t nova-cell</code> <span class=\"ev ev-code\">CODE</span>. The remaining computes would restart outside your batches, all at once, since <code>reconfigure</code> cannot be batched in 2026.1."
+        why: "Between <code>genconfig</code> and the last batch, any other Kolla run that reaches the nova-cell check on those hosts applies the pending drift: an untagged run, <code>-t nova</code> or <code>-t nova-cell</code> <span class=\"ev ev-code\">CODE</span>. The remaining computes would restart outside your batches, all at once, since <code>reconfigure</code> cannot be batched in 2026.2."
       - text: "Reboot the remaining computes first and run the batches afterwards."
         verdict: "risky"
         why: "A container that starts again for any reason also picks up the new config, because <code>COPY_ALWAYS</code> copies the files and rewrites <code>/run_command</code> at container start <span class=\"ev ev-code\">CODE</span>. The new config would be applied by the reboots, not by your controlled batches."
@@ -49,7 +49,7 @@ quiz:
     answer: 0
     explain: "Each batch restarts only its hosts, and only the containers whose check finds drift."
     see: "11-compute-changes-in-controlled-batches-recommended-pattern"
-  - q: "In 2026.1, does <code>kolla-ansible reconfigure -e kolla_serial=10</code> reconfigure 10 hosts at a time?"
+  - q: "In 2026.2, does <code>kolla-ansible reconfigure -e kolla_serial=10</code> reconfigure 10 hosts at a time?"
     options: ["Yes", "No: the command passes its own <code>kolla_serial=0</code> after yours"]
     answer: 1
     explain: "<code>reconfigure</code> and <code>upgrade</code> add <code>kolla_serial=0</code> after the user's <code>-e</code>, and the later value wins. Use <code>deploy -e kolla_serial=10</code>, which runs the same tasks."
@@ -121,8 +121,8 @@ The action now comes first (`kolla-ansible <action> <options>`); see [Convention
   reports a change, or the systemd unit text differs (`module_utils/kolla_container_worker.py:63-87`); **new in
   2026.1**, it returns every difference in `comparison_failures` (`:103-129`). Through
   `kolla_set_configs --check` it sees drift in the files listed in `config.json`'s `config_files` (existence,
-  content, perm, owner) [CODE kolla `docker/base/set_configs.py:179-212,234-256`] and, **since 2025.1**, two more
-  cases (kolla `docker/base/set_configs.py:669-675,678-725,744-746`):
+  content, perm, owner) [CODE kolla `kolla/docker/base/set_configs.py:179-212,234-256`] and, **since 2025.1**, two more
+  cases (kolla `kolla/docker/base/set_configs.py:669-675,678-725,744-746`):
   - the `command` of `config.json` differs from the one the container started with (`ConfigFileCommandDiffers`). So a
     memcached setting change, which lives in that `command` (`roles/memcached/templates/memcached.json.j2:1-23`), is now
     applied by `deploy-containers`;
@@ -133,7 +133,7 @@ The action now comes first (`kolla-ansible <action> <options>`); see [Convention
   ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
 
   A newly rendered `optional` file whose destination is not yet in the container (e.g. nova-compute's `release`) counts
-  as drift: `--check` exits 1 and the restart copies the new file (kolla `docker/base/set_configs.py:181-183,238-253`,
+  as drift: `--check` exits 1 and the restart copies the new file (kolla `kolla/docker/base/set_configs.py:181-183,238-253`,
   `roles/nova-cell/templates/nova-compute.json.j2:53-58`). Exit 1 means "changed" for both container engines
   (Docker `module_utils/kolla_docker_worker.py:166-176`, Podman `module_utils/kolla_podman_worker.py:541-548`).
 - Each batch restarts only its hosts. No bootstrap containers and no Keystone registration run: the two bootstrap
@@ -205,7 +205,7 @@ kolla-ansible deploy -i multinode -t nova -e kolla_serial=10
   (`inventory/multinode:3-7`; `nova-api` and `nova-conductor` are children of `nova`, `inventory/multinode:207-211`):
   `nova_api_bootstrap` ×3, `nova_cell_bootstrap` ×1, discovery once per compute [CODE, [Tags
   §2.5](../risk/tags.md#25-run_once-with-serial-code)].
-- Batches apply per play: the whole fleet passes the nova-cell play before the next play starts. ansible-core 2.20.12
+- Batches apply per play: the whole fleet passes the nova-cell play before the next play starts. ansible-core 2.21.7
   loops over the plays (`lib/ansible/executor/playbook_executor.py:115`) and, inside each play, over its batches,
   restricting the inventory to one batch per run (`lib/ansible/executor/playbook_executor.py:174-182`) [CODE;
   [Execution flow §5](../concepts/deployment-execution-flow.md#5-batching-serial-and-its-interaction-with-order)].
@@ -226,7 +226,7 @@ kolla-ansible deploy -i multinode -t nova -e kolla_serial=10 -e kolla_max_fail_p
   `nova_max_fail_percentage` (`nova.yml:40-43`). The cell bootstrap play keeps `any_errors_fatal: true` instead
   (`nova.yml:78-79`). `kolla_max_fail_percentage` is unset by default, and `globals.yml` says that 100 is equivalent
   to not setting it (`etc/kolla/globals.yml:28-32`).
-- ansible-core 2.20.12 compares the hosts failed **in the current batch** with the batch size: the play breaks when
+- ansible-core 2.21.7 compares the hosts failed **in the current batch** with the batch size: the play breaks when
   `failed / batch_size` is greater than the percentage (`lib/ansible/plugins/strategy/linear.py:365-376`), and the
   failed-host list is cleared at the start of each batch (`lib/ansible/executor/task_queue_manager.py:392`). With
   100 that never happens. A broken play stops the whole run (`lib/ansible/executor/playbook_executor.py:185-187`,
@@ -253,7 +253,7 @@ kolla-ansible deploy -i multinode -t nova -e kolla_serial=10 -e kolla_max_fail_p
    nova and nova-cell config steps notify no handler, and `genconfig` does not run the container check, so nothing
    notifies the restart handlers. Most handlers therefore no longer carry the `kolla_action != "config"` guard of
    2024.1 (`roles/nova-cell/handlers/main.yml:70-160` has none on its restart handlers; the guard is left only on
-   `Reload libvirtd`, `:136-142`). **Changed in 2026.1:** outside Nova, three config tasks still notify an unguarded
+   `Reload libvirtd`, `:136-142`). **Since 2026.1:** outside Nova, three config tasks still notify an unguarded
    handler, so an untagged `genconfig` can restart `cinder-volume` (Huawei XML files), `neutron-ovn-vpn-agent` and the
    Prometheus node exporter and cAdvisor ([Conventions](../start/conventions.md#operation-impact-classes), row
    `writes-config`). No step pulls an image under `genconfig`.
@@ -286,7 +286,7 @@ Caveats:
   reason.
 - Containers that start again for any other reason (a container engine restart, a reboot) also pick up the new
   config, because `COPY_ALWAYS` copies the files and rewrites `/run_command` at container start (kolla
-  `docker/base/set_configs.py:356-371`, `docker/base/set_configs.py:644-652`). Keep the window short.
+  `kolla/docker/base/set_configs.py:356-371`, `kolla/docker/base/set_configs.py:644-652`). Keep the window short.
 
 ## Related
 
