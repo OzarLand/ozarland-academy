@@ -78,10 +78,12 @@ evidence, what to check around a run and what stays open; the service card follo
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files [CODE].
 - [fact sheet B
   §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities),
-  "Operationally notable behaviour, risks and oddities", eight items: reconfigure with a config change; upgrade = full
+  "Operationally notable behaviour, risks and oddities", ten items: reconfigure with a config change; upgrade = full
   outage of the message bus; uncontrolled full stop; scaling the rabbitmq group changes `transport_url` in about 36
   services; password change; the `kolla-ansible pull` bug with outward rabbitmq enabled; `check.yml` is empty, and
-  `rabbitmq_hostname` is dead code; the precheck does N² lookups.
+  `rabbitmq_hostname` is dead code; the precheck does N² lookups; and, new in Victoria, the
+  `rabbitmq_remove_ha_all_policy` switch and the `enabled_plugins`/TLS changes that restart every broker on the first
+  Victoria run.
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 9 and 10: the RabbitMQ cookie is fixed at
   bootstrap [CODE; consequences NOT AVAILABLE]; recursive chown on data volumes at every start, the RabbitMQ mnesia
   directory among them [CODE].

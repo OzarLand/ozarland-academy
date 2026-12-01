@@ -61,11 +61,12 @@ nova-scheduler hosts. It does so on `deploy` and `reconfigure` runs that select 
 `nova-refresh-scheduler-cell-cache` tag, or no tag (`ansible/nova.yml:140-156`,
 `roles/nova/tasks/refresh_scheduler_cell_cache.yml:10`).
 
-**Erratum (sheet B [§3.10][sheet-b-310], memcached counts).** In `victoria-eol`, **35** roles have `memcache_secret_key`
-in their templates, not 34, and **37** (not 36) have `memcache_servers`/`memcached_servers`. The memcached *host list*
-is embedded by **38** roles:
+**Erratum (sheet B [§3.10][sheet-b-310], memcached counts).** The Ussuri sheet undercounted by one role. The Victoria
+sheet carries the corrected counts: in `victoria-eol`, **34** roles have `memcache_secret_key` in their templates and
+**36** have `memcache_servers`/`memcached_servers` (one fewer than in Ussuri, because the `congress` role is gone). The
+memcached *host list* is embedded by **38** roles:
 - 37 loop over `groups['memcached']` in their templates (this includes horizon, whose `CACHES.LOCATION` uses the
-  loop);
+  loop, and telegraf);
 - monasca builds the list in `monasca_memcached_servers` (`roles/monasca/defaults/main.yml:127`).
 
 The list includes `neutron.conf`, which the neutron agents on compute hosts also read, so a memcached membership
@@ -125,8 +126,8 @@ bullets (eight corrections) were also made in the sheets themselves:
 - **[Fact sheet A](a-infra-lb-ovn.md)**, "no reload path anywhere": true for handlers, but `nova_scheduler` receives a
   `SIGHUP` on every `deploy`/`reconfigure` that runs the `nova`, `nova-api` or `nova-refresh-scheduler-cell-cache` tag
   (or no tag) and whose `--limit` includes the `nova-scheduler` hosts (`ansible/nova.yml:139-156`).
-- **[Fact sheet B §3.10][sheet-b-310]**, memcached counts: 35 roles use `memcache_secret_key`, and 38 embed the
-  memcached host list.
+- **[Fact sheet B §3.10][sheet-b-310]**, memcached counts: 34 roles use `memcache_secret_key`, and 38 embed the
+  memcached host list (corrected in the Victoria sheet).
 - **[Fact sheet A](a-infra-lb-ovn.md)**, `tags: always` on `import_role: haproxy-config` "in every `loadbalancer.yml`":
   48 of 49 files do it directly; nova-cell reaches it through a chain of includes.
 - **[Fact sheet B](b-mariadb-rabbitmq-keystone.md)**, "Graceful stop" row: it also stated 60 s; the sheet now states 10
