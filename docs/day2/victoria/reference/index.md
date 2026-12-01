@@ -21,8 +21,8 @@ sheets, the Ansible listings, and the method and limits of the study.
   executed by `site.yml` in order, the containers defined by each role, the role task structure, handlers and
   helper-role usage, and the templates that reference inventory groups.
 - **[Per-role fact sheets](factsheets/index.md)** — Five fact sheets produced by systematic source reading of
-  `ussuri-eol`, how they were checked, and the eleven corrections that apply to them.
-- **[Ansible listings](listings/index.md)** — Ansible 2.9.27's own parse of the unmodified Kolla-Ansible `ussuri-eol`
+  `victoria-eol`, how they were checked, and the eleven corrections that apply to them.
+- **[Ansible listings](listings/index.md)** — Ansible 2.9.27's own parse of the unmodified Kolla-Ansible `victoria-eol`
   playbooks: the `--list-tags` listing of `site.yml` and its `--list-tasks -t nova` listing. Nothing was executed
   against a host.
 - **[Method and limits of the study](method-and-limits.md)** — The six phases of the study, and its limits: source code
@@ -45,7 +45,7 @@ sheets, the Ansible listings, and the method and limits of the study.
 - [Conventions and evidence labels](../start/conventions.md) — the definition of [CODE] and [NOT AVAILABLE]; the fact
   sheets use FACT and NOT AVAILABLE for the same two levels
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md) — implementation limitations and bugs
-  found in `ussuri-eol`
+  found in `victoria-eol`
 - [Open questions](../troubleshooting/open-questions.md) — the open questions
   [Q1–Q14](../troubleshooting/open-questions.md#q1)
 - [What is not known](../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic

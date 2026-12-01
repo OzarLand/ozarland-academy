@@ -1,6 +1,6 @@
 ---
 title: Known bugs and limitations
-description: The implementation limitations and bugs found in Kolla-Ansible ussuri-eol, by area, each with its evidence and its status.
+description: The implementation limitations and bugs found in Kolla-Ansible victoria-eol, by area, each with its evidence and its status.
 tags: [bugs, evidence, serial, docker, kolla-set-configs, tags, upgrade, pull, bootstrap-servers, haproxy, keepalived, openvswitch, neutron, rabbitmq, mariadb, keystone, glance, cinder, heat, swift, octavia]
 remember:
   - "<code>-e kolla_serial=N</code> is overridden by <code>ANSIBLE_SERIAL</code> (default 0) for <code>reconfigure</code>/<code>upgrade</code>; it is not passed for <code>deploy</code>. <span class=\"ev ev-code\">CODE</span>"
@@ -25,13 +25,13 @@ quiz:
 
 # Known bugs and limitations
 
-The implementation limitations and bugs found in Kolla-Ansible `ussuri-eol`, by area, with the evidence and the status
+The implementation limitations and bugs found in Kolla-Ansible `victoria-eol`, by area, with the evidence and the status
 of each row. Where a Status cell adds [NOT AVAILABLE], it names what the sources do not establish about the issue.
 
 > [!NOTE]
 > **Key answers**
 >
-> - **Implementation limitations and bugs of `ussuri-eol`, by area:** CLI, `site.yml`, `kolla_docker`, the kolla images
+> - **Implementation limitations and bugs of `victoria-eol`, by area:** CLI, `site.yml`, `kolla_docker`, the kolla images
 >   and individual roles (table below).
 
 | Area | Issue | Evidence | Status |
@@ -49,7 +49,7 @@ of each row. Where a Status cell adds [NOT AVAILABLE], it names what the sources
 | neutron | `upgrade` with the default `neutron_enable_rolling_upgrade: "yes"` expands/contracts only `neutron`, `neutron-fwaas` and `neutron-vpnaas`: `neutron-dynamic-routing`, which the `KOLLA_BOOTSTRAP` container migrates on `deploy`, is never migrated by `upgrade`, and the image's rolling `neutron-db-manage` calls pass no `--config-file`. `has_offline_migrations` runs on the first neutron-server host with `ignore_errors`; any non-zero rc (a failed `docker exec` included) stops `neutron_server` on every neutron-server host in the play until the handler flush after the contract container | `roles/neutron/defaults/main.yml:411-412`; `roles/neutron/tasks/upgrade.yml:2-3`; `roles/neutron/tasks/rolling_upgrade.yml:13-33,38-62,64-88`; `roles/neutron/tasks/bootstrap_service.yml:21-22`; kolla `docker/neutron/neutron-server/extend_start.sh:5-12,34-38` | [CODE]; impact on the Neutron API [NOT AVAILABLE] |
 | ovs-dpdk | `pull` looks up a non-existent `ovs_services` variable; the NIC mapping file is written once; the 300 s wait handler has no port | [fact sheet A §6](../reference/factsheets/a-infra-lb-ovn.md#6-ovs-dpdk-role) | [CODE] |
 | rabbitmq | outward RabbitMQ `pull` looks up `outward_rabbitmq_services` | [fact sheet B §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities) (item 6); `site.yml:564` (`project_name: outward_rabbitmq`), `roles/rabbitmq/tasks/pull.yml:2-3`, `roles/service-images-pull/tasks/main.yml:14`; ansible 2.9.27 `lib/ansible/plugins/lookup/vars.py:80-94` | [CODE]: with outward RabbitMQ enabled, that variable is not defined anywhere, the `vars` lookup raises an undefined-variable error and "Pull images" fails on the outward-rabbitmq hosts |
-| rabbitmq | the image writes `.erlang.cookie` only in the bootstrap container (new volume); a cookie change recreates the brokers (env compare) but they keep the old cookie, while `kolla_toolbox` gets the new one | kolla `docker/rabbitmq/extend_start.sh:7-18`; `roles/rabbitmq/tasks/bootstrap.yml:26`; `roles/common/tasks/config.yml:242-250` | [CODE]; consequences [NOT AVAILABLE] |
+| rabbitmq | the image writes `.erlang.cookie` only in the bootstrap container (new volume); a cookie change recreates the brokers (env compare) but they keep the old cookie, while `kolla_toolbox` gets the new one | kolla `docker/rabbitmq/extend_start.sh:7-18`; `roles/rabbitmq/tasks/bootstrap.yml:26`; `roles/common/tasks/config.yml:247-257` | [CODE]; consequences [NOT AVAILABLE] |
 | mariadb | the restart waves have no `any_errors_fatal`; recovery stops healthy nodes; clustercheck started even when disabled | [fact sheet B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) (items 5–6); `roles/mariadb/handlers/main.yml:66-78`; ansible 2.9.27 `lib/ansible/plugins/strategy/__init__.py:548-561,1019-1020,1045-1063` | [CODE]: a node that fails its WSREP wait marks only its own host failed, and the next wave still restarts its nodes ([R9](../risk/risk-register.md#r9)); whether the failed node is then still joining, and how large the quorum and availability risk is, [NOT AVAILABLE] |
 | keystone | fernet cron generator hour calculation; precheck vs generator expiry limits; push script stops at the first unreachable peer | [fact sheet B §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) (items 3–5); `roles/keystone/files/fernet_rotate_cron_generator.py:59-62,68-70`, `roles/keystone/templates/fernet-push.sh.j2:3-10` | [CODE] |
 | glance | global `log_bin_trust_function_creators` toggle on every deploy/reconfigure; file backend = single host; backend switches silently when Swift/Ceph is enabled | [fact sheet C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) | [CODE] |

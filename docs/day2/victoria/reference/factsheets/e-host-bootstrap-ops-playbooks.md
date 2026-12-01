@@ -6,9 +6,9 @@ tags: [bootstrap-servers, prechecks, destroy, mariadb-backup, mariadb-recovery, 
 
 # Fact sheet E
 
-Source: `kolla-ansible` at tag `ussuri-eol` (HEAD `8a94fe9`). All paths below are relative to the repo root.
+Source: `kolla-ansible` at tag `victoria-eol` (HEAD `0ea4146`). All paths below are relative to the repo root.
 Ansible behaviour claims cite the **Ansible 2.9.27** source (as ansible 2.9.27 `lib/ansible/...`), and the Ansible
-2.8.20 source where the two versions are compared. Ussuri pins Ansible to
+2.8.20 source where the two versions are compared. Victoria pins Ansible to
 2.8–2.9 (`tools/kolla-ansible:58-65`, `test-requirements.txt:16`, `ansible/roles/prechecks/vars/main.yml:4-5`).
 
 Labels: **FACT** = read directly from the sources (cited): kolla-ansible, the kolla image repository (cited as kolla
@@ -74,7 +74,7 @@ systemd, Galera or libvirt behaviour that is not in them.
    (`tools/kolla-ansible:322-325`).
    This drops earlier `-v` flags and duplicates the extra options given so far. `--include-dev` is declared as taking an
    argument
-   (`include-dev:` at `:216`) but is handled as a flag (`:284-287`). `$CMD` is run unquoted (`:116`), so it is
+   (`include-dev:` at `:218`) but is handled as a flag (`:286-289`). `$CMD` is run unquoted (`:116`), so it is
    word-split and
    glob-expanded.
 9. **No `ansible.cfg` is shipped for users.** The only ones are the CI template `tests/templates/ansible.cfg.j2` and a
@@ -89,7 +89,7 @@ systemd, Galera or libvirt behaviour that is not in them.
     `ansible/inventory/multinode:32-33`).
     `tools/cleanup-host` deletes **every** network namespace and every link whose line matches `tap`, `brq` or `vxlan`,
     and
-    `rm -rf`s `/etc/kolla/*` except six names (`tools/cleanup-host:5-23,76-95`). `prune-images` removes **only
+    `rm -rf`s `/etc/kolla/*` except six names (`tools/cleanup-host:5-23,76-94`). `prune-images` removes **only
     dangling**
     kolla-labelled images (`docker_prune` default, `prune_images.yml:4-8`), so old release tags are not reclaimed.
 
@@ -415,7 +415,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   when TLS
   backend is off) use implicit full play-level fact gathering.
 - FACT: the documented filter `"ansible_[!qt]*"` (`ansible-tuning.rst:96`, aimed at "virtual interfaces beginning with q
-  or t", :91-92) also hides real interfaces whose names start with `q` or `t` (for example `team0`, `trunk0`, `tun0`).
+  or t", :95-96) also hides real interfaces whose names start with `q` or `t` (for example `team0`, `trunk0`, `tun0`).
   `setup` matches the filter against the `ansible_`-prefixed fact names, and each interface's facts sit under its name
   (ansible 2.9.27 `lib/ansible/modules/system/setup.py:169-178`,
   `lib/ansible/module_utils/facts/ansible_collector.py:55-60,84`,
@@ -431,7 +431,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   runs on `hosts: kolla_action_precheck`, which is **all** hosts (`site.yml:104-109`). Each service play then runs its
   own
   `<role>/tasks/precheck.yml` (73 files, about 3.3k lines in total).
-- The common role (`ansible/roles/prechecks/tasks/main.yml:1-17`) checks:
+- The common role (`ansible/roles/prechecks/tasks/main.yml:1-22`) checks:
   - host OS (`host_os_checks.yml`): CentOS 8, Debian buster, RHEL 8, Ubuntu bionic (`vars/main.yml:11-19`). Can be
     skipped with
     `prechecks_enable_host_os_checks: false`.
@@ -518,7 +518,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   production
   without `--limit`. For decommissioning, the docs use `stop` plus inventory removal, **not** `destroy`
   (`doc/source/user/adding-and-removing-hosts.rst:144-172,203-224`).
-- CI: no Ussuri CI job runs `destroy` (grep of `tests/*.sh`).
+- CI: no Victoria CI job runs `destroy` (grep of `tests/*.sh`).
 
 ## 7. `prune-images` (`ansible/prune-images.yml`, role `prune-images`)
 
@@ -575,7 +575,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
 ```
 - CLI: `mariadb_backup` passes `-e kolla_action=backup -e mariadb_backup_type={full|incremental} -e common_run=true`.
   `mariadb_recovery`
-  passes `-e kolla_action=deploy -e common_run=true` (`tools/kolla-ansible:368-377`). `common_run=true` stops the
+  passes `-e kolla_action=deploy -e common_run=true` (`tools/kolla-ansible:370-379`). `common_run=true` stops the
   `common` role
   meta-dependency (fluentd, kolla-toolbox, cron) from running (`roles/common/tasks/main.yml:1-10`).
 - Neither playbook imports `gather-facts.yml`, and neither has `serial`. Implicit full fact gathering covers the
@@ -611,7 +611,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
   `generate.yml:28,39,55,98,109,125`),
   so re-runs never regenerate. **FACT:** after adding a `tls-backend` (controller) host, the backend cert keeps its old
   SANs until `backend.csr`/`backend.crt` are deleted by hand. The SAN config is re-templated
-  (`generate-backend.yml:8-14`), but the CSR and certificate steps are skipped while those files exist (`:31-32,45-46`;
+  (`generate-backend.yml:8-14`), but the CSR and certificate steps are skipped while those files exist (`:31-32,47-48`;
   the `command` module exits without running when the `creates` path exists, ansible 2.9.27
   `lib/ansible/modules/commands/command.py:282-291`). The docs mark this command "For Development Only"
   (`tools/kolla-ansible:166`).
@@ -625,16 +625,16 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
   depends on
   the playbook: `kolla-host.yml` only has the `baremetal` tag, and `destroy`/`prune-images`/`post-deploy` have no role
   tags. The
-  extra environment variable `EXTRA_OPTS` is honoured (`:228`), for example `EXTRA_OPTS="--check --diff"`.
-- **`kolla_serial`:** `ANSIBLE_SERIAL=${ANSIBLE_SERIAL:-0}` (`:234-236`, comment: "Serial is not recommended and
+  extra environment variable `EXTRA_OPTS` is honoured (`:230`), for example `EXTRA_OPTS="--check --diff"`.
+- **`kolla_serial`:** `ANSIBLE_SERIAL=${ANSIBLE_SERIAL:-0}` (`:236-238`, comment: "Serial is not recommended and
   disabled by
-  default"). It is passed **only** by `upgrade` (`:430`) and `reconfigure` (`:439`) as
+  default"). It is passed **only** by `upgrade` (`:432`) and `reconfigure` (`:441`) as
   `-e kolla_serial=${ANSIBLE_SERIAL}`.
   Because that `-e` is appended **after** the user's `--extra` options, Ansible's last-wins rule for extra-vars
   (ansible 2.9.27 `lib/ansible/utils/vars.py:125,139`) means
   **`kolla-ansible reconfigure -e kolla_serial=1` silently runs with `0`**. Use
   `ANSIBLE_SERIAL=1 kolla-ansible reconfigure`.
-  `kolla-ansible upgrade -e kolla_serial=1` is overridden the same way (`:430`); use `ANSIBLE_SERIAL=1` there too.
+  `kolla-ansible upgrade -e kolla_serial=1` is overridden the same way (`:432`); use `ANSIBLE_SERIAL=1` there too.
   For every other command, `-e kolla_serial=...` works. Plays that **ignore** `kolla_serial` are listed below.
   - `site.yml`: "Group hosts", "Check CentOS variant", prechecks, mariadb, rabbitmq, rabbitmq-outward (no `serial` key),
     and cyborg, whose play reads `serial: '{{ serial|default("0") }}'` (`site.yml:993`). The two imported
@@ -689,7 +689,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
     - Fact caching: `gathering = smart`, `fact_caching = jsonfile`, `fact_caching_connection = /tmp/ansible-facts`, and
       an
       optional `fact_caching_timeout` (34-63).
-    - `inject_facts_as_vars = False` (65-81). FACT: Ussuri's playbooks and filters reference facts only through
+    - `inject_facts_as_vars = False` (65-81). FACT: Victoria's playbooks and filters reference facts only through
       `ansible_facts`
       (grep for `ansible_[a-z_]+` other than `ansible_facts` returns only magic and connection vars), so this is safe
       for this tree.

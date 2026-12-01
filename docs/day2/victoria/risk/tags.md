@@ -1,6 +1,6 @@
 ---
 title: What a tag really executes
-description: "How tags select work in Kolla-Ansible Ussuri and what each important tag executes: target hosts, containers that can restart, per-tag answers."
+description: "How tags select work in Kolla-Ansible Victoria and what each important tag executes: target hosts, containers that can restart, per-tag answers."
 tags: [tags, handlers, loop-notify, serial, limit, nova, neutron, openvswitch, ovn, haproxy, keystone, chrony, iscsi, reconfigure]
 remember:
   - "A tag name does not describe the work a run performs: handlers are never filtered by tags, which is why <code>-t keystone</code> can restart HAProxy. <span class=\"ev ev-code\">CODE</span>"
@@ -57,7 +57,7 @@ quiz:
 
 # What a tag really executes
 
-How tags actually select work in Kolla-Ansible Ussuri, and what each important tag executes. Read [Repository
+How tags actually select work in Kolla-Ansible Victoria, and what each important tag executes. Read [Repository
 architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteyml) first for the play and role skeleton.
 
 > [!NOTE]
@@ -187,11 +187,11 @@ returns before `_ansible_notify` is set (`task_executor.py:557-559`).
 
 Applied to the real playbook [CODE]. An override that only touches `/etc/kolla/config/nova/nova-compute.conf` changes
 only nova-compute's `nova.conf` (`roles/nova-cell/tasks/config.yml:56-75`; `defaults/main.yml:433-439`).
-`kolla_set_configs --check` in `nova_compute` then exits 1 (kolla `docker/base/set_configs.py:33-36`, `:54-55`,
-`:166-171`, `:231-235`, `:427-429`), so the `Check nova-cell containers` loop reports changed
-(`library/kolla_docker.py:332-338`, `:568-569`; `roles/nova-cell/tasks/check-containers.yml:2-20`). Its executed items
+`kolla_set_configs --check` in `nova_compute` then exits 1 (kolla `docker/base/set_configs.py:33-36`, `:55-56`,
+`:167-172`, `:232-236`, `:437-439`), so the `Check nova-cell containers` loop reports changed
+(`library/kolla_docker.py:332-338`, `:599-600`; `roles/nova-cell/tasks/check-containers.yml:2-21`). Its executed items
 on a compute host with the defaults (`group_vars/all.yml:682, :726, :966`) are `nova-libvirt`, `nova-ssh` and
-`nova-compute` (`roles/nova-cell/defaults/main.yml:3-54`), so the handlers restart `nova_compute`, **`nova_libvirt` and
+`nova-compute` (`roles/nova-cell/defaults/main.yml:3-58`), so the handlers restart `nova_compute`, **`nova_libvirt` and
 `nova_ssh`** on every compute host.
 
 A scheduler-only override changes the nova role's `Copying over nova.conf` loop, whose executed items on a `multinode`
@@ -200,10 +200,10 @@ controller are `nova-api` and `nova-scheduler` (`roles/nova/tasks/config.yml:51-
 
 Impact analysis in [Operations](../operations/index.md).
 
-Ussuri supports only Ansible 2.8–2.9 (`tools/kolla-ansible:58-59`). The code is **identical on Ansible 2.8.20**
+Victoria supports only Ansible 2.8–2.9 (`tools/kolla-ansible:58-59`). The code is **identical on Ansible 2.8.20**
 [CODE]: the block above is ansible 2.8.20 `lib/ansible/plugins/strategy/__init__.py:540-557`, the same as 2.9.27's
 `:609-626`, and 2.8.20 sets `_ansible_notify` the same way (`lib/ansible/executor/task_executor.py:784`). Newer
-Ansible is irrelevant to Ussuri and is not covered.
+Ansible is irrelevant to Victoria and is not covered.
 
 ### 2.5 `run_once` with `serial` [CODE]
 
@@ -214,7 +214,7 @@ registration and DB creation. It is not harmful for idempotent steps, but it mul
 and Keystone API calls ([fact sheet C, cross-cutting table][sheet-c-0]).
 
 With `kolla_serial=1` and the three controllers of the `multinode` inventory (`inventory/multinode:3-7`,
-`:138-139`, `:286-287`) [CODE]:
+`:133-134`, `:291-292`) [CODE]:
 
 - `nova_api_bootstrap` (`run_once`, no `delegate_to`, `roles/nova/tasks/bootstrap_service.yml:4-23`) runs 3 times,
   once per controller batch, and each time on that batch's host (once more when `map_cell0` reports changed,
@@ -245,7 +245,7 @@ Q9](../troubleshooting/open-questions.md#q9)). To predict restarts, use `genconf
 
 ## 3. What a tag really executes (master table)
 
-"Target hosts" assumes the Ussuri `multinode` example inventory. "Containers" lists those that *can* be restarted or
+"Target hosts" assumes the Victoria `multinode` example inventory. "Containers" lists those that *can* be restarted or
 recreated, **only if** a config, parameter or image change is detected: a restart handler runs only when a task that
 notifies it reports *changed* ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) [CODE].
 The notifying tasks are the config tasks and `check-containers`, whose `compare_container` reports *changed* only when
@@ -274,7 +274,7 @@ changed ([§2.2](#22-handlers-ignore-tags-code)).
 |---|---|---|---|---|---|---|
 | *(no tag)* | all 84 plays | everything for `kolla_action` | all | all | all bootstrap/DB-sync containers, Keystone registration of all services | Full blast radius |
 | `common` | include + `set_fact` in each play | **nothing else** [CODE] (`roles/common/tasks/main.yml:1-10`, [§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code)) | all (no-op) | none | sets `common_run=True` | **No-op.** It does *not* reconfigure fluentd/cron/toolbox |
-| `haproxy` | haproxy play: `common`, haproxy role (config-host, config, check-containers), all 49 loadbalancer includes evaluated, but only those of enabled services run (each except placement's has a `when` on `enable_*` flags, `site.yml:139-389`, so the number depends on those flags) | sysctl, `ip_vs`, `haproxy.cfg`, `keepalived.conf`, certs, the `services.d/*.cfg` of every enabled service | haproxy hosts | `haproxy`, `keepalived`, `fluentd`/`cron`/`kolla_toolbox` (via common) | – | API and DB path interruption if anything changed; whether the VIP moves is [NOT AVAILABLE] ([A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour)) |
+| `haproxy` | haproxy play: `common`, haproxy role (config-host, config, check-containers), all 49 loadbalancer includes evaluated, but only those of enabled services run (each except placement's has a `when` on `enable_*` flags, `site.yml:149-389`, so the number depends on those flags) | sysctl, `ip_vs`, `haproxy.cfg`, `keepalived.conf`, certs, the `services.d/*.cfg` of every enabled service | haproxy hosts | `haproxy`, `keepalived`, `fluentd`/`cron`/`kolla_toolbox` (via common) | – | API and DB path interruption if anything changed; whether the VIP moves is [NOT AVAILABLE] ([A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour)) |
 | `<svc>` (e.g. `keystone`, `glance`, `cinder`, `heat`, `placement`; `horizon` differs, see below the table) | haproxy play (that service's include only) + the service play | haproxy `services.d/<svc>*.cfg`; `common` on the service hosts; register, config, check-containers, bootstrap of the service | haproxy hosts + service hosts | haproxy (if its frontend changed), all of the service's containers on a host if any changed ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)), common containers | DB sync container, Keystone registration | Service API outage during the parallel restart; HAProxy restart if the frontend changed |
 | `nova` | haproxy (nova + nova-cell includes), all 10 `nova.yml` plays | API/cell0/cell DB bootstrap, cell create/update, nova + nova-cell config/check, discovery, scheduler SIGHUP; reload/online-migration plays are no-ops except on `upgrade` | haproxy, `nova-api`, `nova-scheduler`, `nova-conductor`, consoles, **every `compute`** | nova API/scheduler/conductor/console proxies, **nova_compute, nova_libvirt, nova_ssh on all computes**, common containers | 5 one-shot container runs on `control01` when cell0 is mapped and the cell is unchanged (API DB sync, map_cell0, cell DB sync, list_cells ×2) [CODE] (`roles/nova/tasks/bootstrap.yml:52-54`, `roles/nova-cell/tasks/bootstrap.yml:39-41`, `create_cells.yml:2`, `discover_computes.yml:5`); RabbitMQ vhost/user for the cell; `kill -HUP` of nova_scheduler on every scheduler | See [Nova deep dive](../components/nova-deep-dive.md), [Reconfigure Nova](../operations/reconfigure-nova.md) |
 | `nova-api` | haproxy nova include, API DB bootstrap play, nova play, scheduler cell-cache refresh, API reload/migrations | haproxy-config for the nova API/metadata frontends; `common` on nova-api and nova-scheduler hosts; nova_api + nova_cell0 DB/user creation, API DB sync and `map_cell0` on `nova-api[0]`; nova role: Keystone registration, config, check-containers, flush; scheduler SIGHUP | controllers + haproxy | nova_api, nova_scheduler, nova_super_conductor, fluentd/cron/kolla_toolbox (via common) | API DB sync, map_cell0 | Does **not** touch computes |
@@ -358,7 +358,7 @@ run](../operations/predict-a-run.md); [Kolla images
 3. **Handlers make the impact data-dependent.** The same command can be a no-op or a fleet-wide restart, depending
    on whether a rendered file changed. That in turn depends on *global* variables (`enable_*`, group membership,
    passwords), not only on the tagged service [CODE]: e.g. common's cron logrotate config lists services by their
-   `enable_*` flags and notifies `Restart cron container` (`roles/common/tasks/config.yml:163-240`).
+   `enable_*` flags and notifies `Restart cron container` (`roles/common/tasks/config.yml:163-245`).
 4. **`--skip-tags` can avoid the haproxy play.** `--skip-tags haproxy` skips the entire haproxy play, including the
    per-service includes ([fact sheet A §1.9][sheet-a-19]), while leaving the service play untouched. Combining `-t nova`
    with `--skip-tags haproxy` is valid. Most service tags (`keystone`, `glance`, `neutron`, `nova`, …) select both the
@@ -390,9 +390,9 @@ inventory §3](../reference/generated-inventory.md#3-role-task-structure-handler
 | haproxy | Restart haproxy → Restart keepalived → Waiting for haproxy → Waiting for VIP | `wait_for` on the monitor port | [A §1.5](../reference/factsheets/a-infra-lb-ovn.md#15-handlers-ansibleroleshaproxyhandlersmainyml-definition-order--run-order-see-common-mechanics) |
 | mariadb | Bootstrap MariaDB cluster (listen) … → Restart MariaDB on existing cluster members (`include_tasks restart_services.yml`, loop 0..3, `index % 4 == item`) → Start MariaDB on new nodes … | 4 restart waves, waiting for port + WSREP `Synced` | `roles/mariadb/handlers/main.yml:66-78`, [B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order) |
 | rabbitmq | Restart rabbitmq: first node, then the others one by one | `rabbitmqctl wait` | [B §2.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#25-handlers-ansiblerolesrabbitmqhandlersmainyml-in-definition-order) |
-| keystone | (Init keystone database upgrade, upgrade only) → Restart keystone-ssh → Restart keystone-fernet → Restart keystone → (Finish keystone database upgrade, upgrade only) | all hosts at once | `roles/keystone/handlers/main.yml:5-95`, [B §3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-2-3) |
+| keystone | (Init keystone database upgrade, upgrade only) → Restart keystone-ssh → Restart keystone-fernet → Restart keystone → (Finish keystone database upgrade, upgrade only) | all hosts at once | `roles/keystone/handlers/main.yml:5-98`, [B §3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-2-3) |
 | nova | Restart nova-super-conductor → nova-scheduler → nova-api | skipped on upgrade when `nova_safety_upgrade` | `roles/nova/handlers/main.yml` |
-| nova-cell | Restart nova-conductor → novncproxy → spicehtml5proxy → serialproxy → nova-ssh → **nova-libvirt** (retries 5; notifies Create libvirt SASL user) → Create libvirt SASL user → nova-compute → nova-compute-ironic → fake → Wait for nova-compute services (upgrade only, 30 s pause) | libvirt is restarted **before** nova-compute | `roles/nova-cell/handlers/main.yml:1-196` |
+| nova-cell | Restart nova-conductor → novncproxy → spicehtml5proxy → serialproxy → nova-ssh → **nova-libvirt** (retries 5; notifies Create libvirt SASL user) → Create libvirt SASL user → nova-compute → nova-compute-ironic → fake → Wait for nova-compute services (upgrade only, 30 s pause) | libvirt is restarted **before** nova-compute | `roles/nova-cell/handlers/main.yml:1-204` |
 | neutron | one handler per agent/server | none | `roles/neutron/handlers/main.yml` |
 | openvswitch | Restart openvswitch-db-server (→ Waiting for openvswitch_db) → Restart openvswitch-vswitchd | – | `roles/openvswitch/handlers/main.yml:1-42` |
 

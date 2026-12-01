@@ -1,12 +1,12 @@
 ---
 title: Ansible listings
-description: "Ansible 2.9.27's own parse of the unmodified Kolla-Ansible ussuri-eol playbooks: the --list-tags and --list-tasks listings and their limits."
+description: "Ansible 2.9.27's own parse of the unmodified Kolla-Ansible victoria-eol playbooks: the --list-tags and --list-tasks listings and their limits."
 tags: [tags, evidence]
 ---
 
 # Ansible listings
 
-These two files are Ansible 2.9.27's own parse of the unmodified Kolla-Ansible `ussuri-eol` playbooks. They list
+These two files are Ansible 2.9.27's own parse of the unmodified Kolla-Ansible `victoria-eol` playbooks. They list
 what the playbooks contain; nothing was executed against a host.
 
 | File | Command (from the kolla-ansible checkout, multinode inventory) |

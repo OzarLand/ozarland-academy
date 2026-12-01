@@ -1,6 +1,6 @@
 ---
 title: Find it fast
-description: Typical operator questions about Kolla-Ansible Ussuri Day-2 runs, each with the section that answers it and how the answer is labelled there.
+description: Typical operator questions about Kolla-Ansible Victoria Day-2 runs, each with the section that answers it and how the answer is labelled there.
 tags: [tags, limit, serial, loop-notify, genconfig, deploy-containers, kolla-set-configs, images, one-shot, scaling, risk, unknowns]
 ---
 
@@ -76,7 +76,7 @@ are the reference.
 ## Related
 
 - [Ten things to know before a production run](ten-things-to-know.md) — ten things to know before running Kolla-Ansible
-  Ussuri on production
+  Victoria on production
 - [Conventions and evidence labels](conventions.md) — the definition of [CODE] and [NOT AVAILABLE]
 - [Operations](../operations/index.md) — the operation pages, each with its commands
 - [Tag index](../risk/tag-index.md) — lookup by tag

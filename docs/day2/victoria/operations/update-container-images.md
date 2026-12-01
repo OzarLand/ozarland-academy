@@ -74,7 +74,7 @@ Every host that runs at least one container whose image reference changed:
 - **network nodes:** agents, OVS, haproxy, keepalived;
 - **controllers:** everything else.
 
-`pull` itself never restarts anything. It is safe to run in advance; the Ussuri docs recommend `pull` before
+`pull` itself never restarts anything. It is safe to run in advance; the Victoria docs recommend `pull` before
 `upgrade`.
 
 ## 4. Risks
@@ -91,7 +91,7 @@ Every host that runs at least one container whose image reference changed:
     `roles/ironic/tasks/bootstrap_service.yml:16`, kolla `docker/ironic/ironic-api/extend_start.sh:5-9`);
   - RabbitMQ is not stopped cluster-wide, but restarted node by node (`roles/rabbitmq/handlers/main.yml:6-26`);
   - Neutron (default `neutron_enable_rolling_upgrade: yes`): instead of expand → restart → contract
-    (`roles/neutron/tasks/rolling_upgrade.yml:13-93`), `bootstrap_neutron` runs `neutron-db-manage … upgrade head` for
+    (`roles/neutron/tasks/rolling_upgrade.yml:13-88`), `bootstrap_neutron` runs `neutron-db-manage … upgrade head` for
     neutron, neutron-dynamic-routing, neutron-fwaas and neutron-vpnaas with the new image **before** the handlers
     restart the old `neutron_server` containers (kolla `docker/neutron/neutron-server/extend_start.sh:5-12`;
     `roles/neutron/tasks/deploy.yml:18-21`, `bootstrap_service.yml:2-22`) [CODE]. [NOT AVAILABLE] Whether

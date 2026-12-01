@@ -1,7 +1,7 @@
 ---
 template: home.html
 title: Kolla-Ansible Academy
-description: "Source-level study of Kolla-Ansible 10.x (OpenStack Ussuri, tag ussuri-eol): what each tag really executes and what commands do to a running platform."
+description: "Source-level study of Kolla-Ansible 11.x (OpenStack Victoria, tag victoria-eol): what each tag really executes and what commands do to a running platform."
 tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 ---
 
@@ -128,19 +128,19 @@ linked section says, and the linked section is the reference.
 
 <img src="assets/images/S3-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds an open book, with a compass, route pins and a small lantern on the satchel and belt.">
 
-The portal is a source-level study of Kolla-Ansible `ussuri-eol` (`openstack/kolla-ansible`, tag `ussuri-eol`, HEAD
-`8a94fe9`). All conclusions come from the Ussuri implementation, not from newer releases ([Method and limits of the
+The portal is a source-level study of Kolla-Ansible `victoria-eol` (`openstack/kolla-ansible`, tag `victoria-eol`, HEAD
+`0ea4146`). All conclusions come from the Victoria implementation, not from newer releases ([Method and limits of the
 study](reference/method-and-limits.md)).
 
 | Component | Version |
 |---|---|
-| OpenStack release | Ussuri (`openstack_release: "ussuri"`, `ansible/group_vars/all.yml:530`) |
-| Kolla-Ansible | 10.x series, the Ussuri series: tag `ussuri-eol`, commit `8a94fe9`. The last numbered release tag of the series in `openstack/kolla-ansible` is `10.4.0`; `ussuri-eol` is a later commit |
-| Kolla (images) | tag `ussuri-eol` of `openstack/kolla` |
+| OpenStack release | Victoria (`openstack_release: "ussuri"`, `ansible/group_vars/all.yml:530`) |
+| Kolla-Ansible | 11.x series, the Victoria series: tag `victoria-eol`, commit `0ea4146`. The last numbered release tag of the series in `openstack/kolla-ansible` is `10.4.0`; `victoria-eol` is a later commit |
+| Kolla (images) | tag `victoria-eol` of `openstack/kolla` |
 | Ansible | 2.9.27 |
 
-- **Source code only.** The study rests only on reading source code: kolla-ansible `ussuri-eol`, the kolla image
-  repository `ussuri-eol`, and the Ansible 2.9.27 source (2.8.20 for comparison). The only Ansible output used is its
+- **Source code only.** The study rests only on reading source code: kolla-ansible `victoria-eol`, the kolla image
+  repository `victoria-eol`, and the Ansible 2.9.27 source (2.8.20 for comparison). The only Ansible output used is its
   `--list-tags`/`--list-tasks` parse of the playbooks, which runs nothing against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.
 - **No container or VM behaviour is used as evidence.** Every statement about data-plane or VM impact is

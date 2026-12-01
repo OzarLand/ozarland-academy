@@ -1,6 +1,6 @@
 ---
 title: Technical findings
-description: The fifteen headline findings of the Kolla-Ansible ussuri-eol source study, F1 to F15, each with its evidence and why it matters.
+description: The fifteen headline findings of the Kolla-Ansible victoria-eol source study, F1 to F15, each with its evidence and why it matters.
 tags: [evidence, loop-notify, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, docker]
 remember:
   - "Restart blast radius is per role-on-host, not per container: a nova-compute-only change restarts <code>nova_libvirt</code> and <code>nova_ssh</code>. <span class=\"ev ev-code\">CODE</span>"
@@ -9,17 +9,17 @@ remember:
   - "Same-tag image rebuilds are not picked up by <code>deploy</code>/<code>reconfigure</code>/<code>upgrade</code>: only absent images are pulled; an explicit <code>pull</code> is required. <span class=\"ev ev-code\">CODE</span>"
   - "<code>--limit</code> does not confine actions: \"only the new compute\" still executes DB-sync containers on a controller. <span class=\"ev ev-code\">CODE</span>"
 quiz:
-  - q: "In Ussuri, how long does a container still running after SIGTERM get before it is killed on a stop?"
+  - q: "In Victoria, how long does a container still running after SIGTERM get before it is killed on a stop?"
     options: ["60 s, the value of <code>docker_graceful_timeout</code>", "10 s: the <code>kolla_docker</code> argument defaults override <code>common_options</code>"]
     answer: 1
     explain: "<code>docker_graceful_timeout</code> and <code>docker_client_timeout</code> are ignored <span class=\"ev ev-code\">CODE</span>: the argument defaults (10 s, 120 s) override <code>common_options</code>, so every stop sends SIGKILL to a container still running 10 s after SIGTERM. The release note claiming 60 s has no effect."
     see: "f3--docker_graceful_timeout-and-docker_client_timeout-are-ignored"
-  - q: "In Ussuri, what does <code>-t common</code> do?"
+  - q: "In Victoria, what does <code>-t common</code> do?"
     options: ["Nothing: it is a no-op, because tags on the dynamic <code>include_tasks</code> do not propagate to the included tasks", "It renders the common configs and restarts what changed"]
     answer: 0
     explain: "<code>-t common</code> is a no-op <span class=\"ev ev-code\">CODE</span>. <code>common</code> changes (fluentd/cron/toolbox) are applied by whatever run first reaches the host, often unexpectedly."
     see: "f2---t-common-is-a-no-op"
-  - q: "In Ussuri, with default flags, does <code>reconfigure</code> run Neutron's DB sync?"
+  - q: "In Victoria, with default flags, does <code>reconfigure</code> run Neutron's DB sync?"
     options: ["Yes: as for most services, it re-runs the DB-sync bootstrap container", "Only when <code>neutron_enable_rolling_upgrade</code> is left at its default", "No: with the default <code>neutron_enable_rolling_upgrade: \"yes\"</code>, <code>bootstrap_neutron</code> runs on <code>deploy</code> but is skipped on <code>reconfigure</code>"]
     answer: 2
     explain: "Neutron is the exception to <code>reconfigure</code> = <code>deploy</code> <span class=\"ev ev-code\">CODE</span>: a reconfigure re-runs Neutron's DB create/grant tasks but not its DB sync. Only non-default flags (<code>enable_neutron_sfc</code>, or <code>neutron_enable_rolling_upgrade: \"no\"</code>) make it apply Neutron schema migrations."
@@ -31,7 +31,7 @@ quiz:
 The study consolidates three things. This page holds the first:
 
 1. what was established and how (evidence level): the headline findings below;
-2. implementation limitations and bugs found in `ussuri-eol`: [Known bugs and
+2. implementation limitations and bugs found in `victoria-eol`: [Known bugs and
    limitations](../troubleshooting/known-bugs-and-limitations.md);
 3. what the sources do not establish: [Open questions](../troubleshooting/open-questions.md) and [What is not
    known](../troubleshooting/what-is-not-known.md).
@@ -74,7 +74,7 @@ used as evidence.
 | | |
 |---|---|
 | **Finding** | **Loop-notify amplification.** When a config/check task loops over a role's services and *one* item changes, Ansible 2.9 notifies the handlers of *all* executed items. In Kolla this means a change for one container restarts every container of that role on that host. A nova-compute-only change restarts `nova_libvirt` and `nova_ssh`; a scheduler-only change restarts `nova_api`; a change on a network node restarts all neutron agents there |
-| **Evidence** | [CODE] ansible 2.9.27 `lib/ansible/plugins/strategy/__init__.py:616-623`, `lib/ansible/executor/task_executor.py:790`; `roles/nova-cell/tasks/check-containers.yml:2-20`, `roles/nova/tasks/config.yml:51-69`, `roles/neutron/tasks/check-containers.yml:2-18`; walk-through in [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
+| **Evidence** | [CODE] ansible 2.9.27 `lib/ansible/plugins/strategy/__init__.py:616-623`, `lib/ansible/executor/task_executor.py:790`; `roles/nova-cell/tasks/check-containers.yml:2-21`, `roles/nova/tasks/config.yml:51-69`, `roles/neutron/tasks/check-containers.yml:2-19`; walk-through in [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | **Why it matters** | Restart blast radius is per *role-on-host*, not per container. libvirt restarts far more often than operators expect |
 
 <a id="f2"></a>
@@ -104,7 +104,7 @@ used as evidence.
 | | |
 |---|---|
 | **Finding** | **Same-tag image rebuilds are not picked up by `deploy`/`reconfigure`/`upgrade`.** Only absent images are pulled; an explicit `pull` is required |
-| **Evidence** | [CODE] `kolla_docker.py:843-846`, `:403-413` |
+| **Evidence** | [CODE] `kolla_docker.py:843-846`, `:410-420` |
 | **Why it matters** | Mutable tags create silent drift between hosts. A later unrelated `pull` turns into a mass recreate |
 
 <a id="f5"></a>
@@ -124,7 +124,7 @@ used as evidence.
 | | |
 |---|---|
 | **Finding** | **Global inputs are rendered into per-host files.** `enable_*` flags, RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files |
-| **Evidence** | [CODE] `group_vars/all.yml:215,225`; `nova-cell/templates/nova.conf.j2`; `neutron/templates/neutron.conf.j2:123` (memcached list, shared by the OVS agent on computes); `common/tasks/config.yml:109-240` |
+| **Evidence** | [CODE] `group_vars/all.yml:215,225`; `nova-cell/templates/nova.conf.j2`; `neutron/templates/neutron.conf.j2:123` (memcached list, shared by the OVS agent on computes); `common/tasks/config.yml:109-245` |
 | **Why it matters** | Small central changes cause fleet-wide restarts |
 
 <a id="f7"></a>
@@ -174,7 +174,7 @@ used as evidence.
 | | |
 |---|---|
 | **Finding** | **The `openvswitch_agent.ini` merge** includes the operator's `ml2_conf.ini` overrides |
-| **Evidence** | [CODE] `roles/neutron/tasks/config.yml:172-190` |
+| **Evidence** | [CODE] `roles/neutron/tasks/config.yml:184-199` |
 | **Why it matters** | Server-side ML2 changes restart every OVS agent |
 
 <a id="f12"></a>
@@ -184,7 +184,7 @@ used as evidence.
 | | |
 |---|---|
 | **Finding** | **The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start** when `enable_neutron_agent_ha: yes`; its comment says this removes all L3 namespaces (what the command does is neutron code: [NOT AVAILABLE]) |
-| **Evidence** | [CODE] `neutron-l3-agent-wrapper.sh.j2:5-12` |
+| **Evidence** | [CODE] `neutron-l3-agent-wrapper.sh.j2:5-11` |
 | **Why it matters** | [NOT AVAILABLE] Whether an L3 agent restart interrupts router traffic on that node ([Q4](../troubleshooting/open-questions.md#q4)) |
 
 <a id="f13"></a>
@@ -194,7 +194,7 @@ used as evidence.
 | | |
 |---|---|
 | **Finding** | **The Nova deploy order** puts nova-compute before OVS and the Neutron agents on new computes |
-| **Evidence** | [CODE] `site.yml:710-780` |
+| **Evidence** | [CODE] `site.yml:712-769` |
 | **Why it matters** | [NOT AVAILABLE] Whether instances can be scheduled on such a compute before the later plays finish ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)); relevant when adding computes one by one |
 
 <a id="f14"></a>
@@ -220,7 +220,7 @@ used as evidence.
 ## Related
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md) — implementation limitations and bugs
-  found in `ussuri-eol`
+  found in `victoria-eol`
 - [Open questions](../troubleshooting/open-questions.md) — [Q1–Q14](../troubleshooting/open-questions.md#q1), among them
   [Q4](../troubleshooting/open-questions.md#q4), which F12 refers to
 - [What is not known](../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic

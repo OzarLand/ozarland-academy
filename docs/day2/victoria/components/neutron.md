@@ -58,7 +58,7 @@ them.
 - [R4](../risk/risk-register.md#r4), precautions for a change of memcached membership: plan as a dataplane change, like
   R3/R5: batch with `--limit` or `ANSIBLE_SERIAL`, network nodes one at a time; low-traffic window.
 - [R12](../risk/risk-register.md#r12), precautions for changing `openstack_tag` / `*_tag` and running `deploy` instead
-  of `upgrade`: use `pull` then `upgrade` (Ussuri docs); per-service tags; `ANSIBLE_SERIAL`.
+  of `upgrade`: use `pull` then `upgrade` (Victoria docs); per-service tags; `ANSIBLE_SERIAL`.
 - [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets): the bootstrap step always runs
   the Neutron DB and user/grant tasks (skipped only with `use_preconfigured_databases`) [CODE], so MariaDB must be
   reachable.

@@ -36,10 +36,10 @@ says how the pages are built.
 The same two labels are used everywhere, and this is their single definition. The study rests only on reading source
 code; nothing was run against a host, and no run is used as evidence.
 
-- **[CODE]** shown by the sources, with a `path:line` citation nearby: kolla-ansible `ussuri-eol` (unprefixed paths),
-  the kolla image repository `ussuri-eol` when the path has a `kolla` prefix (e.g. kolla
-  `docker/base/set_configs.py:417-420`), the Ansible source when the path has an `ansible 2.9.27` prefix (or
-  `ansible 2.8.20`, read for comparison), and the `--list-tags` and `--list-tasks` listings in [Ansible
+- **[CODE]** shown by the sources, with a `path:line` citation nearby: kolla-ansible `victoria-eol` (unprefixed paths),
+  the kolla image repository `victoria-eol` when the path has a `kolla` prefix (e.g. kolla
+  `docker/base/set_configs.py:417-420`), the Ansible source when the path has an `ansible 2.9.27` prefix, and the
+  `--list-tags` and `--list-tasks` listings in [Ansible
   listings](../reference/listings/index.md) (Ansible's own parse of the playbooks).
 - **[NOT AVAILABLE]** the sources do not establish it.
 
@@ -54,7 +54,7 @@ is used only where the corpus supports it:
 | Class | Meaning | Support in the corpus |
 |---|---|---|
 | `read-only` | The corpus says the command changes nothing. | `prechecks`: the row "Pre-deployment checks" of [Predict and inspect a run](../operations/predict-a-run.md) says "Read-only", and [fact sheet E §5](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#5-ansiblerolesprechecks-kolla-ansible-prechecks) found no module that modifies state in the precheck files. The study titled the section that became that page "Inspection (no changes)". On the same page, `genconfig` writes config (next class) and whether a check-mode run fails or gives partial results is [NOT AVAILABLE]. |
-| `writes-config` | The command renders config and restarts no Docker container. | `genconfig`: row `genconfig` of [Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does) (config written, all container restarts skipped) and step 1 of the [Pre-execution checklist](../operations/pre-execution-checklist.md), which also describes the one exception, the handlers of the deprecated nova-hyperv role. |
+| `writes-config` | The command renders config and restarts no Docker container. | `genconfig`: row `genconfig` of [Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does) (config written, all container restarts skipped) and step 1 of the [Pre-execution checklist](../operations/pre-execution-checklist.md). |
 | `pulls-images` | The command downloads images; running containers do not change. | `pull` never changes running containers [CODE] ([Update container images §1.1](../operations/update-container-images.md#11-images)); row `pull` of [Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does); [R11](../risk/risk-register.md#r11). |
 | `restarts-on-drift` | The command can restart containers, only if drift is detected. | The "Restarts" convention of the [command sections](../operations/index.md#conventions-used-by-the-command-sections) and the definition of [drift](../operations/index.md#drift); the "Containers that can restart" column of [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table). |
 | `recreates-containers` | The command recreates containers (stop, rm, create, start) when their image or parameters differ. | The entry "restart vs recreate" of the [Glossary](../reference/glossary.md); [Update container images §2](../operations/update-container-images.md#2-how-image-pulling-and-recreation-work-code); [R12](../risk/risk-register.md#r12). |

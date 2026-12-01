@@ -1,6 +1,6 @@
 ---
 title: Deployment execution flow
-description: "How Kolla-Ansible Ussuri decides what runs when: play order, steps inside a role, handler flush points, batching, and how the actions differ."
+description: "How Kolla-Ansible Victoria decides what runs when: play order, steps inside a role, handler flush points, batching, and how the actions differ."
 tags: [deploy, reconfigure, upgrade, deploy-containers, genconfig, pull, stop, handlers, serial, one-shot, nova]
 remember:
   - "There is no dependency resolution: order comes from play order, the <code>common</code> meta dependency, task order inside a role, handler flush points and <code>serial</code>. <span class=\"ev ev-code\">CODE</span>"
@@ -28,7 +28,7 @@ quiz:
 
 # Deployment execution flow
 
-How Kolla-Ansible Ussuri decides *what runs when*: play order, the steps inside each role, handler flush points,
+How Kolla-Ansible Victoria decides *what runs when*: play order, the steps inside each role, handler flush points,
 batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genconfig`, `pull` and `stop` differ.
 
 > [!NOTE]
@@ -60,7 +60,7 @@ batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genc
 
 ## 1. How the order is decided
 
-There is **no dependency resolution** in Kolla-Ansible Ussuri. Order comes from five mechanisms only [CODE]:
+There is **no dependency resolution** in Kolla-Ansible Victoria. Order comes from five mechanisms only [CODE]:
 
 | Mechanism | Effect | Evidence |
 |---|---|---|
@@ -124,7 +124,7 @@ Notable order facts [CODE]:
   with a `[barbican]` section before Barbican exists. [NOT AVAILABLE] Whether this has any effect before encrypted
   volumes are used.
 - **Octavia is near the end.** Its amphora resources (image, flavor, network, security group, keypair, certificates) are
-  not created by Kolla in Ussuri; they are manual ([fact sheet
+  not created by Kolla in Victoria; they are manual ([fact sheet
   D](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md)).
 
 ### 2.3 Nova deployment (`ansible/nova.yml`)

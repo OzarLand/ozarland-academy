@@ -11,7 +11,7 @@ What adding, removing or replacing a controller triggers on the rest of the plat
 `memcached` groups, which are children of `control` in the default inventory. The page gives no command line and no
 verification steps: it states what restarts, with the risks R3 and R4, lists what restarts when `control04` is added and
 `-t nova,neutron reconfigure` is run, and says that Galera and RabbitMQ membership changes need their own procedures
-(Ussuri has no automated member removal).
+(Victoria has no automated member removal).
 
 The scenario section is written for the [assumed deployment](index.md#assumed-deployment).
 
@@ -30,7 +30,7 @@ The scenario section is written for the [assumed deployment](index.md#assumed-de
   and [R4](../risk/risk-register.md#r4) in [Risk register](../risk/risk-register.md)). A `memcached`-only change does
   not touch nova-compute (the compute `nova.conf` has no memcache list) but still restarts the neutron agents on
   computes (`neutron.conf`).
-- Galera and RabbitMQ membership changes need their own procedures. Ussuri has no automated member removal (fact sheets
+- Galera and RabbitMQ membership changes need their own procedures. Victoria has no automated member removal (fact sheets
   [A](../reference/factsheets/a-infra-lb-ovn.md), [B](../reference/factsheets/b-mariadb-rabbitmq-keystone.md)).
 
 ## 2. Change control-plane membership (add or remove a controller)

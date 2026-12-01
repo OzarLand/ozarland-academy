@@ -1,13 +1,13 @@
 ---
 title: Risk register
-description: 25 potentially dangerous operations on a running Kolla-Ansible Ussuri platform, with impact, likelihood, severity, precautions and evidence.
+description: 25 potentially dangerous operations on a running Kolla-Ansible Victoria platform, with impact, likelihood, severity, precautions and evidence.
 tags: [risk, nova, libvirt, neutron, openvswitch, haproxy, mariadb, rabbitmq, memcached, keystone, glance, swift, deploy, reconfigure, upgrade, pull, stop, destroy, bootstrap-servers, mariadb-recovery, loop-notify, limit, images, inventory]
 remember:
   - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16)."
   - "A config change touching nova-compute, then <code>deploy</code>/<code>reconfigure</code>, restarts <code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code> on every affected compute, all at once with the default serial 0."
   - "Whether running VMs keep running, and whether live migrations in flight fail, during that restart is <span class=\"ev ev-na\">NOT AVAILABLE</span>"
   - "Before a nova-compute change: <code>genconfig</code> + <code>diff</code>, then <code>deploy-containers --limit</code> in batches; drain live migrations first; validate libvirt restart behaviour in staging."
-  - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (Ussuri docs)."
+  - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (Victoria docs)."
 scenarios:
   - title: "A new image tag on a running cloud"
     situation: "You must move your production cloud to a new <code>openstack_tag</code>. A colleague has already changed the tag in <code>globals.yml</code> and proposes to run <code>kolla-ansible deploy</code>, \"since deploy is idempotent anyway\"."
@@ -15,7 +15,7 @@ scenarios:
     choices:
       - text: "Run <code>kolla-ansible pull</code> first, then <code>upgrade</code> with per-service tags and <code>ANSIBLE_SERIAL</code>."
         verdict: "best"
-        why: "These are exactly the precautions for R12 (Image tag change run with <code>deploy</code> instead of <code>upgrade</code>): use <code>pull</code> then <code>upgrade</code> (Ussuri docs); per-service tags; <code>ANSIBLE_SERIAL</code>."
+        why: "These are exactly the precautions for R12 (Image tag change run with <code>deploy</code> instead of <code>upgrade</code>): use <code>pull</code> then <code>upgrade</code> (Victoria docs); per-service tags; <code>ANSIBLE_SERIAL</code>."
       - text: "Run <code>kolla-ansible deploy</code> with the new tag, as proposed."
         verdict: "avoid"
         why: "This is R12, rated Critical: every container is recreated (fleet-wide), and upgrade-specific steps (RPC pin removal, nova-status check, online migrations, except Placement's) do not run. For Neutron, <code>bootstrap_neutron</code> runs <code>neutron-db-manage … upgrade head</code> with the new image before the old <code>neutron_server</code> containers restart."
@@ -57,7 +57,7 @@ quiz:
 
 # Risk register
 
-Potentially dangerous operations on a running Kolla-Ansible Ussuri platform: their impact and the precautions to take
+Potentially dangerous operations on a running Kolla-Ansible Victoria platform: their impact and the precautions to take
 before running them. Ratings are relative to a production cloud with running VMs.
 
 > [!NOTE]
@@ -126,7 +126,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 | **Likelihood** | High |
 | **Severity** | High |
 | **Precautions** | `genconfig` + `diff`, then `deploy-containers --limit` in batches, or `ANSIBLE_SERIAL`; drain live migrations first; validate libvirt restart behaviour in staging |
-| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-20`, `roles/nova-cell/defaults/main.yml:3-54`, `nova.yml:132`; ansible 2.9.27 `lib/ansible/executor/playbook_executor.py:276-278` (serial 0 = one batch); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
+| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-21`, `roles/nova-cell/defaults/main.yml:3-58`, `nova.yml:132`; ansible 2.9.27 `lib/ansible/executor/playbook_executor.py:276-278` (serial 0 = one batch); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
 
 <a id="r2"></a>
 
@@ -142,7 +142,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 | **Likelihood** | High |
 | **Severity** | Medium–High |
 | **Precautions** | Treat `enable_*` changes as fleet-wide changes. Roll out with `--limit` batches |
-| **Evidence** | `roles/common/tasks/config.yml:109-240`, `roles/common/defaults/main.yml:105-187`, `roles/common/tasks/check-containers.yml:2-17` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); `roles/nova-cell/templates/nova.conf.j2:235-240`; `site.yml:142-143`, `nova.yml:29-132`, `inventory/multinode:133-134,292-314` |
+| **Evidence** | `roles/common/tasks/config.yml:109-245`, `roles/common/defaults/main.yml:126-206`, `roles/common/tasks/check-containers.yml:2-17` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); `roles/nova-cell/templates/nova.conf.j2:235-240`; `site.yml:142-143`, `nova.yml:29-132`, `inventory/multinode:133-134,292-314` |
 
 <a id="r3"></a>
 
@@ -174,7 +174,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 | **Likelihood** | Certain |
 | **Severity** | High |
 | **Precautions** | Plan as a dataplane change, like R3/R5: batch with `--limit` or `ANSIBLE_SERIAL`, network nodes one at a time; low-traffic window |
-| **Evidence** | [fact sheet B §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) item 2, [§3.10](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#310-runtime-dependency-of-other-services-on-keystone-grep-across-ansiblerolestemplates); `roles/neutron/templates/neutron.conf.j2:123`, `roles/neutron/tasks/config.yml:73-98` |
+| **Evidence** | [fact sheet B §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) item 2, [§3.10](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#310-runtime-dependency-of-other-services-on-keystone-grep-across-ansiblerolestemplates); `roles/neutron/templates/neutron.conf.j2:123`, `roles/neutron/tasks/config.yml:87-113` |
 
 <a id="r5"></a>
 
@@ -190,7 +190,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 | **Likelihood** | Certain |
 | **Severity** | High |
 | **Precautions** | Put server-only options in `neutron/neutron-server.conf`, or check the rendered `openvswitch_agent.ini` diff |
-| **Evidence** | `roles/neutron/tasks/config.yml:172-190`, `roles/neutron/tasks/check-containers.yml:2-18` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
+| **Evidence** | `roles/neutron/tasks/config.yml:184-199`, `roles/neutron/tasks/check-containers.yml:2-19` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
 
 <a id="r6"></a>
 
@@ -301,8 +301,8 @@ before running them. Ratings are relative to a production cloud with running VMs
 | **API impact** | yes |
 | **Likelihood** | Certain |
 | **Severity** | Critical |
-| **Precautions** | Use `pull` then `upgrade` (Ussuri docs); per-service tags; `ANSIBLE_SERIAL` |
-| **Evidence** | `kolla_docker.py:410-425,819-841` (new image → recreate); `doc/source/user/operating-kolla.rst:119-142`; `roles/neutron/tasks/deploy.yml:18-21`, `roles/neutron/tasks/bootstrap_service.yml:2-22`, `roles/neutron/tasks/rolling_upgrade.yml:13-93`; kolla `docker/neutron/neutron-server/extend_start.sh:5-12`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:204`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
+| **Precautions** | Use `pull` then `upgrade` (Victoria docs); per-service tags; `ANSIBLE_SERIAL` |
+| **Evidence** | `kolla_docker.py:410-425,819-841` (new image → recreate); `doc/source/user/operating-kolla.rst:119-142`; `roles/neutron/tasks/deploy.yml:18-21`, `roles/neutron/tasks/bootstrap_service.yml:2-22`, `roles/neutron/tasks/rolling_upgrade.yml:13-88`; kolla `docker/neutron/neutron-server/extend_start.sh:5-12`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:204`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
 
 <a id="r13"></a>
 

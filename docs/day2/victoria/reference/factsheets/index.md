@@ -1,12 +1,12 @@
 ---
 title: Per-role fact sheets
-description: Five per-role fact sheets read from the ussuri-eol sources, how they were checked, and the eleven corrections that apply to them.
+description: Five per-role fact sheets read from the victoria-eol sources, how they were checked, and the eleven corrections that apply to them.
 tags: [evidence, haproxy, keepalived, memcached, chrony, ovn, mariadb, rabbitmq, keystone, glance, placement, cinder, horizon, heat, barbican, octavia, swift, manila, bootstrap-servers, prechecks, destroy]
 ---
 
 # Per-role fact sheets
 
-Five fact sheets produced by systematic source reading of `ussuri-eol`. Every **FACT** carries a `path:line`
+Five fact sheets produced by systematic source reading of `victoria-eol`. Every **FACT** carries a `path:line`
 reference relative to the kolla-ansible repository root, the kolla image repository (kolla `docker/...`) or the
 Ansible source (ansible 2.9.27 `lib/ansible/...`). Anything these sources do not establish is labelled
 **NOT AVAILABLE**.
@@ -45,7 +45,7 @@ How the sheets were checked:
 effective stop timeout of every `kolla_docker` stop/restart is **10 s**. In `kolla_docker.generate_module()`, a module
 parameter that is not `None` overrides `common_options`, and `graceful_timeout` defaults to `10`. The code shows it: the
 argument spec sets `default=10` (`ansible/library/kolla_docker.py:1095`), the merge loop skips only `None` values
-(`:1037-1047`), and `stop_container` and `restart_container` pass the value to `docker stop` (`:871-884,892-903`). Sheet
+(`:1141-1151`), and `stop_container` and `restart_container` pass the value to `docker stop` (`:974-987,995-1006`). Sheet
 C states it correctly. Sheet A (common mechanics, [§1.8](a-infra-lb-ovn.md#18-operationally-notable-behaviour)), sheet
 B's "Graceful stop" row and sheet E ([§2.4](e-host-bootstrap-ops-playbooks.md#24-blast-radius-of-a-restart),
 [§13](e-host-bootstrap-ops-playbooks.md#13-day-2-and-scale-knobs-etckollaglobalsyml-and-ansiblegroup_varsallyml)) had
@@ -61,7 +61,7 @@ nova-scheduler hosts. It does so on `deploy` and `reconfigure` runs that select 
 `nova-refresh-scheduler-cell-cache` tag, or no tag (`ansible/nova.yml:140-156`,
 `roles/nova/tasks/refresh_scheduler_cell_cache.yml:10`).
 
-**Erratum (sheet B [§3.10][sheet-b-310], memcached counts).** In `ussuri-eol`, **35** roles have `memcache_secret_key`
+**Erratum (sheet B [§3.10][sheet-b-310], memcached counts).** In `victoria-eol`, **35** roles have `memcache_secret_key`
 in their templates, not 34, and **37** (not 36) have `memcache_servers`/`memcached_servers`. The memcached *host list*
 is embedded by **38** roles:
 - 37 loop over `groups['memcached']` in their templates (this includes horizon, whose `CACHES.LOCATION` uses the
@@ -77,7 +77,7 @@ itself. It reaches it through a chain: `import_tasks: proxy_loadbalancer.yml`, t
 cell_proxy_loadbalancer.yml`, then `import_role: haproxy-config`, with `tags: always` at every level. The effect is the
 same.
 
-**Erratum (image-side statements, kolla `ussuri-eol` read later).** The kolla image sources were read after the
+**Erratum (image-side statements, kolla `victoria-eol` read later).** The kolla image sources were read after the
 sheets were written. The main changes, now made in the sheets, are:
 - sheet A: keepalived's `/check_alive.sh` does query the haproxy stats socket (kolla
   `docker/keepalived/check_alive.sh:6`). The haproxy image ships a reload helper that kolla-ansible ussuri never calls
@@ -89,7 +89,7 @@ sheets were written. The main changes, now made in the sheets, are:
   `docker/glance/glance-api/extend_start.sh:5-9`). The heat bootstrap creates the heat domain and user only when the
   domain is absent (kolla `docker/heat/heat-api/extend_start.sh:5-17`). Horizon runs `collectstatic` only when its
   settings hash is missing or differs, a dashboard plugin is added or removed, or `FORCE_GENERATE=yes` (kolla
-  `docker/horizon/extend_start.sh:57-63,322-337,368-372`);
+  `docker/horizon/extend_start.sh:57-63,306-323,352-356`);
 - sheet D: swift config and rings are copied into a container only at its start (kolla `docker/base/start.sh:11`,
   `docker/base/set_configs.py:401-403`). Only `swift_rsyncd` fixes `/srv/node` ownership at start (kolla
   `docker/swift/swift-rsyncd/extend_start.sh:3`).
@@ -98,7 +98,7 @@ In the same pass, sheet E [§11](e-host-bootstrap-ops-playbooks.md#11-toolskolla
 `reconfigure`, `upgrade` overrides a user `-e kolla_serial` (`tools/kolla-ansible:432`). Sheets B and C also now cite
 the kolla source for several image-side statements that were earlier only inferred and that it confirms, for example the
 keystone, cinder and horizon bootstrap commands and glance's recursive chown of `/var/lib/glance`. Statements that cite
-a kolla path (kolla `docker/...`, relative to the root of the kolla image repository at `ussuri-eol`) are [CODE]. Other
+a kolla path (kolla `docker/...`, relative to the root of the kolla image repository at `victoria-eol`) are [CODE]. Other
 image-side statements in the sheets are **NOT AVAILABLE**. See [Kolla images](../../concepts/kolla-images.md).
 
 **Context the sheets do not repeat.** The sheets were written before the Ansible 2.9 source was read for looped tasks:
@@ -136,7 +136,7 @@ bullets (eight corrections) were also made in the sheets themselves:
   partition during the rolling recreate rested on that wrong premise; the corrected behaviour is in the second rabbitmq
   row of [Known bugs and limitations](../../troubleshooting/known-bugs-and-limitations.md).
 - **[Fact sheet C](c-glance-placement-cinder-horizon-heat.md)**, four image-side statements, checked against the kolla
-  `ussuri-eol` sources ([F15](../findings.md#f15), [Q14](../../troubleshooting/open-questions.md#q14) and [Kolla images
+  `victoria-eol` sources ([F15](../findings.md#f15), [Q14](../../troubleshooting/open-questions.md#q14) and [Kolla images
   §4](../../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run),
   [§5.2](../../concepts/kolla-images.md#52-horizon-static-assets)):
   - Placement online data migrations also run on every deploy/reconfigure, inside `bootstrap_placement`, not only on
@@ -155,7 +155,7 @@ bullets (eight corrections) were also made in the sheets themselves:
   [F15](../findings.md#f15), what the bootstrap containers run per image
 - [Kolla images](../../concepts/kolla-images.md) — the kolla image sources behind the image-side errata
 - [Known bugs and limitations](../../troubleshooting/known-bugs-and-limitations.md) — implementation limitations and
-  bugs found in `ussuri-eol`, among them the corrected RabbitMQ behaviour
+  bugs found in `victoria-eol`, among them the corrected RabbitMQ behaviour
 - [Tags §2.4](../../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) — loop-notify,
   the context the sheets do not repeat
 - [What is not known](../../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic

@@ -14,10 +14,10 @@ point, and which checks the study names.
 <img src="../assets/images/S3-what-is-not-known.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Ilyan lean over a map whose centre is still blank, marked at its edge by a small navy pennant.">
 
 > [!IMPORTANT]
-> The study rests only on reading source code: kolla-ansible `ussuri-eol`, the kolla image repository `ussuri-eol` and
+> The study rests only on reading source code: kolla-ansible `victoria-eol`, the kolla image repository `victoria-eol` and
 > the Ansible 2.9.27 source. Nothing was run against a host, there are no timings, and every statement about data-plane
 > or VM impact is [NOT AVAILABLE] ([Limits of this study](../reference/method-and-limits.md#limits-of-this-study)). All
-> conclusions come from the Ussuri implementation, not from newer releases.
+> conclusions come from the Victoria implementation, not from newer releases.
 >
 > During an incident, the portal can tell what Kolla will do given the inputs: tasks and restarts. What that does to VMs
 > and APIs depends on the environment and is mostly [NOT AVAILABLE] in these sources ([Code guarantees and environment
@@ -107,7 +107,7 @@ Rebuilt images that a run did not pick up are under [Images](#images).
 | After a tagged run, some hosts still have the old fluentd or logrotate files | After enabling or disabling a service that has a logrotate or fluentd input entry (`enable_X`), `fluentd`, `cron` and `kolla_toolbox` restart on every host where a play that runs `common` executes: the whole fleet for an untagged run, only the tagged service's hosts for a tagged run. The other hosts keep the old files until a later run includes `common` there. | [R2](../risk/risk-register.md#r2) |
 | `mariadb_backup` did nothing: every task was skipped | FACT: backup runs only on `groups['mariadb'][0]` and requires `enable_mariabackup: yes` (default `no`); otherwise every task is skipped silently. | [fact sheet E §9](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only); [Database operations](../operations/database-operations.md) |
 | `deploy -t barbican` alone: the `barbican_notifications` topic is not enabled | FACT: running `kolla-ansible deploy -t barbican` alone does not run the keystone play, so the `barbican_notifications` topic is not enabled in `keystone.conf`. NOT AVAILABLE: whether barbican-keystone-listener then receives project-deletion events. | [fact sheet D §1.6](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#16-operationally-notable) |
-| No amphora flavor, image, network or security group exists after an Octavia deploy | No amphora resources are created [CODE]: in Ussuri the role does not create the amphora flavor, image, keypair, lb-mgmt network, security group or certificates. | [Known bugs and limitations](known-bugs-and-limitations.md) (row `octavia`); [fact sheet D §2.5](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#25-openstack-resources-kolla-creates-none) |
+| No amphora flavor, image, network or security group exists after an Octavia deploy | No amphora resources are created [CODE]: in Victoria the role does not create the amphora flavor, image, keypair, lb-mgmt network, security group or certificates. | [Known bugs and limitations](known-bugs-and-limitations.md) (row `octavia`); [fact sheet D §2.5](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#25-openstack-resources-kolla-creates-none) |
 | No share type, service image or network exists after a Manila deploy | FACT: Kolla does not create share types, the service image or networks. | [fact sheet D §4.6](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#46-operationally-notable) |
 | A service tag did not touch MariaDB, RabbitMQ, memcached or Open vSwitch | A service tag never touches MariaDB, RabbitMQ or memcached containers (other plays), and it never touches OVS (unless `-t openvswitch`). Open vSwitch is not touched by `-t neutron` (separate play/tag). | [Reconfigure a single service §2](../operations/reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects); [Reconfigure Neutron §4](../operations/reconfigure-neutron.md#4-impact-on-networking) |
 
@@ -235,7 +235,7 @@ this index:
 | `--list-tags` does not show a tag | `--list-tags` lists only the tags it can see statically; tags that occur only inside dynamically included files, such as `service-rabbitmq`, do not appear. | [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) (paragraph "Validation") |
 | A `--check --diff` run skipped the `kolla_docker` tasks | `kolla_docker` does not declare check-mode support, so Ansible skips it under `--check` [CODE]. [NOT AVAILABLE] Whether such a run fails or gives partial results. | [Predict and inspect a run](../operations/predict-a-run.md) (row "Check-mode run"); [Tags §2.6](../risk/tags.md#26---list-tasks-is-not-usable-for-kolla-code); [Q9](open-questions.md#q9) |
 | `genconfig` plus `kolla_set_configs --check` did not predict what the run did | "`genconfig` + `--check`" under-reports some changes and over-reports others. | [F14](../reference/findings.md#f14) ("Why it matters"); [Kolla images §3.2](../concepts/kolla-images.md#32-what-is-never-compared); [Predict and inspect a run](../operations/predict-a-run.md) |
-| `docker ps` shows no health status | No Docker HEALTHCHECK is wired in Ussuri: `docker ps` shows no health status; service health must be checked from outside [CODE]. | [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) (item 17) |
+| `docker ps` shows no health status | No Docker HEALTHCHECK is wired in Victoria: `docker ps` shows no health status; service health must be checked from outside [CODE]. | [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) (item 17) |
 | `prechecks` with `-t <svc>` skipped the general prechecks | `-t <svc>` skips the `prechecks` role (untagged) but runs `<svc>/precheck.yml`. | [Predict and inspect a run](../operations/predict-a-run.md) (row "Pre-deployment checks") |
 | The tag name did not predict what the run did | A tag name does not describe the work a run performs. What runs depends on which plays carry or inherit the tag, the `common` role reaching each host for the first time, the haproxy play's per-service includes, handlers, which are never filtered by tags, and Ansible 2.9's loop-notify semantics. | [Tags](../risk/tags.md) ("The single most important rule"); [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) |
 | The same command was a no-op one day and a fleet-wide restart another day | The same command can be a no-op or a fleet-wide restart, depending on whether a rendered file changed. That in turn depends on global variables (`enable_*`, group membership, passwords), not only on the tagged service [CODE]. | [Tags §4](../risk/tags.md#4-practical-consequences) (item 3); [Component dependencies §5](../components/dependencies.md#5-compute-node-dependency-summary) |
@@ -417,7 +417,7 @@ cases it offers the dependencies and the restarts read from the code, and marks 
 
 ## Is it known?
 
-- [Known bugs and limitations](known-bugs-and-limitations.md) — the implementation limitations and bugs of `ussuri-eol`,
+- [Known bugs and limitations](known-bugs-and-limitations.md) — the implementation limitations and bugs of `victoria-eol`,
   by area: CLI, `site.yml`, `kolla_docker`, the kolla images and individual roles
 - [Findings](../reference/findings.md) — fifteen headline findings ([F1–F15](../reference/findings.md#f1)), each with
   its evidence and why it matters
@@ -445,7 +445,7 @@ cases it offers the dependencies and the restarts read from the code, and marks 
 ## Checks the corpus names
 
 The checks that the study names before and after a run, as links. This page adds none. No Docker HEALTHCHECK is wired in
-Ussuri: `docker ps` shows no health status, and service health must be checked from outside [CODE] ([Kolla images
+Victoria: `docker ps` shows no health status, and service health must be checked from outside [CODE] ([Kolla images
 §6](../concepts/kolla-images.md#6-day-2-consequences), item 17).
 
 | Page | Section | What it lists |

@@ -67,17 +67,17 @@ challenges:
       answer: 1
       explain: "A <code>run_once</code> task runs once per batch of its own play; compute discovery runs on the first compute of each nova-cell batch, so it repeats once per batch that contains computes <span class=\"ev ev-code\">CODE</span>."
       see: "operations/controlled-batches/#12-rolling-reconfigure-with-ansible_serial"
-    - q: "In Ussuri, does <code>kolla-ansible -t keystone reconfigure</code> also check and possibly restart the <code>common</code> containers (fluentd, cron, toolbox) on the keystone hosts?"
+    - q: "In Victoria, does <code>kolla-ansible -t keystone reconfigure</code> also check and possibly restart the <code>common</code> containers (fluentd, cron, toolbox) on the keystone hosts?"
       options: ["No: <code>common</code> runs only under <code>-t common</code>", "No: a service tag touches only its own containers and its frontend file", "Yes: <code>common</code> is a meta dependency, so it inherits the tag and runs on every host of the service play, with restarts if drift"]
       answer: 2
       explain: "The keystone play runs <code>common</code> on keystone hosts first: the meta dependency inherits the tag, and <code>common</code> does fluentd/cron/toolbox config plus a container check, restarting if drift."
       see: "operations/reconfigure-a-service/#2-execute-a-service-specific-tag-implicit-effects"
-    - q: "In Ussuri, with the default settings, does <code>-t neutron reconfigure</code> run a one-shot neutron DB sync container?"
+    - q: "In Victoria, with the default settings, does <code>-t neutron reconfigure</code> run a one-shot neutron DB sync container?"
       options: ["Yes, on every reconfigure", "No: none by default, because the neutron db sync is deploy-only while <code>neutron_enable_rolling_upgrade</code> is <code>yes</code>", "Yes, once per batch when <code>ANSIBLE_SERIAL</code> is set"]
       answer: 1
       explain: "The quick lookup table gives \"none by default\" for <code>-t neutron reconfigure</code>; likewise the untagged <code>reconfigure</code> runs the db sync of every enabled service except neutron."
       see: "operations/command-quick-lookup/"
-    - q: "Step 1 of the checklist runs <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code> before the real run. Can it restart anything in Ussuri?"
+    - q: "Step 1 of the checklist runs <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code> before the real run. Can it restart anything in Victoria?"
       options: ["Yes: with <code>enable_hyperv</code>, the unguarded nova-hyperv handlers can restart Windows services, so keep Hyper-V hosts out of the <code>--limit</code>", "No, never: genconfig only prints the config it would render", "Yes: it restarts every drifted container, like <code>reconfigure</code>"]
       answer: 0
       explain: "genconfig writes config but does not restart any Docker container, because every container restart handler has <code>when: kolla_action != \"config\"</code>. Exception: the deprecated nova-hyperv role's handlers are unguarded, so with <code>enable_hyperv</code> genconfig can restart the Windows nova-compute, neutron-hyperv-agent and FreeRDP-WebConnect services."

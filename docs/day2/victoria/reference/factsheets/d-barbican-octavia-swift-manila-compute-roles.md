@@ -6,7 +6,7 @@ tags: [barbican, octavia, swift, manila, iscsi, scaling]
 
 # Fact sheet D
 
-Source: Kolla-Ansible tag `ussuri-eol`. All paths below are relative to the repo root.
+Source: Kolla-Ansible tag `victoria-eol`. All paths below are relative to the repo root.
 Labels: **FACT** (the default, not written out) = read directly from the cited source: kolla-ansible, the kolla image
 repository (cited as kolla `docker/...`) or Ansible (cited as ansible 2.9.27 `lib/ansible/...`). **NOT AVAILABLE** =
 these sources do not establish it, often because it depends on upstream OpenStack, Swift, Ceph, libvirt, iSCSI or Docker
@@ -19,7 +19,7 @@ Common facts used throughout:
 - Every role below has `tasks/main.yml` = `include_tasks: "{{ kolla_action }}.yml"`. Every role except `multipathd` has
   a meta dependency on `common` (`ansible/roles/<role>/meta/main.yml`). `multipathd` has no `meta/` directory.
 - Bootstrap containers are started with `kolla_docker action=start_container detach=False`. `remove_on_exit` defaults to
-  `True` (`ansible/library/kolla_docker.py:1096`, `:837-839`), so a bootstrap container (DB sync) is created afresh and
+  `True` (`ansible/library/kolla_docker.py:1096`, `:875-877`), so a bootstrap container (DB sync) is created afresh and
   **re-runs on every deploy/reconfigure** for any role whose `deploy.yml` imports `bootstrap.yml`.
 - `kolla-ansible upgrade` and `reconfigure` pass `-e kolla_serial=${ANSIBLE_SERIAL}`, which defaults to 0
   (`tools/kolla-ansible:238,432,441`). In every play, `run_once` tasks (keystone registration, DB bootstrap) run once
@@ -28,7 +28,7 @@ Common facts used throughout:
   `lib/ansible/plugins/strategy/linear.py:288,315-316`).
 - The transport URLs are global host lists:
   `ansible/group_vars/all.yml:215`
-  `rpc_transport_url: "{{ om_rpc_transport }}://{% for host in groups[om_rpc_group] %}...{% endfor %}/{{ om_rpc_vhost }}"` with `om_rpc_group: "rabbitmq"` (`:203`). Similarly `notify_transport_url` at `:216` with `om_notify_group: "rabbitmq"` (`:213`).
+  `rpc_transport_url: "{{ om_rpc_transport }}://{% for host in groups[om_rpc_group] %}...{% endfor %}/{{ om_rpc_vhost }}"` with `om_rpc_group: "rabbitmq"` (`:212`). Similarly `notify_transport_url` at `:225` with `om_notify_group: "rabbitmq"` (`:222`).
 
 ---
 
@@ -52,7 +52,7 @@ Default inventory: all three groups are children of `barbican`, which has `contr
 | barbican-keystone-listener | `barbican_keystone_listener` | barbican-keystone-listener | `true` | no haproxy |
 | barbican-worker | `barbican_worker` | barbican-worker | `true` | no haproxy |
 
-Keystone registration: service type `key-manager` (`:125-132`), user `barbican` with admin on `service` (`:134-138`),
+Keystone registration: service type `key-manager` (`:121-128`), user `barbican` with admin on `service` (`:130-134`),
 and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:140-144`, `tasks/register.yml:2-8`).
 
 ### 1.3 Task flow per kolla_action
@@ -84,11 +84,11 @@ Handlers (`handlers/main.yml:2-45`): `recreate_or_restart_container` for each of
 
 - MariaDB: `sql_connection` (`templates/barbican.conf.j2:16`), DB created via `kolla_toolbox mysql_db/mysql_user`,
   delegated to `groups['barbican-api'][0]` (`tasks/bootstrap.yml:2-34`).
-- RabbitMQ: `transport_url = {{ rpc_transport_url }}` (`barbican.conf.j2:18`) and the notifications transport (`:72`).
-  Barbican does **not** use the `service-rabbitmq` role. In Ussuri only `nova-cell` does
+- RabbitMQ: `transport_url = {{ rpc_transport_url }}` (`barbican.conf.j2:18`) and the notifications transport (`:73`).
+  Barbican does **not** use the `service-rabbitmq` role. In Victoria only `nova-cell` does
   (`ansible/roles/nova-cell/tasks/rabbitmq.yml`).
 - Memcached: `memcached_servers` loops over `groups['memcached']` (`barbican.conf.j2:70`).
-- Keystone: authtoken (`:55-65`). **Keystone notifications are coupled**: `[keystone_notifications] enable = True`,
+- Keystone: authtoken (`:56-66`). **Keystone notifications are coupled**: `[keystone_notifications] enable = True`,
   `topic = barbican_notifications` (`barbican.conf.j2:50-54`). The keystone role adds the `barbican_notifications` topic
   when `enable_barbican` is set (`ansible/roles/keystone/defaults/main.yml:153-159`).
 - Consumers: cinder (`ansible/roles/cinder/templates/cinder.conf.j2:204-207`), glance (`glance-api.conf.j2:146-149`),
@@ -123,15 +123,15 @@ Handlers (`handlers/main.yml:2-45`): `recreate_or_restart_container` for each of
 | Apply role octavia | `ansible/site.yml:1148-1160` | `octavia-api`, `octavia-health-manager`, `octavia-housekeeping`, `octavia-worker`, `&enable_octavia_True` | `octavia`; serial kolla_serial |
 
 Default inventory: all four groups are children of `octavia`, which is `control`
-(`ansible/inventory/multinode:244-245,654-664`).
+(`ansible/inventory/multinode:236-237,650-663`).
 
-### 2.2 Services (`ansible/roles/octavia/defaults/main.yml:2-41`)
+### 2.2 Services (`ansible/roles/octavia/defaults/main.yml:2-48`)
 
 `octavia_api` (haproxy `octavia_api`/`octavia_api_external` on port 9876, **no `listen_port`, no tls_backend**),
 `octavia_health_manager`, `octavia_housekeeping`, `octavia_worker`. All have `enabled: true` and no privileged or
 special flags.
-Keystone: service type `load-balancer` (`:133-140`). User `octavia` is given admin on `service` **and** on
-`{{ octavia_service_auth_project }}`, default `service` (`:122-153`). Five `load-balancer_*` roles are created
+Keystone: service type `load-balancer` (`:154-161`). User `octavia` is given admin on `service` **and** on
+`{{ octavia_service_auth_project }}`, default `service` (`:143-174`). Five `load-balancer_*` roles are created
 (`:43-48`, `tasks/register.yml:9-20`).
 
 ### 2.3 Task flow
@@ -156,13 +156,13 @@ Keystone: service type `load-balancer` (`:133-140`). User `octavia` is given adm
 | `octavia.conf` (all 4 services) | merge: template → `global.conf` → `octavia.conf` → `octavia/<svc>.conf` → `octavia/<host>/octavia.conf` (`:65-83`) | Restart `<svc>` |
 | 4 PEM files: `client.cert-and-key.pem`, `client_ca.cert.pem`, `server_ca.cert.pem`, `server_ca.key.pem` | plain `copy` from `{{node_custom_config}}/octavia/` into worker (`:85-102`), housekeeping (`:104-121`) and health-manager (`:123-140`) | Restart that service |
 
-Handlers (`handlers/main.yml:2-60`) use `recreate_or_restart_container` for each service. Volumes are passed without
+Handlers (`handlers/main.yml:2-75`) use `recreate_or_restart_container` for each service. Volumes are passed without
 `reject('equalto','')`, which is harmless because kolla_docker skips empty volume strings
 (`ansible/library/kolla_docker.py:690-692`).
 
 ### 2.5 OpenStack resources: Kolla creates none
 
-In Ussuri the role does **not** create the amphora flavor, image, keypair, lb-mgmt network, security group or
+In Victoria the role does **not** create the amphora flavor, image, keypair, lb-mgmt network, security group or
 certificates. There are no `os_*` network/flavor/secgroup tasks anywhere in `ansible/roles/octavia/tasks/`, and there is
 no `octavia-certificates` command (`tools/kolla-ansible` has no octavia entry). The repo's own doc confirms this:
 "Currently in Kolla Ansible it is necessary to manually register the OpenStack resources required by Octavia"
@@ -170,10 +170,10 @@ no `octavia-certificates` command (`tools/kolla-ansible` has no octavia entry). 
 `keypair create ... octavia_ssh_key`, `network create lb-mgmt-net`, and security group with tcp 22/9443 (`:85-135`).
 The template only consumes IDs:
 - `amp_boot_network_list = {{ octavia_amp_boot_network_list }}`, `amp_secgroup_list`, `amp_flavor_id`
-  (`templates/octavia.conf.j2:72-75`). All three are **empty by default** (`ansible/group_vars/all.yml:1003-1005`). **No
+  (`templates/octavia.conf.j2:93-99`). All three are **empty by default** (`ansible/group_vars/all.yml:1003-1005`). **No
   precheck validates them**: `tasks/precheck.yml:1-57` checks only ports and the 4 PEM files.
 - Hard-coded values: `amp_image_tag = amphora`, `amp_ssh_key_name = octavia_ssh_key` (`octavia.conf.j2:73,76`), and
-  `heartbeat_key = insecure` (`:65`), which is a **security oddity** with no variable to change it except an override
+  `heartbeat_key = insecure` (`:78`), which is a **security oddity** with no variable to change it except an override
   file.
 - `[certificates] ca_private_key_passphrase = {{ octavia_ca_password }}` (`:13-15`) must match the operator-generated
   `server_ca.key.pem`.
@@ -205,8 +205,8 @@ The template only consumes IDs:
 
 ### 2.7 Other dependencies
 
-MariaDB (`octavia.conf.j2:39-43`), RabbitMQ rpc (`:6`) and notify (`:89-90`), memcached ×2 loops (`:44,60`), keystone
-(`:32-60`), and glance, neutron and nova via internal endpoints (`:97-110`). Topology is
+MariaDB (`octavia.conf.j2:39-43`), RabbitMQ rpc (`:6`) and notify (`:120-121`), memcached ×2 loops (`:57,73`), keystone
+(`:45-73`), and glance, neutron and nova via internal endpoints (`:134-147`). Topology is
 `octavia_loadbalancer_topology: "SINGLE"` (`all.yml:1002`).
 
 ---
@@ -263,7 +263,7 @@ volume `swift_recon_cache`. **No `kolla_logs` volume**: all swift logs go over U
   - `start_container` recreates a container only when container properties differ (image, volumes, ...;
     `kolla_docker.py:847-851`). **So `deploy` does not apply swift config or ring changes to running containers**
     (verified in code): `start_container` compares only container properties and never runs `kolla_set_configs --check`,
-    which only `compare_container` calls (`kolla_docker.py:326-350,805-821`); `kolla_set_configs` copies config and
+    which only `compare_container` calls (`kolla_docker.py:332-357,843-859`); `kolla_set_configs` copies config and
     rings into the container only at container start (kolla `docker/base/start.sh:11`,
     `docker/base/set_configs.py:401-403`); every swift command reads those copies, not the bind-mounted sources
     (`/etc/swift/*.conf` or `/etc/rsyncd.conf` in `templates/swift-*.json.j2`; no template sets `swift_dir`); and no
@@ -333,11 +333,11 @@ volume `swift_recon_cache`. **No `kolla_logs` volume**: all swift logs go over U
 | Play | Lines | Hosts | Tags |
 |---|---|---|---|
 | haproxy LB include | `ansible/site.yml:249-253` | haproxy | `manila` |
-| **Apply role neutron** | `ansible/site.yml:750-769` | includes **`manila-share`** (`:774`) and `compute` (`:773`) | `neutron` |
+| **Apply role neutron** | `ansible/site.yml:750-769` | includes **`manila-share`** (`:763`) and `compute` (`:762`) | `neutron` |
 | Apply role manila | `ansible/site.yml:895-907` | `manila-api`, `manila-data`, `manila-share`, `manila-scheduler`, `&enable_manila_True` | `manila` |
 
 Default inventory: `manila-share` is a child of **`network`** (`ansible/inventory/multinode:398-399`). The other groups
-are under `manila` (control) (`:194-195,386-396`). `openvswitch` children include `manila-share` (`:144-147`).
+are under `manila` (control) (`:189-190,392-402`). `openvswitch` children include `manila-share` (`:139-142`).
 
 **Why manila-share is in the neutron play:** the agent host_in_groups include manila-share hosts.
 - OVS agent, only with the generic backend:
@@ -348,7 +348,7 @@ are under `manila` (control) (`:194-195,386-396`). `openvswitch` children includ
   inconsistency.
 - Generic-driver share servers are plugged with `OVSInterfaceDriver` or `BridgeInterfaceDriver`
   (`templates/manila-share.conf.j2:140-144`).
-- Ordering: the neutron play (`:761`) runs before manila (`:917`).
+- Ordering: the neutron play (`:761`) runs before manila (`:895`).
 
 ### 4.2 Services (`ansible/roles/manila/defaults/main.yml:2-43`)
 
@@ -388,7 +388,7 @@ Backends (`:138-163`): generic, hnas, cephfsnative, cephfsnfs, each gated by `en
 - MariaDB (`manila.conf.j2:27-31`), RabbitMQ rpc (`:22`) and notify (`:49-56`), memcached (`:47`).
 - manila-share.conf additionally loops over memcached 3× and holds **glance, cinder, nova and neutron service-user
   passwords** (`manila-share.conf.j2:73-135`).
-- Ceph is external only: there is no ceph deployment role in Ussuri. The config is supplied by the operator
+- Ceph is external only: there is no ceph deployment role in Victoria. The config is supplied by the operator
   (`external_ceph.yml`).
 
 ### 4.6 Operationally notable
@@ -407,7 +407,7 @@ Default multinode membership (compute ∈): chrony (`multinode:58-63`), collectd
 monasca-agent (`:116-121`), cyborg and cyborg-agent (`:203-205,578-579`), iscsid (`:367-370`), ceilometer-compute and
 ceilometer-ipmi (`:555-559`), multipathd (`:619-621`), zun-compute and zun-cni-daemon (`:699-703`), skydive-agent
 (`:709-711`), prometheus-node-exporter and prometheus-cadvisor (`:744-765`), masakari-monitors (`:785-786`),
-ovn-controller-compute (`:792-793`). The kuryr play targets `compute` directly (`site.yml:771-780`). Hyper-V uses a
+ovn-controller-compute (`:781-782`). The kuryr play targets `compute` directly (`site.yml:771-780`). Hyper-V uses a
 separate `hyperv` group (`multinode:94-102`).
 
 ### 5.0 Summary table (compute-side)
@@ -433,7 +433,7 @@ separate `hyperv` group (`multinode:94-102`).
 ### 5.1 ceilometer
 
 - Play: `ansible/site.yml:922-936`, hosts central, notification, compute, ipmi;
-  `vars_files: roles/panko/defaults/main.yml` (`:946-947`).
+  `vars_files: roles/panko/defaults/main.yml` (`:924-925`).
 - Services: `ansible/roles/ceilometer/defaults/main.yml:2-31`. Compute volumes include `/run/:/run/:shared` and
   `nova_libvirt:/var/lib/libvirt` (`:74-82`). ceilometer-ipmi has no `/dev` mount and is not privileged
   (`:25-31,83-89`). **NOT AVAILABLE:** whether local IPMI (`/dev/ipmi0`) is reachable from it.
@@ -442,11 +442,11 @@ separate `hyperv` group (`multinode:94-102`).
   (ceilometer-upgrade against gnocchi), delegated to `groups['ceilometer-notification'][0]`
   (`tasks/bootstrap_service.yml:2-22`).
 - Config: `ceilometer.conf` merge chain at `tasks/config.yml:196-214`. The template carries
-  `transport_url = rpc_transport_url` (`templates/ceilometer.conf.j2:6`), `notify_transport_url` (`:38`) and
-  `memcache_servers` over `groups['memcached']` (`:55`). The same file is rendered for ceilometer-compute on **every
+  `transport_url = rpc_transport_url` (`templates/ceilometer.conf.j2:6`), `notify_transport_url` (`:36`) and
+  `memcache_servers` over `groups['memcached']` (`:52`). The same file is rendered for ceilometer-compute on **every
   compute**, so a rabbitmq or memcached membership change restarts `ceilometer_compute` on every compute.
 - Scaling oddities:
-  - Several `delegate_to: localhost` stat/find tasks **lack `run_once`**: custom meters (`:15-35`), polling.yaml
+  - Several `delegate_to: localhost` stat/find tasks **lack `run_once`**: custom meters (`:13-33`), polling.yaml
     (`:106-110`), gnocchi_resources (`:133-137`), event_definitions (`:216-220`), event_pipeline (`:255-259`), pipeline
     (`:293-297`). That is roughly 6 local tasks per host, multiplied by the compute count.
   - "Clean default folder for dynamic pollsters definitions" has **no `become` and no host condition** (`:77-80`). It
@@ -461,7 +461,7 @@ separate `hyperv` group (`multinode:94-102`).
 - Play: `ansible/site.yml:512-522`, hosts `iscsid`, `tgtd`, `&enable_iscsid_True`.
 - `enable_iscsid` is `(enable_cinder and enable_cinder_backend_iscsi) or enable_ironic`
   (`ansible/group_vars/all.yml:658`), and `enable_cinder_backend_iscsi` defaults to `enable_cinder_backend_lvm`
-  (`:601-602`).
+  (`:612-613`).
 - Per-host enablement (`ansible/roles/iscsi/defaults/main.yml:67-78`): iscsid runs on compute, cinder-backup or
   cinder-volume hosts only when cinder and the iscsi backend are enabled, or on ironic-conductor hosts with ironic. tgtd
   runs only with the LVM backend and `cinder_target_helper == tgtadm`.
@@ -543,7 +543,7 @@ separate `hyperv` group (`multinode:94-102`).
 
 - Play: `site.yml:1215-1226`. Hosts are masakari-api, masakari-engine and `masakari-monitors` (= compute).
 - Only `masakari-instancemonitor` is deployed (`ansible/roles/masakari/defaults/main.yml:28-35`). **There is no
-  hostmonitor or processmonitor in Ussuri**: a grep for `hostmonitor|processmonitor` in `ansible/`, `etc/` and `doc/`
+  hostmonitor or processmonitor in Victoria**: a grep for `hostmonitor|processmonitor` in `ansible/`, `etc/` and `doc/`
   finds nothing. Kolla-deployed masakari therefore cannot detect compute **host** failure on its own.
 - Config: `masakari-monitors.conf` merge chain (`tasks/config.yml:88-108`). It is per-host and has no rabbit, memcached
   or DB. Libvirt is reached over `connection_uri = "qemu+tcp://{{ migration_interface_address }}/system"`
@@ -591,12 +591,12 @@ separate `hyperv` group (`multinode:94-102`).
 
 ### 5.9 cyborg (agent)
 
-- Play: `site.yml:986-997` uses **`serial: '{{ serial|default("0") }}'`** (`:1028`), not `kolla_serial`.
+- Play: `site.yml:986-997` uses **`serial: '{{ serial|default("0") }}'`** (`:993`), not `kolla_serial`.
   `ANSIBLE_SERIAL` is therefore ignored for cyborg on reconfigure and upgrade. This is an **oddity**.
 - `cyborg-agent` runs on compute and is privileged (`ansible/roles/cyborg/defaults/main.yml:10-17`).
 - `cyborg.conf` is rendered for all services (`tasks/config.yml:65-83`). It contains DB connection credentials
-  (`templates/cyborg.conf.j2:12-15`), placement service credentials (`:33-43`), rabbit rpc and notify (`:7,51`) and
-  memcached (`:21`). **Global, and it carries DB and placement credentials on compute.**
+  (`templates/cyborg.conf.j2:12-15`), placement service credentials (`:32-42`), rabbit rpc and notify (`:6,50`) and
+  memcached (`:20`). **Global, and it carries DB and placement credentials on compute.**
 - **Bugs and oddities:**
   - `cyborg_services` has **no `haproxy` key**, so `loadbalancer.yml` configures nothing. Yet the keystone endpoints
     point to `kolla_internal_fqdn:6666` (`defaults/main.yml:96-98`). **NOT AVAILABLE:** whether that VIP endpoint is
@@ -609,7 +609,7 @@ separate `hyperv` group (`multinode:94-102`).
 - Play: `site.yml:1176-1186`. `skydive-agent` = compute + network (`multinode:708-710`).
 - The agent is privileged and mounts `/var/run/openvswitch:ro` and `/var/run/netns:/host/run:shared`
   (`ansible/roles/skydive/defaults/main.yml:21-28,50-56`).
-- Config is a plain template with **no override mechanism** (`tasks/config.yml:32-43`). It embeds the **cloud admin
+- Config is a plain template with **no override mechanism** (`tasks/config.yml:32-47`). It embeds the **cloud admin
   username and password** in two places (`templates/skydive-agent.conf.j2:3-5,48-52`). It loops over `groups['etcd']` or
   `groups['skydive-analyzer']` (`:14-24`) and over the analyzers (`:26-29`). It uses gopacket and ovssflow probes
   (`:33-46`), whose CPU cost is NOT AVAILABLE, and `ovsdb: tcp://127.0.0.1:{{ ovsdb_port }}` (`:64-69`).
@@ -691,7 +691,7 @@ Other group loops:
   coordination uses `groups['etcd'][0]` (`cinder.conf.j2:219`).
 - Host lists defined as **variables** rather than template loops: `rpc_transport_url`/`notify_transport_url`
   (`all.yml:215,225`), `nova_cell_rpc/notify_transport_url` (`ansible/roles/nova-cell/defaults/main.yml:180-181`, groups
-  default to `om_rpc_group` at `:159,168`), `ovn_nb/sb_connection` (`all.yml:430-431`), and
+  default to `om_rpc_group` at `:165,174`), `ovn_nb/sb_connection` (`all.yml:430-431`), and
   `docker_zun_config.cluster-store` (etcd, `all.yml:139-140`).
 
 ### 6.2 Config files on COMPUTE hosts that embed per-cluster host lists
@@ -699,7 +699,7 @@ Other group loops:
 | File on compute (`/etc/kolla/...`) | Container restarted by its handler | Lists embedded | Evidence |
 |---|---|---|---|
 | `nova-compute/nova.conf` (and the other nova-cell compute services) | nova_compute, etc. (cross-ref) | cell rabbit rpc and notify | `nova-cell/templates/nova.conf.j2:37,179`; `nova-cell/defaults/main.yml:180-181` |
-| `neutron-openvswitch-agent/neutron.conf` (also linuxbridge, ovn-metadata) | neutron agents (cross-ref) | rabbit rpc and notify, **memcached** | `neutron/templates/neutron.conf.j2:61,123,129`; rendered for agent services at `neutron/tasks/config.yml:77-90` |
+| `neutron-openvswitch-agent/neutron.conf` (also linuxbridge, ovn-metadata) | neutron agents (cross-ref) | rabbit rpc and notify, **memcached** | `neutron/templates/neutron.conf.j2:61,123,129`; rendered for agent services at `neutron/tasks/config.yml:91-103` |
 | `neutron-ovn-metadata-agent/neutron_ovn_metadata_agent.ini` | ovn metadata agent (cross-ref) | OVN NB and SB DB hosts | `neutron_ovn_metadata_agent.ini.j2:16-17` |
 | OVS DB `external_ids:ovn-remote` (not a file) | none (live setting) | OVN SB hosts | `ovn/tasks/bootstrap.yml:9-16` |
 | `ceilometer-compute/ceilometer.conf`, `ceilometer-ipmi/ceilometer.conf` | ceilometer_compute, ceilometer_ipmi | rabbit rpc and notify, **memcached** | `ceilometer.conf.j2:6,36,52` |
@@ -748,7 +748,7 @@ Conversely, **adding a compute** changes non-compute configs: prometheus.yml (pr
 6. Manila: CephFS secret on the command line on every deploy (`fix_cephfs_owner.yml:48-55`). Policy copy has no `become`
    (`manila/tasks/config.yml:101-112`). Service-instance password defaults to `manila` (`defaults/main.yml:151`).
    Neutron host_in_groups for manila-share are asymmetric (OVS: generic only, `neutron/defaults/main.yml:35`; LB: any
-   backend, `:71`).
+   backend, `:60`).
 7. Masakari: policy-file dest uses a dict `item` (`masakari/tasks/config.yml:37`). No hostmonitor. instancemonitor uses
    qemu+tcp without SASL credentials while SASL is on by default (`masakari-monitors.conf.j2:17`;
    `nova-cell/defaults/main.yml:515`).

@@ -9,7 +9,7 @@ tags: [octavia, upgrade, one-shot, dependencies, bugs, unknowns]
 This page is the starting point for Octavia, the `octavia` role: the containers `octavia_api`, `octavia_health_manager`,
 `octavia_housekeeping` and `octavia_worker`, on the control nodes of the example inventory, selected by the tag
 `octavia`. The role creates no OpenStack resources: the amphora image, flavor, network and security group are all manual
-in Ussuri ([Component dependencies §3](dependencies.md#3-control-plane-services)). The lists below say where the study
+in Victoria ([Component dependencies §3](dependencies.md#3-control-plane-services)). The lists below say where the study
 covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open;
 the service card follows them.
 
@@ -36,7 +36,7 @@ study says about running it is in fact sheet D: the plays the tag selects
 
 ### Before and after a run
 
-- [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": in Ussuri the role does not create the
+- [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": in Victoria the role does not create the
   amphora flavor, image, keypair, lb-mgmt network, security group or certificates; `amp_boot_network_list`,
   `amp_secgroup_list` and `amp_flavor_id` are empty by default, and no precheck validates them.
 - [fact sheet D §2.6][sheet-d-26], health-manager network requirements: every octavia host (api, worker and housekeeping

@@ -6,7 +6,7 @@ tags: [mariadb, rabbitmq, keystone, mariadb-backup, mariadb-recovery, handlers]
 
 # Fact sheet B
 
-Source: `kolla-ansible` at tag `ussuri-eol` (verified with `git describe --tags`). Every path below is relative to the
+Source: `kolla-ansible` at tag `victoria-eol` (verified with `git describe --tags`). Every path below is relative to the
 repo root.
 Labels: **FACT** = read directly from source code (cited): kolla-ansible, the kolla image repository (cited as kolla
 `docker/...`) or Ansible (cited as ansible 2.9.27 `lib/ansible/...`). **NOT AVAILABLE** = these sources do not establish
@@ -30,7 +30,7 @@ include semantics assume that range and cite the Ansible 2.9.27 source.
 | Bootstrap containers | `kolla_docker` defaults `remove_on_exit: True`, so `detach: False` bootstrap/upgrade containers are removed after they exit. Containers started with a `BOOTSTRAP` label are later recreated because `compare_labels` sees a difference | `ansible/library/kolla_docker.py:427-439,875-877`, arg defaults around `:979-1000` |
 | `compare_environment` | Checks only that the *desired* env keys exist with equal values. Extra env vars on the running container (for example `BOOTSTRAP_ARGS`) are not detected; labels are what force the recreate | `ansible/library/kolla_docker.py:474-486` |
 | Handler order | Ansible runs handlers in the order they are **defined in `handlers/main.yml`**, not in notify order, and queues each handler for every notified host before it waits for the results. This matters for the mariadb and keystone handlers below | ansible 2.9.27 `lib/ansible/plugins/strategy/__init__.py:972-988,1019-1035` |
-| Loadbalancer config | The haproxy play (`site.yml:126-392`) runs `include_role ... tasks_from: loadbalancer` for each service, only when `kolla_action in ['deploy','reconfigure','upgrade','config']` | `ansible/site.yml:390-392` |
+| Loadbalancer config | The haproxy play (`site.yml:136-392`) runs `include_role ... tasks_from: loadbalancer` for each service, only when `kolla_action in ['deploy','reconfigure','upgrade','config']` | `ansible/site.yml:390-392` |
 
 Play order in `site.yml` (relevant subset): haproxy `:126` -> **mariadb `:471`** -> memcached `:481` -> **rabbitmq
 `:535`** -> **outward rabbitmq `:555`** -> **keystone `:596`** -> everything else (glance `:657` onward). Keystone
@@ -44,10 +44,10 @@ therefore runs after its DB, cache and MQ dependencies, and before every service
 
 | Play | Lines | Hosts | Tags | Serial | Notes |
 |---|---|---|---|---|---|
-| `Apply role haproxy` -> `include_role mariadb tasks_from: loadbalancer` | `ansible/site.yml:254-258` | `haproxy` + `&enable_haproxy_True` (`:126-131`) | `mariadb` | haproxy play has `serial: kolla_serial` (`:131`) | `when: enable_mariadb or enable_external_mariadb_load_balancer` |
+| `Apply role haproxy` -> `include_role mariadb tasks_from: loadbalancer` | `ansible/site.yml:254-258` | `haproxy` + `&enable_haproxy_True` (`:136-141`) | `mariadb` | haproxy play has `serial: kolla_serial` (`:141`) | `when: enable_mariadb or enable_external_mariadb_load_balancer` |
 | `Apply role mariadb` | `ansible/site.yml:471-479` | `mariadb` + `&enable_mariadb_True` | `mariadb` | **none** | `gather_facts: false` (facts come from `gather-facts.yml`, `site.yml:2`) |
-| `Recover mariadb` | `ansible/mariadb_recovery.yml:1-9` | `mariadb` (no `enable_` intersection) | `mariadb` | none | play var `mariadb_recover: true`. Uses implicit `gather_facts` (default on, ansible 2.9.27 `lib/ansible/executor/play_iterator.py:285-288`). CLI passes `kolla_action=deploy` and `common_run=true` (`tools/kolla-ansible:368-372`) |
-| `Backup MariaDB` | `ansible/mariadb_backup.yml:1-7` | `mariadb` | `mariadb` | none | role `when: enable_mariabackup`. CLI passes `kolla_action=backup`, `mariadb_backup_type=full/incremental` and `common_run=true` (`tools/kolla-ansible:373-376`) |
+| `Recover mariadb` | `ansible/mariadb_recovery.yml:1-9` | `mariadb` (no `enable_` intersection) | `mariadb` | none | play var `mariadb_recover: true`. Uses implicit `gather_facts` (default on, ansible 2.9.27 `lib/ansible/executor/play_iterator.py:285-288`). CLI passes `kolla_action=deploy` and `common_run=true` (`tools/kolla-ansible:370-374`) |
+| `Backup MariaDB` | `ansible/mariadb_backup.yml:1-7` | `mariadb` | `mariadb` | none | role `when: enable_mariabackup`. CLI passes `kolla_action=backup`, `mariadb_backup_type=full/incremental` and `common_run=true` (`tools/kolla-ansible:375-378`) |
 
 **What it means that there is no `serial:` line (FACT plus reasoning):**
 - `ANSIBLE_SERIAL`/`kolla_serial` is **ignored** for MariaDB on `reconfigure` and `upgrade`. All mariadb hosts are
@@ -269,7 +269,7 @@ which follows the order in which the hosts' include results are processed (`incl
    `item.value.enabled` or group check (`recover_cluster.yml:183-186,213-216`). With `enable_mariadb_clustercheck: no`,
    recovery still tries to start a `mariadb_clustercheck` container: `kolla_docker` pulls the image if it is not
    present, then creates and starts the container (`ansible/library/kolla_docker.py:819-828,843-859`). If the pull
-   returns an error, `kolla_docker` fails the task on that host (`:617-630`). FACT.
+   returns an error, `kolla_docker` fails the task on that host (`:648-661`). FACT.
 7. **Recovery assumptions.** It relies on `/var/lib/docker` volume paths on the host (`:51,107`), the last 200 log lines
    (`:57`), and a fixed temp file on the controller (`:88`), so concurrent recoveries from one controller would collide.
 8. **Upgrade.** `mysql_upgrade` (`upgrade_mariadb`) runs on **all nodes concurrently** and on every upgrade, even when
@@ -295,8 +295,8 @@ which follows the order in which the hosts' include results are processed (`incl
 | Play | Lines | Hosts | Tags | Serial | Role params |
 |---|---|---|---|---|---|
 | haproxy -> `include_role rabbitmq tasks_from: loadbalancer` | `ansible/site.yml:327-334` | haproxy | `rabbitmq` | haproxy play serial | `vars: role_rabbitmq_cluster_cookie: (null), role_rabbitmq_groups: (null)`. These are blanked so the lazily templated `rabbitmq_services` does not fail. `when: enable_rabbitmq or enable_outward_rabbitmq` |
-| `Apply role rabbitmq` | `ansible/site.yml:535-553` | `rabbitmq` + `&enable_rabbitmq_True` | `rabbitmq` | **none** | `role_rabbitmq_cluster_cookie: rabbitmq_cluster_cookie`, `_cluster_port: 25672`, `_epmd_port: 4369`, `_groups: rabbitmq`, `_management_port: 15672`, `_monitoring_user/_password`, `_password`, `_port: 5672`, `_user` |
-| `Apply role rabbitmq (outward)` | `ansible/site.yml:555-572` | `outward-rabbitmq` + `&enable_outward_rabbitmq_True` | `rabbitmq` (**same tag**) | **none** | **`project_name: outward_rabbitmq`**, `outward_rabbitmq_cluster_cookie`, ports 5674/15674/25674/4371 (`group_vars/all.yml:433-436`), `_groups: outward-rabbitmq`, no monitoring user |
+| `Apply role rabbitmq` | `ansible/site.yml:535-554` | `rabbitmq` + `&enable_rabbitmq_True` | `rabbitmq` | **none** | `role_rabbitmq_cluster_cookie: rabbitmq_cluster_cookie`, `_cluster_port: 25672`, `_epmd_port: 4369`, `_groups: rabbitmq`, `_management_port: 15672`, `_monitoring_user/_password`, `_password`, `_port: 5672`, `_user` |
+| `Apply role rabbitmq (outward)` | `ansible/site.yml:556-574` | `outward-rabbitmq` + `&enable_outward_rabbitmq_True` | `rabbitmq` (**same tag**) | **none** | **`project_name: outward_rabbitmq`**, `outward_rabbitmq_cluster_cookie`, ports 5674/15674/25674/4371 (`group_vars/all.yml:433-436`), `_groups: outward-rabbitmq`, no monitoring user |
 
 - `enable_rabbitmq` defaults to yes when either `om_rpc_transport` or `om_notify_transport` is `rabbit`
   (`group_vars/all.yml:592`). `enable_outward_rabbitmq` = `enable_murano` (`:582`).
@@ -326,7 +326,7 @@ finds no reference.
 `kolla_toolbox` as `/var/lib/rabbitmq/.erlang.cookie`. A change to the host-side copy
 (`{{ node_config_directory }}/kolla-toolbox/rabbitmq-erlang.cookie`) notifies `Restart kolla-toolbox container`, and
 with `COPY_ALWAYS` that copy is re-copied into the container at every toolbox start
-(`ansible/roles/common/tasks/config.yml:242-250`, `templates/kolla-toolbox.json.j2:4-8`). The kolla image writes
+(`ansible/roles/common/tasks/config.yml:247-257`, `templates/kolla-toolbox.json.j2:4-8`). The kolla image writes
 `/var/lib/rabbitmq/.erlang.cookie` **only** when `KOLLA_BOOTSTRAP` is set, then exits; a normal start only handles the
 log dir (kolla `docker/rabbitmq/extend_start.sh:7-26`; see
 [Kolla images §4](../../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run)). That
@@ -365,10 +365,10 @@ All of them notify **`Restart rabbitmq container`**.
 |---|---|---|
 | `config.json` | `rabbitmq.json.j2`: `/usr/sbin/rabbitmq-server`. Copies the 5 files and, on every `COPY_ALWAYS` start, recursively chowns `/var/lib/rabbitmq` (the `{{ project_name }}` volume, mnesia included) and `/var/log/kolla/{{ project_name }}`, one `chown` per directory and file (`templates/rabbitmq.json.j2:53-64`; kolla `docker/base/set_configs.py:388-395,401-403`) | `config.yml:15-26` |
 | `rabbitmq-env.conf` | `RABBITMQ_NODENAME=rabbit@<hostname>`, `RABBITMQ_DIST_PORT=role_rabbitmq_cluster_port`, `ERL_EPMD_ADDRESS=api ip`, `ERL_EPMD_PORT=role_rabbitmq_epmd_port` | `config.yml:28-44`; `templates/rabbitmq-env.conf.j2:1-10` |
-| `rabbitmq.conf` | `listeners.tcp.1 = api_ip:role_rabbitmq_port`; **`cluster_partition_handling = pause_minority`**; `management.load_definitions = /etc/rabbitmq/definitions.json`; `cluster_formation.peer_discovery_backend = rabbit_peer_discovery_classic_config` with every host in `groups[role_rabbitmq_groups]` | `config.yml:46-62`; `templates/rabbitmq.conf.j2:3-14` |
+| `rabbitmq.conf` | `listeners.tcp.1 = api_ip:role_rabbitmq_port`; **`cluster_partition_handling = pause_minority`**; `management.load_definitions = /etc/rabbitmq/definitions.json`; `cluster_formation.peer_discovery_backend = rabbit_peer_discovery_classic_config` with every host in `groups[role_rabbitmq_groups]` | `config.yml:46-62`; `templates/rabbitmq.conf.j2:7-18` |
 | `erl_inetrc` | `{inet6,true}` for IPv6 | `config.yml:64-80` |
 | `advanced.config` | `inet_dist_use_interface` and `inet_dist_listen_min/max = role_rabbitmq_cluster_port` | `config.yml:82-98`; `templates/advanced.config.j2` |
-| `definitions.json` | vhost `/` (plus the murano agent vhost for outward); user `role_rabbitmq_user` (administrator) plus an optional monitoring user (plus the murano agent user for outward); **policy `ha-all` `{"ha-mode":"all"}` on pattern `.*`**, which mirrors every queue on every node | `config.yml:100-116`; `templates/definitions.json.j2:1-24` |
+| `definitions.json` | vhost `/` (plus the murano agent vhost for outward); user `role_rabbitmq_user` (administrator) plus an optional monitoring user (plus the murano agent user for outward); **policy `ha-all` `{"ha-mode":"all"}` on pattern `.*`**, which mirrors every queue on every node | `config.yml:100-116`; `templates/definitions.json.j2:1-28` |
 
 **Oddity:** the override paths are hard-coded to `/etc/kolla/config/rabbitmq/...` and do **not** include
 `{{ project_name }}`. A custom `rabbitmq.conf` placed there replaces the template for **both** `rabbitmq` and
@@ -403,7 +403,7 @@ inventory order; the included files are ordered by the order in which the hosts'
 - The `{{ project_name }}_bootstrap` container runs only on hosts whose volume is newly created (`bootstrap.yml:26`). It
   does not re-run on reconfigure.
 - Per-service users and vhosts are created only by the `service-rabbitmq` role
-  (`ansible/roles/service-rabbitmq/tasks/main.yml:1-44`, `update_password: always`), which in Ussuri is used only by
+  (`ansible/roles/service-rabbitmq/tasks/main.yml:1-44`, `update_password: always`), which in Victoria is used only by
   `nova-cell` (`ansible/roles/nova-cell/tasks/rabbitmq.yml:5,15`). Every other service shares the `openstack` user on
   vhost `/` (`group_vars/all.yml:208-225`).
 
@@ -457,7 +457,7 @@ inventory order; the included files are ordered by the order in which the hosts'
 | Play | Lines | Hosts | Tags | Serial |
 |---|---|---|---|---|
 | haproxy -> `include_role keystone tasks_from: loadbalancer` | `ansible/site.yml:234-238` | haproxy | `keystone` | haproxy serial |
-| `Apply role keystone` | `ansible/site.yml:598-607` | `keystone` + `&enable_keystone_True` | `keystone` | **`serial: '{{ kolla_serial\|default("0") }}'`** (`:601`) |
+| `Apply role keystone` | `ansible/site.yml:598-607` | `keystone` + `&enable_keystone_True` | `keystone` | **`serial: '{{ kolla_serial\|default("0") }}'`** (`:603`) |
 
 What serial means here:
 - With the default (`ANSIBLE_SERIAL` unset, so 0 = all hosts), every keystone node is handled in **one batch** (ansible
@@ -471,11 +471,11 @@ What serial means here:
 - On upgrade, `Init` (expand/migrate) runs in the batch containing `groups['keystone'][0]` and `Finish` (contract) runs
   in the batch containing `groups['keystone'][-1]`.
 
-### 3.2 `keystone_services` (`ansible/roles/keystone/defaults/main.yml:2-55`)
+### 3.2 `keystone_services` (`ansible/roles/keystone/defaults/main.yml:2-57`)
 
 | Key | container_name | group | enabled | Notable |
 |---|---|---|---|---|
-| `keystone` | `keystone` | `keystone` | `true` | Apache + mod_wsgi. Volumes include **`keystone_fernet_tokens:/etc/keystone/fernet-keys`** when the provider is fernet (`:95-101`). HAProxy `keystone_internal` (5000), `keystone_external` (5000, external), `keystone_admin` (35357) |
+| `keystone` | `keystone` | `keystone` | `true` | Apache + mod_wsgi. Volumes include **`keystone_fernet_tokens:/etc/keystone/fernet-keys`** when the provider is fernet (`:122-128`). HAProxy `keystone_internal` (5000), `keystone_external` (5000, external), `keystone_admin` (35357) |
 | `keystone-ssh` | `keystone_ssh` | `keystone` | `keystone_token_provider == 'fernet'` | `sshd -D` on `api_interface_address:8023` (`templates/sshd_config.j2`, `group_vars/all.yml:369`). Shares the `keystone_fernet_tokens` volume |
 | `keystone-fernet` | `keystone_fernet` | `keystone` | `keystone_token_provider == 'fernet'` | Runs `crond -s -n` / `cron -f` with the rotation crontab. Shares the `keystone_fernet_tokens` volume |
 
@@ -483,13 +483,13 @@ Relevant globals (`ansible/group_vars/all.yml`):
 
 | Variable | Value | Line |
 |---|---|---|
-| `keystone_token_provider` | `fernet` | `:836` |
-| `fernet_token_expiry` | 86400 | `:838` |
-| `fernet_token_allow_expired_window` | 172800 | `:840` |
-| `fernet_key_rotation_interval` | expiry + window = 259200 s (3 days) | `:845` |
-| `keystone_admin_url` | `admin_protocol://<internal VIP>:35357` | `:822` |
-| `openstack_auth.auth_url` | `keystone_admin_url` | `:851-857` |
-| `multiple_regions_names` | `[openstack_region_name]` | `:547-548` |
+| `keystone_token_provider` | `fernet` | `:870` |
+| `fernet_token_expiry` | 86400 | `:872` |
+| `fernet_token_allow_expired_window` | 172800 | `:874` |
+| `fernet_key_rotation_interval` | expiry + window = 259200 s (3 days) | `:879` |
+| `keystone_admin_url` | `admin_protocol://<internal VIP>:35357` | `:856` |
+| `openstack_auth.auth_url` | `keystone_admin_url` | `:885-891` |
+| `multiple_regions_names` | `[openstack_region_name]` | `:558-559` |
 | `kolla_enable_sanity_checks` | `"no"` | `:56` |
 
 ### 3.3 Task flow per `kolla_action`
@@ -588,8 +588,8 @@ Relevant globals (`ansible/group_vars/all.yml`):
   under `set -o errexit` (`templates/fernet-push.sh.j2:3-10`).
 - **Schedule:** the generator gives each host a weekly crontab (min hour * * dow) in round-robin with offset
   `interval * index` (`files/fernet_rotate_cron_generator.py:39-94`). It deliberately under-rotates across the week
-  boundary (`:55-56,69`). Working through `generate()` by hand for these inputs, which all take the day branch (offset
-  `interval * index`, step `interval * hosts`, a job only while `time + interval <= 10080`; `:57-58,67-75`), gives:
+  boundary (`:53-54,67`). Working through `generate()` by hand for these inputs, which all take the day branch (offset
+  `interval * index`, step `interval * hosts`, a job only while `time + interval <= 10080`; `:55-56,65-73`), gives:
 
   | Interval | Hosts | Result |
   |---|---|---|
@@ -629,7 +629,7 @@ All of these are `run_once` per batch, except the cron generator, which runs on 
 - **Implicit, upstream:**
   - **MariaDB** via the VIP (`keystone_database_address`, `defaults/main.yml:59`).
   - **memcached**: `[cache]` (`keystone.conf.j2:48-51`). The memcached play (`site.yml:481`) runs before keystone
-    (`:596`).
+    (`:598`).
   - **RabbitMQ**: `transport_url` is always rendered, and notifications go out only if ceilometer or barbican is enabled
     (`keystone.conf.j2:4,53-60`).
   - **HAProxy VIP**: `keystone_admin_url` is used by `openstack_auth` for register and check.
@@ -700,7 +700,7 @@ All of these are `run_once` per batch, except the cron generator, which runs on 
 | Roles with `auth_url` | **42** | `auth_url = {{ keystone_admin_url }}` (67 lines), `keystone_internal_url/v3` (8), `keystone_admin_url/v3` (5) |
 | Roles with `memcache_servers` / `memcached_servers` | **36** | (41 `memcached_servers =` lines + 7 `memcache_servers =`) |
 | Roles with `memcache_secret_key` | **34** | Token cache in memcached with `memcache_security_strategy = ENCRYPT` (for example `ansible/roles/nova/templates/nova.conf.j2:111-125`) |
-| Roles that call `service-ks-register` | **39** | During their deploy/reconfigure they create services, endpoints, users, roles and grants through `openstack_auth`, i.e. the Keystone **admin endpoint on the internal VIP:35357**, `run_once`, 5 retries x 10 s (`ansible/roles/service-ks-register/tasks/main.yml:1-120`, `defaults/main.yml:2-47`) |
+| Roles that call `service-ks-register` | **39** | During their deploy/reconfigure they create services, endpoints, users, roles and grants through `openstack_auth`, i.e. the Keystone **admin endpoint on the internal VIP:35357**, `run_once`, 5 retries x 10 s (`ansible/roles/service-ks-register/tasks/main.yml:1-120`, `defaults/main.yml:2-46`) |
 
 Implications:
 - FACT: the `[keystone_authtoken]` sections of 33 roles point keystonemiddleware at Keystone (the 32 of the table above

@@ -28,7 +28,7 @@ The page uses the definition of [drift](index.md#drift) of the Operations hub.
 ### 1.1 Apply `common` changes (fluentd, cron, kolla_toolbox)
 
 ```bash
-# -t common is a NO-OP in Ussuri (Tags §2.1). Use a play that reaches the hosts first:
+# -t common is a NO-OP in Victoria (Tags §2.1). Use a play that reaches the hosts first:
 kolla-ansible -i multinode -t chrony reconfigure            # chrony play includes all hosts by default
 kolla-ansible -i multinode -t chrony reconfigure --limit 'compute[0:49]'
 ```

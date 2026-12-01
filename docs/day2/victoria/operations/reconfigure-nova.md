@@ -50,7 +50,7 @@ kolla-ansible -i multinode -t nova reconfigure
   `discover_computes.yml:5-18`; [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)].
 - **Restarts:** depend on the drift ([§2 to §6](#2-execution-sequence-kolla-ansible--t-nova-reconfigure)). A
   nova-compute drift restarts `nova_compute`, `nova_libvirt` and `nova_ssh` on each compute where it occurs, so a change
-  common to all computes restarts them on every compute [CODE `roles/nova-cell/tasks/check-containers.yml:2-20`,
+  common to all computes restarts them on every compute [CODE `roles/nova-cell/tasks/check-containers.yml:2-21`,
   loop-notify, [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)].
 
 ### 1.2 Reconfigure only the Nova control plane (no compute impact)
@@ -119,7 +119,7 @@ sequenceDiagram
 - **libvirt goes with it.** Whenever nova-compute restarts because of config or image drift, **nova-libvirt and nova-ssh
   restart too** (loop-notify, [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)). Kolla's own handler
-  ordering restarts libvirt *before* nova-compute [CODE] (`roles/nova-cell/handlers/main.yml:70-140`; handlers run in
+  ordering restarts libvirt *before* nova-compute [CODE] (`roles/nova-cell/handlers/main.yml:74-147`; handlers run in
   definition order, ansible 2.9.27 `lib/ansible/plugins/strategy/__init__.py:979-985`).
 
 ## 5. Running VMs, live migration, scheduling

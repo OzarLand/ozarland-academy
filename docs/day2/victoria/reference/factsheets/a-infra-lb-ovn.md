@@ -9,7 +9,7 @@ tags: [haproxy, keepalived, memcached, chrony, ovn, handlers, tags, serial]
 Scope: roles `haproxy` (incl. keepalived and the per-service `loadbalancer.yml` fan-out), `haproxy-config`,
 `memcached`, `chrony`, `ovn`, `ovs-dpdk`, `service-cert-copy`, and the `certificates.yml` playbook/role.
 
-All paths are relative to the repo root (`$SRC`). Tag `ussuri-eol`, HEAD `8a94fe9`.
+All paths are relative to the repo root (`$SRC`). Tag `victoria-eol`, HEAD `0ea4146`.
 Supported Ansible: 2.8–2.9 (`tools/kolla-ansible:58-59`).
 
 How the evidence was gathered:
@@ -57,15 +57,15 @@ Common mechanics that apply to every role below (all verified in code):
 | Role | Play (lines) | Host pattern | Tags | serial |
 |---|---|---|---|---|
 | chrony | `site.yml:124-134` | `chrony-server`, `chrony`, `&enable_chrony_True` (116-119) | role-level `chrony` (123) | `kolla_serial` (120) |
-| haproxy (+keepalived) | `site.yml:126-392` | `haproxy`, `&enable_haproxy_True` (128-130) | **play-level** `haproxy` (132-133) | `kolla_serial` (131) |
-| haproxy-config | no play of its own. 49× `include_role <svc> tasks_from: loadbalancer` in a `block`, inside the haproxy play (`site.yml:138-392`) | haproxy hosts | per include: `<svc>`; nova/nova-cell: `[nova, nova-api]` / `[nova, nova-cell]` (296-305). Plus the inherited play tag `haproxy` | inherited |
+| haproxy (+keepalived) | `site.yml:136-392` | `haproxy`, `&enable_haproxy_True` (128-130) | **play-level** `haproxy` (132-133) | `kolla_serial` (131) |
+| haproxy-config | no play of its own. 49× `include_role <svc> tasks_from: loadbalancer` in a `block`, inside the haproxy play (`site.yml:148-392`) | haproxy hosts | per include: `<svc>`; nova/nova-cell: `[nova, nova-api]` / `[nova, nova-cell]` (296-305). Plus the inherited play tag `haproxy` | inherited |
 | memcached | `site.yml:481-490` | `memcached`, `&enable_memcached_True` | role-level `[memcache, memcached]` (489) | `kolla_serial` (486) |
 | ovs-dpdk | `site.yml:725-734` | `openvswitch`, `&enable_openvswitch_True_enable_ovs_dpdk_True` | role-level `ovs-dpdk` (731) | `kolla_serial` (728) |
 | ovn | `site.yml:736-748` | `ovn-controller`, `ovn-nb-db`, `ovn-northd`, `ovn-sb-db`, `&enable_ovn_True` | role-level `ovn` (745) | `kolla_serial` (742) |
 | service-cert-copy | no play. Imported from `<role>/tasks/copy-certs.yml` (52 roles, including haproxy) | caller's | caller's | caller's |
-| certificates | separate playbook `ansible/certificates.yml:1-8` (`kolla-ansible certificates`, `tools/kolla-ansible:456-459`) | `localhost` | none | none |
+| certificates | separate playbook `ansible/certificates.yml:1-10` (`kolla-ansible certificates`, `tools/kolla-ansible:456-459`) | `localhost` | none | none |
 
-- **Pattern groups.** The `enable_*` pattern groups are created by `group_by` in `site.yml:21-95`:
+- **Pattern groups.** The `enable_*` pattern groups are created by `group_by` in `site.yml:21-92`:
   - chrony line 30, haproxy 43, memcached 59, openvswitch/ovs_dpdk 68, ovn 70.
 - **Play order matters.** It runs chrony (114) → haproxy (126) → … mariadb (473) → memcached (481) → … `nova.yml` (710)
   →
@@ -83,7 +83,7 @@ Common mechanics that apply to every role below (all verified in code):
 
 ### 1.1 Play
 
-- **Play:** `site.yml:126-392`. Hosts `haproxy` ∩ `enable_haproxy_True`, `serial: kolla_serial`, play-level
+- **Play:** `site.yml:136-392`. Hosts `haproxy` ∩ `enable_haproxy_True`, `serial: kolla_serial`, play-level
   `tags: [haproxy]`.
 - **Role entry:** `- { role: haproxy, when: enable_haproxy | bool }` (135-136).
 - **The loadbalancer block.** The play then has a `tasks:` block of 49 `include_role` statements (139-389) guarded by
@@ -373,7 +373,7 @@ restart per run, at the end of the haproxy play (the fix for LP#1864810/LP#18752
 ### 2.1 How it is applied
 
 - Only through `import_role` (with `tags: always`) from the 49 `ansible/roles/*/tasks/loadbalancer.yml` files, which are
-  `include_role`'d by the haproxy play (`site.yml:139-389`).
+  `include_role`'d by the haproxy play (`site.yml:149-389`).
   - Every role that has a `loadbalancer.yml` is included; a diff of the two lists is empty.
   - `nova-cell` loops over cells (`ansible/roles/nova-cell/tasks/proxy_loadbalancer.yml:5-19` →
     `cell_proxy_loadbalancer.yml:3-12`, using `namespace_haproxy_for_cell`).
@@ -714,7 +714,7 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
   command-line change written by `genconfig` is applied neither by `deploy-containers` nor by a later run, until the
   container restarts for another reason ([Kolla images
   §3](../../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
-  - NOT AVAILABLE: whether Ussuri-era OVN clears and re-installs OpenFlow flows on restart, and so whether there is a
+  - NOT AVAILABLE: whether Victoria-era OVN clears and re-installs OpenFlow flows on restart, and so whether there is a
     short data-plane interruption per chassis, plus north-south traffic loss when all gateway chassis (network nodes)
     restart together.
   - NOT AVAILABLE: whether there is also an SB DB reconnect storm whose size scales with the number of computes.
@@ -895,7 +895,7 @@ The loop is `with_dict: project_services | select_services_enabled_and_mapped_to
 
 ### 8.1 Play
 
-`ansible/certificates.yml:1-8`:
+`ansible/certificates.yml:1-10`:
 - `import_playbook: gather-facts.yml` with `when: kolla_enable_tls_backend` (to obtain the API IPs of `tls-backend`
   hosts).
 - Then `hosts: localhost`, `roles: [certificates]`.

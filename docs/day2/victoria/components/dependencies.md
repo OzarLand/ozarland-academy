@@ -1,6 +1,6 @@
 ---
 title: Component dependencies
-description: What depends on what in Kolla-Ansible Ussuri, in four kinds of dependency, from the shared substrate and infrastructure to compute hosts and deployment order.
+description: What depends on what in Kolla-Ansible Victoria, in four kinds of dependency, from the shared substrate and infrastructure to compute hosts and deployment order.
 tags: [dependencies, haproxy, keepalived, mariadb, rabbitmq, memcached, keystone, nova, neutron, openvswitch, ovn, chrony, iscsi, fluentd, kolla-toolbox]
 remember:
   - "The database is reached through the internal VIP and HAProxy; RabbitMQ and memcached hosts are listed one by one in the configs of the services that use them."
@@ -84,7 +84,7 @@ dive](nova-deep-dive.md).
 | **Memcached** | Templates loop `{% for host in groups['memcached'] %}` for `keystone_authtoken` / `[cache]` | e.g. `roles/ceilometer/templates/ceilometer.conf.j2:52`; templates of 37 roles contain this loop, and monasca builds the same list in `roles/monasca/defaults/main.yml:127` | Membership change = config change in about 38 services. [NOT AVAILABLE] Whether a memcached restart empties the token caches and the Horizon sessions kept there ([fact sheet A §3.8](../reference/factsheets/a-infra-lb-ovn.md#38-operationally-notable), [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) item 14) |
 | **Keystone** | `www_authenticate_uri`/`auth_url` → internal/admin VIP endpoints; `service-ks-register` at deploy time | `roles/service-ks-register/tasks/main.yml` (39 roles use it) | Hard deploy-time dependency (registration runs `run_once` against the admin endpoint). Runtime: the services' `[keystone_authtoken]` sections point keystonemiddleware at Keystone, with memcached as token cache (e.g. `roles/nova/templates/nova.conf.j2:111-125`); [NOT AVAILABLE] whether API requests fail while Keystone is down |
 | **HAProxy + keepalived** | Every internal/admin/public endpoint and the DB address resolve to the VIPs | `roles/*/defaults/main.yml` `haproxy:` dicts → `roles/haproxy-config` | A single point of *path* failure for APIs and DB. HAProxy is **restarted, never reloaded**, on all haproxy hosts at once ([fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour)) |
-| **fluentd / cron / kolla_toolbox** (`common`) | Deployed on every host (`group: all`) | `roles/common/defaults/main.yml:6-36` | `kolla_toolbox` is a **deploy-time** dependency of every role that touches MySQL, Keystone or RabbitMQ (`kolla_toolbox` module needs it running). fluentd is runtime-optional (logging only) |
+| **fluentd / cron / kolla_toolbox** (`common`) | Deployed on every host (`group: all`) | `roles/common/defaults/main.yml:2-32` | `kolla_toolbox` is a **deploy-time** dependency of every role that touches MySQL, Keystone or RabbitMQ (`kolla_toolbox` module needs it running). fluentd is runtime-optional (logging only) |
 
 ```mermaid
 flowchart LR
@@ -158,7 +158,7 @@ runs inside the image is listed in [Kolla images
 | **Horizon** | only if `horizon_backend_database` | – | ✔ (sessions) | ✔ | every enabled API (internal endpoint type) | no Keystone registration | [C §4](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#4-horizon) |
 | **Heat** | ✔ | ✔ | ✔ | ✔ | every API used by templates (internal); instances need the **external** CFN endpoint | db sync on every deploy/reconfigure; heat domain admin setup only when `heat_user_domain` does not exist yet (kolla `docker/heat/heat-api/extend_start.sh:8-14`): a changed `heat_domain_admin_password` reaches `heat.conf` (`roles/heat/templates/heat.conf.j2:12`) but is never applied in Keystone | [C §5](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#5-heat) |
 | **Barbican** | ✔ | ✔ | ✔ | ✔ | – | db sync on every deploy/reconfigure; `barbican_crypto_key` from `passwords.yml` | [D §1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#1-barbican) |
-| **Octavia** | ✔ | ✔ | ✔ | ✔ | Nova, Neutron, Glance (amphora image, flavor, network, secgroup — **all manual in Ussuri**) | db sync; no OpenStack resources created | [D §2](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#2-octavia) |
+| **Octavia** | ✔ | ✔ | ✔ | ✔ | Nova, Neutron, Glance (amphora image, flavor, network, secgroup — **all manual in Victoria**) | db sync; no OpenStack resources created | [D §2](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#2-octavia) |
 | **Swift** | – | ✔ | ✔ | ✔ | – | rings are operator-built; old-style role with no handlers | [D §3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#3-swift) |
 | **Manila** | ✔ | ✔ | ✔ | ✔ | Glance, Neutron, Nova, Cinder, Ceph (CephFS) | db sync; manila-share hosts also get neutron agents | [D §4](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#4-manila) |
 
@@ -188,7 +188,7 @@ The dotted edges are configuration couplings that are easy to overlook:
 
 - **Cinder → Nova** with Nova's own credentials (`roles/cinder/templates/cinder.conf.j2:89-99`).
 - **Glance → Cinder or Swift** as image stores. Enabling Swift *changes Glance's default backend*
-  (`group_vars/all.yml:862-869`, [fact sheet C
+  (`group_vars/all.yml:896-905`, [fact sheet C
   §1.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#18-operational-notes)).
 - **Nova and Neutron → Placement** with the placement user (`roles/nova-cell/templates/nova.conf.j2:204-214`).
 
@@ -236,7 +236,7 @@ Runtime facts [CODE]:
 
 - **The L3 agent wrapper runs a namespace cleanup on start.** With `enable_neutron_agent_ha: yes`, its start wrapper
   runs `neutron-netns-cleanup --force --agent-type l3` *before* starting the agent
-  (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-12`), on every restart or recreate of `neutron_l3_agent`
+  (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-11`), on every restart or recreate of `neutron_l3_agent`
   on such a host (the wrapper's comment: "Remove all l3 related netns"). [NOT AVAILABLE] What the command deletes: it
   is neutron code, which is not in these sources ([F12](../reference/findings.md#f12)); whether and when
   `neutron-l3-agent` rebuilds the namespaces ([Risk register R6](../risk/risk-register.md#r6)).
@@ -258,8 +258,8 @@ Runtime facts [CODE]:
 
 ## 5. Compute-node dependency summary
 
-Everything that lands on a compute host in a default Ussuri deployment (`enable_*` defaults in
-`ansible/group_vars/all.yml:569-713`, placement from each role's `<role>_services`):
+Everything that lands on a compute host in a default Victoria deployment (`enable_*` defaults in
+`ansible/group_vars/all.yml:580-721`, placement from each role's `<role>_services`):
 
 | Container | Role | Config source that is *global* (changes fleet-wide) |
 |---|---|---|
@@ -291,10 +291,10 @@ respects runtime dependencies, with these caveats [CODE]:
 
 | Observation | Evidence | Effect |
 |---|---|---|
-| HAProxy is configured for **all** services before any of them exists | `site.yml:126-392` | The first deploy puts frontends in place for backends not yet started. Each backend server is health-checked (`check inter 2000 rise 2 fall 5`, `roles/haproxy-config/defaults/main.yml:14`); how HAProxy treats a backend that is not up yet is [NOT AVAILABLE] |
+| HAProxy is configured for **all** services before any of them exists | `site.yml:136-392` | The first deploy puts frontends in place for backends not yet started. Each backend server is health-checked (`check inter 2000 rise 2 fall 5`, `roles/haproxy-config/defaults/main.yml:14`); how HAProxy treats a backend that is not up yet is [NOT AVAILABLE] |
 | **Placement is deployed before Nova; Glance and Cinder too** | `site.yml:659-708` | Nova bootstrap can use Placement and Glance at once |
 | **Nova is deployed *before* Open vSwitch and Neutron** | `site.yml:712` (`nova.yml`) vs `:712-780` | On a first deploy nova-compute starts before the OVS agent exists, and Kolla waits for its registration in the nova-cell play, before the OVS and Neutron plays run (`roles/nova-cell/tasks/wait_discover_computes.yml:8-42`). [NOT AVAILABLE] Whether instances can be scheduled there before those plays finish ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)). The NOTE at `site.yml:759-760` forbids changing the order ("workaround to fix bug 1546789") |
-| Heat, Horizon and Octavia come after Nova and Neutron | `site.yml:793-1195` | – |
+| Heat, Horizon and Octavia come after Nova and Neutron | `site.yml:782-1160` | – |
 | Nothing enforces a dependency when you **use tags** | `--tags` filters plays | `-t nova` on a fresh cloud fails at Keystone registration if Keystone was never deployed. On an existing cloud it assumes MariaDB, RabbitMQ and Keystone are healthy |
 | Bootstrap and registration tasks target `groups[...][0]` | e.g. `nova-cell/tasks/bootstrap.yml:14,32` | The first host of a group is a hidden dependency: it must be reachable and have `kolla_toolbox` running |
 

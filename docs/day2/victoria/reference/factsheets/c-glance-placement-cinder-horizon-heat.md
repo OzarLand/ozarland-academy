@@ -7,7 +7,7 @@ tags: [glance, placement, cinder, horizon, heat, reconfigure, one-shot]
 # Fact sheet C
 
 All paths are relative to the repo root (`$SRC`). Every claim comes from reading source code only: kolla-ansible at the
-tag `ussuri-eol`, the kolla images repo, and, for Ansible semantics, the Ansible source (cited as ansible 2.9.27
+tag `victoria-eol`, the kolla images repo, and, for Ansible semantics, the Ansible source (cited as ansible 2.9.27
 `lib/ansible/...:N`, or ansible 2.8.20 for modules run inside the kolla-toolbox image).
 - **FACT** (the default, not written out): shown by the cited source lines.
 - **NOT AVAILABLE**: the sources do not establish it, for example upstream OpenStack runtime behaviour, durations, or
@@ -15,7 +15,7 @@ tag `ussuri-eol`, the kolla images repo, and, for Ansible semantics, the Ansible
 
 Behaviour inside the images (what `KOLLA_BOOTSTRAP`, `KOLLA_UPGRADE`, `KOLLA_OSM`, `GLANCE_DB_EXPAND` and similar
 variables actually run) is defined in the separate `kolla` images repo. That repo is **not** in this checkout, but its
-`ussuri-eol` tag was read separately (see [Kolla images](../../concepts/kolla-images.md)). A statement that cites a
+`victoria-eol` tag was read separately (see [Kolla images](../../concepts/kolla-images.md)). A statement that cites a
 kolla path, written as kolla `docker/...` (for example kolla `docker/glance/glance-api/extend_start.sh` or kolla
 `docker/base/set_configs.py`), is read from that source like any other code claim. Image-side behaviour without such a
 citation is NOT AVAILABLE.
@@ -40,7 +40,7 @@ citation is NOT AVAILABLE.
 | memcached | Every service template (glance, placement, cinder, heat, horizon) enumerates **all** `groups['memcached']` hosts. Adding or removing a memcached or rabbitmq node therefore changes the config of all five services, and they restart on the next deploy/reconfigure. | e.g. `ansible/roles/heat/templates/heat.conf.j2:59,65` |
 | Workers | `openstack_service_workers: "{{ [ansible_facts.processor_vcpus, 5]|min }}"`. The value is per host. | `ansible/group_vars/all.yml:561` |
 | Sanity checks | `kolla_enable_sanity_checks: "no"`, so glance/cinder `check.yml` are no-ops by default. | `ansible/group_vars/all.yml:56,60-61` |
-| HAProxy | Each role's `loadbalancer.yml` is applied from the **haproxy play** (`site.yml:126-392`), which only runs for `kolla_action in ['deploy','reconfigure','upgrade','config']`. | `ansible/site.yml:390-392` |
+| HAProxy | Each role's `loadbalancer.yml` is applied from the **haproxy play** (`site.yml:136-392`), which only runs for `kolla_action in ['deploy','reconfigure','upgrade','config']`. | `ansible/site.yml:390-392` |
 | TLS backend certs | `service-cert-copy` copies `<project>-cert.pem`/`-key.pem` into a service's config dir only when one of its haproxy entries has `tls_backend` true. It notifies the container restart. | `ansible/roles/service-cert-copy/tasks/main.yml:14-54` |
 | Service-to-host mapping | `host_in_groups` (used only by glance) takes precedence over `group` in the filter `select_services_enabled_and_mapped_to_host`. That filter drives pull/stop/cert-copy. | `kolla_ansible/filters.py:42-66,82-91` |
 | Ansible forks | No `ansible.cfg` ships in the repo, so "all hosts restart together" really means up to `forks` hosts at once (Ansible default 5): Ansible starts at most `min(forks, batch size)` workers and queues each host's task on a free one. The `forks` value in use depends on the operator's config (`ansible.cfg`, `ANSIBLE_FORKS` or `kolla-ansible --forks`) and is NOT AVAILABLE here. | `find . -name ansible.cfg` → none; `tools/kolla-ansible:312-313`; ansible 2.9.27 `lib/ansible/config/base.yml:617-623`, `lib/ansible/executor/task_queue_manager.py:257-258`, `lib/ansible/plugins/strategy/__init__.py:363,379-402` |
@@ -70,7 +70,7 @@ nova, and glance before cinder.
 - The LB include is at `ansible/site.yml:194-198` (tag `glance`, `when: enable_glance`).
 - `enable_glance: "{{ enable_openstack_core | bool }}"` (`ansible/group_vars/all.yml:584`).
 
-### 1.2 `glance_services` (`ansible/roles/glance/defaults/main.yml:2-64`)
+### 1.2 `glance_services` (`ansible/roles/glance/defaults/main.yml:2-66`)
 
 | key | container | group / mapping | enabled | flags |
 |---|---|---|---|---|
@@ -221,9 +221,9 @@ DB/user creation, the dev-mode clone and the sanity check, off by default (`depl
      `GLANCE_DB_EXPAND` (:29-48) → `GLANCE_DB_MIGRATE`, which notifies restart (:50-71) → config on the other hosts
      (:74-75) → check-containers (:77) → **flush handlers**, so all glance-api containers restart in the same handler
      run (:79-80) → `GLANCE_DB_CONTRACT` (:82-101) → disable log_bin (:103-117).
-   - The `glance_upgrading` fact (:2-4, :119-121) is set but never read anywhere (dead code).
+   - The `glance_upgrading` fact (:2-4, :159-161) is set but never read anywhere (dead code).
    - With `kolla_serial` > 0, each batch re-runs the run_once expand/migrate/**contract** on `glance_api_hosts[0]`
-     (:47-48, :68-69, :100-101), because Ansible runs the play once per batch and sends a `run_once` task to the first
+     (:47-48, :69-70, :140-141), because Ansible runs the play once per batch and sends a `run_once` task to the first
      host of each batch ([§0](#0-cross-cutting-facts-apply-to-all-five-roles)). The contract therefore runs at the end
      of batch 1, while hosts in later batches still run the old glance-api containers.
    - The docs warn that rolling upgrade with a non-shared file backend leads to "a corrupt state"
@@ -232,7 +232,7 @@ DB/user creation, the dev-mode clone and the sanity check, off by default (`depl
    (`glance-guide.rst:145`); there is no cron/pruner container.
 6. **Sanity check** (if enabled) creates and deletes an image on every deploy/reconfigure (`deploy.yml:17`).
 7. Glance does not touch compute hosts. Nova-compute reaches glance through `[glance] api_servers` = internal VIP
-   (`roles/nova-cell/templates/nova.conf.j2:105-109`), and cinder through `glance_api_servers`
+   (`roles/nova-cell/templates/nova.conf.j2:100-104`), and cinder through `glance_api_servers`
    (`roles/cinder/templates/cinder.conf.j2:19`).
 
 ---
@@ -257,7 +257,7 @@ DB/user creation, the dev-mode clone and the sanity check, off by default (`depl
   disabled entries (`roles/haproxy-config/templates/haproxy_single_service_listen.cfg.j2:83,87`).
 - The play sits right before `import_playbook: nova.yml` (`site.yml:712`).
 
-### 2.2 `placement_services` (`ansible/roles/placement/defaults/main.yml:2-24`)
+### 2.2 `placement_services` (`ansible/roles/placement/defaults/main.yml:2-25`)
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
@@ -292,7 +292,7 @@ of placement from nova_api. It spreads a nova secret into the placement containe
 
 ### 2.5 Handlers
 
-`Restart placement-api container`: recreate_or_restart, no special logic (`handlers/main.yml:2-15`).
+`Restart placement-api container`: recreate_or_restart, no special logic (`handlers/main.yml:2-16`).
 
 ### 2.6 Bootstrap
 
@@ -485,7 +485,7 @@ passes `privileged` and `ipc_mode`; the backup handler passes `privileged`. Ther
 - LB include: `site.yml:214-218`. `enable_horizon: "{{ enable_openstack_core | bool }}"` (`all.yml:627`).
 - Horizon is the last of these plays.
 
-### 4.2 `horizon_services` (`ansible/roles/horizon/defaults/main.yml:2-69`)
+### 4.2 `horizon_services` (`ansible/roles/horizon/defaults/main.yml:2-72`)
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
@@ -519,7 +519,7 @@ horizon config changed.
 
 ### 4.5 Handlers
 
-`Restart horizon container` (`handlers/main.yml:2-16`): recreate_or_restart. It passes `environment`; there is no other
+`Restart horizon container` (`handlers/main.yml:2-17`): recreate_or_restart. It passes `environment`; there is no other
 logic.
 
 ### 4.6 Bootstrap
@@ -560,7 +560,7 @@ logic.
   (`local_settings.j2:13`). `/var/lib/kolla` is not a volume (`defaults/main.yml:111-119`), so the hash file lives in the
   container layer. The handler restarts the container under `COPY_ALWAYS` (default, `all.yml:43`) and recreates it when
   image, env or volumes differ, or under `COPY_ONCE` (`kolla_docker.py:831-841`). Only this start script writes the hash
-  file (`:6,371`; no other file under kolla `docker/` names it), so a new container starts without one. `collectstatic`
+  file (`:6,378`; no other file under kolla `docker/` names it), so a new container starts without one. `collectstatic`
   and `compress` therefore run on the first start after a recreate (new image, plugin flag change, `COPY_ONCE`) or after
   a `local_settings`/`custom_local_settings` change, and not on a plain restart with unchanged settings and plugin
   flags. NOT AVAILABLE: how long they take. See
@@ -582,7 +582,7 @@ logic.
 ```
 - LB include: `site.yml:209-213`. `enable_heat: "{{ enable_openstack_core | bool }}"` (`all.yml:626`).
 
-### 5.2 `heat_services` (`ansible/roles/heat/defaults/main.yml:2-53`)
+### 5.2 `heat_services` (`ansible/roles/heat/defaults/main.yml:2-55`)
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
@@ -689,7 +689,7 @@ logic.
 The separate online-data-migration container (`KOLLA_OSM`) runs **only on `upgrade`**, for placement
 (`upgrade.yml:16-34`) and cinder (`upgrade.yml:16-34`). Glance's expand/migrate/contract runs only in the rolling path.
 A reconfigure with a bumped image tag therefore runs cinder's `db sync` without its OSM step (kolla
-`docker/cinder/cinder-api/extend_start.sh:6-18`), while placement's bootstrap container runs both `db sync` and
+`docker/cinder/cinder-api/extend_start.sh:6-14`), while placement's bootstrap container runs both `db sync` and
 `db online_data_migrations` (kolla `docker/placement/placement-api/extend_start.sh:5-9`). Whether this leaves cinder in
 a partially upgraded state is NOT AVAILABLE. See
 [Kolla images §4](../../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run).

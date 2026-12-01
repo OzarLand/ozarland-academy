@@ -139,7 +139,7 @@ stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 | | |
 |---|---|
 | **Question** | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
-| **Why it matters** | Ussuri allows 2.8 |
+| **Why it matters** | Victoria allows 2.8 |
 | **Status** | **Answered from the source** [CODE]: the code that produces [F1](../reference/findings.md#f1) and [F2](../reference/findings.md#f2) is the same in both versions. Loop notify: ansible 2.8.20 `lib/ansible/plugins/strategy/__init__.py:540-557` matches 2.9.27 `:609-626`, and `_ansible_notify` is set the same way (2.8.20 `lib/ansible/executor/task_executor.py:784`, 2.9.27 `:790`). Tag inheritance: `Task._get_parent_attribute`, `Block._get_parent_attribute` and `TaskInclude.build_parent_block` (2.8.20 `lib/ansible/playbook/task.py:427-458`, `block.py:300-364`, `task_include.py:124-143`) match 2.9.27's `task.py:458-489`, `block.py:300-364` and `task_include.py:135-154` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [§2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
 
 <a id="q11"></a>
