@@ -1,13 +1,13 @@
 ---
 title: Risk register
-description: 25 potentially dangerous operations on a running Kolla-Ansible 2023.1 platform, with impact, likelihood, severity, precautions and evidence.
+description: 25 potentially dangerous operations on a running Kolla-Ansible Zed platform, with impact, likelihood, severity, precautions and evidence.
 tags: [risk, nova, libvirt, neutron, openvswitch, haproxy, mariadb, rabbitmq, memcached, keystone, glance, swift, deploy, reconfigure, upgrade, pull, stop, destroy, bootstrap-servers, mariadb-recovery, loop-notify, limit, images, inventory]
 remember:
   - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16)."
   - "A config change touching nova-compute, then <code>deploy</code>/<code>reconfigure</code>, restarts <code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code> on every affected compute, all at once with the default serial 0. <span class=\"ev ev-code\">CODE</span>"
   - "Whether running VMs keep running, and whether live migrations in flight fail, during that restart is <span class=\"ev ev-na\">NOT AVAILABLE</span>"
   - "Before a nova-compute change: <code>genconfig</code> + <code>diff</code>, then <code>deploy-containers --limit</code> in batches; drain live migrations first; validate libvirt restart behaviour in staging."
-  - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (2023.1 docs). <span class=\"ev ev-code\">CODE</span>"
+  - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (Zed docs). <span class=\"ev ev-code\">CODE</span>"
 scenarios:
   - title: "A new image tag on a running cloud"
     situation: "You must move your production cloud to a new <code>openstack_tag</code>. A colleague has already changed the tag in <code>globals.yml</code> and proposes to run <code>kolla-ansible deploy</code>, \"since deploy is idempotent anyway\"."
@@ -21,7 +21,7 @@ scenarios:
         why: "<code>upgrade</code> is the right action, but this skips the precautions the register gives for R12: use <code>pull</code> then <code>upgrade</code>, per-service tags, <code>ANSIBLE_SERIAL</code>."
       - text: "Run <code>kolla-ansible pull</code> first, then <code>upgrade</code> with per-service tags and <code>ANSIBLE_SERIAL</code>."
         verdict: "best"
-        why: "These are exactly the precautions for R12 (Image tag change run with <code>deploy</code> instead of <code>upgrade</code>): use <code>pull</code> then <code>upgrade</code> (2023.1 docs); per-service tags; <code>ANSIBLE_SERIAL</code>."
+        why: "These are exactly the precautions for R12 (Image tag change run with <code>deploy</code> instead of <code>upgrade</code>): use <code>pull</code> then <code>upgrade</code> (Zed docs); per-service tags; <code>ANSIBLE_SERIAL</code>."
     see: "r12"
   - title: "Re-running bootstrap-servers for a new compute"
     situation: "You are adding one compute to a cloud with 40 live computes. To prepare the new host, a colleague wants to run <code>kolla-ansible bootstrap-servers</code> against the whole inventory, \"to keep every host consistent\"."
@@ -57,9 +57,9 @@ quiz:
 
 # Risk register
 
-Potentially dangerous operations on a running Kolla-Ansible 2023.1 platform: their impact and the precautions to take
+Potentially dangerous operations on a running Kolla-Ansible Zed platform: their impact and the precautions to take
 before running them. Ratings are relative to a production cloud with running VMs. The risk IDs are those of the Ussuri
-study; each entry says whether the risk still applies to 2023.1, with the code that shows it.
+study; each entry says whether the risk still applies to Zed, with the code that shows it.
 
 > [!NOTE]
 > **Key answers**
@@ -75,9 +75,9 @@ study; each entry says whether the risk still applies to 2023.1, with the code t
 >   [NOT AVAILABLE].
 > - **Network data plane:** [R6](#r6) (with `enable_neutron_agent_ha: yes`, the L3 agent wrapper runs
 >   `neutron-netns-cleanup --force --agent-type l3` before the agent starts) and [R7](#r7); whether VM traffic is
->   interrupted is [NOT AVAILABLE]. [R5](#r5) is narrower in 2023.1: an `ml2_conf.ini` override no longer reaches
+>   interrupted is [NOT AVAILABLE]. [R5](#r5) is narrower in Zed: an `ml2_conf.ini` override no longer reaches
 >   `openvswitch_agent.ini`.
-> - **Changed in 2023.1:** HAProxy restarts backups first, then the VIP holder ([R8](#r8)); MariaDB and RabbitMQ
+> - **Changed in Zed:** HAProxy restarts backups first, then the VIP holder ([R8](#r8)); MariaDB and RabbitMQ
 >   restart in `serial: "33%"` plays ([R9](#r9), [R10](#r10)); containers run under systemd units whose stop timeout
 >   is `docker_graceful_timeout` (60 s), so [R24](#r24) no longer holds as written; `common` is its own play with the
 >   `common` tag, so [R25](#r25) no longer applies.
@@ -115,14 +115,14 @@ study; each entry says whether the risk still applies to 2023.1, with the code t
 | [R21](#r21) | Enabling Swift (or `glance_backend_ceph`) on a running cloud | High | High |
 | [R22](#r22) | Inventory reordering | Medium | High |
 | [R23](#r23) | Any run with `--limit` on a large inventory | Certain | Low (time), Medium (drift) |
-| [R24](#r24) | Effective container stop timeout is 10 s (60 s in 2023.1) | Certain | Medium |
-| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Does not apply in 2023.1 | – |
+| [R24](#r24) | Effective container stop timeout is 10 s (60 s in Zed) | Certain | Medium |
+| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Does not apply in Zed | – |
 
 <a id="r1"></a>
 
 ### R1 — Config change touching nova-compute
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -134,13 +134,13 @@ study; each entry says whether the risk still applies to 2023.1, with the code t
 | **Likelihood** | High |
 | **Severity** | High |
 | **Precautions** | `genconfig` + `diff`, then `deploy-containers --limit` in batches, or `ANSIBLE_SERIAL`; drain live migrations first; validate libvirt restart behaviour in staging |
-| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-21`, `roles/nova-cell/defaults/main.yml:3-63`, `roles/nova-cell/handlers/main.yml:74-168`, `group_vars/all.yml:731,1024`, `nova.yml:117-136` (`serial: '{{ kolla_serial\|default("0") }}'`); ansible-core 2.14.18 `lib/ansible/executor/playbook_executor.py:300-302` (serial 0 = one batch), `lib/ansible/executor/task_executor.py:128` and `lib/ansible/plugins/strategy/__init__.py:652-659` (one changed item marks the loop changed, then every item's `_ansible_notify` is processed); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
+| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-21`, `roles/nova-cell/defaults/main.yml:3-63`, `roles/nova-cell/handlers/main.yml:74-168`, `group_vars/all.yml:731,1024`, `nova.yml:117-136` (`serial: '{{ kolla_serial\|default("0") }}'`); ansible-core 2.13.13 `lib/ansible/executor/playbook_executor.py:300-302` (serial 0 = one batch), `lib/ansible/executor/task_executor.py:128` and `lib/ansible/plugins/strategy/__init__.py:652-659` (one changed item marks the loop changed, then every item's `_ansible_notify` is processed); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
 
 <a id="r2"></a>
 
 ### R2 — Enabling or disabling a service with a logrotate or fluentd entry
 
-**Still applies to 2023.1, with a different reach** [CODE]: `common` is no longer pulled in by every service play. It is
+**Still applies to Zed, with a different reach** [CODE]: `common` is no longer pulled in by every service play. It is
 its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups.
 
 | | |
@@ -159,7 +159,7 @@ its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `
 
 ### R3 — Changing RabbitMQ membership, password or port
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -177,7 +177,7 @@ its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `
 
 ### R4 — Changing memcached membership
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -195,7 +195,7 @@ its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `
 
 ### R5 — `ml2_conf.ini` override meant for neutron-server
 
-**Narrower in 2023.1** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and `neutron-infoblox-ipam-agent`;
+**Narrower in Zed** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and `neutron-infoblox-ipam-agent`;
 `openvswitch_agent.ini` has its own template and its own override files, so an `ml2_conf.ini` override no longer
 reaches the OVS agents.
 
@@ -209,13 +209,13 @@ reaches the OVS agents.
 | **Likelihood** | Certain (neutron-server hosts only) |
 | **Severity** | Medium (High where agents share the neutron-server host) |
 | **Precautions** | Put server-only options in `neutron/neutron-server.conf` or `neutron/ml2_conf.ini`; agent options in `neutron/openvswitch_agent.ini`; check the rendered diff |
-| **Evidence** | `roles/neutron/tasks/config.yml:157-177` (`services_need_ml2_conf_ini`), `:197-212` (`openvswitch_agent.ini`), `roles/neutron/tasks/check-containers.yml:2-19` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
+| **Evidence** | `roles/neutron/tasks/config.yml:157-177` (`services_need_ml2_conf_ini`), `:196-211` (`openvswitch_agent.ini`), `roles/neutron/tasks/check-containers.yml:2-19` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
 
 <a id="r6"></a>
 
 ### R6 — `neutron_l3_agent` restart with `enable_neutron_agent_ha: yes`
 
-**Still applies to 2023.1** [CODE]; 2023.1 adds `neutron_l3_agent_failover_delay` to stagger the restarts.
+**Still applies to Zed** [CODE]; Zed adds `neutron_l3_agent_failover_delay` to stagger the restarts.
 
 | | |
 |---|---|
@@ -233,7 +233,7 @@ reaches the OVS agents.
 
 ### R7 — `openvswitch_vswitchd` restart or recreate
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -251,7 +251,7 @@ reaches the OVS agents.
 
 ### R8 — HAProxy config change
 
-**Still applies to 2023.1, with a staged restart** [CODE]: the `loadbalancer` role replaces the Ussuri `haproxy`
+**Still applies to Zed, with a staged restart** [CODE]: the `loadbalancer` role replaces the Ussuri `haproxy`
 role, and its handlers restart the backups before the node that holds the VIP.
 
 | | |
@@ -264,13 +264,13 @@ role, and its handlers restart the backups before the node that holds the VIP.
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | `ANSIBLE_SERIAL=1` for haproxy changes; `--skip-tags haproxy` when you don't intend to change frontends |
-| **Evidence** | `roles/loadbalancer/handlers/main.yml:1-40` (VIP lookup), `:54-68,90-118` (backups), `:179-193,224-252` (master), `:210-222` (master keepalived stopped only on `Restart keepalived container`); `roles/haproxy-config/tasks/main.yml:14-23`; `site.yml:99-110`; `roles/loadbalancer/templates/keepalived/keepalived.conf.j2:1-5,15`, `roles/loadbalancer/defaults/main.yml:152`; `group_vars/all.yml:91,622-624,742`; [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
+| **Evidence** | `roles/loadbalancer/handlers/main.yml:1-40` (VIP lookup), `:60-74,96-124` (backups), `:185-199,230-258` (master), `:216-228` (master keepalived stopped only on `Restart keepalived container`); `roles/haproxy-config/tasks/main.yml:14-23`; `site.yml:99-110`; `roles/loadbalancer/templates/keepalived/keepalived.conf.j2:1-5,15`, `roles/loadbalancer/defaults/main.yml:152`; `group_vars/all.yml:91,622-624,742`; [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
 
 <a id="r9"></a>
 
 ### R9 — MariaDB config change or image change
 
-**Still applies to 2023.1, with a different restart mechanism** [CODE]: the handlers only group hosts; the restart is a
+**Still applies to Zed, with a different restart mechanism** [CODE]: the handlers only group hosts; the restart is a
 separate play with `serial: "33%"`.
 
 | | |
@@ -283,13 +283,13 @@ separate play with `serial: "33%"`.
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | Check `wsrep_cluster_size` and `Synced` on all nodes before; take a backup (`mariadb_backup`); watch between batches |
-| **Evidence** | `roles/mariadb/handlers/main.yml:56-73`, `mariadb.yml:14-52`, `roles/mariadb/tasks/restart_services.yml:2-51`, `roles/mariadb/defaults/main.yml:64`, `group_vars/all.yml:400`; ansible-core 2.14.18 `lib/ansible/utils/helpers.py:25-32` (percentage → `int(...) or 1`), `lib/ansible/executor/playbook_executor.py:207-208,218-219` (a fully failed batch ends the playbook); [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
+| **Evidence** | `roles/mariadb/handlers/main.yml:56-73`, `mariadb.yml:14-52`, `roles/mariadb/tasks/restart_services.yml:2-51`, `roles/mariadb/defaults/main.yml:64`, `group_vars/all.yml:400`; ansible-core 2.13.13 `lib/ansible/utils/helpers.py:25-32` (percentage → `int(...) or 1`), `lib/ansible/executor/playbook_executor.py:207-208,218-219` (a fully failed batch ends the playbook); [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
 
 <a id="r10"></a>
 
 ### R10 — RabbitMQ image change (`upgrade`)
 
-**Changed in 2023.1** [CODE]: `upgrade` no longer stops all brokers; it renders the config, enables feature flags and
+**Changed in Zed** [CODE]: `upgrade` no longer stops all brokers; it renders the config, enables feature flags and
 then restarts the brokers in `serial: "33%"` batches, draining each one first.
 
 | | |
@@ -308,7 +308,7 @@ then restarts the brokers in `serial: "33%"` batches, draining each one first.
 
 ### R11 — `kolla-ansible pull`
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -326,7 +326,7 @@ then restarts the brokers in `serial: "33%"` batches, draining each one first.
 
 ### R12 — Image tag change run with `deploy` instead of `upgrade`
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -337,14 +337,14 @@ then restarts the brokers in `serial: "33%"` batches, draining each one first.
 | **API impact** | yes |
 | **Likelihood** | Certain |
 | **Severity** | Critical |
-| **Precautions** | Use `pull` then `upgrade` (2023.1 docs); per-service tags; `ANSIBLE_SERIAL` |
+| **Precautions** | Use `pull` then `upgrade` (Zed docs); per-service tags; `ANSIBLE_SERIAL` |
 | **Evidence** | `module_utils/kolla_container_worker.py:68-90`, `module_utils/kolla_docker_worker.py:206-222,646-668` (new image → recreate); `doc/source/user/operating-kolla.rst:173-211`; `roles/neutron/tasks/deploy.yml:20-23`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:592-600,641,646`, `roles/neutron/tasks/upgrade.yml`, `roles/neutron/tasks/rolling_upgrade.yml:13-89`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:280`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
 
 <a id="r13"></a>
 
 ### R13 — Rebuilt image under the same tag, then `deploy`/`reconfigure` without `pull`
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -356,13 +356,13 @@ then restarts the brokers in `serial: "33%"` batches, draining each one first.
 | **Likelihood** | – |
 | **Severity** | Medium (drift) |
 | **Precautions** | Use immutable tags; always `pull` deliberately |
-| **Evidence** | `module_utils/kolla_docker_worker.py:84-93` (local image lookup), `:116-132` (image id compare), `:362-388` (pull only if absent); loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
+| **Evidence** | `module_utils/kolla_docker_worker.py:84-93` (local image lookup), `:116-132` (image id compare), `:646-672` (pull only if absent); loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
 
 <a id="r14"></a>
 
 ### R14 — `bootstrap-servers` re-run on a live host
 
-**Still applies to 2023.1** [CODE]; the work now comes from ansible-collection-kolla (`openstack.kolla.baremetal`,
+**Still applies to Zed** [CODE]; the work now comes from ansible-collection-kolla (`openstack.kolla.baremetal`,
 which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and `apparmor_libvirt`).
 
 | | |
@@ -381,7 +381,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 
 ### R15 — `kolla-ansible stop`
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -399,7 +399,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 
 ### R16 — `kolla-ansible destroy`
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -417,7 +417,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 
 ### R17 — `prune-images`
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -435,7 +435,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 
 ### R18 — `mariadb_recovery`
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -453,7 +453,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 
 ### R19 — Keystone `reconfigure`
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -471,7 +471,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 
 ### R20 — Glance reconfigure / deploy
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -489,7 +489,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 
 ### R21 — Enabling Swift (or `glance_backend_ceph`) on a running cloud
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -507,7 +507,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 
 ### R22 — Inventory reordering
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -525,7 +525,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 
 ### R23 — Any run with `--limit` on a large inventory
 
-**Still applies to 2023.1** [CODE].
+**Still applies to Zed** [CODE].
 
 | | |
 |---|---|
@@ -537,13 +537,13 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 | **Likelihood** | Certain |
 | **Severity** | Low (time), Medium (drift) |
 | **Precautions** | Enable fact caching (`ansible-tuning.rst`); follow up with a full run when cross-host config changed |
-| **Evidence** | `gather-facts.yml:30-52` (each limited host loops over its share of `groups['all']`: one delegated `setup` per host without facts); ansible-core 2.14.18 `lib/ansible/executor/task_executor.py:304-400` (loop items run one after another) |
+| **Evidence** | `gather-facts.yml:30-52` (each limited host loops over its share of `groups['all']`: one delegated `setup` per host without facts); ansible-core 2.13.13 `lib/ansible/executor/task_executor.py:304-400` (loop items run one after another) |
 
 <a id="r24"></a>
 
 ### R24 — Effective container stop timeout is 10 s
 
-**No longer holds as written in 2023.1** [CODE]: containers (except one-shot ones) run under a systemd unit
+**No longer holds as written in Zed** [CODE]: containers (except one-shot ones) run under a systemd unit
 `kolla-<name>-container.service` whose `ExecStop` is `docker stop <name> -t <graceful_timeout>`, and `graceful_timeout`
 comes from `docker_common_options`, i.e. `docker_graceful_timeout` (60 s). The 10 s value remains only as the module
 default when no `graceful_timeout` is passed, which plays using `docker_common_options` do not hit.
@@ -564,10 +564,10 @@ default when no `graceful_timeout` is passed, which plays using `docker_common_o
 
 ### R25 — `-t common` believed to reconfigure fluentd/cron
 
-**Does not apply to 2023.1** [CODE]: `common` is no longer a role dependency reached through a dynamic include; it is
+**Does not apply to Zed** [CODE]: `common` is no longer a role dependency reached through a dynamic include; it is
 the `Apply role common` play in `site.yml`, with play-level `tags: common`, so `-t common` runs its tasks on the
 `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` hosts. The `chrony` role (the Ussuri workaround `-t chrony`) does
-not exist in 2023.1.
+not exist in Zed.
 
 | | |
 |---|---|
@@ -576,7 +576,7 @@ not exist in 2023.1.
 | **Blast radius** | the `common` hosts |
 | **VM impact** | – |
 | **API impact** | – |
-| **Likelihood** | Does not apply in 2023.1 |
+| **Likelihood** | Does not apply in Zed |
 | **Severity** | – |
 | **Precautions** | Use `-t common` to apply fluentd/cron changes; verify with `docker exec … kolla_set_configs --check` |
 | **Evidence** | `site.yml:86-97`; `roles/common/tasks/main.yml:1-2`, `roles/common/tasks/deploy.yml`; [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
@@ -604,7 +604,7 @@ quadrantChart
   R24 60s stop timeout: [0.95, 0.45]
 ```
 
-R25 is left out of the heat map: it does not apply to 2023.1.
+R25 is left out of the heat map: it does not apply to Zed.
 
 ## Related
 

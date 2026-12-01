@@ -10,7 +10,7 @@ This page is the starting point for Octavia, the `octavia` role: the containers 
 `octavia_housekeeping` and `octavia_worker`, plus `octavia_driver_agent` when `enable_octavia_driver_agent` (default:
 only
 with `neutron_plugin_agent: ovn`, `group_vars/all.yml:735`), on the control nodes of the example inventory, selected by
-the tag `octavia`. **Changed in 2023.1:** with `octavia_auto_configure` (default: true when `amphora` is in
+the tag `octavia`. **Changed in Zed:** with `octavia_auto_configure` (default: true when `amphora` is in
 `octavia_provider_drivers`, which it is by default, `group_vars/all.yml:1221`, `roles/octavia/defaults/main.yml:355`),
 `deploy` and `reconfigure` create the amphora flavor, SSH keypair, security groups, lb-mgmt network and subnet (and a
 router for IPv6), run_once on `octavia-api[0]` (`roles/octavia/tasks/deploy.yml:4-5`, `prepare.yml:2-160`). The amphora
@@ -42,12 +42,12 @@ study says about running it is in fact sheet D: the plays the tag selects
 
 ### Before and after a run
 
-- [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": **no longer true in 2023.1** with the
+- [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": **no longer true in Zed** with the
   default `octavia_auto_configure`. The role then creates the flavor (`amphora`, 1 vCPU, 1024 MB, 5 GB), the keypair,
   the security groups, `lb-mgmt-net`/`lb-mgmt-subnet` (`10.1.0.0/24` by default) and, for IPv6, `lb-mgmt-router`, and
   `octavia.conf` takes `amp_boot_network_list`, `amp_secgroup_list` and `amp_flavor_id` from what it looked up
   (`roles/octavia/tasks/prepare.yml:2-160`, `get_resources_info.yml`, `config.yml:2-3`,
-  `templates/octavia.conf.j2:90-107`, `defaults/main.yml:294-299, :344-354`) [CODE]. It does not create the amphora
+  `templates/octavia.conf.j2:90-107`, `defaults/main.yml:288-293, :338-348`) [CODE]. It does not create the amphora
   image (`amp_image_tag = amphora`, `octavia.conf.j2:88`). The certificates come from `kolla-ansible
   octavia-certificates` or the operator; a precheck fails when one of the four files is missing from
   `/etc/kolla/config/octavia/` (`roles/octavia/tasks/precheck.yml:40-54`). With `octavia_auto_configure: no`, the three
@@ -60,8 +60,8 @@ study says about running it is in fact sheet D: the plays the tag selects
   sources).
 - [fact sheet D §2.6][sheet-d-26], health-manager network requirements: every octavia host (api, worker and housekeeping
   too) must have `octavia_network_interface` with an address, or templating fails (`octavia.conf.j2:79-81`,
-  `group_vars/all.yml:244, :269`). With the default `octavia_network_type: provider`, the interface defaults to
-  `api_interface` and Kolla creates nothing on the controllers. **New in 2023.1:** with `octavia_network_type: tenant`
+  `group_vars/all.yml:251, :276`). With the default `octavia_network_type: provider`, the interface defaults to
+  `api_interface` and Kolla creates nothing on the controllers. **New in Zed:** with `octavia_network_type: tenant`
   (and `octavia_auto_configure`), the interface defaults to `o-hm0`, and on each health-manager host Kolla creates a
   Neutron port, adds it to `br-int` with `docker exec openvswitch_vswitchd ovs-vsctl`, and installs and starts an
   `octavia-interface` systemd unit (`roles/octavia/tasks/config-host.yml:2-6`, `hm-interface.yml:2-100`); a precheck
@@ -77,11 +77,11 @@ study says about running it is in fact sheet D: the plays the tag selects
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `octavia`: both Ussuri items are
-  gone in 2023.1. `upgrade.yml` no longer has the "Removing octavia user from admin project" task (it is config,
+  gone in Zed. `upgrade.yml` no longer has the "Removing octavia user from admin project" task (it is config,
   check-containers, bootstrap_service, flush, `roles/octavia/tasks/upgrade.yml:2-9`), and amphora resources other than
   the image are created when `octavia_auto_configure` is on (above). Status: [CODE].
 - [fact sheet D §2.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#23-task-flow): the Ussuri
-  BUG about `octavia_service_auth_project: admin` losing its role on every upgrade does not apply to 2023.1, since the
+  BUG about `octavia_service_auth_project: admin` losing its role on every upgrade does not apply to Zed, since the
   removal task is gone (`roles/octavia/tasks/upgrade.yml:2-9`) [CODE].
 - [fact sheet D §2.6][sheet-d-26]: adding or removing a health-manager host changes octavia.conf on all octavia hosts
   and restarts them (`controller_ip_port_list` loops over `octavia-health-manager`, `octavia.conf.j2:81`). NOT
@@ -89,7 +89,7 @@ study says about running it is in fact sheet D: the plays the tag selects
   amphorae keep the old list until failover.
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
-  5, read against 2023.1: `heartbeat_key = insecure` is still hard-coded (`octavia.conf.j2:80`); the amp network,
+  5, read against Zed: `heartbeat_key = insecure` is still hard-coded (`octavia.conf.j2:80`); the amp network,
   secgroup and flavor are filled in by default (`octavia_auto_configure`) and stay unchecked only with it off; the
   admin-role removal on upgrade is gone; the HM precheck still tests the port on `api_interface_address` while the
   health manager binds `octavia_network_interface_address` (`precheck.yml:29-38`, `octavia.conf.j2:79`), which differ

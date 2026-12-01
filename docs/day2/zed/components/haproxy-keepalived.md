@@ -6,7 +6,7 @@ tags: [haproxy, keepalived, loadbalancer, proxysql, tags, handlers, serial, inve
 
 # HAProxy + Keepalived
 
-This page is the starting point for HAProxy and keepalived. **Changed in 2023.1:** the Ussuri `haproxy` role is the
+This page is the starting point for HAProxy and keepalived. **Changed in Zed:** the Ussuri `haproxy` role is the
 `loadbalancer` role, applied by the "Apply role loadbalancer" play to the `loadbalancer` group (the network nodes of
 the example inventory, `inventory/multinode:86-87`) with play tags `haproxy`, `keepalived` and `loadbalancer`
 (`site.yml:99-108`). It runs the containers `haproxy`, `keepalived` (`enable_keepalived`, default: follows
@@ -48,7 +48,7 @@ the service card follows them.
 ### Evidence
 
 - **Fact sheet:** [fact sheet A §1](../reference/factsheets/a-infra-lb-ovn.md#1-haproxy-role-haproxy--keepalived)
-  (the `loadbalancer` role in 2023.1); `haproxy-config`: [fact sheet A
+  (the `loadbalancer` role in Zed); `haproxy-config`: [fact sheet A
   §2](../reference/factsheets/a-infra-lb-ovn.md#2-haproxy-config-role)
 - **Image side:** [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) (rows `haproxy`,
   `keepalived`)
@@ -67,7 +67,7 @@ the service card follows them.
   `kolla_internal_vip_address`, stop and start `haproxy` on every backup host at once and wait for
   `haproxy_monitor_port`, then stop and start it on the VIP holder (`roles/loadbalancer/handlers/main.yml:9-34, :54-118,
   :179-253`) [CODE]. A `keepalived` change also stops and starts `haproxy` (and `proxysql`) on each host, backups first,
-  and stops the master's keepalived last, so the VIP moves (`:36-52, :154-177, :210-222, :284-300`) [CODE]. Precautions:
+  and stops the master's keepalived last, so the VIP moves (`:42-58, :160-183, :216-228, :290-306`) [CODE]. Precautions:
   `ANSIBLE_SERIAL=1` for haproxy changes; `--skip-tags haproxy` when you don't intend to change frontends.
 - [R22](../risk/risk-register.md#r22), inventory reordering (loadbalancer, mariadb, glance, nova-conductor, keystone
   groups): keepalived priorities change (priority = position in `loadbalancer` + 1,
@@ -80,7 +80,7 @@ the service card follows them.
 
 ### Known limits and open points
 
-- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against 2023.1:
+- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against Zed:
   restart instead of reload still holds (the image's `kolla_ensure_haproxy_latest_config` is never called, [Kolla images
   §5](../concepts/kolla-images.md#5-per-image-start-behaviour)); stale `services.d` files are still never removed
   (`haproxy-config` only templates, `roles/haproxy-config/tasks/main.yml:2-23`; the only removal is `mariadb.cfg` when
@@ -95,22 +95,22 @@ the service card follows them.
   "HAProxy restart": the sources do not establish whether keepalived drops or moves the VIP, and for how long; whether
   the node goes to FAULT; whether established connections are cut; whether nova and neutron get DB errors and instance
   metadata requests fail meanwhile; how HAProxy treats backends that are not up yet on a first deploy. The Ussuri
-  haproxy upgrade bugs no longer exist in 2023.1 (above).
+  haproxy upgrade bugs no longer exist in Zed (above).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
-  holds as written in 2023.1; containers stop through their systemd unit with `docker_graceful_timeout` (60 s)
+  holds as written in Zed; containers stop through their systemd unit with `docker_graceful_timeout` (60 s)
   ([R24](../risk/risk-register.md#r24))
   [CODE]. Still [NOT AVAILABLE]: whether services started by a shell wrapper that does not `exec` them (e.g.
   `neutron-l3-agent`, `haproxy`: `haproxy_run.sh` ends in `xargs /usr/sbin/haproxy`,
   `roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:7-9`) receive SIGTERM at all.
 - [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally
-  notable behaviour", items (A) to (I), read against 2023.1: any change means a full restart of haproxy, never a
+  notable behaviour", items (A) to (I), read against Zed: any change means a full restart of haproxy, never a
   reload, now staged backups first and VIP holder last (R8 above); whether a haproxy restart causes VIP failover or a
   VIP outage is [NOT AVAILABLE]; keepalived priority depends on inventory order; stale frontends are never removed;
   `-t haproxy` no longer runs `common` (`common` is its own play, `site.yml:86-97`); the upgrade "Stopping all slave
   keepalived containers" task is gone, and `upgrade` is the same task flow as `deploy`/`reconfigure`
   (`roles/loadbalancer/tasks/upgrade.yml:2`, `reconfigure.yml:2`); non-local bind is still set by the role
   (`net.ipv4/ipv6.ip_nonlocal_bind`, `roles/loadbalancer/tasks/config-host.yml:8-26`, with `set_sysctl`); VRRP router id
-  collisions: `keepalived_virtual_router_id` still defaults to `51` (`group_vars/all.yml:197`). New in 2023.1:
+  collisions: `keepalived_virtual_router_id` still defaults to `51` (`group_vars/all.yml:197`). New in Zed:
   `keepalived_traffic_mode: unicast` (default `multicast`, `roles/loadbalancer/defaults/main.yml:50`,
   `keepalived.conf.j2:17-29`) [CODE].
 - [fact sheet A §2.4](../reference/factsheets/a-infra-lb-ovn.md#24-notable), "Notable" for the `haproxy-config` role:
@@ -154,7 +154,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 - [Component dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses) — every
   internal, admin and public endpoint and the DB address resolve to the VIPs
 - [MariaDB/Galera](mariadb.md) — HAProxy sends DB traffic to one active backend
-- [Chrony](chrony.md) — in Ussuri `chrony-server` was the haproxy group and the VIP the internal time source; 2023.1
+- [Chrony](chrony.md) — in Ussuri `chrony-server` was the haproxy group and the VIP the internal time source; Zed
   has no chrony role
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — the eight checks before every production run
 - [Components](index.md) — the other component pages

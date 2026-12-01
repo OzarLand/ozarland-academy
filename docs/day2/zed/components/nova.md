@@ -110,7 +110,7 @@ service cards follow them.
   deliberately with `-t common` (a `-t nova` run does not run the `common` play).
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
   maintenance; batch with `--limit`; verify RabbitMQ cluster health first.
-- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout, in 2023.1 the 60 s of
+- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout, in Zed the 60 s of
   `docker_graceful_timeout` written into each container's systemd unit: drain long operations before restarts; raise
   `docker_graceful_timeout` if needed (it reaches the unit on the next restart).
 - [Reconfigure Nova §6](../operations/reconfigure-nova.md#6-operational-risks-and-verification), verification: before,
@@ -149,11 +149,11 @@ service cards follow them.
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": a nova-compute-only change restarts `nova_libvirt` and
   `nova_ssh`; a scheduler-only change restarts `nova_api` [CODE].
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
-  holds in 2023.1 [CODE]. Both values reach the module through `docker_common_options` and the stop timeout is written
+  holds in Zed [CODE]. Both values reach the module through `docker_common_options` and the stop timeout is written
   into each container's systemd unit (`ExecStop=docker stop <name> -t <graceful_timeout>`), so a container still
   running 60 s after SIGTERM is killed (`group_vars/all.yml:148,160`, `module_utils/kolla_systemd_worker.py:31-36`;
   [R24](../risk/risk-register.md#r24)); for `nova_libvirt` this matters only if libvirtd has not exited by then.
-- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": in 2023.1 `-t nova` starts 6 one-shot containers on
+- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": in Zed `-t nova` starts 6 one-shot containers on
   `control01` when cell0 is mapped with an unchanged connection and the cell is unchanged; `map_cell0.yml` adds a cell0
   `list_cells` ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), row `nova`) [CODE].
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,

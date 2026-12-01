@@ -22,7 +22,7 @@ kolla-ansible -i multinode destroy --yes-i-really-really-mean-it   # never on pr
 
 - Both refuse to run without `--yes-i-really-really-mean-it` [CODE] (kolla-ansible `tools/kolla-ansible:452-470,
   :519-531`). `stop` runs `site.yml` with `kolla_action=stop`, so `-t` and `--limit` narrow it; `destroy` runs
-  `destroy.yml` (kolla-ansible `tools/kolla-ansible:280, :454, :521`).
+  `destroy.yml` (kolla-ansible `tools/kolla-ansible:276, :450, :517`).
 - `stop` honours `skip_stop_containers` (e.g. `-e '{"skip_stop_containers": ["nova_libvirt"]}'`) [CODE]
   (`roles/service-stop/tasks/main.yml:10-12`, default `[]` in `group_vars/all.yml:784`).
 - `destroy` also removes the images with `--include-images` (or `enable_destroy_images: yes`, default `no`), and the

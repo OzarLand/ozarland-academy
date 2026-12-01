@@ -25,7 +25,7 @@ a run and what stays open; the service card follows them.
 No operation page gives a command line for the `horizon` tag. With defaults, `-t horizon` runs the loadbalancer horizon
 include, config, check-containers and, if anything changed, the horizon restart handler ([Tags
 §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), paragraph below the table). It no longer runs `common`:
-in 2023.1 `common` is its own play, tagged `common` only (`site.yml:86-97`) [CODE].
+in Zed `common` is its own play, tagged `common` only (`site.yml:86-97`) [CODE].
 
 ### Impact and risk
 
@@ -61,7 +61,7 @@ in 2023.1 `common` is its own play, tagged `common` only (`site.yml:86-97`) [COD
   not [CODE]. [NOT AVAILABLE] How long such a start takes.
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), container stop timeout: in 2023.1 the stop goes through the container's systemd
+- [R24](../risk/risk-register.md#r24), container stop timeout: in Zed the stop goes through the container's systemd
   unit with `docker stop -t` `docker_graceful_timeout` (60 s, `group_vars/all.yml:148`), no longer 10 s. Precautions:
   drain long operations before restarts; raise `docker_graceful_timeout` if needed.
 
@@ -74,7 +74,7 @@ in 2023.1 `common` is its own play, tagged `common` only (`site.yml:86-97`) [COD
   "memcached": the sources do not establish whether cached tokens are lost when the membership changes or the container
   restarts, and the effect on auth latency and Horizon sessions.
 - [fact sheet C §4.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#48-operational-notes),
-  "Operational notes", three points: sessions live in memcached unless the DB backend is used (in 2023.1: when
+  "Operational notes", three points: sessions live in memcached unless the DB backend is used (in Zed: when
   `horizon_backend_database` is false and the `memcached` group is not empty,
   `roles/horizon/templates/local_settings.j2:32-33,177-178` [CODE]; NOT AVAILABLE: whether a horizon restart or a
   memcached restart logs users out); image side: when `collectstatic` and `compress` run

@@ -6,10 +6,10 @@ tags: [barbican, octavia, swift, manila, iscsi, scaling]
 
 # Fact sheet D
 
-Source: Kolla-Ansible tag `2023.1-eol` (commit `4891a21`), kolla tag `2023.1-eol`, ansible-collection-kolla
-`2023.1-eol`. All paths below are relative to the repo root.
+Source: Kolla-Ansible tag `zed-eol` (commit `b1527cd`), kolla tag `zed-eol`, ansible-collection-kolla
+`zed-eol`. All paths below are relative to the repo root.
 Labels: **FACT** (the default, not written out) = read directly from the cited source: kolla-ansible, the kolla image
-repository (cited as kolla `docker/...`) or Ansible (cited as ansible-core 2.14.18 `lib/ansible/...`). **NOT
+repository (cited as kolla `docker/...`) or Ansible (cited as ansible-core 2.13.13 `lib/ansible/...`). **NOT
 AVAILABLE** = these sources do not establish it, often because it depends on upstream OpenStack, Swift, Ceph, libvirt,
 iSCSI or Docker behaviour that is not in them.
 Out of scope here, because other fact sheets cover them: site.yml mechanics, nova/nova-cell/neutron/openvswitch/common,
@@ -17,10 +17,10 @@ kolla_docker semantics, service-ks-register, service-rabbitmq, service-images-pu
 as cross-references.
 
 Common facts used throughout:
-- Every role below that still exists in 2023.1 has `tasks/main.yml` = `include_tasks: "{{ kolla_action }}.yml"` (for
+- Every role below that still exists in Zed has `tasks/main.yml` = `include_tasks: "{{ kolla_action }}.yml"` (for
   example `ansible/roles/barbican/tasks/main.yml:2`). **No role has a meta dependency on `common` any more**: no role in
   `ansible/roles/` has a `meta/` directory, and `common` is its own play tagged `common` (`ansible/site.yml:86-97`). The
-  roles `chrony`, `skydive` and `nova-hyperv` do not exist in 2023.1, and `ansible/roles/monasca` holds only `defaults/`
+  roles `chrony`, `skydive` and `nova-hyperv` do not exist in Zed, and `ansible/roles/monasca` holds only `defaults/`
   and `tasks/cleanup.yml`, used by `ansible/monasca_cleanup.yml` and by no play of `site.yml` (sections 5.10 to 5.13).
 - Bootstrap containers are started with `kolla_docker action=start_container detach=False restart_policy=oneshot` (for
   example `ansible/roles/barbican/tasks/bootstrap_service.yml:6-17`); a `oneshot` container is started directly, without
@@ -31,11 +31,11 @@ Common facts used throughout:
 - `kolla-ansible upgrade` and `reconfigure` pass `-e kolla_serial=${ANSIBLE_SERIAL}`, which defaults to 0
   (`tools/kolla-ansible:286,504,513`). In every play, `run_once` tasks (keystone registration, DB bootstrap) run once
   per serial batch: each batch is a separate run of the play, and `run_once` sends the task only to the first host left
-  (ansible-core 2.14.18 `lib/ansible/executor/playbook_executor.py:181-190`,
+  (ansible-core 2.13.13 `lib/ansible/executor/playbook_executor.py:181-190`,
   `lib/ansible/plugins/strategy/linear.py:291,318-319`).
 - The transport URLs are global host lists:
   `ansible/group_vars/all.yml:221`
-  `rpc_transport_url: "{{ om_rpc_transport }}://{% for host in groups[om_rpc_group] %}...{% endfor %}/{{ om_rpc_vhost }}"` with `om_rpc_group: "rabbitmq"` (`:209`). Similarly `notify_transport_url` at `:222` with `om_notify_group: "rabbitmq"` (`:219`).
+  `rpc_transport_url: "{{ om_rpc_transport }}://{% for host in groups[om_rpc_group] %}...{% endfor %}/{{ om_rpc_vhost }}"` with `om_rpc_group: "rabbitmq"` (`:218`). Similarly `notify_transport_url` at `:231` with `om_notify_group: "rabbitmq"` (`:228`).
 
 ---
 
@@ -46,7 +46,7 @@ Common facts used throughout:
 | Play | Lines | Hosts | Tags |
 |---|---|---|---|
 | loadbalancer include | `ansible/site.yml:118-122` | `loadbalancer` (the "Apply role loadbalancer" play, `:99-110`) | `barbican` (`include_role tasks_from: loadbalancer`, `when: enable_barbican`). The whole block applies only when `enable_haproxy` and `kolla_action in ['deploy','reconfigure','upgrade','config']` (`:339-341`) |
-| Apply role barbican | `ansible/site.yml:807-817` | `barbican-api`, `barbican-keystone-listener`, `barbican-worker`, `&enable_barbican_True` | `barbican`; `serial: kolla_serial` (`:772`) |
+| Apply role barbican | `ansible/site.yml:807-817` | `barbican-api`, `barbican-keystone-listener`, `barbican-worker`, `&enable_barbican_True` | `barbican`; `serial: kolla_serial` (`:814`) |
 
 Default inventory: all three groups are children of `barbican`, which has `control` as its child
 (`ansible/inventory/multinode:146-147,383-390`).
@@ -55,12 +55,12 @@ Default inventory: all three groups are children of `barbican`, which has `contr
 
 | Service | Container | Group | Enabled | Notable |
 |---|---|---|---|---|
-| barbican-api | `barbican_api` | barbican-api | `true` | haproxy `barbican_api` (internal) and `barbican_api_external`, both with `tls_backend: barbican_enable_tls_backend` (`:11-25`). Named volume `barbican:/var/lib/barbican/` (`:135`) |
+| barbican-api | `barbican_api` | barbican-api | `true` | haproxy `barbican_api` (internal) and `barbican_api_external`, both with `tls_backend: barbican_enable_tls_backend` (`:11-25`). Named volume `barbican:/var/lib/barbican/` (`:129`) |
 | barbican-keystone-listener | `barbican_keystone_listener` | barbican-keystone-listener | `true` | no haproxy |
 | barbican-worker | `barbican_worker` | barbican-worker | `true` | no haproxy |
 
-Keystone registration: service type `key-manager` (`:182-188`), user `barbican` with admin on `service` (`:190-194`),
-and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:162-165,196-200`, `tasks/register.yml:2-8`).
+Keystone registration: service type `key-manager` (`:176-182`), user `barbican` with admin on `service` (`:184-188`),
+and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:156-159,190-194`, `tasks/register.yml:2-8`).
 
 ### 1.3 Task flow per kolla_action
 
@@ -71,7 +71,7 @@ and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:162-165
 - **upgrade** (`tasks/upgrade.yml:1-9`): config → check-containers → bootstrap_service (DB sync only, no DB/user
   creation) → flush. No keystone re-registration.
 - **stop / pull / precheck / deploy-containers / loadbalancer / config_validate** use the standard helpers
-  (`config_validate` is new in 2023.1: `kolla-ansible validate-config` sets `kolla_action=config_validate`,
+  (`config_validate` is new in Zed: `kolla-ansible validate-config` sets `kolla_action=config_validate`,
   `tools/kolla-ansible:544-547`). The Ussuri `check.yml` (a secret store/fetch/delete sanity check gated by
   `kolla_enable_sanity_barbican`) **no longer exists**: `ansible/roles/barbican/tasks/` has no `check.yml`, no
   `kolla_enable_sanity_*` variable is left in `ansible/`, and `tools/kolla-ansible` has no `check` subcommand.
@@ -143,13 +143,13 @@ inventory its hosts are the same control hosts.
 ### 2.2 Services (`ansible/roles/octavia/defaults/main.yml:2-56`)
 
 `octavia_api` (haproxy `octavia_api`/`octavia_api_external` on port 9876, now **with `listen_port` and
-`tls_backend: octavia_enable_tls_backend`**, `:11-25`), `octavia_driver_agent` (new in 2023.1,
+`tls_backend: octavia_enable_tls_backend`**, `:11-25`), `octavia_driver_agent` (new in Zed,
 `enabled: enable_octavia_driver_agent`, `:26-32`; default: only with `neutron_plugin_agent: ovn`,
 `ansible/group_vars/all.yml:735`), `octavia_health_manager`, `octavia_housekeeping`, `octavia_worker`. The other four
 have `enabled: true`, and none has privileged or special flags.
-Keystone: service type `load-balancer` (`:236-242`). User `octavia` is given admin on `service` **and** on
-`{{ octavia_service_auth_project }}`, default `service` (`:225,244-255`). Five `load-balancer_*` roles are created
-(`:58-63`, `tasks/register.yml:9-21`).
+Keystone: service type `load-balancer` (`:243-249`). User `octavia` is given admin on `service` **and** on
+`{{ octavia_service_auth_project }}`, default `service` (`:234,251-262`). Five `load-balancer_*` roles are created
+(`:66-71`, `tasks/register.yml:9-21`).
 
 ### 2.3 Task flow
 
@@ -161,10 +161,10 @@ Keystone: service type `load-balancer` (`:236-242`). User `octavia` is given adm
   `octavia_auto_configure`, the resource creation re-run.
 - **upgrade** (`tasks/upgrade.yml:1-9`): config → check-containers → bootstrap_service → flush. Upgrade does **not** run
   register.yml, prepare.yml or config-host.yml. The Ussuri task **"Removing octavia user from admin project"**
-  (`os_user_role state: absent` on `keystone_admin_project`) **no longer exists** in 2023.1: `upgrade.yml` has only the
+  (`os_user_role state: absent` on `keystone_admin_project`) **no longer exists** in Zed: `upgrade.yml` has only the
   four steps above.
   - **BUG (consequence NOT AVAILABLE):** the Ussuri bug (with `octavia_service_auth_project: admin`, every upgrade
-    removed the role that register.yml granted) **does not apply to 2023.1**, since the removal task is gone
+    removed the role that register.yml granted) **does not apply to Zed**, since the removal task is gone
     (`tasks/upgrade.yml:1-9`). With `octavia_auto_configure` on, `upgrade` still runs `get_resources_info.yml` first
     (`tasks/config.yml:2-3`), which looks up the flavor, project, security groups and network by name;
     `ansible/group_vars/all.yml:1219-1220` says to set `octavia_auto_configure: no` and keep the previous Octavia
@@ -190,12 +190,12 @@ strings anyway (`ansible/module_utils/kolla_container_worker.py:415-417`).
 
 ### 2.5 OpenStack resources: Kolla creates none
 
-**Changed in 2023.1: no longer true by default.** With `octavia_auto_configure` (default: true when `amphora` is in
+**Changed in Zed: no longer true by default.** With `octavia_auto_configure` (default: true when `amphora` is in
 `octavia_provider_drivers`, which it is by default, `ansible/group_vars/all.yml:1221`,
 `ansible/roles/octavia/defaults/main.yml:355`), `deploy` and `reconfigure` run `prepare.yml`, which creates, `run_once`
 and delegated to `groups['octavia-api'][0]`: the amphora flavor (`amphora`, 1 vCPU, 1024 MB, 5 GB, not public,
 `defaults/main.yml:288-293`), the nova keypair, the security groups and their rules, the lb-mgmt network and subnet
-(`octavia_amp_network_cidr: 10.1.0.0/24`, `:354`) and, for IPv6, a router (`tasks/prepare.yml:2-161`).
+(`octavia_amp_network_cidr: 10.1.0.0/24`, `:348`) and, for IPv6, a router (`tasks/prepare.yml:2-161`).
 `kolla-ansible octavia-certificates` now generates the certificates (`tools/kolla-ansible:532-534`,
 `ansible/octavia-certificates.yml`). Kolla still does **not** create the amphora image. The repo's own doc now describes
 automatic registration as the default ("Option 1: Automatic resource registration (default, recommended)",
@@ -226,13 +226,13 @@ The template consumes the IDs:
 - `controller_ip_port_list` loops over **all** `groups['octavia-health-manager']` using
   `'octavia_network' | kolla_address(host)` (`octavia.conf.j2:81`). This needs facts for every HM host.
 - `octavia_network_interface` defaults to `api_interface`, or to `o-hm0` when `octavia_network_type: tenant`
-  (`all.yml:251`; `octavia_network_type: "provider"` by default, `:1236`), and the address comes from
+  (`all.yml:251`; `octavia_network_type: "provider"` by default, `:1229`), and the address comes from
   `'octavia_network' | kolla_address` (`all.yml:276`). `kolla_address` raises `FilterError` if the interface or address
   family is missing on the host (`kolla_ansible/kolla_address.py:84-100,132-136`). The `[health_manager]` section is
   rendered into octavia.conf for **all services**, so **every octavia host (api, worker and housekeeping too) must have
   `octavia_network_interface` with an address**, or templating fails.
 - With the default `provider` type, Kolla does not create the lb-mgmt interface, bridge or VLAN on the controllers; the
-  doc says to bridge it to OVS manually (`doc/source/reference/networking/octavia.rst:84-99`). **New in 2023.1:** with
+  doc says to bridge it to OVS manually (`doc/source/reference/networking/octavia.rst:84-99`). **New in Zed:** with
   `octavia_network_type: tenant` (and `octavia_auto_configure`), on each health-manager host Kolla creates a Neutron
   port, adds it to `br-int` with `docker exec openvswitch_vswitchd ovs-vsctl`, and installs and starts an
   `octavia-interface` systemd unit (`tasks/config-host.yml:2-6`, `tasks/hm-interface.yml:2-100`); a precheck rejects
@@ -249,7 +249,7 @@ The template consumes the IDs:
 ### 2.7 Other dependencies
 
 MariaDB (`octavia.conf.j2:40-44`), RabbitMQ rpc (`:9`) and notify (`:122-123`), memcached ×2 loops (`:58,75`), keystone
-(`:46-75`), and glance, neutron and nova via internal endpoints (`:143-156`). With `neutron_plugin_agent: ovn`, the OVN
+(`:46-75`), and glance, neutron and nova via internal endpoints (`:140-153`). With `neutron_plugin_agent: ovn`, the OVN
 NB and SB connections (`:29-33`). Topology is `octavia_loadbalancer_topology: "SINGLE"`
 (`roles/octavia/defaults/main.yml:267`).
 
@@ -302,7 +302,7 @@ volume**: all swift logs go over UDP syslog to `syslog_server = api_interface_ad
 ### 3.4 Task flow
 
 - **deploy** (`tasks/deploy.yml:1-10`): register (keystone service, user, and the `ResellerAdmin` role at
-  `tasks/register.yml:9-20`) → config → start.yml → check.yml (empty in 2023.1).
+  `tasks/register.yml:9-20`) → config → start.yml → check.yml (empty in Zed).
   - **No task in the swift role has `notify:`** (a grep for `notify` in `ansible/roles/swift/tasks/` finds nothing). The
     only handler is a no-op `debug` (`handlers/main.yml:2-4`), triggered only by service-cert-copy.
   - `start_container` recreates a container only when container properties differ (image, volumes, ...;
@@ -320,11 +320,11 @@ volume**: all swift logs go over UDP syslog to `syslog_server = api_interface_ad
   2. It **fails if any listed container is not running** (`:32-41`), so reconfigure cannot repair a crashed container.
   3. It runs config.yml, then `{{ kolla_container_engine }} exec -u root <c> kolla_set_configs --check` (`:43-53`).
   4. It removes and re-creates containers under COPY_ONCE (`:68-86`), or does a plain `restart_container` under
-     COPY_ALWAYS when the check returns rc==1 (`:88-101`). In 2023.1 `restart_container` restarts the container through
+     COPY_ALWAYS when the check returns rc==1 (`:88-101`). In Zed `restart_container` restarts the container through
      its systemd unit (`module_utils/kolla_docker_worker.py:460-480`).
   - Under COPY_ALWAYS (the default, `all.yml:51`), all changed containers on all hosts of the batch restart in the same
-    task (`:88-101`). With default `kolla_serial=0` (`tools/kolla-ansible:286`) the batch is every host of the play
-    (ansible-core 2.14.18 `lib/ansible/executor/playbook_executor.py:300-302`), so **every changed proxy, on every proxy
+    task (`:96-109`). With default `kolla_serial=0` (`tools/kolla-ansible:286`) the batch is every host of the play
+    (ansible-core 2.13.13 `lib/ansible/executor/playbook_executor.py:300-302`), so **every changed proxy, on every proxy
     host, restarts in that one task**. **NOT AVAILABLE:** whether this opens an outage window.
 - **upgrade** (`tasks/upgrade.yml:1-6`) uses `rolling_upgrade.yml` by default (`swift_enable_rolling_upgrade: "yes"`,
   `defaults/main.yml:72`). Despite the name, it stops **all storage containers on all storage hosts at once**
@@ -350,7 +350,7 @@ volume**: all swift logs go over UDP syslog to `syslog_server = api_interface_ad
 ### 3.6 Networks and ports
 
 - Storage services bind to `swift_storage`; `replicat*` services bind to `swift_replication`
-  (`templates/object.conf.j2:1-3`, `account.conf.j2:1-3`). In 2023.1 `swift_storage_interface` defaults to
+  (`templates/object.conf.j2:1-3`, `account.conf.j2:1-3`). In Zed `swift_storage_interface` defaults to
   `network_interface` and `swift_replication_interface` to `swift_storage_interface` (`all.yml:247-248`).
 - `swift_has_replication_network` is true when the interfaces differ (`defaults/main.yml:65`). Replicators use
   `RSYNC_CONNECT_PROG: "nc %H {{ swift_rsync_port }}"` (`start.yml:87,105,166` etc.).
@@ -383,7 +383,7 @@ volume**: all swift logs go over UDP syslog to `syslog_server = api_interface_ad
 | Play | Lines | Hosts | Tags |
 |---|---|---|---|
 | loadbalancer include | `ansible/site.yml:208-212` | loadbalancer | `manila` |
-| **Apply role neutron** | `ansible/site.yml:632-650` | includes **`manila-share`** (`:603`) and `compute` (`:602`) | `neutron` |
+| **Apply role neutron** | `ansible/site.yml:632-650` | includes **`manila-share`** (`:645`) and `compute` (`:644`) | `neutron` |
 | Apply role manila | `ansible/site.yml:756-767` | `manila-api`, `manila-data`, `manila-share`, `manila-scheduler`, `&enable_manila_True` | `manila` |
 
 Default inventory: `manila-share` is a child of **`network`** (`ansible/inventory/multinode:363-364`). The other groups
@@ -406,10 +406,10 @@ are under `manila` (control) (`:170-171,357-368`). `openvswitch` children includ
 |---|---|---|
 | manila-api | `manila_api` | haproxy port 8786 (`all.yml:390`) |
 | manila-scheduler | `manila_scheduler` | — |
-| manila-share | `manila_share` | **privileged**, `/run:/run:shared`, `/lib/modules:ro` (`:35`, `:155-162`). Its handler adds `ipc_mode: host` (`handlers/main.yml:51-67`, `ipc_mode` at `:62`), which is not in the services dict and not compared by check-containers (`tasks/check-containers.yml:2-18`) |
+| manila-share | `manila_share` | **privileged**, `/run:/run:shared`, `/lib/modules:ro` (`:35`, `:163-170`). Its handler adds `ipc_mode: host` (`handlers/main.yml:51-67`, `ipc_mode` at `:62`), which is not in the services dict and not compared by check-containers (`tasks/check-containers.yml:2-18`) |
 | manila-data | `manila_data` | **privileged**, `/dev/:/dev/`, `/run:shared` (`:44`, `:175-182`) |
 
-Backends (`:215-245`): generic, hnas, cephfsnative, cephfsnfs and, new in 2023.1, glusterfsnfs, each gated by
+Backends (`:215-245`): generic, hnas, cephfsnative, cephfsnfs and, new in Zed, glusterfsnfs, each gated by
 `enable_manila_backend_*` (`all.yml:704-708`, all `"no"`).
 
 ### 4.3 Task flow
@@ -420,7 +420,7 @@ Backends (`:215-245`): generic, hnas, cephfsnative, cephfsnfs and, new in 2023.1
   file, and `deploy.yml` ends at the flush.
 - **reconfigure** = deploy (`tasks/reconfigure.yml:2`). **upgrade**: config → check-containers → bootstrap_service →
   flush (`tasks/upgrade.yml:1-9`).
-- **`fix_cephfs_owner.yml` runs on every deploy/reconfigure**: true in Ussuri, **not in 2023.1** (no
+- **`fix_cephfs_owner.yml` runs on every deploy/reconfigure**: true in Ussuri, **not in Zed** (no
   `fix_cephfs_owner.yml` under `ansible/roles/manila/tasks/`, and no task of the role mounts CephFS or passes
   `secret=`). The Ussuri security point (the keyring secret on the mount command line) therefore does not apply. With a
   CephFS backend, config now includes `external_ceph.yml` on manila-share hosts (`tasks/config.yml:15-18`), see 4.4.
@@ -440,7 +440,7 @@ Backends (`:215-245`): generic, hnas, cephfsnative, cephfsnfs and, new in 2023.1
 - MariaDB (`manila.conf.j2:27-31`), RabbitMQ rpc (`:22`) and notify (`:50-56`), memcached (`:48`).
 - manila-share.conf additionally loops over memcached 3× and holds **glance, cinder, nova and neutron service-user
   passwords** (`manila-share.conf.j2:8-70`).
-- Ceph is external only: there is no ceph deployment role in 2023.1 (`ansible/roles/` has no `ceph` role; only
+- Ceph is external only: there is no ceph deployment role in Zed (`ansible/roles/` has no `ceph` role; only
   `ceph-rgw`, which has "no container deployment" and only configures the load balancer,
   `ansible/roles/ceph-rgw/defaults/main.yml:3-4`). The config is supplied by the operator (`external_ceph.yml`).
 
@@ -458,12 +458,12 @@ Backends (`:215-245`): generic, hnas, cephfsnative, cephfsnfs and, new in 2023.1
 ## 5. Other roles that deploy containers onto `compute` hosts
 
 Default multinode membership (compute ∈): collectd (`multinode:55-56`), telegraf (`:73-78`), hacluster-remote (`:83-84`,
-new in 2023.1), monasca-agent (`:98-103`, a group that no 2023.1 play deploys, see 5.11), cyborg and cyborg-agent
+new in Zed), monasca-agent (`:98-103`, a group that no Zed play deploys, see 5.11), cyborg and cyborg-agent
 (`:179-181,536-537`), iscsid (`:347-350`), ceilometer-compute and ceilometer-ipmi (`:513-517`), multipathd (`:563-564`),
-zun-compute and zun-cni-daemon (`:639-643`), prometheus-node-exporter, prometheus-cadvisor and, new in 2023.1,
+zun-compute and zun-cni-daemon (`:639-643`), prometheus-node-exporter, prometheus-cadvisor and, new in Zed,
 prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonitor (`:733-734`), ovn-controller-compute
 (`:740-741`). The kuryr play targets `compute` directly (`site.yml:652-660`). There is **no `chrony`, `skydive-agent` or
-`hyperv` group** in the 2023.1 `inventory/multinode`.
+`hyperv` group** in the Zed `inventory/multinode`.
 
 ### 5.0 Summary table (compute-side)
 
@@ -476,31 +476,31 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
 | telegraf (no) | `telegraf` (pid host, docker.sock ro) | `handlers/main.yml:2-19` | **Global**: influxdb hosts | none |
 | prometheus (no) | `prometheus_node_exporter` (pid host, `/:/host:ro,rslave`), `prometheus_cadvisor` (`/var/run:rw`, `/var/lib/docker:ro`), `prometheus_libvirt_exporter` (new: `/run/libvirt:ro`; enabled with prometheus when nova uses kvm or qemu, `all.yml:1131`) | `handlers/main.yml:17-32`, `:78-92`, `:154-168` | Per-host on compute. The **server** config lists every compute | none on compute; prometheus_server restarts when computes are added |
 | masakari (no) | `masakari_instancemonitor` (privileged) | `handlers/main.yml:34-48` | Per-host | none directly; see 5.6 |
-| hacluster (`enable_hacluster` = `enable_masakari_hostmonitor` = `enable_masakari`, `all.yml:671,712`) | `hacluster_pacemaker_remote` (ipc host), new in 2023.1 | `hacluster/handlers/main.yml:36-50` | Per-host (shared Pacemaker authkey) | NOT AVAILABLE; see 5.15 |
+| hacluster (`enable_hacluster` = `enable_masakari_hostmonitor` = `enable_masakari`, `all.yml:671,712`) | `hacluster_pacemaker_remote` (ipc host), new in Zed | `hacluster/handlers/main.yml:36-50` | Per-host (shared Pacemaker authkey) | NOT AVAILABLE; see 5.15 |
 | zun (no) | `zun_compute` (privileged, `/var/lib/docker`, `/dev`, `/run:shared`), `zun_cni_daemon` (privileged) | `handlers/main.yml:40-57`, `:59-76`, plus a loopback copy at `:78-88` | **Global**: rabbit rpc, memcached ×2, **DB creds** | container workloads, outcome NOT AVAILABLE; see 5.7 |
 | kuryr (no) | `kuryr` (privileged, NET_ADMIN, `/run:shared`, `/usr/lib/docker`) | `handlers/main.yml:2-18` | Per-host | docker network ops, outcome NOT AVAILABLE; see 5.8 |
 | cyborg (no) | `cyborg_agent` (privileged) | `handlers/main.yml:36-51` | **Global**: rabbit rpc and notify, memcached, **DB creds**, placement and nova creds | none |
-| skydive | **no role in 2023.1** (see 5.10) | – | – | – |
-| monasca | **no agent deployed in 2023.1** (see 5.11) | – | – | – |
-| chrony | **no role in 2023.1** (see 5.12) | – | – | – |
-| nova-hyperv | **no role in 2023.1** (see 5.13) | – | – | – |
+| skydive | **no role in Zed** (see 5.10) | – | – | – |
+| monasca | **no agent deployed in Zed** (see 5.11) | – | – | – |
+| chrony | **no role in Zed** (see 5.12) | – | – | – |
+| nova-hyperv | **no role in Zed** (see 5.13) | – | – | – |
 | (cross-ref) ovn-controller | `ovn_controller` | ovn-controller role | **Global**: `ovn-remote` = SB host list | out of scope |
 
 ### 5.1 ceilometer
 
 - Play: `ansible/site.yml:781-792`, hosts central, notification, compute, ipmi. The Ussuri
-  `vars_files: roles/panko/defaults/main.yml` is gone (no panko role in 2023.1).
+  `vars_files: roles/panko/defaults/main.yml` is gone (no panko role in Zed).
 - Services: `ansible/roles/ceilometer/defaults/main.yml:2-35`. Compute volumes include `/run/:/run/:shared` and
-  `{{ ceilometer_libvirt_volume }}:/var/lib/libvirt` (`:135-143`), where `ceilometer_libvirt_volume` is `nova_libvirt`
-  with the libvirt container and `/var/lib/libvirt` otherwise (`:158`). ceilometer-ipmi has no `/dev` mount and is not
-  privileged (`:28-35,144-150`). **NOT AVAILABLE:** whether local IPMI (`/dev/ipmi0`) is reachable from it.
+  `{{ ceilometer_libvirt_volume }}:/var/lib/libvirt` (`:129-137`), where `ceilometer_libvirt_volume` is `nova_libvirt`
+  with the libvirt container and `/var/lib/libvirt` otherwise (`:152`). ceilometer-ipmi has no `/dev` mount and is not
+  privileged (`:28-35,138-144`). **NOT AVAILABLE:** whether local IPMI (`/dev/ipmi0`) is reachable from it.
 - Flow: deploy = register → config → check-containers → clone → bootstrap → flush (`tasks/deploy.yml`). `bootstrap.yml`
   has a `TODO(Jeffrey4l): fix idempotent` comment and **always runs** the `bootstrap_ceilometer` container
   (ceilometer-upgrade, with `CEILOMETER_DATABASE_TYPE` = `gnocchi` when gnocchi is enabled, `defaults/main.yml:186`),
   delegated to `groups['ceilometer-notification'][0]` (`tasks/bootstrap_service.yml:2-22`).
 - Config: `ceilometer.conf` merge chain at `tasks/config.yml:196-214`. The template carries
   `transport_url = rpc_transport_url` (`templates/ceilometer.conf.j2:6`), `notify_transport_url` (`:36`) and
-  `memcache_servers` over `groups['memcached']` (`:59`). The same file is rendered for ceilometer-compute on **every
+  `memcache_servers` over `groups['memcached']` (`:56`). The same file is rendered for ceilometer-compute on **every
   compute**, so a rabbitmq or memcached membership change restarts `ceilometer_compute` on every compute.
 - Scaling oddities:
   - Several `delegate_to: localhost` stat/find tasks **lack `run_once`**: custom meters (`:15-31`), polling.yaml
@@ -541,7 +541,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
 - **tgtd restart (consequences NOT AVAILABLE):** the command is only `tgtd -d 1 -f --iscsi portal=...` with empty
   `config_files` (`templates/tgtd.json.j2:2-3`), and the image adds no start script of its own. It only inserts
   `include /var/lib/cinder/volumes/*` into `/etc/tgt/targets.conf` (kolla `docker/tgtd/Dockerfile.j2:19`), and nothing
-  runs `tgt-admin` at start. In 2023.1 the tgtd container **no longer mounts the `cinder` volume**
+  runs `tgt-admin` at start. In Zed the tgtd container **no longer mounts the `cinder` volume**
   (`ansible/roles/iscsi/defaults/main.yml:49-57`), so `/var/lib/cinder/volumes` inside it is not the cinder-volume data.
   **NOT AVAILABLE:** whether tgtd keeps its target table only in memory, so that a restart drops every exported LVM
   target and its sessions until cinder-volume (for example at its own restart) re-creates them, and whether I/O to
@@ -553,9 +553,9 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
 ### 5.3 multipathd
 
 - Play: `ansible/site.yml:433-441`. Default `enable_multipathd: "no"` (`all.yml:714`). No role has a meta dependency on
-  common in 2023.1.
+  common in Zed.
 - Container: privileged, ipc host, with `/dev`, `/run:shared`, `/lib/modules:ro`, `/sys/kernel/config:/configfs`
-  (`ansible/roles/multipathd/defaults/main.yml:2-29`). In 2023.1 it **no longer mounts `iscsi_info` or `cinder`**. There
+  (`ansible/roles/multipathd/defaults/main.yml:2-29`). In Zed it **no longer mounts `iscsi_info` or `cinder`**. There
   are still **no `dimensions`**.
 - Config: `multipath.conf` is now **first-found** from `{{node_custom_config}}/multipath/<host>/multipath.conf`, then
   `{{node_custom_config}}/multipath.conf`, then the role template (`tasks/config.yml:28-44`). The role template is
@@ -566,7 +566,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
 - **VM impact (NOT AVAILABLE):** whether dm maps persist across a restart, whether path checking and failback pause
   while multipathd is down, and whether a path failure in that window causes I/O errors or queueing depending on
   `no_path_retry`. Restarts run in the same handler step on all notified multipathd hosts of the batch (ansible-core
-  2.14.18 `lib/ansible/plugins/strategy/__init__.py:934-942`, `lib/ansible/plugins/strategy/linear.py:118-123,234-243`),
+  2.13.13 `lib/ansible/plugins/strategy/__init__.py:934-942`, `lib/ansible/plugins/strategy/linear.py:118-123,234-243`),
   and with serial 0 by default the batch is every host (`lib/ansible/executor/playbook_executor.py:300-302`).
 
 ### 5.4 collectd and telegraf
@@ -598,7 +598,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
   `/opt/cadvisor --port={{ prometheus_cadvisor_port }}` (18080, `all.yml:486`) with **no listen address**
   (`defaults/main.yml:256-265`; `templates/prometheus-cadvisor.json.j2:2`). **NOT AVAILABLE:** whether it listens on all
   interfaces.
-- libvirt-exporter (new in 2023.1): `/run/libvirt:/run/libvirt:ro`, listening on `api_interface_address:9177`
+- libvirt-exporter (new in Zed): `/run/libvirt:/run/libvirt:ro`, listening on `api_interface_address:9177`
   (`defaults/main.yml:115-121,287-291`; `templates/prometheus-libvirt-exporter.json.j2:2`; `all.yml:488,1131`).
 - Compute-side config is config.json only (per-host). The **server** config `prometheus.yml.j2` loops over
   node-exporter, cadvisor, libvirt-exporter and other groups (`templates/prometheus.yml.j2:23-190`). Adding a compute
@@ -611,7 +611,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
 
 - Play: `site.yml:989-1000`. Hosts are masakari-api, masakari-engine, `masakari-hostmonitor` (= control) and
   `masakari-instancemonitor` (= compute) (`multinode:731-735`).
-- `masakari-instancemonitor` and, **new in 2023.1, `masakari-hostmonitor`** are deployed
+- `masakari-instancemonitor` and, **new in Zed, `masakari-hostmonitor`** are deployed
   (`ansible/roles/masakari/defaults/main.yml:28-43`), both enabled with `enable_masakari` (`all.yml:711-712`). The
   Ussuri statement "there is no hostmonitor or processmonitor, so Kolla-deployed masakari cannot detect compute host
   failure on its own" **no longer holds for the hostmonitor**: it runs on the control hosts with
@@ -624,7 +624,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
   (`templates/masakari-monitors.conf.j2:16-19`).
   - **Default libvirt auth (outcome NOT AVAILABLE):** nova-cell defaults to `libvirt_enable_sasl: true`
     (`ansible/roles/nova-cell/defaults/main.yml:555`), giving `auth_tcp = "sasl"`
-    (`ansible/roles/nova-cell/templates/libvirtd.conf.j2:10-13`). **Changed in 2023.1:** `auth.conf` with the SASL
+    (`ansible/roles/nova-cell/templates/libvirtd.conf.j2:10-13`). **Changed in Zed:** `auth.conf` with the SASL
     credentials is now also copied to masakari-instancemonitor when `libvirt_enable_sasl`
     (`ansible/roles/masakari/tasks/config.yml:141-157`) and placed at `/var/lib/masakari/.config/libvirt/auth.conf`
     (`templates/masakari-instancemonitor.json.j2:9-15`). With `libvirt_tls: true`, `listen_tcp = 0`
@@ -658,7 +658,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
 
 - Play: `site.yml:652-660`. Hosts are **`compute`** directly, and the service group is hard-coded to `compute`
   (`ansible/roles/kuryr/defaults/main.yml:10-21`).
-- The container is privileged with `cap_add: NET_ADMIN`, `/run:shared` and `/usr/lib/docker` (`:16-19,50-58`).
+- The container is privileged with `cap_add: NET_ADMIN`, `/run:shared` and `/usr/lib/docker` (`:16-19,44-52`).
   `kuryr.spec` is placed into `/usr/lib/docker/plugins/kuryr/` (`templates/kuryr.json.j2:10-15`).
 - Config is per-host: `kuryr_uri` uses its own api IP (`templates/kuryr.conf.j2:2`, `defaults/main.yml:89`), and
   kuryr.conf has no rabbit, memcached or DB (`templates/kuryr.conf.j2:1-29`).
@@ -668,11 +668,11 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
 
 ### 5.9 cyborg (agent)
 
-- Play: `site.yml:819-829` uses **`serial: '{{ serial|default("0") }}'`** (`:784`), not `kolla_serial`. `ANSIBLE_SERIAL`
-  is therefore ignored for cyborg on reconfigure and upgrade. This is an **oddity**, still present in 2023.1.
+- Play: `site.yml:819-829` uses **`serial: '{{ serial|default("0") }}'`** (`:826`), not `kolla_serial`. `ANSIBLE_SERIAL`
+  is therefore ignored for cyborg on reconfigure and upgrade. This is an **oddity**, still present in Zed.
 - `cyborg-agent` runs on compute and is privileged (`ansible/roles/cyborg/defaults/main.yml:11-19`).
 - `cyborg.conf` is rendered for all services (`tasks/config.yml:65-83`). It contains DB connection credentials
-  (`templates/cyborg.conf.j2:12-15`), placement service credentials (`:34-44`), and in 2023.1 nova service credentials
+  (`templates/cyborg.conf.j2:12-15`), placement service credentials (`:34-44`), and in Zed nova service credentials
   (`:46-56`), rabbit rpc and notify (`:6,64`) and memcached (`:21`). **Global, and it carries DB, placement and nova
   credentials on compute.**
 - **Bugs and oddities:**
@@ -684,24 +684,24 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
 
 ### 5.10 skydive (agent)
 
-**No longer exists in 2023.1.** `ansible/roles/` has no `skydive` role, `site.yml` has no skydive play, and
+**No longer exists in Zed.** `ansible/roles/` has no `skydive` role, `site.yml` has no skydive play, and
 `inventory/multinode` has no `skydive-agent` or `skydive-analyzer` group (a grep for `skydive` in `ansible/` finds
 nothing). The Ussuri points (privileged agent with OVS socket and netns, cloud admin credentials in
 `skydive-agent.conf`, analyzer config listing every agent host) do not apply.
 
 ### 5.11 monasca (agents)
 
-**No monasca agent is deployed in 2023.1.** `site.yml` has no monasca play; `ansible/roles/monasca` holds only
+**No monasca agent is deployed in Zed.** `site.yml` has no monasca play; `ansible/roles/monasca` holds only
 `defaults/main.yml` and `tasks/cleanup.yml`, which stops and removes containers of **disabled** monasca services and
 their config directories (`ansible/roles/monasca/tasks/cleanup.yml:2-20`), and it is applied only by
 `ansible/monasca_cleanup.yml:1-12`. The `monasca-agent*` groups are still in `inventory/multinode` (`:98-103,410-417`),
-and `monasca_agent_forwarder_port`/`monasca_agent_statsd_port` are still defined (`all.yml:419-420`), but no 2023.1
+and `monasca_agent_forwarder_port`/`monasca_agent_statsd_port` are still defined (`all.yml:419-420`), but no Zed
 template renders an agent config. The Ussuri points (collector `pid_mode: host`, forwarder password with
 `non_local_traffic`, Grafana calls from `post_config.yml`) do not apply.
 
 ### 5.12 chrony
 
-**No longer exists in 2023.1** (see [Chrony](../../components/chrony.md)): `ansible/roles/` has no `chrony` role,
+**No longer exists in Zed** (see [Chrony](../../components/chrony.md)): `ansible/roles/` has no `chrony` role,
 `site.yml` has no chrony play, and `inventory/multinode` has no `chrony` or `chrony-server` group. There is no chrony
 container, `chrony.conf`, VIP time source, `external_ntp_servers` default or `makestep` setting to restart or
 reconfigure on computes. Time sync is left to the host; `kolla-ansible prechecks` checks it
@@ -709,7 +709,7 @@ reconfigure on computes. Time sync is left to the host; `kolla-ansible prechecks
 
 ### 5.13 nova-hyperv
 
-**No longer exists in 2023.1** (the Ussuri role announced its removal in Victoria): `ansible/roles/` has no
+**No longer exists in Zed** (the Ussuri role announced its removal in Victoria): `ansible/roles/` has no
 `nova-hyperv` role, `site.yml` has no hyperv play, and `inventory/multinode` has no `hyperv` group (a grep for `hyperv`
 in `ansible/` finds only unrelated comments and `hypervisor_inspector`). The Ussuri bugs (no
 `upgrade.yml`/`deploy-containers.yml`, undefined `nova_hyperv_services`, meta dependency on `common` for Windows hosts)
@@ -717,14 +717,14 @@ do not apply.
 
 ### 5.14 Cross-reference: ovn-controller on compute
 
-In 2023.1 this is the `ovn-controller` role (Ussuri: `ovn`). Its `setup-ovs.yml` sets
+In Zed this is the `ovn-controller` role (Ussuri: `ovn`). Its `setup-ovs.yml` sets
 `external_ids:ovn-remote={{ ovn_sb_connection }}` in the local OVSDB through `kolla_toolbox openvswitch_db`
 (`ansible/roles/ovn-controller/tasks/setup-ovs.yml:13-40`, `ovn-remote` at `:33`), which is a loop over
 `groups['ovn-sb-db']` (`all.yml:463`). The task runs on every deploy (`tasks/deploy.yml:6`). A
 neutron-ovn-metadata-agent ini on compute also lists the NB and SB DBs
 (`ansible/roles/neutron/templates/neutron_ovn_metadata_agent.ini.j2:17-18`).
 
-### 5.15 hacluster (pacemaker-remote), new in 2023.1
+### 5.15 hacluster (pacemaker-remote), new in Zed
 
 - Play: `site.yml:662-671`, hosts `hacluster` (= control) and `hacluster-remote` (= compute, `multinode:80-84`),
   `&enable_hacluster_True`. `enable_hacluster` defaults to `enable_masakari_hostmonitor`, which defaults to
@@ -749,7 +749,7 @@ neutron-ovn-metadata-agent ini on compute also lists the NB and SB DBs
 Memcached loops (`groups['memcached']`) appear in: aodh, barbican, blazar, **ceilometer**, cinder, cloudkitty,
 **cyborg**, designate, freezer, glance, gnocchi, heat (×2), horizon, ironic (×2), keystone (×2), magnum, manila (×4),
 masakari (api/engine only), mistral, murano, **neutron**, nova (×2), octavia (×2), placement (×2), sahara, senlin,
-solum, swift (×2), tacker, venus, vitrage (×2), watcher, **zun (×2)** (33 roles in 2023.1; the Ussuri congress, karbor,
+solum, swift (×2), tacker, venus, vitrage (×2), watcher, **zun (×2)** (33 roles in Zed; the Ussuri congress, karbor,
 panko, qinling and searchlight roles no longer exist).
 
 Other group loops:
@@ -759,14 +759,14 @@ Other group loops:
   (`hacluster/templates/hacluster_corosync.conf.j2:13`); octavia `octavia-health-manager`; prometheus.yml (12 groups,
   including `prometheus-node-exporter`, `prometheus-cadvisor` and `prometheus-libvirt-exporter`); rabbitmq; **telegraf**
   `influxdb`. The Ussuri elasticsearch, mongodb, nova-hyperv, skydive, storm and zookeeper template loops are gone (no
-  such templates in 2023.1).
+  such templates in Zed).
 - Non-loop group references: `cinder.conf.j2:20` and `nova/templates/nova.conf.j2:62` use
   `groups['glance-api'] | length` (the nova-cell `nova.conf.j2` now has `num_retries = 3`, `:109`). Cinder coordination
   no longer uses `groups['etcd'][0]`: it is `redis_connection_string` or an etcd URL on `kolla_internal_fqdn`, depending
   on `cinder_coordination_backend` (`cinder.conf.j2:242-249`, `group_vars/all.yml:950`).
 - Host lists defined as **variables** rather than template loops: `rpc_transport_url`/`notify_transport_url`
   (`all.yml:221,231`), `nova_cell_rpc/notify_transport_url` (`ansible/roles/nova-cell/defaults/main.yml:199-200`, groups
-  default to `om_rpc_group` at `:191,200`), `ovn_nb/sb_connection` (`all.yml:462-463`), and
+  default to `om_rpc_group` at `:184,193`), `ovn_nb/sb_connection` (`all.yml:462-463`), and
   `docker_zun_config.cluster-store` (etcd, `all.yml:133-134`).
 
 ### 6.2 Config files on COMPUTE hosts that embed per-cluster host lists
@@ -780,10 +780,10 @@ Other group loops:
 | `ceilometer-compute/ceilometer.conf`, `ceilometer-ipmi/ceilometer.conf` | ceilometer_compute, ceilometer_ipmi | rabbit rpc and notify, **memcached** | `ceilometer.conf.j2:6,36,56` |
 | `zun-compute/zun.conf`, `zun-cni-daemon/zun.conf` | zun_compute, zun_cni_daemon | rabbit rpc, **memcached ×2** | `zun.conf.j2:10,44,67` |
 | `cyborg-agent/cyborg.conf` | cyborg_agent | rabbit rpc and notify, **memcached** | `cyborg.conf.j2:6,21,64` |
-| `skydive-agent/skydive.conf` | – | **no skydive in 2023.1** (5.10) | – |
+| `skydive-agent/skydive.conf` | – | **no skydive in Zed** (5.10) | – |
 | `telegraf/telegraf.conf` | telegraf | influxdb hosts | `telegraf.conf.j2:14-24` |
 | `/etc/docker/daemon.json` (zun-compute, bootstrap-servers only) | dockerd (effect on the host's containers NOT AVAILABLE) | etcd hosts | `all.yml:133-134`; ansible-collection-kolla `roles/docker/tasks/config.yml:27-43` |
-| Windows `nova.conf` and `neutron_hyperv_agent.conf` (hyperv group) | – | **no nova-hyperv in 2023.1** (5.13) | – |
+| Windows `nova.conf` and `neutron_hyperv_agent.conf` (hyperv group) | – | **no nova-hyperv in Zed** (5.13) | – |
 
 Compute-side files with **no** cluster lists (per-host only): iscsid and tgtd config.json, multipath.conf,
 collectd.conf, node-exporter, cadvisor and libvirt-exporter config.json, masakari-monitors.conf, the
@@ -796,7 +796,7 @@ controllers), then running deploy or reconfigure across the fleet:
 - re-templates the files above on **every compute**;
 - fires `recreate_or_restart_container` for ceilometer_compute, ceilometer_ipmi, zun_compute, zun_cni_daemon,
   cyborg_agent, the neutron agents, nova_compute (cross-ref) and others;
-- runs those restarts in the same handler step on all notified hosts of the batch (ansible-core 2.14.18
+- runs those restarts in the same handler step on all notified hosts of the batch (ansible-core 2.13.13
   `lib/ansible/plugins/strategy/__init__.py:934-942`, `lib/ansible/plugins/strategy/linear.py:118-123,234-243`); with
   the default `kolla_serial=0` the batch is every host (`lib/ansible/executor/playbook_executor.py:300-302`). **NOT
   AVAILABLE:** whether this causes a fleet-wide reconnect storm on RabbitMQ.
@@ -811,7 +811,7 @@ skydive-analyzer.conf case is gone.
 
 ## 7. Consolidated bugs and oddities
 
-Status against 2023.1 in each item.
+Status against Zed in each item.
 
 1. Swift `stop.yml:23-31`: account-auditor guard checks `swift_object_auditor`. Still present.
 2. Swift precheck checks rsync port 873, but rsyncd uses 10873 (`swift/tasks/precheck.yml:86-95` vs `all.yml:545`).
@@ -827,7 +827,7 @@ Status against 2023.1 in each item.
    octavia admin role on the admin project (`octavia/tasks/upgrade.yml:1-9`). The HM precheck still uses
    `api_interface_address` (`precheck.yml:29-38`). The CA private key is still copied to 3 services
    (`config.yml:120-171`).
-6. Manila: the CephFS secret on the command line on every deploy is **gone** (no `fix_cephfs_owner.yml` in 2023.1).
+6. Manila: the CephFS secret on the command line on every deploy is **gone** (no `fix_cephfs_owner.yml` in Zed).
    Policy copy still has no `become` (`manila/tasks/config.yml:101-112`). Service-instance password still defaults to
    `manila` (`defaults/main.yml:200`). Neutron host_in_groups for manila-share are still asymmetric (OVS: generic only,
    `neutron/defaults/main.yml:35`; LB: any backend, `:59`).
@@ -837,20 +837,20 @@ Status against 2023.1 in each item.
    `nova-cell/defaults/main.yml:555`).
 8. Cyborg: the play still uses `serial` instead of `kolla_serial` (`site.yml:826`). There is still no haproxy entry but
    endpoints are on the VIP (`cyborg/defaults/main.yml:2-27,137-138`). The keystone service type is **now
-   `accelerator`** (`:166-172`). DB credentials (and placement and nova credentials) are on compute.
+   `accelerator`** (`:159-165`). DB credentials (and placement and nova credentials) are on compute.
 9. Telegraf: `item.value.enabled` in a `with_fileglob` loop (`telegraf/tasks/config.yml:50-64`). Still present.
 10. Ceilometer: pollsters dir deleted every run without become (`ceilometer/tasks/config.yml:77-80`). Many localhost
     stats lack `run_once`. The bootstrap is explicitly non-idempotent (`tasks/bootstrap.yml:2`). All still present.
 11. iscsid runs at debug `-d 8` (`iscsi/templates/iscsid.json.j2:2`). The precheck tests port 3260 on iscsid hosts
     (`iscsi/tasks/precheck.yml:17-27`). Both still present.
 12. multipathd has no meta and no dimensions (`multipathd/defaults/main.yml:2-10`); the "no config override" part is
-    **fixed** in 2023.1 (first-found override, `multipathd/tasks/config.yml:28-44`).
+    **fixed** in Zed (first-found override, `multipathd/tasks/config.yml:28-44`).
 13. nova-hyperv lacks `upgrade.yml` and `deploy-containers.yml`, and references the undefined `nova_hyperv_services`:
-    **does not apply**, the role does not exist in 2023.1 (5.13).
-14. Security spread onto compute: cloud admin credentials (skydive): **gone**, no skydive in 2023.1; DB credentials (zun
+    **does not apply**, the role does not exist in Zed (5.13).
+14. Security spread onto compute: cloud admin credentials (skydive): **gone**, no skydive in Zed; DB credentials (zun
     `zun.conf.j2:19-20`, cyborg `cyborg.conf.j2:12-15`); unauthenticated docker TCP 2375 for zun (`all.yml:132`);
     cadvisor with rw `/var/run` (docker.sock) (`prometheus/defaults/main.yml:262`); default chrony to public pool:
-    **gone**, no chrony in 2023.1 (5.12). New in 2023.1: the shared Pacemaker `authkey` on every compute when masakari
+    **gone**, no chrony in Zed (5.12). New in Zed: the shared Pacemaker `authkey` on every compute when masakari
     is enabled (`hacluster/tasks/config.yml:81-96`).
 15. Barbican and other bootstraps (octavia, manila, ceilometer, masakari, zun, cyborg) re-run their DB sync container on
     every deploy/reconfigure (bootstrap containers are auto-removed, `kolla_docker.py:301`). Still present.
@@ -871,14 +871,14 @@ Status against 2023.1 in each item.
 - NOT AVAILABLE: whether the fleet-wide restarts after adding a rabbitmq or memcached host cause a reconnect storm, with
   `kolla_serial=0` versus a set `ANSIBLE_SERIAL`.
 - NOT AVAILABLE: Octavia amphora behaviour after a change in the health-manager host list.
-- NOT AVAILABLE: whether chrony steps the clock when it restarts on a drifted compute. Does not apply to 2023.1 (no
+- NOT AVAILABLE: whether chrony steps the clock when it restarts on a drifted compute. Does not apply to Zed (no
   chrony role, 5.12).
-- NOT AVAILABLE: whether common runs (and fails) on Windows hyperv hosts. Does not apply to 2023.1 (no nova-hyperv role,
+- NOT AVAILABLE: whether common runs (and fails) on Windows hyperv hosts. Does not apply to Zed (no nova-hyperv role,
   no meta dependencies, 5.13).
 - NOT AVAILABLE: whether ceilometer-ipmi can reach local IPMI without privileged mode or `/dev`.
-- NOT AVAILABLE (new in 2023.1): what `octavia_auto_configure` does during an upgrade from manually registered Ussuri
+- NOT AVAILABLE (new in Zed): what `octavia_auto_configure` does during an upgrade from manually registered Ussuri
   resources with other names (2.3).
-- NOT AVAILABLE (new in 2023.1): whether and how fast masakari-hostmonitor detects a failed compute, and what a
+- NOT AVAILABLE (new in Zed): whether and how fast masakari-hostmonitor detects a failed compute, and what a
   `hacluster_pacemaker_remote` restart or a removed compute does to the Pacemaker cluster (5.6, 5.15).
 
 ## Related

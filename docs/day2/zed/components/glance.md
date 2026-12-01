@@ -60,11 +60,11 @@ the service card follows them.
   treat inventory order as configuration; never reorder casually.
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:
   enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to privileged with `/dev`, so glance-api is
-  recreated. In 2023.1 `cinder_backend_ceph` (with Cinder enabled) also makes glance-api privileged, without `/dev`
+  recreated. In Zed `cinder_backend_ceph` (with Cinder enabled) also makes glance-api privileged, without `/dev`
   (`roles/glance/defaults/main.yml:10,179-180`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in 2023.1: the systemd unit
+- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in Zed: the systemd unit
   stops the container with `docker stop -t <docker_graceful_timeout>`): drain long operations before restarts; raise
   `docker_graceful_timeout` if needed (it reaches the unit on the next restart).
 - [Reconfigure a single service
@@ -96,7 +96,7 @@ the service card follows them.
   `docker/glance/glance-api/extend_start.sh:5-9`; `bootstrap_glance` runs once, on `glance_api_hosts[0]`,
   `roles/glance/tasks/bootstrap_service.yml:20-37`).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
-  finding that no longer holds as written in 2023.1. The role handlers pass `docker_common_options`, which carries
+  finding that no longer holds as written in Zed. The role handlers pass `docker_common_options`, which carries
   `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s) (`group_vars/all.yml:105,140,
   152-153`), and the container's systemd unit stops it with `docker stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:33`). On every restart, a service still running 60 s after SIGTERM is killed
@@ -107,9 +107,9 @@ the service card follows them.
   creation/grants and the DB-sync bootstrap containers of most services [CODE].
 - [fact sheet C §1.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#18-operational-notes),
   "Operational notes", seven items: backend switch via unrelated flags; inventory order matters; restart impact; rolling
-  upgrade; the image cache is never pruned (no task or image of 2023.1 runs a glance cache pruner or cleaner); the
+  upgrade; the image cache is never pruned (no task or image of Zed runs a glance cache pruner or cleaner); the
   sanity check (if enabled) creates and deletes an image on every deploy/reconfigure; Glance does not touch compute
-  hosts. The sanity check does not exist in 2023.1: the role has no `check.yml` and `tasks/deploy.yml` has no check
+  hosts. The sanity check does not exist in Zed: the role has no `check.yml` and `tasks/deploy.yml` has no check
   step (service card below), and `kolla_enable_sanity_glance` is not defined in `group_vars/all.yml` [CODE].
 - [fact sheet C §8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#8-not-available-list),
   "NOT AVAILABLE list", items 1 to 4: NOT AVAILABLE: whether an existing glance file-store image stays readable after

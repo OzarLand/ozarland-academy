@@ -7,9 +7,9 @@ tags: [glance, placement, cinder, horizon, heat, reconfigure, one-shot]
 # Fact sheet C
 
 All paths are relative to the repo root (`$SRC`). Every claim comes from reading source code only: kolla-ansible at the
-tag `2023.1-eol`, the kolla images repo at the tag `2023.1-eol`, and, for Ansible semantics, the Ansible source (cited
-as ansible-core 2.14.18 `lib/ansible/...:N`). Modules run inside the kolla-toolbox image come from that image's
-`ansible-core==2.14.*` plus Ansible collections (kolla `docker/kolla-toolbox/Dockerfile.j2:72,92-94`,
+tag `zed-eol`, the kolla images repo at the tag `zed-eol`, and, for Ansible semantics, the Ansible source (cited
+as ansible-core 2.13.13 `lib/ansible/...:N`). Modules run inside the kolla-toolbox image come from that image's
+`ansible-core==2.13.*` plus Ansible collections (kolla `docker/kolla-toolbox/Dockerfile.j2:72,92-94`,
 `docker/kolla-toolbox/requirements.yml`); the collection sources are not among the studied trees.
 - **FACT** (the default, not written out): shown by the cited source lines.
 - **NOT AVAILABLE**: the sources do not establish it, for example upstream OpenStack runtime behaviour, durations, or
@@ -17,7 +17,7 @@ as ansible-core 2.14.18 `lib/ansible/...:N`). Modules run inside the kolla-toolb
 
 Behaviour inside the images (what `KOLLA_BOOTSTRAP`, `KOLLA_UPGRADE`, `KOLLA_OSM`, `GLANCE_DB_EXPAND` and similar
 variables actually run) is defined in the separate `kolla` images repo. That repo is **not** in this checkout, but its
-`2023.1-eol` tag was read separately (see [Kolla images](../../concepts/kolla-images.md)). A statement that cites a
+`zed-eol` tag was read separately (see [Kolla images](../../concepts/kolla-images.md)). A statement that cites a
 kolla path, written as kolla `docker/...` (for example kolla `docker/glance/glance-api/extend_start.sh` or kolla
 `docker/base/set_configs.py`), is read from that source like any other code claim. Image-side behaviour without such a
 citation is NOT AVAILABLE.
@@ -30,9 +30,9 @@ citation is NOT AVAILABLE.
 |---|---|---|
 | Task dispatch | Every role's `tasks/main.yml` is `- include_tasks: "{{ kolla_action }}.yml"`. | e.g. `ansible/roles/glance/tasks/main.yml:2` (identical in placement/cinder/horizon/heat) |
 | `reconfigure` | `reconfigure.yml` is just `- import_tasks: deploy.yml` in **all five** roles, so reconfigure performs keystone registration, DB create/grant and **the bootstrap (db sync) container**, exactly as deploy does. | `ansible/roles/{glance,placement,cinder,horizon,heat}/tasks/reconfigure.yml:2` |
-| `common` | In 2023.1 none of the five roles has a `meta/` directory, so there is no role dependency on `common`. `common` is its own play, tagged `common`, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups. | `ansible/roles/{glance,placement,cinder,horizon,heat}/` (no `meta/`); `ansible/site.yml:86-97` |
+| `common` | In Zed none of the five roles has a `meta/` directory, so there is no role dependency on `common`. `common` is its own play, tagged `common`, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups. | `ansible/roles/{glance,placement,cinder,horizon,heat}/` (no `meta/`); `ansible/site.yml:86-97` |
 | Serial | Every play uses `serial: '{{ kolla_serial|default("0") }}'`. The CLI passes `kolla_serial=${ANSIBLE_SERIAL}` (default `0`) only for `upgrade` and `reconfigure`. | `ansible/site.yml:542,569,579,680,690`; `tools/kolla-ansible:286,504,513` |
-| run_once + serial | Bootstrap, DB and keystone tasks are `run_once: True`. When `kolla_serial` > 0, Ansible runs the whole play once per batch and sends a `run_once` task only to the first host of the current batch, so `run_once` tasks run **once per batch**. So db sync and keystone registration repeat for each batch. This matters for glance rolling upgrade ([§1.8](#18-operational-notes)). | e.g. `ansible/roles/cinder/tasks/bootstrap_service.yml:19-20`; ansible-core 2.14.18 `lib/ansible/executor/playbook_executor.py:181-190`, `lib/ansible/plugins/strategy/linear.py:291,318-319` |
+| run_once + serial | Bootstrap, DB and keystone tasks are `run_once: True`. When `kolla_serial` > 0, Ansible runs the whole play once per batch and sends a `run_once` task only to the first host of the current batch, so `run_once` tasks run **once per batch**. So db sync and keystone registration repeat for each batch. This matters for glance rolling upgrade ([§1.8](#18-operational-notes)). | e.g. `ansible/roles/cinder/tasks/bootstrap_service.yml:19-20`; ansible-core 2.13.13 `lib/ansible/executor/playbook_executor.py:181-190`, `lib/ansible/plugins/strategy/linear.py:291,318-319` |
 | Bootstrap container | `kolla_docker action=start_container, detach: False, restart_policy: oneshot`. A one-shot container gets no systemd unit and is started directly; the module waits for exit and then stops and removes it (`remove_on_exit` defaults to True), before it reports a non-zero exit. Nothing guards it with "already bootstrapped", so it **runs on every deploy/reconfigure**. | `ansible/library/kolla_docker.py:284,301`; `ansible/module_utils/kolla_docker_worker.py:359-360,385-434`; e.g. `ansible/roles/glance/tasks/bootstrap_service.yml:19-37` |
 | Restart semantics | Handlers use `recreate_or_restart_container` and pass `common_options: docker_common_options`, which carries `graceful_timeout: docker_graceful_timeout` (**60 s**). Long-running containers run under a systemd unit `kolla-<name>-container.service` whose `ExecStop` is `docker stop <name> -t <graceful_timeout>`; restarts and stops go through systemd `RestartUnit`/`StopUnit`. Docker sends SIGTERM, then SIGKILL if the container is still running after 60 s. No role here overrides it. The 10 s value is only the module default when no `graceful_timeout` is passed. | `ansible/group_vars/all.yml:148,151-161`; `ansible/module_utils/kolla_systemd_worker.py:33,101-117`; `ansible/module_utils/kolla_docker_worker.py:362-384,436-480`; [R24](../../risk/risk-register.md#r24) |
 | Handler skip | All handlers have `when: kolla_action != "config"`, so `genconfig` never restarts anything. | e.g. `ansible/roles/cinder/handlers/main.yml:15-16` |
@@ -41,11 +41,11 @@ citation is NOT AVAILABLE.
 | Shared endpoints | `database_address: "{{ kolla_internal_fqdn }}"` (DB is reached through the VIP). `rpc_transport_url` / `notify_transport_url` enumerate **every** host in the rabbit groups. | `ansible/group_vars/all.yml:91,221,231` |
 | memcached | Every service template (glance, placement, cinder, heat, horizon) enumerates **all** `groups['memcached']` hosts. Adding or removing a memcached or rabbitmq node therefore changes the config of all five services, and they restart on the next deploy/reconfigure. | e.g. `ansible/roles/heat/templates/heat.conf.j2:46,52` |
 | Workers | `openstack_service_workers: "{{ [ansible_facts.processor_vcpus, 5] | min }}"`. The value is per host. | `ansible/group_vars/all.yml:598` |
-| Sanity checks | 2023.1 has no sanity checks: `kolla_enable_sanity_checks` and `kolla_enable_sanity_*` are defined nowhere under `ansible/`, glance and cinder have no `check.yml`, and the `check.yml` of placement, horizon and heat is empty. The CLI has no `check` action. | `grep -rn sanity ansible/` → nothing; `ansible/roles/{placement,horizon,heat}/tasks/check.yml:1`; `tools/kolla-ansible:425-560` |
+| Sanity checks | Zed has no sanity checks: `kolla_enable_sanity_checks` and `kolla_enable_sanity_*` are defined nowhere under `ansible/`, glance and cinder have no `check.yml`, and the `check.yml` of placement, horizon and heat is empty. The CLI has no `check` action. | `grep -rn sanity ansible/` → nothing; `ansible/roles/{placement,horizon,heat}/tasks/check.yml:1`; `tools/kolla-ansible:425-560` |
 | HAProxy | Each role's `loadbalancer.yml` is applied from the **loadbalancer play** (`site.yml:99-341`, tags `haproxy`, `keepalived`, `loadbalancer`), whose task block only runs when `enable_haproxy` and `kolla_action in ['deploy','reconfigure','upgrade','config']`. | `ansible/site.yml:99-110,339-341` |
 | TLS backend certs | `service-cert-copy` copies `<project>-cert.pem`/`-key.pem` into a service's config dir only when one of its haproxy entries is enabled and one has `tls_backend` true, and `kolla_externally_managed_cert` is false. It notifies the container restart. | `ansible/roles/service-cert-copy/tasks/main.yml:14-56` |
 | Service-to-host mapping | `host_in_groups` (used only by glance) takes precedence over `group` in the filter `select_services_enabled_and_mapped_to_host`. That filter drives pull/stop/cert-copy. | `kolla_ansible/filters.py:60-85,99-109` |
-| Ansible forks | No `ansible.cfg` ships in the repo, so "all hosts restart together" really means up to `forks` hosts at once (Ansible default 5): Ansible starts at most `min(forks, batch size)` workers and queues each host's task on a free one. The `forks` value in use depends on the operator's config (`ansible.cfg`, `ANSIBLE_FORKS` or `kolla-ansible --forks`) and is NOT AVAILABLE here. | `find . -name ansible.cfg` → none; `tools/kolla-ansible:371-372`; ansible-core 2.14.18 `lib/ansible/config/base.yml:650-657`, `lib/ansible/executor/task_queue_manager.py:293-294`, `lib/ansible/plugins/strategy/__init__.py:393,403-433` |
+| Ansible forks | No `ansible.cfg` ships in the repo, so "all hosts restart together" really means up to `forks` hosts at once (Ansible default 5): Ansible starts at most `min(forks, batch size)` workers and queues each host's task on a free one. The `forks` value in use depends on the operator's config (`ansible.cfg`, `ANSIBLE_FORKS` or `kolla-ansible --forks`) and is NOT AVAILABLE here. | `find . -name ansible.cfg` → none; `tools/kolla-ansible:371-372`; ansible-core 2.13.13 `lib/ansible/config/base.yml:650-657`, `lib/ansible/executor/task_queue_manager.py:293-294`, `lib/ansible/plugins/strategy/__init__.py:393,403-433` |
 
 ### site.yml order (relevant slice)
 
@@ -71,14 +71,14 @@ nova, and glance before cinder.
     - { role: glance,
         tags: glance }
 ```
-- In 2023.1 the role line has no `when: enable_glance`; the host pattern `&enable_glance_True` (group built at
+- In Zed the role line has no `when: enable_glance`; the host pattern `&enable_glance_True` (group built at
   `site.yml:33`) does the selection.
 - The LB include is at `ansible/site.yml:163-167` (tag `glance`, `when: enable_glance`).
 - `enable_glance: "{{ enable_openstack_core | bool }}"` (`ansible/group_vars/all.yml:621`).
 
 ### 1.2 `glance_services` (`ansible/roles/glance/defaults/main.yml:2-64`)
 
-In 2023.1 the dict is at `ansible/roles/glance/defaults/main.yml:2-66`.
+In Zed the dict is at `ansible/roles/glance/defaults/main.yml:2-66`.
 
 | key | container | group / mapping | enabled | flags |
 |---|---|---|---|---|
@@ -108,7 +108,7 @@ is (`haproxy-config/templates/haproxy_single_service_split.cfg.j2:80-83`). Other
 
 | action | flow |
 |---|---|
-| deploy / reconfigure | `deploy.yml`: `register.yml` → `config.yml` → `check-containers.yml` → (`clone.yml` if dev) → `bootstrap.yml` → `meta: flush_handlers` (`tasks/deploy.yml:1-15`; `reconfigure.yml:2`). In 2023.1 there is no `check.yml` step. |
+| deploy / reconfigure | `deploy.yml`: `register.yml` → `config.yml` → `check-containers.yml` → (`clone.yml` if dev) → `bootstrap.yml` → `meta: flush_handlers` (`tasks/deploy.yml:1-15`; `reconfigure.yml:2`). In Zed there is no `check.yml` step. |
 | upgrade | `upgrade.yml:1-6`: `rolling_upgrade.yml` if `glance_enable_rolling_upgrade` (default `no`, `all.yml:911`), else `legacy_upgrade.yml`. **No `register.yml`** in either path, so endpoints are not refreshed on upgrade. |
 | legacy upgrade | `config.yml` → `check-containers.yml` → `bootstrap_service.yml` (db sync, new image) → flush (`tasks/legacy_upgrade.yml:1-9`). It does **not** stop glance-api first. The docs claim "This upgrade method will stop APIs during database schema migrations" (`glance-guide.rst:115`), but the code does not do that: the old glance-api keeps serving while the new-image bootstrap migrates the schema. |
 | rolling upgrade | see [§1.8](#18-operational-notes) |
@@ -116,7 +116,7 @@ is (`haproxy-config/templates/haproxy_single_service_split.cfg.j2:80-83`). Other
 | pull | `service-images-pull`. Only hosts where `host_in_groups` is true pull (`roles/service-images-pull/tasks/main.yml:14`). |
 | stop | `service-stop` with `glance_services` (`tasks/stop.yml:2-6`) |
 | precheck | `service-precheck` (groups exist) plus a free-port check on 9292 when glance_api is not running (`tasks/precheck.yml:1-26`) |
-| check | Not available in 2023.1: the role has no `check.yml`, and the CLI has no `check` action ([§0](#0-cross-cutting-facts-apply-to-all-five-roles)). |
+| check | Not available in Zed: the role has no `check.yml`, and the CLI has no `check` action ([§0](#0-cross-cutting-facts-apply-to-all-five-roles)). |
 | config | `config.yml` only. Handlers are notified but skipped. |
 
 ### 1.4 Config files (`ansible/roles/glance/tasks/config.yml`)
@@ -133,8 +133,8 @@ is (`haproxy-config/templates/haproxy_single_service_split.cfg.j2:80-83`). Other
 | `glance-api/glance-api.conf` | merge: `templates/glance-api.conf.j2` → `global.conf` → `glance.conf` → `glance/glance-api.conf` → `glance/<host>/glance-api.conf` (:69-86) | – | Restart glance-api |
 | `glance-api/glance-cache.conf` | merge: template → `glance-cache.conf` → `glance/glance-cache.conf` → `glance/<host>/glance-cache.conf` (:88-105). Note that **no `global.conf`** is in this merge. | `enable_glance_image_cache` | Restart glance-api |
 | `glance-api/glance-swift.conf` | merge: template → `glance-swift.conf` → `glance/glance-swift.conf` → `glance/<host>/...` (:107-124) | `glance_backend_swift` | Restart glance-api |
-| `glance-api/glance-image-import.conf` (new in 2023.1) | `copy {{node_custom_config}}/glance/glance-image-import.conf` (:126-139) | `glance_enable_interoperable_image_import` (default `no`, `all.yml:913`) | Restart glance-api |
-| `glance-api/property-protections-rules.conf` (new in 2023.1) | `copy {{node_custom_config}}/glance/property-protections-rules.conf` (:141-154) | `glance_enable_property_protection` (default `no`, `all.yml:912`) | Restart glance-api |
+| `glance-api/glance-image-import.conf` (new in Zed) | `copy {{node_custom_config}}/glance/glance-image-import.conf` (:126-139) | `glance_enable_interoperable_image_import` (default `no`, `all.yml:913`) | Restart glance-api |
+| `glance-api/property-protections-rules.conf` (new in Zed) | `copy {{node_custom_config}}/glance/property-protections-rules.conf` (:141-154) | `glance_enable_property_protection` (default `no`, `all.yml:912`) | Restart glance-api |
 | `glance-tls-proxy/glance-tls-proxy.cfg` | first_found: `glance/<host>/glance-tls-proxy.cfg` → `glance/glance-tls-proxy.cfg` → role template (:171-187) | TLS proxy | Restart glance-tls-proxy |
 
 `glance-api.json.j2:53-58` has
@@ -161,7 +161,7 @@ recursive chown takes at container start with a big NFS-backed `glance_file_data
 | step | where | re-runs on reconfigure? |
 |---|---|---|
 | `mysql_db glance` | `tasks/bootstrap.yml:2-16`, run_once, delegate `groups['glance-api'][0]`, unless `use_preconfigured_databases` | yes (idempotent) |
-| `mysql_user glance` with password and `ALL` on `glance.*` | `bootstrap.yml:18-36` | yes. The task runs `mysql_user` through `kolla_toolbox` (`ansible/library/kolla_toolbox.py:116-118`), whose image installs `ansible-core==2.14.*` (kolla `docker/kolla-toolbox/Dockerfile.j2:72`); ansible-core redirects `mysql_user` to `community.mysql.mysql_user` (ansible-core 2.14.18 `lib/ansible/config/ansible_builtin_runtime.yml:1401-1402`), installed in the image from `community.mysql <3` (kolla `docker/kolla-toolbox/requirements.yml:7-8`). That collection's source is not among the studied trees, so whether each run resets the stored password when it differs is NOT AVAILABLE. |
+| `mysql_user glance` with password and `ALL` on `glance.*` | `bootstrap.yml:18-36` | yes. The task runs `mysql_user` through `kolla_toolbox` (`ansible/library/kolla_toolbox.py:116-118`), whose image installs `ansible-core==2.13.*` (kolla `docker/kolla-toolbox/Dockerfile.j2:72`); ansible-core redirects `mysql_user` to `community.mysql.mysql_user` (ansible-core 2.13.13 `lib/ansible/config/ansible_builtin_runtime.yml:1401-1402`), installed in the image from `community.mysql <3` (kolla `docker/kolla-toolbox/requirements.yml:7-8`). That collection's source is not among the studied trees, so whether each run resets the stored password when it differs is NOT AVAILABLE. |
 | **Set GLOBAL `log_bin_trust_function_creators=1`** | `bootstrap_service.yml:2-17`, logged in as `glance_database_shard_root_user` (the DB root user without ProxySQL, `defaults/main.yml:110`), unless `use_preconfigured_databases` | **yes, on every deploy/reconfigure** |
 | `bootstrap_glance` container, `KOLLA_BOOTSTRAP`: `glance-manage db_sync` then `glance-manage db_load_metadefs` (kolla `docker/glance/glance-api/extend_start.sh:5-9`) | `bootstrap_service.yml:19-37`, delegate `glance_api_hosts[0]` | **yes, so a schema sync runs on every reconfigure** |
 | Set `log_bin_trust_function_creators=0` | `bootstrap_service.yml:39-54` | yes |
@@ -186,12 +186,12 @@ DB/user creation and the dev-mode clone (`deploy.yml:2-15`).
 - **Keystone**: `www_authenticate_uri` and `auth_url` are both `keystone_internal_url` (:40-51). **memcached**: all
   hosts (:53-55).
 - **Cinder**: `cinder_catalog_info = volume:cinder:internalURL` (:25), and `enabled_backends` contains `cinder:cinder`
-  whenever `enable_cinder` (`defaults/main.yml:215-217`; template :17-19). **Oddity:** in 2023.1 cinder registers only
+  whenever `enable_cinder` (`defaults/main.yml:215-217`; template :17-19). **Oddity:** in Zed cinder registers only
   `cinderv3/volumev3` (`roles/cinder/defaults/main.yml:313-319`). No `volume/cinder` catalog entry exists, and the
   template has no `[cinder]` store section, so the glance cinder store is enabled without a matching catalog entry or
   store section. Whether it works if used is NOT AVAILABLE. Nova, by contrast, uses
   `catalog_info = volumev3:cinderv3:internalURL` (`roles/nova-cell/templates/nova.conf.j2:113`).
-- **Ceph**: `[rbd] rbd_store_user/pool` (:76-80). In 2023.1 the template no longer sets `show_multiple_locations`
+- **Ceph**: `[rbd] rbd_store_user/pool` (:76-80). In Zed the template no longer sets `show_multiple_locations`
   (`grep -rn show_multiple_locations ansible/roles/glance` → nothing).
 - **Swift**: `[swift]` section (:82-92) with **`swift_store_auth_insecure = True` hard-coded**. `glance-swift.conf`
   authenticates against `openstack_auth.auth_url` (= `keystone_internal_url`, `all.yml:895-896`) as `service:glance`
@@ -217,7 +217,7 @@ DB/user creation and the dev-mode clone (`deploy.yml:2-15`).
    `glance_backend_ceph: "no"` (`all.yml:906`).
 2. **Inventory order matters:** with the file backend, glance runs on `groups['glance-api']|first`. The INI parser reads
    the file line by line and adds each host in that order, and Ansible lists a group's hosts in the order they were
-   added (ansible-core 2.14.18 `lib/ansible/plugins/inventory/ini.py:158,215`,
+   added (ansible-core 2.13.13 `lib/ansible/plugins/inventory/ini.py:158,215`,
    `lib/ansible/plugins/inventory/__init__.py:209-210`, `lib/ansible/inventory/group.py:224-228,266-278`,
    `lib/ansible/inventory/data.py:258-268`), so reordering the inventory moves glance-api to another host, and the
    HAProxy members follow it (`all.yml:914`; `defaults/main.yml:71-72`). NOT AVAILABLE: what the `glance` volume on the
@@ -242,7 +242,7 @@ DB/user creation and the dev-mode clone (`deploy.yml:2-15`).
      (`glance-guide.rst:108`).
 5. **Image cache** is never pruned. The docs say "Glance caches are not cleaned up automatically"
    (`glance-guide.rst:145`); there is no cron/pruner container.
-6. **Sanity check** (if enabled) creates and deletes an image on every deploy/reconfigure. Not available in 2023.1: the
+6. **Sanity check** (if enabled) creates and deletes an image on every deploy/reconfigure. Not available in Zed: the
    role has no `check.yml`, `tasks/deploy.yml:1-15` has no check step, and `kolla_enable_sanity_glance` is not defined
    ([§0](#0-cross-cutting-facts-apply-to-all-five-roles)).
 7. Glance does not touch compute hosts. Nova-compute reaches glance through `[glance] api_servers` =
@@ -275,7 +275,7 @@ DB/user creation and the dev-mode clone (`deploy.yml:2-15`).
 
 ### 2.2 `placement_services` (`ansible/roles/placement/defaults/main.yml:2-24`)
 
-In 2023.1 the dict is at `ansible/roles/placement/defaults/main.yml:2-25`.
+In Zed the dict is at `ansible/roles/placement/defaults/main.yml:2-25`.
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
@@ -330,8 +330,8 @@ container and is notified on change.
 
 - MariaDB `[placement_database]` with **`max_overflow = 1000` hard-coded** (:14-19).
 - memcached `[cache]` and `keystone_authtoken` (:21-42); Keystone (:27-38).
-- In 2023.1 the template sets no `transport_url` (placement does no RPC).
-- Leftovers: the Ussuri `osapi_compute_listen` and `my_ip` lines are gone in 2023.1; `[DEFAULT]` holds only debug, log
+- In Zed the template sets no `transport_url` (placement does no RPC).
+- Leftovers: the Ussuri `osapi_compute_listen` and `my_ip` lines are gone in Zed; `[DEFAULT]` holds only debug, log
   and state paths (:1-6).
 - **Dead variables:** `placement_notification_topics` / `placement_enabled_notification_topics`
   (`defaults/main.yml:96-100`) are not referenced by any template. There is no `[oslo_messaging_notifications]`
@@ -344,7 +344,7 @@ container and is notified on change.
   (`roles/nova-cell/templates/nova.conf.j2:218-228`) use `username = {{ placement_keystone_user }}` /
   `password = {{ placement_keystone_password }}`, `valid_interfaces = internal`. Neutron does the same with
   `endpoint_type = internal` (`roles/neutron/templates/neutron.conf.j2:185-195`), as does cyborg
-  (`roles/cyborg/templates/cyborg.conf.j2`); in 2023.1 zun does not. Rotating `placement_keystone_password` therefore
+  (`roles/cyborg/templates/cyborg.conf.j2`); in Zed zun does not. Rotating `placement_keystone_password` therefore
   needs a reconfigure of placement **and** nova (all computes) **and** neutron. This dependency scales with the number
   of compute hosts.
 - NOT AVAILABLE (upstream nova): how scheduling and the nova-compute resource tracker periodic task behave during a
@@ -377,7 +377,7 @@ container and is notified on change.
 
 ### 3.2 `cinder_services` (`ansible/roles/cinder/defaults/main.yml:2-48`)
 
-In 2023.1 the dict is at `ansible/roles/cinder/defaults/main.yml:2-53`.
+In Zed the dict is at `ansible/roles/cinder/defaults/main.yml:2-53`.
 
 | key | container | group | enabled | flags / host volumes |
 |---|---|---|---|---|
@@ -394,12 +394,12 @@ are served by a **separate `tgtd` container** from the `iscsi` role, which also 
 
 | action | flow |
 |---|---|
-| deploy / reconfigure | `register.yml` → `config.yml` → `check-containers.yml` → (clone) → `bootstrap.yml` → flush (`tasks/deploy.yml:1-14`). In 2023.1 there is no `check.yml` step. |
+| deploy / reconfigure | `register.yml` → `config.yml` → `check-containers.yml` → (clone) → `bootstrap.yml` → flush (`tasks/deploy.yml:1-14`). In Zed there is no `check.yml` step. |
 | upgrade | `config.yml` **only on `groups['cinder-api'][0]`** (:4-5) → `bootstrap_service.yml` (db sync, new image, old services still running) (:7) → `config.yml` on all (:9) → `check-containers.yml` (:11) → `service-ks-register` for the `service` role and the cinder user's `service` role only (:13-19) → flush, so **every cinder container on every host restarts in this flush (serial 0)**, cinder-volume and cinder-backup included; on upgrade a handler then pauses `cinder_rpc_version_startup_delay` (30 s) once (:21-22; `handlers/main.yml:70-88`; `defaults/main.yml:222`) → **`reload.yml`: `restart_container` of every enabled cinder container on the host again, "to remove RPC version pin"** (:24; `tasks/reload.yml:2-10`) → `KOLLA_OSM` online migrations (:26-44). No `register.yml`, so services and endpoints are not refreshed. |
 | deploy-containers | check-containers |
 | pull / stop | helpers |
 | precheck | groups; API port free; **at least one backend enabled** unless `skip_cinder_backend_check` (:28-44); **`vgs cinder-volumes`** on cinder-volume hosts if LVM (`tasks/precheck.yml:46-56`) |
-| check | Not available in 2023.1: the role has no `check.yml`, and `kolla_enable_sanity_cinder` is not defined ([§0](#0-cross-cutting-facts-apply-to-all-five-roles)). |
+| check | Not available in Zed: the role has no `check.yml`, and `kolla_enable_sanity_cinder` is not defined ([§0](#0-cross-cutting-facts-apply-to-all-five-roles)). |
 | config | `config.yml` |
 
 ### 3.4 Config files (`ansible/roles/cinder/tasks/config.yml`)
@@ -429,7 +429,7 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
 - `bootstrap_cinder` (`KOLLA_BOOTSTRAP`: `cinder-manage db sync`, kolla `docker/cinder/cinder-api/extend_start.sh:6-9`),
   run_once on `groups['cinder-api'][0]` (`bootstrap_service.yml:2-20`). **It re-runs on every reconfigure.**
 - Online data migrations (`KOLLA_OSM`) run only in upgrade.
-- Keystone: in 2023.1 only `cinderv3/volumev3`, with 2 `/v3/%(tenant_id)s` endpoints (internal, public); user `cinder`
+- Keystone: in Zed only `cinderv3/volumev3`, with 2 `/v3/%(tenant_id)s` endpoints (internal, public); user `cinder`
   (admin in `service`); a `service` role, granted to the cinder user in the `service` project
   (`defaults/main.yml:205-209,313-331`; `tasks/register.yml:2-9`). Services and endpoints are registered on
   deploy/reconfigure, not on upgrade.
@@ -449,7 +449,7 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
 - **Ceph**: `[rbd-1]` with `rbd_secret_uuid = cinder_rbd_secret_uuid` (:142-152). The same UUID is installed into
   libvirt on computes by `roles/nova-cell/tasks/external_ceph.yml:152,177`, so the two must stay in sync.
 - **Swift** backup: `backup_swift_url` internal (:43-50).
-- **Coordination**: redis or etcd (:245-253). In 2023.1 the etcd URL is
+- **Coordination**: redis or etcd (:245-253). In Zed the etcd URL is
   `etcd3+<internal_protocol>://{{ kolla_internal_fqdn }}:{{ etcd_client_port }}` (:252), and the etcd role defines an
   internal HAProxy entry on `etcd_client_port` (`roles/etcd/defaults/main.yml:26-31`), so cinder reaches etcd through
   the internal VIP rather than `groups['etcd'][0]` as in Ussuri. Default `cinder_coordination_backend` is `''` unless
@@ -496,18 +496,18 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
    (`config.yml:15-19`). With an LVM or NFS-only deployment and default backup settings, kolla-ansible therefore gives
    cinder-backup no ceph config. Whether its driver then fails is NOT AVAILABLE.
 6. **Multipath** is never configured on the cinder side: no `use_multipath_for_image_xfer` / `volume_use_multipath` in
-   the cinder templates (`grep multipath ansible/roles/cinder` returns nothing). On the nova side, 2023.1 sets
+   the cinder templates (`grep multipath ansible/roles/cinder` returns nothing). On the nova side, Zed sets
    `volume_use_multipath = True` in nova-compute's libvirt config when `enable_multipathd` is on
    (`roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:27-28`). The `multipathd` container is off by default
    (`all.yml:714`).
 7. **Compute-host touchpoints:** the cinder role itself does not target computes. However, `iscsid` on computes (iscsi
    role) shares `iscsi_info`, nova-compute uses the cinder creds, and the RBD secret is shared with nova-libvirt.
    Enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to privileged with `/dev`, so **glance-api is
-   recreated** (`roles/glance/defaults/main.yml:10,179-180`). In 2023.1 `cinder_backend_ceph` (with Cinder enabled) also
+   recreated** (`roles/glance/defaults/main.yml:10,179-180`). In Zed `cinder_backend_ceph` (with Cinder enabled) also
    makes glance-api privileged, without `/dev` (`roles/glance/defaults/main.yml:10`).
 8. External Ceph needs cinder-volume and cinder-backup hosts in the `storage` group, otherwise "Cinder and related
    services relying on this group [will] fail" (`doc/source/reference/storage/external-ceph-guide.rst:94-101`).
-9. The sanity check (if enabled) creates a 1 GB volume on every deploy/reconfigure. Not available in 2023.1: the role
+9. The sanity check (if enabled) creates a 1 GB volume on every deploy/reconfigure. Not available in Zed: the role
    has no `check.yml` ([§3.3](#33-task-flow)).
 
 ---
@@ -529,11 +529,11 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
 
 ### 4.2 `horizon_services` (`ansible/roles/horizon/defaults/main.yml:2-69`)
 
-In 2023.1 the dict is at `ansible/roles/horizon/defaults/main.yml:2-72`.
+In Zed the dict is at `ansible/roles/horizon/defaults/main.yml:2-72`.
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
-| horizon | `horizon` | horizon | true | **`environment`: 21 `ENABLE_<PLUGIN>` flags plus `FORCE_GENERATE`** (:8-30). In 2023.1 there is **no host `/tmp` bind**: the volumes are config, dev-mode sources, localtime, timezone and logs (:122-129). Settings use `LOCAL_PATH = '/tmp'` (`templates/local_settings.j2:154`), which is therefore the container's own `/tmp`. HAProxy uses `balance roundrobin` when `enable_memcached` or `horizon_backend_database`, `balance source` otherwise (:44, :61; `enable_memcached: "yes"`, `all.yml:628`, so `roundrobin` by default). Redirect frontends (`mode: redirect`, port 80) are added when internal or external TLS is on (:46-51, :63-68), and an `acme_client` backend is defined (:69-72). |
+| horizon | `horizon` | horizon | true | **`environment`: 21 `ENABLE_<PLUGIN>` flags plus `FORCE_GENERATE`** (:8-30). In Zed there is **no host `/tmp` bind**: the volumes are config, dev-mode sources, localtime, timezone and logs (:122-129). Settings use `LOCAL_PATH = '/tmp'` (`templates/local_settings.j2:154`), which is therefore the container's own `/tmp`. HAProxy uses `balance roundrobin` when `enable_memcached` or `horizon_backend_database`, `balance source` otherwise (:44, :61; `enable_memcached: "yes"`, `all.yml:628`, so `roundrobin` by default). Redirect frontends (`mode: redirect`, port 80) are added when internal or external TLS is on (:46-51, :63-68), and an `acme_client` backend is defined (:69-72). |
 
 Because the plugin flags live in the container environment, and `check-containers` compares `environment`
 (`tasks/check-containers.yml:11`), **enabling or disabling any service that has a horizon plugin** (designate, octavia,
@@ -559,7 +559,7 @@ horizon config changed.
 | `horizon/horizon.conf` (Apache) | first_found: `horizon/<host>/horizon.conf` → `horizon/horizon.conf` → template (:62-78). This is a **whole-file override**, not a merge. | Restart horizon |
 | `horizon/local_settings` | first_found: `horizon/<host>/local_settings` → `horizon/local_settings` → `local_settings.j2` (:80-96). Whole-file override. | Restart horizon |
 | `horizon/custom_local_settings` | first_found, same pattern; the default template is empty (:98-114). It is imported last by `local_settings` (`local_settings.j2:869-870`). | Restart horizon |
-| custom themes (new in 2023.1) | `{{node_custom_config}}/horizon/themes/<name>` for each `horizon_custom_themes` entry (default `[]`, `defaults/main.yml:77`) (:131-145) | Restart horizon |
+| custom themes (new in Zed) | `{{node_custom_config}}/horizon/themes/<name>` for each `horizon_custom_themes` entry (default `[]`, `defaults/main.yml:77`) (:131-145) | Restart horizon |
 | certs | service-cert-copy (:147-149) | |
 
 ### 4.5 Handlers
@@ -589,7 +589,7 @@ logic.
 - `SECRET_KEY = horizon_secret_key` (:165), which is the same on all nodes.
 - Multi-region `AVAILABLE_REGIONS` (:198-205).
 - TLS: `SECURE_PROXY_SSL_HEADER` and secure cookies when either internal or external TLS is on (:58-62). The Ussuri
-  FIXME in `horizon.conf.j2` ("enabling of either tls will break the other if not enabled too") is gone in 2023.1: the
+  FIXME in `horizon.conf.j2` ("enabling of either tls will break the other if not enabled too") is gone in Zed: the
   template only handles `horizon_enable_tls_backend` (`templates/horizon.conf.j2:3,43`), and the http→https redirects
   are HAProxy entries ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-69)).
 
@@ -611,7 +611,7 @@ logic.
   (`local_settings.j2:13`). `/var/lib/kolla` is not a volume (`defaults/main.yml:122-129`), so the hash file lives in
   the container layer. The handler restarts the container under `COPY_ALWAYS` (default, `all.yml:51`) and recreates it
   when image, env or volumes differ, or under `COPY_ONCE` (`module_utils/kolla_docker_worker.py:646-668`). Only this
-  start script writes the hash file (`:6,292`; no other file under kolla `docker/` names it), so a new container starts
+  start script writes the hash file (`:6,571`; no other file under kolla `docker/` names it), so a new container starts
   without one. `collectstatic` and `compress` therefore run on the first start after a recreate (new image, plugin flag
   change, `COPY_ONCE`) or after a `local_settings`/`custom_local_settings` change, and not on a plain restart with
   unchanged settings and plugin flags. NOT AVAILABLE: how long they take. See
@@ -636,7 +636,7 @@ logic.
 
 ### 5.2 `heat_services` (`ansible/roles/heat/defaults/main.yml:2-53`)
 
-In 2023.1 the dict is at `ansible/roles/heat/defaults/main.yml:2-56`.
+In Zed the dict is at `ansible/roles/heat/defaults/main.yml:2-56`.
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
@@ -649,7 +649,7 @@ In 2023.1 the dict is at `ansible/roles/heat/defaults/main.yml:2-56`.
 | action | flow |
 |---|---|
 | deploy / reconfigure | `register.yml` → `config.yml` → `check-containers.yml` → (clone) → `bootstrap.yml` → flush (`tasks/deploy.yml:1-15`) |
-| upgrade | `config.yml` → `check-containers.yml` → `bootstrap_service.yml` (db sync with new image while the old engine and APIs still run) → flush, which restarts **all** heat-api, heat-api-cfn and heat-engine containers together (`tasks/upgrade.yml:1-9`). The Ussuri step that removed `heat-engine/_deprecated.yaml` is gone in 2023.1. No `register.yml`. |
+| upgrade | `config.yml` → `check-containers.yml` → `bootstrap_service.yml` (db sync with new image while the old engine and APIs still run) → flush, which restarts **all** heat-api, heat-api-cfn and heat-engine containers together (`tasks/upgrade.yml:1-9`). The Ussuri step that removed `heat-engine/_deprecated.yaml` is gone in Zed. No `register.yml`. |
 | precheck | ports 8004/8000 free on api/cfn hosts (`tasks/precheck.yml:17-37`). heat-engine is not checked. |
 | check | empty (`tasks/check.yml:1`) |
 | pull / stop / deploy-containers / config | standard |
@@ -665,7 +665,7 @@ In 2023.1 the dict is at `ansible/roles/heat/defaults/main.yml:2-56`.
 | certs | service-cert-copy (:34-36) | |
 
 **Oddity:** in Ussuri `templates/wsgi-heat-api.conf.j2` (and the cfn twin) set a `python-path` that was not the venv
-path. This no longer holds in 2023.1: the template sets no `python-path`, and both `WSGIScriptAlias` and the
+path. This no longer holds in Zed: the template sets no `python-path`, and both `WSGIScriptAlias` and the
 `<Directory>` block use `binary_path = /var/lib/kolla/venv/bin` (`templates/wsgi-heat-api.conf.j2:2,18,34`), as
 placement does with its `wsgi_directory` (`roles/placement/templates/placement-api-wsgi.conf.j2:2`).
 
@@ -690,7 +690,7 @@ logic.
   (`module_utils/kolla_docker_worker.py:702-710`), so the passwords do not linger in `docker inspect`. But `kolla_start`
   runs with xtrace: when the bootstrap creates the domain, the `openstack user create … --password` line goes to stderr
   with `HEAT_DOMAIN_ADMIN_PASSWORD` expanded. `kolla_docker` returns that stderr in the task result
-  (`module_utils/kolla_docker_worker.py:697-701`), which Ansible prints on failure or with `-v` (ansible-core 2.14.18
+  (`module_utils/kolla_docker_worker.py:697-701`), which Ansible prints on failure or with `-v` (ansible-core 2.13.13
   `lib/ansible/plugins/callback/default.py:80-101,134-135`, `lib/ansible/plugins/callback/__init__.py:198-200`), and the
   task sets no `no_log` (kolla `docker/base/start.sh:6`, `docker/heat/heat-api/extend_start.sh:12`;
   [Kolla images §2.2](../../concepts/kolla-images.md#22-kolla_start-step-by-step)).
@@ -736,9 +736,9 @@ logic.
 
 | role | keystone register | DB create/grant | bootstrap container (schema sync) on reconfigure | extra side effects on reconfigure | restarts (serial 0) |
 |---|---|---|---|---|---|
-| glance | yes | yes | **yes** (`KOLLA_BOOTSTRAP` on `glance_api_hosts[0]`) | **toggles GLOBAL `log_bin_trust_function_creators` 1→0** (unless `use_preconfigured_databases`); the Ussuri optional sanity image does not exist in 2023.1 | glance-api (and tls-proxy) on `glance_api_hosts` only (1 host with the file backend) |
+| glance | yes | yes | **yes** (`KOLLA_BOOTSTRAP` on `glance_api_hosts[0]`) | **toggles GLOBAL `log_bin_trust_function_creators` 1→0** (unless `use_preconfigured_databases`); the Ussuri optional sanity image does not exist in Zed | glance-api (and tls-proxy) on `glance_api_hosts` only (1 host with the file backend) |
 | placement | yes | yes | **yes** (also runs online data migrations) | – | all placement-api |
-| cinder | yes | yes | **yes** | – (the Ussuri optional sanity volume does not exist in 2023.1) | api, scheduler, **volume, backup on all storage hosts** at once if their config changed |
+| cinder | yes | yes | **yes** | – (the Ussuri optional sanity volume does not exist in Zed) | api, scheduler, **volume, backup on all storage hosts** at once if their config changed |
 | horizon | **no** | only if `horizon_backend_database` | only if `horizon_backend_database` | env-driven recreate when plugin flags change | all horizon |
 | heat | yes (also roles and a grant to admin) | yes | **yes** (with admin creds in env) | – | api, api-cfn, **all engines** |
 
@@ -779,7 +779,7 @@ See [Kolla images §4](../../concepts/kolla-images.md#4-one-shot-containers-what
    (kolla-ansible gives it no ceph config, [§3.8](#38-operational-notes) oddity 5).
 6. NOT AVAILABLE: whether the volumes owned by one of several RBD cinder-volume nodes (`host`) can still be managed
    while that node is down, and what state an in-flight create-from-image is in after a cinder-volume restart.
-7. Cinder RPC pinning after `kolla-ansible upgrade` (is a second restart needed?): answered from code for 2023.1: the
+7. Cinder RPC pinning after `kolla-ansible upgrade` (is a second restart needed?): answered from code for Zed: the
    role does a second restart of every cinder service after the upgrade flush and a 30 s pause, to remove the RPC
    version pin (`roles/cinder/tasks/upgrade.yml:20-23`, `tasks/reload.yml:2-10`, `handlers/main.yml:70-88`;
    [§3.8](#38-operational-notes) note 4). Remaining NOT AVAILABLE: whether 30 s is always enough for all services to

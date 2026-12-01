@@ -63,20 +63,20 @@ not `deploy`: `swift` and `bifrost` have their own reconfigure logic ([Repositor
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `swift`: no handlers are notified
   (deploy does not apply config/ring changes); `stop.yml` wrong container name; precheck probes rsync port 873 vs 10873.
-  Status: [CODE], all three still in 2023.1 (`roles/swift/tasks/stop.yml:23-31`, `roles/swift/tasks/precheck.yml:89`,
+  Status: [CODE], all three still in Zed (`roles/swift/tasks/stop.yml:23-31`, `roles/swift/tasks/precheck.yml:89`,
   `group_vars/all.yml:545`); runtime effects [NOT AVAILABLE].
 - [What is not
   known](../troubleshooting/what-is-not-known.md#control-plane-haproxy-mariadb-rabbitmq-keystone-memcached-heat): the
   sources do not establish the runtime effects of the swift limitations.
 - [Q12](../troubleshooting/open-questions.md#q12): "Glance backend switch on enabling Swift". Status: [NOT AVAILABLE].
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`" (Ussuri: 70 of the 72 roles that have a
-  `tasks/reconfigure.yml`). In 2023.1, 59 roles have a `tasks/reconfigure.yml`: 57 run `deploy.yml` (skyline through
+  `tasks/reconfigure.yml`). In Zed, 59 roles have a `tasks/reconfigure.yml`: 57 run `deploy.yml` (skyline through
   `include_tasks`), and only swift and bifrost have their own logic ([Repository architecture
   §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)) [CODE].
 - [fact sheet D §3.8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#38-oddities), "Oddities":
   `enable_swift_recon` is tested without `| bool` (NOT AVAILABLE: whether the template treats that string as true and so
   always enables the recon middleware); the `proxy-logging` and `versioned_writes` filters are defined but not in the
-  proxy pipeline. Both still in 2023.1: `enable_swift_recon: "no"` (`group_vars/all.yml:750`) is tested as
+  proxy pipeline. Both still in Zed: `enable_swift_recon: "no"` (`group_vars/all.yml:750`) is tested as
   `{% if enable_swift_recon %}` (`roles/swift/templates/account.conf.j2:15,17`, `container.conf.j2:15,17`,
   `object.conf.j2:19,22`); `roles/swift/templates/proxy-server.conf.j2:13,33,92` [CODE].
 - [fact sheet D

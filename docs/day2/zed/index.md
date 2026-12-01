@@ -1,7 +1,7 @@
 ---
 template: home.html
 title: Kolla-Ansible Academy
-description: "Source-level study of Kolla-Ansible 16.x (OpenStack 2023.1, tag 2023.1-eol): what each tag really executes and what commands do to a running platform."
+description: "Source-level study of Kolla-Ansible 15.x (OpenStack Zed, tag zed-eol): what each tag really executes and what commands do to a running platform."
 tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 ---
 
@@ -36,7 +36,7 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 
     ---
 
-    Risk and impact: the 25 rated risks (R25 does not apply to 2023.1), what a tag really executes, and why a small
+    Risk and impact: the 25 rated risks (R25 does not apply to Zed), what a tag really executes, and why a small
     change creates a large workload.
 
 - **[I want to understand how a run works](concepts/index.md)**
@@ -91,7 +91,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 <div data-portal-recent="8" markdown>
 
 Every change is in the
-[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/2023.1).
+[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/zed).
 
 </div>
 
@@ -129,20 +129,20 @@ linked section says, and the linked section is the reference.
 
 <img src="assets/images/S3-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds an open book, with a compass, route pins and a small lantern on the satchel and belt.">
 
-The portal is a source-level study of Kolla-Ansible `2023.1-eol` (`openstack/kolla-ansible`, tag `2023.1-eol`, commit
-`4891a21`). All conclusions come from the 2023.1 implementation, not from older or newer releases ([Method and limits
+The portal is a source-level study of Kolla-Ansible `zed-eol` (`openstack/kolla-ansible`, tag `zed-eol`, commit
+`b1527cd`). All conclusions come from the Zed implementation, not from older or newer releases ([Method and limits
 of the study](reference/method-and-limits.md)).
 
 | Component | Version |
 |---|---|
-| OpenStack release | 2023.1 (`openstack_release: "2023.1"`, `ansible/group_vars/all.yml:578`) |
-| Kolla-Ansible | 16.x series, the 2023.1 series: tag `2023.1-eol`, commit `4891a21` |
-| Kolla (images) | tag `2023.1-eol` of `openstack/kolla`, commit `de82941` |
-| ansible-collection-kolla | tag `2023.1-eol` (pinned by `requirements.yml`: `unmaintained/2023.1`) |
-| Ansible | ansible-core 2.14.18 (`tools/kolla-ansible:10-11` accepts 2.13 to 2.14) |
+| OpenStack release | Zed (`openstack_release: "zed"`, `ansible/group_vars/all.yml:578`) |
+| Kolla-Ansible | 15.x series, the Zed series: tag `zed-eol`, commit `b1527cd` |
+| Kolla (images) | tag `zed-eol` of `openstack/kolla`, commit `ea0bfb6` |
+| ansible-collection-kolla | tag `zed-eol` (pinned by `requirements.yml`: `unmaintained/zed`) |
+| Ansible | ansible-core 2.13.13 (`tools/kolla-ansible:10-11` accepts 2.12 to 2.13) |
 
-- **Source code only.** The study rests only on reading source code: kolla-ansible `2023.1-eol`, the kolla image
-  repository `2023.1-eol`, ansible-collection-kolla `2023.1-eol` and the ansible-core 2.14.18 source. The only Ansible
+- **Source code only.** The study rests only on reading source code: kolla-ansible `zed-eol`, the kolla image
+  repository `zed-eol`, ansible-collection-kolla `zed-eol` and the ansible-core 2.13.13 source. The only Ansible
   output used is its `--list-tags`/`--list-tasks` parse of the playbooks, which runs nothing against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.
 - **No container or VM behaviour is used as evidence.** Every statement about data-plane or VM impact is

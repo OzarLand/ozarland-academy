@@ -38,7 +38,7 @@ quiz:
   - q: "A newly rendered <code>optional</code> file is not yet in the container. What does <code>kolla_set_configs --check</code> do?"
     options: ["It exits 1 (drift): the restart copies the new file", "It exits 2 and the task fails"]
     answer: 0
-    explain: "2023.1 no longer exempts <code>optional</code> files from the destination check; in Ussuri the same case made <code>--check</code> exit 2."
+    explain: "Zed no longer exempts <code>optional</code> files from the destination check; in Ussuri the same case made <code>--check</code> exit 2."
     see: "11-compute-changes-in-controlled-batches-recommended-pattern"
 ---
 
@@ -86,7 +86,7 @@ kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19
   A newly rendered `optional` file whose destination is not yet in the container (e.g. nova-compute's `release`) counts
   as drift: `--check` exits 1 and the restart copies the new file (kolla `docker/base/set_configs.py:162-168`,
   `roles/nova-cell/templates/nova-compute.json.j2:52-58`). In Ussuri the same case made `--check` exit 2 and the task
-  fail; 2023.1 no longer exempts `optional` files from the destination check ([Kolla images
+  fail; Zed no longer exempts `optional` files from the destination check ([Kolla images
   §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
 - Each batch restarts only its hosts. No bootstrap containers and no Keystone registration run, and the service
   includes of the `loadbalancer` play are skipped (`nova.yml:49-51`, `site.yml:339-341`).
@@ -102,7 +102,7 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
 
 - `ANSIBLE_SERIAL` reaches the plays only for `reconfigure` and `upgrade`, as `kolla_serial` (`tools/kolla-ansible:508,
   :517`). Plays that set `serial: kolla_serial` run in batches of 10 hosts: gather-facts, common, the `loadbalancer`
-  play, all nova plays and almost every service play (`gather-facts.yml:7, :32`; `site.yml`; `nova.yml`). Not
+  play, all nova plays and almost every service play (`gather-facts.yml:8, :33`; `site.yml`; `nova.yml`). Not
   batched by it: mariadb, rabbitmq and outward rabbitmq, now separate playbooks whose role plays have no `serial` and
   whose restart plays use a fixed `serial: "33%"` (`mariadb.yml:20, :34`; `rabbitmq.yml:32, :88`; imported at
   `site.yml:385, :438`); cyborg, which uses `serial` instead of `kolla_serial` and so ignores `ANSIBLE_SERIAL` (bug,
@@ -117,7 +117,7 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
   `multinode` controllers,
   `nova_api_bootstrap` ×3, `nova_cell_bootstrap` ×1, discovery once per compute].
 - Batches apply per play: the whole fleet passes the nova-cell play before the next play starts [CODE ansible-core
-  2.14.18
+  2.13.13
   `lib/ansible/executor/playbook_executor.py:126, :181-190`].
 
 ## 2. Separate "write config" from "apply" (recommended pattern)
@@ -128,13 +128,13 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
    handler has `when: kolla_action != "config"` (e.g. `roles/nova-cell/handlers/main.yml:89-90, :114-115, :167-168`).
    The handlers without that condition are waits, checks and bootstrap steps chained from other handlers, plus swift's
    no-op `debug` handler (`roles/swift/handlers/main.yml:2-4`). The Ussuri exception, the unguarded nova-hyperv
-   Windows-service handlers, is gone: there is no `nova-hyperv` role in 2023.1 ([Pre-execution
+   Windows-service handlers, is gone: there is no `nova-hyperv` role in Zed ([Pre-execution
    checklist](pre-execution-checklist.md)).
 2. `kolla-ansible -t nova deploy-containers --limit compute001` restarts only compute001's nova containers. Drift is
    detected by `kolla_set_configs --check` inside `compare_container`. On compute001 its tasks make 4 remote module
    invocations (`setup` and 3 `compare_container`: nova-libvirt, nova-ssh, nova-compute) plus the delegated fact loop
    (`gather-facts.yml:15-22, :41-54`; `roles/nova-cell/tasks/check-containers.yml:2-22`). Ussuri made 7, because common
-   ran too through the roles' `meta` dependency; 2023.1 roles have no `meta` and common runs only in its own play,
+   ran too through the roles' `meta` dependency; Zed roles have no `meta` and common runs only in its own play,
    tagged `common` (`site.yml:86-97`) ([Compute scaling
    §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)), with no
    bootstrap, no Keystone registration and no haproxy play (`roles/nova-cell/tasks/deploy-containers.yml:2`,
@@ -152,7 +152,7 @@ Caveats:
 - Between steps 1 and 3, **any other Kolla run that reaches the nova-cell check on those hosts applies the pending
   drift in files listed in `config_files`**: an untagged run, `-t nova` or `-t nova-cell`. Unrelated tags no longer do
   it through common: in Ussuri every role pulled common in through `meta`, so even `-t chrony` checked the common
-  containers; in 2023.1 common runs only for an untagged run or `-t common` (`site.yml:86-97`), and the chrony role no
+  containers; in Zed common runs only for an untagged run or `-t common` (`site.yml:86-97`), and the chrony role no
   longer exists.
 - Drift confined to `config.json`'s `command` or `permissions` (e.g. memcached's `-m`/`-c`, whose `config_files` is
   empty) is never detected: `kolla_set_configs --check` compares only `config_files` (kolla

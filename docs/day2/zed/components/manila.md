@@ -39,7 +39,7 @@ study says about running it is in fact sheet D: the plays the tag selects
 
 - [fact sheet D §4.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#43-task-flow):
   `reconfigure` = `deploy`: register, config, check-containers, bootstrap (DB, then `bootstrap_manila`), flush, then
-  `fix_cephfs_owner.yml` when cephfs_native is enabled and the host is in manila-share. In 2023.1 the flow is clone (dev
+  `fix_cephfs_owner.yml` when cephfs_native is enabled and the host is in manila-share. In Zed the flow is clone (dev
   mode only), register, config, check-containers, bootstrap (DB, then `bootstrap_manila`), flush, and it ends there:
   `fix_cephfs_owner.yml` no longer exists (`roles/manila/tasks/reconfigure.yml`, `roles/manila/tasks/deploy.yml:1-14`,
   `roles/manila/tasks/bootstrap.yml:2-38`). With `enable_manila_backend_cephfs_native` or `_cephfs_nfs`, config now
@@ -54,26 +54,26 @@ study says about running it is in fact sheet D: the plays the tag selects
   the neutron play on `neutron-server`, every agent group, every compute and `manila-share`.
 - [fact sheet D
   §4.6](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#46-operationally-notable): Kolla does
-  not create share types, the service image or networks (no such task in `roles/manila/tasks/` in 2023.1).
+  not create share types, the service image or networks (no such task in `roles/manila/tasks/` in Zed).
 
 ### Known limits and open points
 
 - [fact sheet D §4.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#43-task-flow):
   `fix_cephfs_owner.yml` runs on every deploy/reconfigure and mounts CephFS with `secret=<keyring secret>` on the
   command line. Security (NOT AVAILABLE): whether the secret appears in the process list and in Ansible logs at `-v`.
-  This does not apply to 2023.1: the role has no `fix_cephfs_owner.yml` and no task under `roles/manila/tasks/`
+  This does not apply to Zed: the role has no `fix_cephfs_owner.yml` and no task under `roles/manila/tasks/`
   mounts anything or passes `secret=` [CODE].
 - [fact sheet D
   §4.6](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#46-operationally-notable),
   "Operationally notable", three points: Kolla does not create share types, the service image or networks; the generic
   backend's service-instance credentials default to `manila`/`manila`; endpoints use `kolla_internal_fqdn` and
-  `kolla_external_fqdn` directly. All three still hold in 2023.1 (`roles/manila/defaults/main.yml:187-188,199-200`)
+  `kolla_external_fqdn` directly. All three still hold in Zed (`roles/manila/defaults/main.yml:187-188,199-200`)
   [CODE].
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
   6: CephFS secret on the command line on every deploy; policy copy has no `become`; service-instance password defaults
   to `manila`; neutron `host_in_groups` for manila-share are asymmetric (OVS: generic only; LB: any backend). In
-  2023.1 the CephFS point is gone (see above); the other three still hold (`roles/manila/tasks/config.yml:101-112`,
+  Zed the CephFS point is gone (see above); the other three still hold (`roles/manila/tasks/config.yml:101-112`,
   `roles/manila/defaults/main.yml:200`, `roles/neutron/defaults/main.yml:35,59`) [CODE].
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item

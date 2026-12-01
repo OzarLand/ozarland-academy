@@ -6,19 +6,19 @@ tags: [reconfigure, deploy, upgrade, genconfig, deploy-containers, pull, loop-no
 
 # Operations
 
-What Kolla-Ansible 2023.1 commands do when they run against a live platform, read from the source of the **unmodified
-`site.yml`**, its roles and ansible-core 2.14.18. Nothing was run against a host.
+What Kolla-Ansible Zed commands do when they run against a live platform, read from the source of the **unmodified
+`site.yml`**, its roles and ansible-core 2.13.13. Nothing was run against a host.
 
 <img src="../assets/images/S3-predict-a-run.webp" width="1536" height="1024" loading="lazy" alt="LUMO holds a parchment beside a small brass server model on a workbench while Jo, carrying a crate, waits before touching anything.">
 
-Real `kolla-ansible` (2023.1) invocations with what they select, their scope and their impact.
+Real `kolla-ansible` (Zed) invocations with what they select, their scope and their impact.
 
 > [!NOTE]
 > **Key answers**
 >
 > - **A service tag also touches** the HAProxy frontends of the service, Keystone registration, for most services DB
 >   creation and schema sync (Neutron's DB sync now on every `deploy` and `reconfigure`), and hosts outside `--limit`.
->   It no longer touches `common`: 2023.1 roles have no `meta` dependency on it ([Reconfigure a single service
+>   It no longer touches `common`: Zed roles have no `meta` dependency on it ([Reconfigure a single service
 >   §2](reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects)). A controller membership change is
 >   a fleet-wide restart event for every messaging consumer ([Change control-plane membership
 >   §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller)); what adding a
@@ -29,7 +29,7 @@ Real `kolla-ansible` (2023.1) invocations with what they select, their scope and
 >   large workload: [Why a small change creates a large workload](../risk/small-change-large-workload.md).
 > - **Leave HAProxy alone:** `--skip-tags haproxy` ([Reconfigure a single service
 >   §1.2](reconfigure-a-service.md#12-avoid-touching-haproxy-during-a-service-run)). **Push `common` changes:**
->   `-t common`, which in 2023.1 runs the common play (`site.yml:86-97`); the Ussuri workaround `-t chrony` selects
+>   `-t common`, which in Zed runs the common play (`site.yml:86-97`); the Ussuri workaround `-t chrony` selects
 >   nothing, the chrony role no longer exists ([Apply `common` changes (fluentd, cron, kolla_toolbox)
 >   §1.1](apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox)).
 > - **Add a compute:** `bootstrap-servers`, `pull` and `deploy`, each with `--limit` ([Add a compute node
@@ -72,7 +72,7 @@ The examples assume:
 
 - the inventory is `/etc/kolla/multinode` (adapt `-i`);
 - `globals.yml` and `passwords.yml` are in `/etc/kolla`;
-- Ansible is ansible-core 2.14 (`tools/kolla-ansible:10-11` accepts 2.13 to 2.14).
+- Ansible is ansible-core 2.13 (`tools/kolla-ansible:10-11` accepts 2.12 to 2.13).
 
 Conventions:
 
@@ -107,8 +107,8 @@ Three mechanisms explain almost every surprise on the operation pages, so they a
 that establishes it:
 
 1. **Config drift ⇒ full container stop/start.** It is never a reload. The stop timeout is `docker_graceful_timeout`,
-   **60 s** by default, passed through `docker_common_options` (`group_vars/all.yml:139, :152`); Ussuri's was
-   effectively 10 s. In 2023.1 each container runs under a `kolla-<name>-container.service` systemd unit, and a
+   **60 s** by default, passed through `docker_common_options` (`group_vars/all.yml:147, :160`); Ussuri's was
+   effectively 10 s. In Zed each container runs under a `kolla-<name>-container.service` systemd unit, and a
    restart goes through that unit, whose `ExecStop` is `docker stop -t <graceful_timeout>`
    (`module_utils/kolla_docker_worker.py:460-479`, `module_utils/kolla_systemd_worker.py:33, :66-69`) ([Repository
    architecture

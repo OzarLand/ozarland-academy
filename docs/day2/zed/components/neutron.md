@@ -51,12 +51,12 @@ them.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `neutron`:
   safe on its own "risky without batching" ([R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6));
   prerequisites: Open vSwitch or OVN running, MariaDB, RabbitMQ, Keystone.
-- [R5](../risk/risk-register.md#r5), narrower in 2023.1: an `ml2_conf.ini` override reaches only `neutron_server` (and
+- [R5](../risk/risk-register.md#r5), narrower in Zed: an `ml2_conf.ini` override reaches only `neutron_server` (and
   `neutron_infoblox_ipam_agent`), plus, through loop-notify, the other neutron containers of a host that also runs
   neutron-server (`roles/neutron/tasks/config.yml:157-177`); put agent options in `neutron/openvswitch_agent.ini` and
   check the rendered diff.
 - [R6](../risk/risk-register.md#r6), precautions for any restart of `neutron_l3_agent` with
-  `enable_neutron_agent_ha: yes`: restart network nodes one at a time; fail routers over first; 2023.1 adds
+  `enable_neutron_agent_ha: yes`: restart network nodes one at a time; fail routers over first; Zed adds
   `neutron_l3_agent_failover_delay` (default `0`) to pause between the restarts of running L3 agents
   (`roles/neutron/handlers/main.yml:136-157`).
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
@@ -64,9 +64,9 @@ them.
 - [R4](../risk/risk-register.md#r4), precautions for a change of memcached membership: plan as a dataplane change, like
   R3: batch with `--limit` or `ANSIBLE_SERIAL`, network nodes one at a time; low-traffic window.
 - [R12](../risk/risk-register.md#r12), precautions for changing `openstack_tag` / `*_tag` and running `deploy` instead
-  of `upgrade`: use `pull` then `upgrade` (2023.1 docs); per-service tags; `ANSIBLE_SERIAL`.
+  of `upgrade`: use `pull` then `upgrade` (Zed docs); per-service tags; `ANSIBLE_SERIAL`.
 - [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets): the bootstrap step always runs
-  the Neutron DB and user/grant tasks (skipped only with `use_preconfigured_databases`) and, new in 2023.1, the
+  the Neutron DB and user/grant tasks (skipped only with `use_preconfigured_databases`) and, new in Zed, the
   `bootstrap_neutron` DB-sync container on neutron-server[0] on every `deploy` and `reconfigure`
   (`roles/neutron/tasks/bootstrap.yml:2-38`, `bootstrap_service.yml:2-21`, no `when`) [CODE], so MariaDB must be
   reachable.
@@ -80,10 +80,10 @@ them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `neutron`. **Changed in
-  2023.1:** `upgrade` with the default `neutron_enable_rolling_upgrade: "yes"` expands/contracts `neutron` plus every
+  Zed:** `upgrade` with the default `neutron_enable_rolling_upgrade: "yes"` expands/contracts `neutron` plus every
   enabled subproject of `neutron_subprojects` (networking-sfc, neutron-dynamic-routing, neutron-vpnaas, vmware-nsx), the
   same list the bootstrap container migrates, so the Ussuri gap on neutron-dynamic-routing is closed
-  (`roles/neutron/defaults/main.yml:656-664, :705, :711`). The `has_offline_migrations` check loops over the enabled
+  (`roles/neutron/defaults/main.yml:592-600, :641, :647`). The `has_offline_migrations` check loops over the enabled
   subprojects only, never `neutron` itself: any non-zero rc (or a failed `docker exec`, `ignore_errors`) stops
   `neutron_server` on every neutron-server host in the play until the handler flush after the contract container, and
   with no subproject enabled no server is stopped before `upgrade --contract`
@@ -94,10 +94,10 @@ them.
   [NOT AVAILABLE].
 - [Q4](../troubleshooting/open-questions.md#q4): "L3 agent restart with and without `enable_neutron_agent_ha`". Status:
   [NOT AVAILABLE].
-- [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: in 2023.1 neutron-server's
+- [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: in Zed neutron-server's
   `KOLLA_BOOTSTRAP` and `KOLLA_UPGRADE` branches both migrate `neutron`, then each subproject passed in
   `NEUTRON_BOOTSTRAP_SERVICES` / `NEUTRON_ROLLING_UPGRADE_SERVICES`, which are the same enabled-subproject list (kolla
-  `docker/neutron/neutron-server/extend_start.sh:5-34`; `roles/neutron/defaults/main.yml:705, :711`); neutron-fwaas is
+  `docker/neutron/neutron-server/extend_start.sh:5-34`; `roles/neutron/defaults/main.yml:641, :647`); neutron-fwaas is
   no longer in the list. Agent, OVS and OVN images have no one-shot branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in
   kolla
   `docker/neutron/*`, `docker/openvswitch/*`, `docker/ovn/*` other than neutron-server).
@@ -116,7 +116,7 @@ them.
   handlers restart the old `neutron_server` containers [CODE].
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": a change on a network node restarts all neutron agents
   there [CODE].
-- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": the Ussuri Neutron exception is gone in 2023.1:
+- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": the Ussuri Neutron exception is gone in Zed:
   `reconfigure.yml` imports `deploy.yml`, and `bootstrap_neutron` has no `when`, so a reconfigure re-runs Neutron's DB
   create/grant tasks **and** its DB sync; `neutron_enable_rolling_upgrade` is read only by `upgrade.yml:5, :8`
   (`roles/neutron/tasks/reconfigure.yml:2`, `bootstrap_service.yml:2-21`) [CODE].
@@ -124,20 +124,20 @@ them.
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files [CODE].
 - [F8](../reference/findings.md#f8), "`--limit` does not confine actions": with `deploy --limit` set to a compute host,
   `control01` runs the Neutron DB create/grant and the `bootstrap_neutron` container [CODE].
-- [F11](../reference/findings.md#f11), "The `openvswitch_agent.ini` merge": **no longer applies in 2023.1**. The
+- [F11](../reference/findings.md#f11), "The `openvswitch_agent.ini` merge": **no longer applies in Zed**. The
   merge reads only `openvswitch_agent.ini.j2` and the `neutron/openvswitch_agent.ini` overrides, and `ml2_conf.ini` is
   rendered only for neutron-server and neutron-infoblox-ipam-agent, so server-side ML2 changes no longer restart the
-  OVS agents (`roles/neutron/tasks/config.yml:158-178, :197-212`) [CODE].
+  OVS agents (`roles/neutron/tasks/config.yml:157-177, :196-211`) [CODE].
 - [F12](../reference/findings.md#f12), "The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at
   start" when `enable_neutron_agent_ha: yes` (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-11`) [CODE];
   [NOT AVAILABLE] whether an L3 agent restart interrupts router
   traffic on that node.
 - [F13](../reference/findings.md#f13), "The Nova deploy order" puts nova-compute before OVS and the Neutron agents on
-  new computes (`site.yml:586` imports `nova.yml` before the openvswitch play at `:546` and the neutron play at `:590`)
+  new computes (`site.yml:586` imports `nova.yml` before the openvswitch play at `:588` and the neutron play at `:632`)
   [CODE]; [NOT AVAILABLE] whether instances can be scheduled on such a compute before the later plays
   finish.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": the Neutron part no
-  longer applies in 2023.1; the bootstrap container and the rolling `upgrade` migrate the same enabled subprojects,
+  longer applies in Zed; the bootstrap container and the rolling `upgrade` migrate the same enabled subprojects,
   neutron-dynamic-routing included when `enable_neutron_bgp_dragent` is set (`roles/neutron/defaults/main.yml:659-660,
   :705, :711`) [CODE].
 - [Component dependencies §4](dependencies.md#4-networking-components-ml2ovs-default-ml2ovn-optional), "Runtime

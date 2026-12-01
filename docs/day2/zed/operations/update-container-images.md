@@ -47,7 +47,7 @@ ANSIBLE_SERIAL=20 kolla-ansible -i multinode -t nova upgrade
   containers. Loop-notify restarts their siblings [CODE `module_utils/kolla_container_worker.py:59-90`,
   `module_utils/kolla_docker_worker.py:116-131, :362-384`; [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)].
-- In 2023.1 `library/kolla_docker.py` only parses the arguments and calls `DockerWorker`
+- In Zed `library/kolla_docker.py` only parses the arguments and calls `DockerWorker`
   (`library/kolla_docker.py:395-408`); the logic is in `module_utils/kolla_container_worker.py` and
   `module_utils/kolla_docker_worker.py`. `kolla_container_engine` defaults to `docker` (`group_vars/all.yml:100`).
 
@@ -65,14 +65,14 @@ flowchart LR
 The stop goes through the container's systemd unit `kolla-<name>-container.service` when it exists, whose `ExecStop`
 is `docker stop <name> -t <graceful_timeout>` (`module_utils/kolla_docker_worker.py:801-814`,
 `module_utils/kolla_systemd_worker.py:20-40, :66`); `graceful_timeout` comes from `docker_graceful_timeout: 60`
-(`group_vars/all.yml:140, :152`).
+(`group_vars/all.yml:148, :160`).
 
 | Case | Who downloads | What restarts | Source |
 |---|---|---|---|
 | Same tag, rebuilt image, `deploy` without `pull` | nobody (image already present) | nothing | the local tag still resolves to the image the container runs (`module_utils/kolla_docker_worker.py:80-88, :116-131`) |
-| `-t nova pull` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because `common` is a separate play tagged `common` and no role declares it as a dependency any more (no `roles/*/meta` in 2023.1) | nothing | `site.yml:86-97`, `nova.yml:99-114, :117-135`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-16` (no `notify`) |
+| `-t nova pull` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because `common` is a separate play tagged `common` and no role declares it as a dependency any more (no `roles/*/meta` in Zed) | nothing | `site.yml:86-97`, `nova.yml:99-114, :117-135`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-16` (no `notify`) |
 | `-t nova deploy` after that pull (only the nova-compute image rebuilt) | – | nova_compute **recreated**, nova_libvirt + nova_ssh **restarted** on every compute | recreate if the container differs, else restart (`module_utils/kolla_docker_worker.py:646-668`); [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
-| New `openstack_tag`, `pull` | every host: 10 images per compute, 23 per controller, 11 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:60-109`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults (e.g. `roles/mariadb/defaults/main.yml:42-45, :132` for `mariadb_clustercheck`); [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
+| New `openstack_tag`, `pull` | every host: 10 images per compute, 23 per controller, 11 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:60-109`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults (e.g. `roles/mariadb/defaults/main.yml:42-45, :136` for `mariadb_clustercheck`); [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
 | New `openstack_tag`, `deploy` | – | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, MariaDB (33 % batches), RabbitMQ (33 % batches)… | every `<svc>_tag` defaults to `openstack_tag` (e.g. `roles/nova/defaults/main.yml:97`); `module_utils/kolla_docker_worker.py:206-221`; `roles/mariadb/handlers/main.yml:56-63` + `mariadb.yml:14-26`, `roles/rabbitmq/handlers/main.yml:2-6` + `rabbitmq.yml:26-38` |
 
 Image counts per host [CODE] (defaults of `group_vars/all.yml:621-742`, groups of `inventory/multinode`):
@@ -87,7 +87,7 @@ Image counts per host [CODE] (defaults of `group_vars/all.yml:621-742`, groups o
   nova_novncproxy (`nova_super_conductor` off: `enable_cells: "no"`, `group_vars/all.yml:646`); neutron_server;
   cinder_api, cinder_scheduler; heat_api, heat_api_cfn, heat_engine; horizon.
 
-The Ussuri counts (11, 24, 12) included `chrony`, whose role no longer exists in 2023.1.
+The Ussuri counts (11, 24, 12) included `chrony`, whose role no longer exists in Zed.
 
 ## 3. Which nodes download
 
@@ -98,7 +98,7 @@ Every host that runs at least one container whose image reference changed:
 - **network nodes:** agents, OVS, haproxy, keepalived;
 - **controllers:** everything else.
 
-`pull` itself never restarts anything. It is safe to run in advance; the 2023.1 docs ask for `kolla-ansible pull`
+`pull` itself never restarts anything. It is safe to run in advance; the Zed docs ask for `kolla-ansible pull`
 before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:182-187`).
 
 ## 4. Risks
@@ -113,7 +113,7 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:182-187`).
     deploy (kolla `docker/placement/placement-api/extend_start.sh:5-9`). Ironic's does the same only with
     `ironic_enable_rolling_upgrade: no` (default `yes`, `roles/ironic/defaults/main.yml:280`;
     `roles/ironic/tasks/bootstrap_service.yml:5-16`, kolla `docker/ironic/ironic-api/extend_start.sh:5-9`);
-  - RabbitMQ: no difference with `upgrade` in 2023.1. Both restart it in batches of 33 %, each node drained first
+  - RabbitMQ: no difference with `upgrade` in Zed. Both restart it in batches of 33 %, each node drained first
     (`roles/rabbitmq/handlers/main.yml:2-6`, `rabbitmq.yml:26-38`, `roles/rabbitmq/tasks/restart_services.yml:9-17`);
     `roles/rabbitmq/tasks/upgrade.yml:1-10` has no cluster-wide stop;
   - Neutron (default `neutron_enable_rolling_upgrade: yes`, `roles/neutron/defaults/main.yml:646`): instead of
@@ -122,7 +122,7 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:182-187`).
     networking-sfc, neutron-dynamic-routing, neutron-vpnaas, vmware-nsx; none in the assumed deployment) with the new
     image **before** the handlers restart the old `neutron_server` containers (kolla
     `docker/neutron/neutron-server/extend_start.sh:5-13`; `roles/neutron/tasks/deploy.yml:20-23`,
-    `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:656-664, :705`) [CODE].
+    `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:592-600, :641`) [CODE].
     [NOT AVAILABLE] Whether `upgrade head` then applies contract migrations under live old-version servers, and what
     that does to them.
 - **An OVS image change** recreates `openvswitch_vswitchd` on every OVS host simultaneously (serial 0). [NOT AVAILABLE]

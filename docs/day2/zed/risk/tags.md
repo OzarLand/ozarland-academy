@@ -1,6 +1,6 @@
 ---
 title: What a tag really executes
-description: "How tags select work in Kolla-Ansible 2023.1 and what each important tag executes: target hosts, containers that can restart, per-tag answers."
+description: "How tags select work in Kolla-Ansible Zed and what each important tag executes: target hosts, containers that can restart, per-tag answers."
 tags: [tags, handlers, loop-notify, serial, limit, nova, neutron, openvswitch, ovn, haproxy, loadbalancer, keystone, chrony, iscsi, reconfigure]
 remember:
   - "A tag name does not describe the work a run performs: handlers are never filtered by tags, which is why <code>-t keystone</code> can restart HAProxy. <span class=\"ev ev-code\">CODE</span>"
@@ -29,10 +29,10 @@ scenarios:
     choices:
       - text: "Run <code>kolla-ansible reconfigure -t common</code>, with <code>ANSIBLE_SERIAL</code> set if you want batches."
         verdict: "best"
-        why: "Reconfiguring <code>common</code> is <code>-t common</code> in 2023.1: <code>common</code> is its own play and no service play runs it <span class=\"ev ev-code\">CODE</span>. It runs on every host of the <code>common</code> group, every host at once unless <code>ANSIBLE_SERIAL</code> is set, and its containers are not on the VM or API path. The page calls it the way to push common config fleet-wide."
+        why: "Reconfiguring <code>common</code> is <code>-t common</code> in Zed: <code>common</code> is its own play and no service play runs it <span class=\"ev ev-code\">CODE</span>. It runs on every host of the <code>common</code> group, every host at once unless <code>ANSIBLE_SERIAL</code> is set, and its containers are not on the VM or API path. The page calls it the way to push common config fleet-wide."
       - text: "Run <code>kolla-ansible reconfigure -t chrony</code>, as your colleague suggests."
         verdict: "avoid"
-        why: "<code>chrony</code> no longer exists: 2023.1 has no chrony play and no chrony role, so the tag runs only the <code>always</code> plays (fact gathering, <code>group_by</code>). It is no longer a way to reach every host; use <code>-t common</code>."
+        why: "<code>chrony</code> no longer exists: Zed has no chrony play and no chrony role, so the tag runs only the <code>always</code> plays (fact gathering, <code>group_by</code>). It is no longer a way to reach every host; use <code>-t common</code>."
       - text: "Run an untagged <code>reconfigure</code> of the whole cloud."
         verdict: "risky"
         why: "An untagged run also reaches the common config, but it runs all plays on all hosts: every container can restart, with all bootstrap/DB-sync containers and the Keystone registration of all services. The page calls it the full blast radius."
@@ -57,7 +57,7 @@ quiz:
 
 # What a tag really executes
 
-How tags actually select work in Kolla-Ansible 2023.1, and what each important tag executes. Read [Repository
+How tags actually select work in Kolla-Ansible Zed, and what each important tag executes. Read [Repository
 architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteyml) first for the play and role skeleton.
 
 > [!NOTE]
@@ -70,16 +70,16 @@ architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteym
 > - **Which tags reach the computes:** `nova`, `nova-cell`, `neutron`, `openvswitch`, `ovn` (through `ovn-controller`),
 >   `iscsi` (when `iscsid` is enabled) and `common` target compute hosts, as do `baremetal` (`bootstrap-servers`, all
 >   hosts) and `nova-reload`/`nova-cell-reload` (work only on `upgrade`); `nova-api` does not touch computes
->   ([§3](#3-what-a-tag-really-executes-master-table)). `chrony` no longer exists: 2023.1 has no chrony play.
+>   ([§3](#3-what-a-tag-really-executes-master-table)). `chrony` no longer exists: Zed has no chrony play.
 > - **Loop-notify:** a change that concerns one container restarts every container of that role on that host. With the
 >   default Nova settings, a nova-compute-only override restarts `nova_compute`, `nova_libvirt` and `nova_ssh` on every
 >   compute host [CODE] ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)).
-> - **`-t common` now does the work** [CODE]: `common` is its own play in 2023.1, tagged `common`, on every host of the
+> - **`-t common` now does the work** [CODE]: `common` is its own play in Zed, tagged `common`, on every host of the
 >   `common` group. A service tag no longer runs `common` at all, so fluentd, cron and kolla_toolbox changes need
 >   `-t common` or an untagged run ([§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code),
 >   [§4](#4-practical-consequences)).
 > - **Handlers ignore tags:** this is why `-t keystone` can restart HAProxy [CODE]
->   ([§2.2](#22-handlers-ignore-tags-code)). In 2023.1 that restart is a stop/start, hosts without the VIP first.
+>   ([§2.2](#22-handlers-ignore-tags-code)). In Zed that restart is a stop/start, hosts without the VIP first.
 > - **A tag never restricts which hosts a play targets; use `--limit` for that.** `--skip-tags haproxy` skips the entire
 >   loadbalancer play ([§4](#4-practical-consequences)).
 
@@ -101,7 +101,7 @@ architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteym
 | Source | Example (evidence) | Inherited by |
 |---|---|---|
 | **Play-level tags** | loadbalancer play: `tags: [haproxy, keepalived, loadbalancer]` (`site.yml:105-108`); common play: `tags: [common]` (`site.yml:94-95`). All 10 plays of `nova.yml`, e.g. `tags: [nova, nova-cell, nova-cell-deploy, nova-cell-upgrade]` (`nova.yml:127-131`). Every play of `mariadb.yml` and `rabbitmq.yml` carries `mariadb` or `rabbitmq` (`mariadb.yml:8,21,35,47,59`; `rabbitmq.yml:8,33,48,65,89,105`) | every task of the play, including statically imported roles |
-| **Role-level tags** in `roles:` | `- { role: neutron, tags: neutron }` (`site.yml:649-650`). memcached has `tags: [memcache, memcached]` (`:394-395`) | every task of the role. No role has a meta dependency in 2023.1 (no role has a `meta/` directory), so nothing else is pulled in |
+| **Role-level tags** in `roles:` | `- { role: neutron, tags: neutron }` (`site.yml:649-650`). memcached has `tags: [memcache, memcached]` (`:399-400`) | every task of the role. No role has a meta dependency in Zed (no role has a `meta/` directory), so nothing else is pulled in |
 | **Task-level tags on `include_role`** | loadbalancer block: `include_role: {name: nova, tasks_from: loadbalancer}` with `tags: [nova, nova-api]` (`site.yml:247-253`) | the include statement only; see [§2.3](#23-include_role--tags-always-inside-the-haproxy-play-code) |
 | **`tags: always`** | gather-facts and group_by plays (`gather-facts.yml:22,52`, `site.yml:77`). `import_role: loadbalancer-config` in 43 of the 44 `loadbalancer.yml` files. nova-cell's `loadbalancer.yml` reaches it through `import_tasks: proxy_loadbalancer.yml` → looped `include_tasks: cell_proxy_loadbalancer.yml` → `import_role`, with `tags: always` at every level (`roles/nova-cell/tasks/loadbalancer.yml:55,91,127`; `proxy_loadbalancer.yml:19`; `cell_proxy_loadbalancer.yml:12`). `roles/opensearch/tasks/register.yml:7` (the congress role of Ussuri no longer exists) | runs regardless of `--tags`, unless the enclosing dynamic include is skipped |
 | **Tags inside roles** | `nova/tasks/stop.yml:7` (`tags: nova`). `service-rabbitmq/tasks/main.yml:46-47` (`tags: [service-rabbitmq]`). `service-images-pull/tasks/main.yml:17-18`, `rabbitmq/tasks/precheck.yml:225,225` (`rabbitmq-ha-precheck`). `roles/common/tasks/main.yml:2` no longer carries `tags: common` | – |
@@ -111,34 +111,34 @@ The full per-play tag list is generated in [Generated inventory
 §1](../reference/generated-inventory.md#1-plays-executed-by-siteyml-in-order). Per-service cards (tags, task flow,
 handlers, node types) are in [Components](../components/index.md). The output of `ansible-playbook --list-tags` against
 the real `site.yml` is in [list-tags-site.txt](../reference/listings/list-tags-site.txt). Per play it shows the *task
-tags* after inheritance. Whether that listing has been regenerated from 2023.1 is tracked in the reference lot; in
-2023.1
+tags* after inheritance. Whether that listing has been regenerated from Zed is tracked in the reference lot; in
+Zed
 `common` is a play tag of the common play only (`site.yml:86-97`).
 
 ---
 
 ## 2. Ansible 2.9 semantics that Kolla relies on
 
-The heading keeps its Ussuri name for stable links. Kolla-Ansible 2023.1 accepts ansible-core 2.13 to 2.14
-(`tools/kolla-ansible:10-11`); everything below is read in ansible-core 2.14.18. Whether ansible-core 2.13 behaves the
+The heading keeps its Ussuri name for stable links. Kolla-Ansible Zed accepts ansible-core 2.12 to 2.13
+(`tools/kolla-ansible:10-11`); everything below is read in ansible-core 2.13.13. Whether ansible-core 2.12 behaves the
 same is [NOT AVAILABLE] (not studied).
 
 ### 2.1 Dynamic `include_tasks` and tag inheritance [CODE]
 
-Every role starts with `include_tasks: "{{ kolla_action }}.yml"` (dynamic). In ansible-core 2.14, tasks inside a
+Every role starts with `include_tasks: "{{ kolla_action }}.yml"` (dynamic). In ansible-core 2.13, tasks inside a
 dynamically included file:
 
 - **do inherit** the tags of the enclosing *role* and *play*: `nova`, `neutron`, `common`, `haproxy`, …;
 - **do not inherit** tags written on the `include_tasks` statement itself (they apply to the include only, unless
   `apply:` is used — Kolla never uses `apply:`).
 
-In the source (ansible-core 2.14.18): without `apply:`, the include itself becomes the parent of the included blocks
+In the source (ansible-core 2.13.13): without `apply:`, the include itself becomes the parent of the included blocks
 (`lib/ansible/playbook/task_include.py:132-151`, used at `lib/ansible/plugins/strategy/__init__.py:989-997`). An
 include is not statically loaded (`task_include.py:51`), so `Block._get_parent_attribute` skips it and takes the tags
 of the include's own parent, of the role and its dependency chain, and of the play
 (`lib/ansible/playbook/block.py:297-361`; `tags` is an `extend` attribute, `lib/ansible/playbook/taggable.py:31`). The
 included tasks are then filtered on those tags (`lib/ansible/plugins/strategy/linear.py:311`, `block.py:363-389`).
-Applied to Kolla 2023.1, where `common` is a play of its own with `tags: [common]` (`site.yml:86-97`) and its role's
+Applied to Kolla Zed, where `common` is a play of its own with `tags: [common]` (`site.yml:86-97`) and its role's
 `include_tasks` carries no tag (`roles/common/tasks/main.yml:1-2`):
 
 ```text
@@ -148,26 +148,26 @@ Applied to Kolla 2023.1, where `common` is a play of its own with `tags: [common
 ```
 
 The Ussuri behaviour (`-t common` a no-op, `common` dragged in by every service tag through meta dependencies) is gone:
-no role in 2023.1 has a `meta/` directory, and `role: common` appears only in the common play (`site.yml:97`).
+no role in Zed has a `meta/` directory, and `role: common` appears only in the common play (`site.yml:97`).
 
 ### 2.2 Handlers ignore tags [CODE]
 
 A notified handler runs even if its own tags do not match `--tags`. Only the play's task blocks are filtered on tags
-(ansible-core 2.14.18 `lib/ansible/executor/play_iterator.py:211-214`, `lib/ansible/playbook/block.py:363-389`); the
+(ansible-core 2.13.13 `lib/ansible/executor/play_iterator.py:211-214`, `lib/ansible/playbook/block.py:363-389`); the
 handler list is copied unfiltered (`play_iterator.py:197`) and a handler runs for every host it was notified for, with
 no tag check (`play_iterator.py:430-453`; `lib/ansible/playbook/handler.py:53-54`). A notify also reaches every handler
 that `listen`s to that name (`lib/ansible/plugins/strategy/__init__.py:671-686`). This is why `-t keystone` can restart
 HAProxy: the `haproxy-config` task, imported under `tags: always` through `loadbalancer-config`
 (`roles/loadbalancer-config/tasks/main.yml:2-4`), notifies `Restart haproxy container`
-(`roles/haproxy-config/tasks/main.yml:22-23`). In 2023.1 that name is a `listen` topic of the loadbalancer role's
-handlers, not a handler of its own (`roles/loadbalancer/handlers/main.yml:18-21, :66-68, :109-110, :191-193, :243-245`;
+(`roles/haproxy-config/tasks/main.yml:22-23`). In Zed that name is a `listen` topic of the loadbalancer role's
+handlers, not a handler of its own (`roles/loadbalancer/handlers/main.yml:24-27, :72-74, :115-116, :197-199, :249-251`;
 [fact sheet A §1.9][sheet-a-19]); the sequence is in [§5](#5-role--handler-map-core-services).
 
 ### 2.3 `include_role` + `tags: always` inside (the haproxy play) [CODE]
 
 The loadbalancer play (the "haproxy play" of Ussuri) holds per-service `include_role` statements, which are dynamic
 too. Their own tags (`keystone`, `nova`, …) only select the include statement: the included role's blocks get the
-`include_role` as parent (ansible-core 2.14.18 `lib/ansible/playbook/role_include.py:109, :115-116`), which is skipped
+`include_role` as parent (ansible-core 2.13.13 `lib/ansible/playbook/role_include.py:109, :115-116`), which is skipped
 as in [§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code), while `tags: always` matches any `--tags`
 (`lib/ansible/playbook/taggable.py:66-67`). For the work inside to run, 43 of the 44 `loadbalancer.yml` files wrap a
 single `import_role: loadbalancer-config` with `tags: always` (e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`), and
@@ -181,7 +181,7 @@ effect is the same. Net effect: `-t <svc>` runs that service's HAProxy config on
 
 ### 2.4 Loop notify: one changed item notifies the handlers of all items [CODE]
 
-ansible-core 2.14.18 `lib/ansible/plugins/strategy/__init__.py:652-659`:
+ansible-core 2.13.13 `lib/ansible/plugins/strategy/__init__.py:652-659`:
 
 ```python
 for result_item in result_items:
@@ -191,7 +191,7 @@ for result_item in result_items:
                 ... notify handler_name
 ```
 
-`_ansible_notify` is attached to every executed (non-skipped) loop item (ansible-core 2.14.18
+`_ansible_notify` is attached to every executed (non-skipped) loop item (ansible-core 2.13.13
 `lib/ansible/executor/task_executor.py:821-822`). The loop result is changed if any item changed
 (`task_executor.py:124-128`, `lib/ansible/executor/task_result.py:96-106`). If *any* item changed, the templated
 handler name of *every* executed item is notified. Kolla's `config.yml` and `check-containers.yml` loop over
@@ -201,12 +201,12 @@ returns before `_ansible_notify` is set (`task_executor.py:472-474`).
 
 Applied to the real playbook [CODE]. An override that only touches `/etc/kolla/config/nova/nova-compute.conf` changes
 only nova-compute's `nova.conf` (`roles/nova-cell/tasks/config.yml:69-88`; `defaults/main.yml:471-477`).
-`kolla_set_configs --check` in `nova_compute` then exits 1 (kolla `docker/base/set_configs.py:33-36`, `:56-57`,
-`:173-178`, `:240-242`, `:576-578`), so the `Check nova-cell containers` loop reports changed
+`kolla_set_configs --check` in `nova_compute` then exits 1 (kolla `docker/base/set_configs.py:33-36`, `:53-54`,
+`:170-175`, `:237-239`, `:425-427`), so the `Check nova-cell containers` loop reports changed
 (`module_utils/kolla_container_worker.py:59-66`, `module_utils/kolla_docker_worker.py:384-411`,
 `library/kolla_docker.py:405`; `roles/nova-cell/tasks/check-containers.yml:2-22`). Its executed items on a compute host
 with the defaults (`enable_nova_libvirt_container` true for the default `kvm`, `enable_nova_ssh: yes`,
-`enable_nova_fake: no`; `group_vars/all.yml:731, :733, :771, :1031`) are `nova-libvirt`, `nova-ssh` and `nova-compute`
+`enable_nova_fake: no`; `group_vars/all.yml:731, :733, :771, :1024`) are `nova-libvirt`, `nova-ssh` and `nova-compute`
 (`roles/nova-cell/defaults/main.yml:3-21, :53-64`), so the handlers restart `nova_compute`, **`nova_libvirt` and
 `nova_ssh`** on every compute host.
 
@@ -217,27 +217,27 @@ controller are `nova-api` and `nova-scheduler` (`roles/nova/tasks/config.yml:64-
 
 Impact analysis in [Operations](../operations/index.md).
 
-Kolla-Ansible 2023.1 accepts ansible-core 2.13 to 2.14 (`tools/kolla-ansible:10-11`). Only 2.14.18 was read; whether
-2.13 has the same notify code is [NOT AVAILABLE].
+Kolla-Ansible Zed accepts ansible-core 2.12 to 2.13 (`tools/kolla-ansible:10-11`). Only 2.13.13 was read; whether
+2.12 has the same notify code is [NOT AVAILABLE].
 
 ### 2.5 `run_once` with `serial` [CODE]
 
 With `kolla_serial` > 0, a `run_once` task runs once **per batch**, not once per play: each batch is a separate run of
-the play (ansible-core 2.14.18 `lib/ansible/executor/playbook_executor.py:181-190`), and `run_once` only ends the host
-loop inside that run (`lib/ansible/plugins/strategy/linear.py:217, :247-248`). This applies to bootstrap containers,
+the play (ansible-core 2.13.13 `lib/ansible/executor/playbook_executor.py:181-190`), and `run_once` only ends the host
+loop inside that run (`lib/ansible/plugins/strategy/linear.py:291, :318-319`). This applies to bootstrap containers,
 Keystone registration and DB creation. It is not harmful for idempotent steps, but it multiplies the number of DB-sync
 containers and Keystone API calls ([fact sheet C, cross-cutting table][sheet-c-0]).
 
 With `kolla_serial=1` and the three controllers of the `multinode` inventory (`inventory/multinode:3-7`,
-`:117-118`, `:263-264`) [CODE]:
+`:117-118`, `:267-268`) [CODE]:
 
 - `nova_api_bootstrap` (`run_once`, no `delegate_to`, `roles/nova/tasks/bootstrap_service.yml:2-21`) runs 3 times,
   once per controller batch, and each time on that batch's host (once more when `map_cell0` reports changed,
   `map_cell0.yml:25-26`).
-- The `map_cell0` block (`run_once`, `roles/nova/tasks/map_cell0.yml:22`) runs 3 times; in 2023.1 it is delegated to
+- The `map_cell0` block (`run_once`, `roles/nova/tasks/map_cell0.yml:22`) runs 3 times; in Zed it is delegated to
   the first `nova-api` host every time (`map_cell0.yml:23`).
 - The compute registration wait plus `list_cells` run once per batch that holds a compute: they are gated on the batch's
-  first compute and delegated to the first conductor (`roles/nova-cell/tasks/wait_discover_computes.yml:42-43, :88-90`;
+  first compute and delegated to the first conductor (`roles/nova-cell/tasks/wait_discover_computes.yml:41-42, :87-89`;
   `discover_computes.yml:5, :21`; `roles/nova-cell/tasks/deploy.yml:19-37`).
 - Nova containers restart strictly one host at a time, since each one-host batch finishes before the next starts.
 
@@ -249,7 +249,7 @@ down with a minimum of 1, `lib/ansible/utils/helpers.py:25-34`, used at `playboo
 
 Because of [§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code), `ansible-playbook site.yml --list-tasks -t nova`
 lists only `include_tasks` placeholders for each role: the listing walks only the statically compiled play
-(ansible-core 2.14.18 `lib/ansible/cli/playbook.py:200-205`), while dynamic includes are loaded at run time
+(ansible-core 2.13.13 `lib/ansible/cli/playbook.py:200-205`), while dynamic includes are loaded at run time
 (`lib/ansible/plugins/strategy/linear.py:362`). `config.yml` and `check-containers.yml` are invisible
 ([list-tasks-nova.txt](../reference/listings/list-tasks-nova.txt)). Plays whose host pattern depends on the
 `group_by` groups (`&enable_nova_True`) also resolve to **0 hosts** at list time. Those groups are created at run time
@@ -257,7 +257,7 @@ lists only `include_tasks` placeholders for each role: the listing walks only th
 keeps only the hosts that match it (`lib/ansible/inventory/manager.py:439-441`). The same holds for the MariaDB and
 RabbitMQ restart plays, whose groups (`mariadb_restart`, `rabbitmq_restart`) only the handlers create. `--check` is no
 substitute: `kolla_docker` does not declare check-mode support, so Ansible skips it under `--check` [CODE]
-(`library/kolla_docker.py:341-345`; ansible-core 2.14.18 `lib/ansible/module_utils/basic.py:520-521`), and whether
+(`library/kolla_docker.py:341-345`; ansible-core 2.13.13 `lib/ansible/module_utils/basic.py:520-521`), and whether
 such a run is usable is [NOT AVAILABLE] ([Predict and inspect a run](../operations/predict-a-run.md), [Open questions
 Q9](../troubleshooting/open-questions.md#q9)). To predict restarts, use `genconfig` plus `kolla_set_configs --check`
 (end of [§3.1](#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites)).
@@ -266,7 +266,7 @@ Q9](../troubleshooting/open-questions.md#q9)). To predict restarts, use `genconf
 
 ## 3. What a tag really executes (master table)
 
-"Target hosts" assumes the 2023.1 `multinode` example inventory. "Containers" lists those that *can* be restarted or
+"Target hosts" assumes the Zed `multinode` example inventory. "Containers" lists those that *can* be restarted or
 recreated, **only if** a config, parameter or image change is detected: a restart handler runs only when a task that
 notifies it reports *changed* ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) [CODE].
 The notifying tasks are the config tasks and `check-containers`, whose `compare_container` reports *changed* only when
@@ -279,15 +279,15 @@ Whether, on an unchanged cloud and apart from the exception below, every task th
 
 The kolla source shows one exception: `kolla_set_configs --check` exits 1 on every run for a `config_files` entry with
 `preserve_properties` and no `perm`, as soon as a matching file or subdirectory has been copied (the expected `perm` is
-then empty and never equals the actual mode; kolla `docker/base/set_configs.py:179-185, :205-210`; [Kolla images
+then empty and never equals the actual mode; kolla `docker/base/set_configs.py:176-182, :202-207`; [Kolla images
 §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)). So
 `prometheus_server` restarts on every deploy/reconfigure whenever `{{ node_custom_config }}/prometheus/extras/` holds
 files already copied into the container (`roles/prometheus/templates/prometheus-server.json.j2:11-15`;
 `roles/prometheus/tasks/deploy.yml:2-9`). A newly added extras file no longer makes the check fail as in Ussuri: in
-2023.1 a source without a destination is a plain mismatch (`set_configs.py:163-166`), so `--check` exits 1 and
+Zed a source without a destination is a plain mismatch (`set_configs.py:163-166`), so `--check` exits 1 and
 `prometheus_server` restarts ([Predict and inspect a run](../operations/predict-a-run.md)).
 
-"common" means the `common` role (fluentd/cron/kolla_toolbox config, container check, `kolla_logs` volume). In 2023.1
+"common" means the `common` role (fluentd/cron/kolla_toolbox config, container check, `kolla_logs` volume). In Zed
 it runs only in the common play (`site.yml:86-97`), on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups,
 which are all children of `common` (`inventory/multinode:48-53, :239-249`). No other row runs it. A tag that selects a
 loadbalancer include can also restart `haproxy` if that frontend changed ([§2.2](#22-handlers-ignore-tags-code)).
@@ -301,7 +301,7 @@ loadbalancer include can also restart `haproxy` if that frontend changed ([§2.2
 | `nova` | loadbalancer (nova + nova-cell includes), all 10 `nova.yml` plays | API/cell0/cell DB bootstrap, cell create/update, nova + nova-cell config/check, discovery, scheduler SIGHUP; reload/online-migration plays are no-ops except on `upgrade` | loadbalancer, `nova-api`, `nova-scheduler`, `nova-conductor`, consoles, **every `compute`** | nova API/scheduler/conductor/console proxies, **nova_compute, nova_libvirt, nova_ssh on all computes** | 6 one-shot container runs on `control01` when cell0 is mapped with an unchanged connection and the cell is unchanged (API DB sync, map_cell0, list_cells for cell0, cell DB sync, list_cells ×2) [CODE] (`roles/nova/tasks/bootstrap.yml:54-56`, `map_cell0.yml:2-64`, `roles/nova-cell/tasks/bootstrap.yml:41-43`, `create_cells.yml:2`, `discover_computes.yml:5`); RabbitMQ vhost/user for the cell; `kill -HUP` of nova_scheduler on every scheduler | See [Nova deep dive](../components/nova-deep-dive.md), [Reconfigure Nova](../operations/reconfigure-nova.md) |
 | `nova-api` | loadbalancer nova include, API DB bootstrap play, nova play, scheduler cell-cache refresh, API reload/migrations | haproxy-config for the nova API/metadata frontends; nova_api + nova_cell0 DB/user creation, API DB sync and `map_cell0` on `nova-api[0]`; nova role: Keystone registration, config, check-containers, flush; scheduler SIGHUP | controllers + loadbalancer | nova_api, nova_scheduler, nova_super_conductor (only with `enable_cells`) | API DB sync, map_cell0 | Does **not** touch computes |
 | `nova-cell` | loadbalancer nova-cell include, cell DB bootstrap, nova-cell play, cell reload/migrations | haproxy-config for the console-proxy frontends; on the first conductor: cell DB/user, RabbitMQ vhost/user (gated on the first conductor but run via `delegate_to` on the first host of the cell RPC/notify group, `rabbitmq[0]` by default), cell DB sync, cell create/update; nova-cell role: config-host (`br_netfilter`, sysctl, udev kvm rules, `qemu-kvm` masked), config, check-containers, flush, then compute discovery delegated to the first conductor | conductors, consoles, **all computes** | nova_conductor, consoles, nova_compute, nova_libvirt, nova_ssh | cell DB sync, cell create/update, RabbitMQ vhost/user for the cell, discovery | Touches every compute |
-| `nova-bootstrap`, `nova-api-bootstrap`, `nova-cell-bootstrap` | the two bootstrap plays (`nova.yml:29-96`) | DB creation, DB sync containers, cell mapping | all `nova-api` hosts (API play) and all `nova-conductor` hosts (cell play); DB tasks and one-shot containers: `nova-api[0]`, `nova-conductor[0]` | none: `include_role` compiles only the role and its dependencies (ansible-core 2.14.18 `lib/ansible/playbook/role_include.py:114`, `lib/ansible/playbook/role/__init__.py:549-578`), and no role has dependencies in 2023.1; one-shot bootstrap containers only | RabbitMQ vhost/user for the cell | Schema changes only if images are newer |
+| `nova-bootstrap`, `nova-api-bootstrap`, `nova-cell-bootstrap` | the two bootstrap plays (`nova.yml:29-96`) | DB creation, DB sync containers, cell mapping | all `nova-api` hosts (API play) and all `nova-conductor` hosts (cell play); DB tasks and one-shot containers: `nova-api[0]`, `nova-conductor[0]` | none: `include_role` compiles only the role and its dependencies (ansible-core 2.13.13 `lib/ansible/playbook/role_include.py:114`, `lib/ansible/playbook/role/__init__.py:549-578`), and no role has dependencies in Zed; one-shot bootstrap containers only | RabbitMQ vhost/user for the cell | Schema changes only if images are newer |
 | `nova-reload`, `nova-api-reload`, `nova-cell-reload` | reload plays (`nova.yml:164-225`) | `recreate_or_restart` of nova services **only when `kolla_action == upgrade`** | as named | on upgrade: all nova services | – | No-op outside upgrade |
 | `nova-online-data-migrations` (+ `-api-`, `-cell-`) | `nova.yml:230-272` | `nova-manage db online_data_migrations` | `nova-api[0]`, `nova-conductor[0]` | – | upgrade only | – |
 | `nova-refresh-scheduler-cell-cache` | `nova.yml:140-156` (`import_role: nova, tasks_from: refresh_scheduler_cell_cache`) | `kill -HUP` of `nova_scheduler` (`roles/nova/tasks/refresh_scheduler_cell_cache.yml:4-12`) | nova-scheduler hosts | `nova_scheduler` only gets SIGHUP (no restart) | – | Runs on **every** deploy/reconfigure with `nova` or `nova-api` (`nova.yml:154-156`); it adds only the signal |
@@ -311,7 +311,7 @@ loadbalancer include can also restart `haproxy` if that frontend changed ([§2.2
 | `mariadb` | loadbalancer mariadb include, the five `mariadb.yml` plays (`mariadb.yml:3-72`) | cluster lookup, bootstrap or recovery when needed, config, check-containers; the handlers only sort hosts into `mariadb_restart` / `mariadb_start` (`roles/mariadb/handlers/main.yml:56-73`), and the restart plays then restart them in `serial: "33%"` batches, each waiting for the port and WSREP `Synced` (`roles/mariadb/tasks/restart_services.yml`); post-config: register, check | mariadb hosts | mariadb (one host per batch with three nodes), mariadb_clustercheck | – | [B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb) |
 | `rabbitmq` | loadbalancer include, **all six** `rabbitmq.yml` plays (`rabbitmq` and `outward-rabbitmq` share the tag) | haproxy-config for the `rabbitmq_management` frontend; version check, removal of the `ha-all` policy while `om_enable_rabbitmq_high_availability` is `false` (default), config (`config.json`, `rabbitmq-env.conf`, `rabbitmq.conf`, `erl_inetrc`, `advanced.config`, `definitions.json`, `enabled_plugins`), check-containers, volume creation and, only for a new volume, the `rabbitmq_bootstrap` container; the handler only adds the host to `rabbitmq_restart` (`roles/rabbitmq/handlers/main.yml:2-6`); restart play: drain, restart, `rabbitmqctl wait`, `serial: "33%"`; post-config: feature flags | rabbitmq hosts | rabbitmq (one by one with three nodes) | – | [B §2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#2-rabbitmq-ansiblerolesrabbitmq-used-twice) |
 | `memcached` / `memcache` | memcached play (`memcache` does **not** select the loadbalancer include) | config dir + `config.json`, check-containers. No flush: the restart handler runs at the end of the play. `memcached` also selects the loadbalancer include, which renders a frontend only with `enable_haproxy_memcached` (default `no`, `group_vars/all.yml:637`) | memcached hosts | memcached (all at once) | – | [NOT AVAILABLE] whether the restart empties the token cache and the Horizon sessions kept there ([Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) item 14) |
-| `chrony` | **none** in 2023.1: `site.yml` has no chrony play and there is no chrony role (`ansible/roles/`) | only the `always` plays (fact gathering, `group_by`) | – | none | – | No longer a way to reach every host; use `-t common` ([§4](#4-practical-consequences)) |
+| `chrony` | **none** in Zed: `site.yml` has no chrony play and there is no chrony role (`ansible/roles/`) | only the `always` plays (fact gathering, `group_by`) | – | none | – | No longer a way to reach every host; use `-t common` ([§4](#4-practical-consequences)) |
 | `iscsi` | iscsi play (`site.yml:422-431`), only where `enable_iscsid` is true (default: `enable_cinder` and `enable_cinder_backend_iscsi`, `group_vars/all.yml:700`) | config-host (load and persist `configfs`), config dirs + `config.json`, check-containers, flush | iscsid (compute + storage + ironic), tgtd (storage) | iscsid, tgtd | – | Volume attach path on computes ([D §5.2](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#52-iscsi-iscsid-tgtd)) |
 | `service-rabbitmq` | the RabbitMQ user/vhost blocks inside roles | **nothing** on its own (inside dynamic includes) | – | – | – | Not usable as a selector |
 | `baremetal` | `kolla-host.yml` only (role `openstack.kolla.baremetal` from ansible-collection-kolla, `kolla-host.yml:4-10`) | host preparation: `/etc/hosts`, packages, Docker, `kolla` user, Docker SDK, AppArmor for libvirt (ansible-collection-kolla `roles/baremetal/tasks/main.yml`, `install.yml:34-38`, `post-install.yml`) | `baremetal` group (all node groups in `multinode`) | **Docker daemon restart if `daemon.json` changed** (ansible-collection-kolla `roles/docker/tasks/config.yml:41-46`, `handlers/main.yml:10-15`) | packages, users, `/etc/hosts` | [E §1–3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) |
@@ -336,7 +336,7 @@ study](../reference/method-and-limits.md#limits-of-this-study)).
 
 | Tag | Config files that can change | Running VMs | API availability | Networking / storage | Safe on its own? | Prerequisites |
 |---|---|---|---|---|---|---|
-| `haproxy` | `haproxy.cfg`, `services.d/*.cfg` of enabled services, `keepalived.conf`, keepalived checks, ProxySQL config when enabled, TLS PEMs, sysctl | no direct effect; [NOT AVAILABLE] whether instance metadata requests, which the metadata agents send to nova through the internal FQDN (`roles/neutron/templates/metadata_agent.ini.j2:4`), fail while HAProxy is down | **yes**: HAProxy is stopped and started (never reloaded); hosts that do not hold the VIP go first and are waited for on the monitor port, then the VIP holder's HAProxy is stopped and started (`roles/loadbalancer/handlers/main.yml:54-68, :90-118, :179-193, :224-253`), and all APIs and the DB path go through it; [NOT AVAILABLE] whether established connections are cut and whether keepalived drops or moves the VIP while the master's HAProxy is down ([R8](risk-register.md#r8)) | control plane only | yes if nothing reports a change, since the restart handlers then never run [CODE] ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); with a change, prefer a window | facts of every backend host; certificates if TLS is on |
+| `haproxy` | `haproxy.cfg`, `services.d/*.cfg` of enabled services, `keepalived.conf`, keepalived checks, ProxySQL config when enabled, TLS PEMs, sysctl | no direct effect; [NOT AVAILABLE] whether instance metadata requests, which the metadata agents send to nova through the internal FQDN (`roles/neutron/templates/metadata_agent.ini.j2:4`), fail while HAProxy is down | **yes**: HAProxy is stopped and started (never reloaded); hosts that do not hold the VIP go first and are waited for on the monitor port, then the VIP holder's HAProxy is stopped and started (`roles/loadbalancer/handlers/main.yml:60-74, :96-124, :185-199, :230-259`), and all APIs and the DB path go through it; [NOT AVAILABLE] whether established connections are cut and whether keepalived drops or moves the VIP while the master's HAProxy is down ([R8](risk-register.md#r8)) | control plane only | yes if nothing reports a change, since the restart handlers then never run [CODE] ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); with a change, prefer a window | facts of every backend host; certificates if TLS is on |
 | `<svc>` API service (`keystone`, `glance`, `cinder`, `heat`, `placement`, `horizon`) | service configs on its hosts, its `services.d` frontend | none for keystone/heat/placement/horizon; glance/cinder transfers in progress are SIGKILLed after 60 s (`docker_graceful_timeout`, [R24](risk-register.md#r24)) | **yes**: the service restarts on all its hosts at once; [NOT AVAILABLE] whether other APIs fail authentication while Keystone restarts ([R19](risk-register.md#r19)) and whether scheduling stops while Placement restarts ([Nova deep dive §3](../components/nova-deep-dive.md#3-what-must-be-available-before-nova-can-operate) item 4) | cinder: volume operations; `iscsid` and `tgtd` are in the `iscsi` play, not under `-t cinder` (`site.yml:422-431`) | yes, it is the intended unit; it still runs Keystone registration and DB sync (horizon: neither, by default); batch with `ANSIBLE_SERIAL`; the glance file backend has one host ([R20](risk-register.md#r20)) | MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP |
 | `nova` | API and cell `nova.conf`, `config.json`, policy, libvirt (`libvirtd.conf`, `qemu.conf`, SASL), nova-ssh files, Ceph keyrings when enabled, nova frontends | [CODE] `nova_libvirt` restarts with any nova-cell drift on a compute (loop-notify, [R1](risk-register.md#r1)); [NOT AVAILABLE] whether live migrations in progress fail and whether running VMs survive ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special), [Reconfigure Nova §5](../operations/reconfigure-nova.md#5-running-vms-live-migration-scheduling)) | nova API, scheduler and conductors restart at once; [NOT AVAILABLE] whether instance actions fail meanwhile | [NOT AVAILABLE] whether attach/detach and port binding in flight fail; no OVS change | only with batching and a window; prefer `genconfig` + `deploy-containers --limit` ([Write config first, apply in controlled batches §2](../operations/controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern)) | MariaDB, RabbitMQ, memcached, Keystone, Placement, Glance, Neutron registered |
 | `nova-api` | API-side `nova.conf`, `config.json`, policy, nova frontends | none | nova API, scheduler, super-conductor (with `enable_cells`) | none | yes; does not touch computes | as `nova` |
@@ -347,7 +347,7 @@ study](../reference/method-and-limits.md#limits-of-this-study)).
 | `mariadb` | `galera.cnf` (lists all nodes), `config.json`, clustercheck files, `wsrep-notify.sh` | none directly | restart in `serial: "33%"` batches of the hosts the handlers put in `mariadb_restart` (one host at a time with three nodes, `mariadb.yml:14-26`); HAProxy's single active backend is the first shard host, the others are `backup` (`roles/mariadb/defaults/main.yml:64`); [NOT AVAILABLE] in which batch it restarts ([R9](risk-register.md#r9)) | DB only | only on a healthy, fully synced cluster | every node `Synced` |
 | `rabbitmq` | `rabbitmq.conf`, `rabbitmq-env.conf`, `erl_inetrc`, `advanced.config`, `definitions.json`, `enabled_plugins`, `config.json` | none directly; [NOT AVAILABLE] whether nova-compute and the agents lose RPC while their broker restarts | restarts are one by one with three nodes: each node is drained into maintenance mode, restarted and waited for (`rabbitmq.yml:26-41`; `roles/rabbitmq/tasks/restart_services.yml:2-22`); [NOT AVAILABLE] whether RPC-backed API calls time out meanwhile | none directly; [NOT AVAILABLE] whether the agents reconnect by themselves | yes on a healthy cluster; membership changes are [R3](risk-register.md#r3) | no partitions, all nodes running |
 | `memcached` / `memcache` | `config.json` | none | memcached restarts on all memcached hosts at once; [NOT AVAILABLE] whether that empties the token cache (with extra load on Keystone) and loses the Horizon sessions kept in memcached ([Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) item 14) | none | yes, off-peak | none |
-| `chrony` | none: no chrony play in 2023.1 | none | none | none | does nothing | – |
+| `chrony` | none: no chrony play in Zed | none | none | none | does nothing | – |
 | `common` | `config.json`, `td-agent.conf`, cron logrotate config (lists services by their `enable_*` flags), kolla_toolbox files, on **every** host of `common` [CODE] (`roles/common/tasks/config.yml`) | none | none (common containers only) | none | yes; the way to push common config fleet-wide ([§4](#4-practical-consequences)) | – |
 | `iscsi` | `config.json` of `iscsid`/`tgtd`; `configfs` persistence | `iscsid`: [NOT AVAILABLE] whether existing sessions are kernel-held and whether attach/detach during the window fails. `tgtd` (LVM backend with `tgtadm`, the default target helper on Debian/Ubuntu) has no start script and empty `config_files`, and its command is a bare `tgtd`: nothing in its start path runs `tgt-admin` to load `/etc/tgt/targets.conf` (where the image adds `include /var/lib/cinder/volumes/*`). [NOT AVAILABLE] whether tgtd loads that file itself or keeps targets only in memory, and so whether a `tgtd` restart cuts disk I/O for VMs using LVM volumes from that host until the targets are re-created ([Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)) | none | **storage path on computes** ([D §5.2](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#52-iscsi-iscsid-tgtd)) | with care, per host batch | – |
 | `baremetal` (`bootstrap-servers`) | `daemon.json`, `/etc/hosts`, packages, users | **yes** if `daemon.json` changes: the Docker restart (`state: restarted` unless `docker_systemd_reload`, default `false`, ansible-collection-kolla `roles/docker/handlers/main.yml:10-15`, `defaults/main.yml:63`) stops every container, `nova_libvirt` and OVS included ([R14](risk-register.md#r14)) | yes on controllers | yes | no on a live host unless `daemon.json` is unchanged; use `--limit` | – |
@@ -365,7 +365,7 @@ run](../operations/predict-a-run.md); [Kolla images
 
 ## 4. Practical consequences
 
-1. **Reconfiguring `common` is `-t common` in 2023.1.** `common` is its own play (`site.yml:86-97`) and no service
+1. **Reconfiguring `common` is `-t common` in Zed.** `common` is its own play (`site.yml:86-97`) and no service
    play runs it [CODE] ([§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code)). Changes to fluentd, cron or
    kolla_toolbox config reach a host only through:
    - `-t common`, on every host of the `common` group;
@@ -375,7 +375,7 @@ run](../operations/predict-a-run.md); [Kolla images
 2. **A service tag drags in shared infrastructure.**
    - `-t nova` also runs the loadbalancer play (nova frontends), Keystone registration and the DB bootstrap containers
      [CODE] (`site.yml:247-260`, `nova.yml:99-135`, `roles/nova/tasks/deploy.yml:2`, `nova.yml:29-96`). It no longer
-     runs `common`: the Ussuri `meta/main.yml` dependency of nova and nova-cell does not exist in 2023.1.
+     runs `common`: the Ussuri `meta/main.yml` dependency of nova and nova-cell does not exist in Zed.
    - `-t neutron` also runs the neutron role on all computes.
    - A tag never restricts *which hosts* a play targets; use `--limit` for that.
 3. **Handlers make the impact data-dependent.** The same command can be a no-op or a fleet-wide restart, depending
@@ -387,7 +387,7 @@ run](../operations/predict-a-run.md); [Kolla images
 4. **`--skip-tags` can avoid the loadbalancer play.** `--skip-tags haproxy` skips the entire loadbalancer play,
    including the per-service includes ([fact sheet A §1.9][sheet-a-19]), because every task of the play inherits the
    play tags `haproxy`, `keepalived` and `loadbalancer` and one skipped tag is enough
-   (ansible-core 2.14.18 `lib/ansible/playbook/taggable.py:78-86`), while leaving the service play untouched. Combining
+   (ansible-core 2.13.13 `lib/ansible/playbook/taggable.py:78-86`), while leaving the service play untouched. Combining
    `-t nova` with `--skip-tags haproxy` is valid. Most service tags (`keystone`, `glance`, `neutron`, `nova`, …) select
    both the service's loadbalancer include and the service play(s), so for a single-tag service such as keystone this is
    the tag-based way to drop the HAProxy part. Some tags select no loadbalancer include at all:
@@ -415,13 +415,13 @@ inventory §3](../reference/generated-inventory.md#3-role-task-structure-handler
 | Role | Handlers (definition order) | Special logic | Evidence |
 |---|---|---|---|
 | common | Restart fluentd → Restart kolla-toolbox (→ Initializing toolbox: `docker exec … ansible --version`) → Restart cron | – | `roles/common/handlers/main.yml` |
-| haproxy (role `loadbalancer` in 2023.1) | Check IP addresses on the API interface → Group HA nodes by status (VIP holder or not) → Stop backup keepalived / haproxy / proxysql → Start backup haproxy (→ wait on monitor port) → Start backup proxysql (→ wait) → Start backup keepalived → Stop master haproxy / proxysql / keepalived → Start master haproxy (→ wait) → Start master proxysql (→ wait) → Start master keepalived → Wait for haproxy / proxysql to listen on the VIP | all are `listen` handlers on `Restart haproxy container`, `Restart proxysql container` or `Restart keepalived container`; keepalived is stopped only when it is itself notified; stop/start, never reload; no flush in `deploy.yml` | `roles/loadbalancer/handlers/main.yml:1-335`, `roles/loadbalancer/tasks/deploy.yml`, [A §1.5](../reference/factsheets/a-infra-lb-ovn.md#15-handlers-ansibleroleshaproxyhandlersmainyml-definition-order--run-order-see-common-mechanics) |
+| haproxy (role `loadbalancer` in Zed) | Check IP addresses on the API interface → Group HA nodes by status (VIP holder or not) → Stop backup keepalived / haproxy / proxysql → Start backup haproxy (→ wait on monitor port) → Start backup proxysql (→ wait) → Start backup keepalived → Stop master haproxy / proxysql / keepalived → Start master haproxy (→ wait) → Start master proxysql (→ wait) → Start master keepalived → Wait for haproxy / proxysql to listen on the VIP | all are `listen` handlers on `Restart haproxy container`, `Restart proxysql container` or `Restart keepalived container`; keepalived is stopped only when it is itself notified; stop/start, never reload; no flush in `deploy.yml` | `roles/loadbalancer/handlers/main.yml:1-335`, `roles/loadbalancer/tasks/deploy.yml`, [A §1.5](../reference/factsheets/a-infra-lb-ovn.md#15-handlers-ansibleroleshaproxyhandlersmainyml-definition-order--run-order-see-common-mechanics) |
 | mariadb | Bootstrap MariaDB cluster (listen: first container, port, WSREP, then `mariadb_bootstrap_restart` group) → Restart MariaDB on existing cluster members (`group_by: mariadb_restart`) → Start MariaDB on new nodes (`group_by: mariadb_start`) → Restart mariadb-clustercheck | the restart itself is in the `mariadb.yml` restart plays, `serial: "33%"`, waiting for port + WSREP `Synced` | `roles/mariadb/handlers/main.yml:2-91`, `mariadb.yml:14-52`, `roles/mariadb/tasks/restart_services.yml`, [B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order) |
 | rabbitmq | Restart rabbitmq container (`group_by: <project>_restart`) | the restart play drains the node (`rabbitmq_upgrade drain`), restarts it and waits with `rabbitmqctl wait`, `serial: "33%"` | `roles/rabbitmq/handlers/main.yml:2-6`, `rabbitmq.yml:26-41`, `roles/rabbitmq/tasks/restart_services.yml:2-22`, [B §2.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#25-handlers-ansiblerolesrabbitmqhandlersmainyml-in-definition-order) |
 | keystone | (Init keystone database upgrade, upgrade only) → Restart keystone-ssh → Restart keystone-fernet → Restart keystone → (Finish keystone database upgrade, upgrade only) | all hosts at once | `roles/keystone/handlers/main.yml:5-98`, [B §3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-2-3) |
 | nova | Restart nova-super-conductor → nova-scheduler → nova-api | skipped on upgrade when `nova_safety_upgrade` | `roles/nova/handlers/main.yml` |
 | nova-cell | Restart nova-conductor → novncproxy → spicehtml5proxy → serialproxy → nova-ssh → **nova-libvirt** (retries 5; with `libvirt_enable_sasl`, default `true`, notifies the two next) → Checking libvirt container is ready → Create libvirt SASL user → Reload libvirtd (host service, notified from `external_ceph.yml`) → nova-compute → nova-compute-ironic → fake → Wait for nova-compute services (upgrade only, `nova_compute_startup_delay` pause) | libvirt is restarted **before** nova-compute | `roles/nova-cell/handlers/main.yml:1-225`, `defaults/main.yml:555` |
-| neutron | one handler per agent/server; L3 agent: stopped agents started first, then running agents in host-list order, each loop item preceded by a `neutron_l3_agent_failover_delay` pause (default `0`: no spacing) | L3 agent only | `roles/neutron/handlers/main.yml`, `:90-157` |
+| neutron | one handler per agent/server; L3 agent: stopped agents started first, then running agents in host-list order, each loop item preceded by a `neutron_l3_agent_failover_delay` pause (default `0`: no spacing) | L3 agent only | `roles/neutron/handlers/main.yml`, `:79-146` |
 | openvswitch | Restart openvswitch-db-server (→ Waiting for openvswitch_db) → Restart openvswitch-vswitchd | – | `roles/openvswitch/handlers/main.yml:1-44` |
 
 ## Related

@@ -1,6 +1,6 @@
 ---
 title: Ten things to know before a production run
-description: Ten things to know before running Kolla-Ansible 2023.1 on production, most of them with the section that gives the evidence.
+description: Ten things to know before running Kolla-Ansible Zed on production, most of them with the section that gives the evidence.
 tags: [reconfigure, deploy, loop-notify, serial, tags, limit, images, kolla-set-configs, genconfig, handlers, risk]
 remember:
   - "<code>reconfigure</code> is <code>deploy</code> for 57 of the 59 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code>."
@@ -17,7 +17,7 @@ quiz:
     options: ["On every host of the play at once", "One host at a time"]
     answer: 0
     explain: "Without batching, handlers restart a service on every host of the play at once. Batching is <code>ANSIBLE_SERIAL</code> for <code>reconfigure</code>/<code>upgrade</code> and <code>-e kolla_serial=N</code> for <code>deploy</code>, which ignores <code>ANSIBLE_SERIAL</code>."
-  - q: "In 2023.1, what applies fluentd, cron and kolla_toolbox changes?"
+  - q: "In Zed, what applies fluentd, cron and kolla_toolbox changes?"
     options: ["Any service tag, which also runs <code>common</code>", "<code>-t common</code> or a run without tags", "<code>-t chrony</code>"]
     answer: 1
     explain: "<code>common</code> is its own play, tagged <code>common</code>, so these changes need <code>-t common</code> or a run without tags; a service tag leaves them pending. The Ussuri workaround <code>-t chrony</code> no longer exists."
@@ -25,12 +25,12 @@ quiz:
 
 # Ten things to know before a production run
 
-Ten things to know before running Kolla-Ansible 2023.1 on production. Most items link to the section that gives the
+Ten things to know before running Kolla-Ansible Zed on production. Most items link to the section that gives the
 evidence.
 
 1. **`reconfigure` is `deploy`** for 57 of the 59 roles that have a `reconfigure.yml` (swift and bifrost are the
    exceptions). It re-runs Keystone registration, DB creation and the DB-sync bootstrap containers for most services,
-   Neutron's included in 2023.1. The only lightweight path is `genconfig` followed by `deploy-containers` ([Execution
+   Neutron's included in Zed. The only lightweight path is `genconfig` followed by `deploy-containers` ([Execution
    flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)).
 2. **Config is applied by a full stop/start, never a reload, and the stop timeout is 60 s.** Containers run under
    systemd units whose stop is `docker stop -t <docker_graceful_timeout>`, 60 s by default; a service still running
@@ -46,7 +46,7 @@ evidence.
    three nodes), and each RabbitMQ node is drained first ([Execution flow
    §5](../concepts/deployment-execution-flow.md#5-batching-serial-and-its-interaction-with-order)).
 5. **A service tag is never just that service.** For a service with a frontend it also runs the haproxy frontend config
-   (and can restart HAProxy). For API services it runs Keystone registration and DB sync. In 2023.1 it no longer runs
+   (and can restart HAProxy). For API services it runs Keystone registration and DB sync. In Zed it no longer runs
    `common` ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), [Reconfigure a single service
    §2](../operations/reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects)).
 6. **`-t common` now does the work, and only it does.** `common` is its own play, tagged `common`, so fluentd, cron and
@@ -78,7 +78,7 @@ evidence.
 - [Find it fast](find-it-fast.md) — typical operator questions and the section that answers them
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run
 - [Risk register](../risk/risk-register.md) — the risks [R1–R25](../risk/risk-register.md#r1), with their precautions
-  (R25 does not apply to 2023.1)
+  (R25 does not apply to Zed)
 - [Technical findings](../reference/findings.md) — the fifteen headline findings, each with its evidence
 - [Operations](../operations/index.md) — the operation pages, each with its commands
 

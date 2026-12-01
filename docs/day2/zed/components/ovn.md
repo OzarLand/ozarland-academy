@@ -6,7 +6,7 @@ tags: [ovn, openvswitch, serial, kolla-set-configs, dependencies, unknowns]
 
 # OVN
 
-This page is the starting point for OVN, used if `neutron_plugin_agent: ovn`. **Changed in 2023.1:** the Ussuri `ovn`
+This page is the starting point for OVN, used if `neutron_plugin_agent: ovn`. **Changed in Zed:** the Ussuri `ovn`
 role is split into two roles with their own plays: `ovn-controller` (container `ovn_controller`, tags `ovn` and
 `ovn-controller`, `site.yml:610-618`) and `ovn-db` (containers `ovn_northd`, `ovn_nb_db` and `ovn_sb_db`, tags `ovn` and
 `ovn-db`, `site.yml:620-630`). Together they run on the compute, control and network nodes of the example inventory;
@@ -46,14 +46,14 @@ study says about running it is in the rows linked under [Impact and risk](#impac
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `ovn`: safe
   on its own "check manual `ovn-cms-options` first"; prerequisite: Open vSwitch.
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (E): any manual
-  `ovn-cms-options` value is overwritten or removed on every deploy/reconfigure of `ovn-controller`. In 2023.1 the value
+  `ovn-cms-options` value is overwritten or removed on every deploy/reconfigure of `ovn-controller`. In Zed the value
   is `enable-chassis-as-gw` on `ovn-controller-network` hosts, plus `availability-zones=` from
   `neutron_ovn_availability_zones` when set; elsewhere the key is removed
   (`roles/ovn-controller/tasks/setup-ovs.yml:17, :39`) [CODE]. Availability-zone hints therefore belong in
   `neutron_ovn_availability_zones`, not in a manual value. The impact of losing a manual value is [NOT AVAILABLE].
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (A): any change to
   `ovn-nb-db`/`ovn-sb-db` restarts every member at once under serial 0: the handlers have no serialization
-  (`roles/ovn-db/handlers/main.yml:2-45`) [CODE]. **Changed in 2023.1:** `ANSIBLE_SERIAL` or `--limit` is no longer a
+  (`roles/ovn-db/handlers/main.yml:2-45`) [CODE]. **Changed in Zed:** `ANSIBLE_SERIAL` or `--limit` is no longer a
   mitigation on an existing cluster: when the current batch holds an NB (or SB) DB host that has its volume but not
   every
   `ovn-nb-db` (or `ovn-sb-db`) host, `lookup_cluster.yml` fails the play (`any_errors_fatal`); a `--limit` that holds
@@ -84,7 +84,7 @@ study says about running it is in the rows linked under [Impact and risk](#impac
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: agent, OVS and OVN images have no
   one-shot branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in kolla `docker/ovn/*`).
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), "Operationally notable",
-  items (A) to (H), read against 2023.1: the whole DB cluster restarts at once (above); a new cluster is seeded from the
+  items (A) to (H), read against Zed: the whole DB cluster restarts at once (above); a new cluster is seeded from the
   first `ovn-nb-db`/`ovn-sb-db` host, while a member re-created on an existing cluster joins the current leader
   (`roles/ovn-db/tasks/bootstrap-initial.yml:5-13, :59-67`) [CODE]; ovn-controller restarts; the chassis settings are
   re-applied on every ovn-controller host on each run, through the `openvswitch_bridge`/`openvswitch_db` modules in
