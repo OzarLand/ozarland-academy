@@ -36,8 +36,8 @@ quiz:
 This page answers open question [Q14](../troubleshooting/open-questions.md#q14) of the [Open
 questions](../troubleshooting/open-questions.md): what the kolla images do when a container starts, and what the
 one-shot containers that Kolla-Ansible starts with `KOLLA_BOOTSTRAP`, `KOLLA_UPGRADE`, `KOLLA_OSM` and similar variables
-actually run. It was read from the kolla image repository (`openstack/kolla`, tag `22.2.0`, commit `27e4241`) and
-matched against Kolla-Ansible `22.2.0` (`4b493ef`). The images were read, not built or run.
+actually run. It was read from the kolla image repository (`openstack/kolla`, tag `23.0.0`, commit `27e4241`) and
+matched against Kolla-Ansible `23.0.0` (`4b493ef`). The images were read, not built or run.
 
 > [!NOTE]
 > **Key answers**
@@ -115,7 +115,7 @@ labels](../start/conventions.md#evidence-labels): [CODE] (a kolla or Ansible pat
   (`module_utils/kolla_systemd_worker.py:20-40`), which are now `PartOf=kolla.target` (`:27`). This page cites the
   Docker worker first and gives the Podman differences where they change what a start, stop or check does. The drift
   logic is in Kolla-Ansible's own `module_utils/`, not in ansible-collection-kolla: a grep of the collection
-  `22.2.0` for `set_configs`, `compare_container` and `check_container` finds nothing.
+  (`stable/2026.2`, `ab3f6c2`) for `set_configs`, `compare_container` and `check_container` finds nothing.
 - **`kolla_set_configs --check` was read, not run**: exit codes 0, 1 and 2 of [§3.3](#33-exit-codes) are read from kolla
   `kolla/docker/base/set_configs.py`; 137 and the exec client error are `kolla_container` outcomes
   (`module_utils/kolla_docker_worker.py:147-186`, `module_utils/kolla_podman_worker.py:523-559`).
@@ -446,8 +446,8 @@ and, **since 2026.1**, MariaDB's own `healthcheck.sh --connect --galera_online` 
 container creation and compares it, so a changed healthcheck recreates the container
 (`module_utils/kolla_docker_worker.py:342-344`, `module_utils/kolla_podman_worker.py:103-107`,
 `module_utils/kolla_container_worker.py:105-123,529-551`) [CODE]. No deploy, reconfigure or upgrade task waits on the
-resulting health status. Since 2025.1, the `kolla-ansible check` command reads it: in 2026.1 the `check.yml` of 48 roles imports
-`service-check`, which fails the host when a container of the role is missing or not running. **In 22.2.0 its
+resulting health status. Since 2025.1, the `kolla-ansible check` command reads it: in 2026.2 the `check.yml` of 48 roles imports
+`service-check`, which fails the host when a container of the role is missing or not running. **In 23.0.0 (as in 22.2.0) its
 `unhealthy` test never fires**: it filters on `value.Status`, a key the container facts do not have (the health is
 under `State.Health.Status`); a commit after the tag fixes it ([Findings F25](../reference/findings.md#f25))
 (`roles/service-check/tasks/main.yml:2-40`, `:31-32`, `kolla_ansible/cli/commands.py:526-537`; [Execution flow
@@ -952,8 +952,8 @@ bootstrap, upgrade and `--wsrep-recover` one-shots also run the recursive `/var/
 17. **Container healthchecks are wired, but no deploy waits on them** ([§2.7](#27-healthcheck-scripts)). With the
     default `enable_container_healthchecks: yes`, the engine shows a health status for the services that define a
     test; no deploy, reconfigure or upgrade task gates on it. Since 2025.1, `kolla-ansible check` fails a host whose
-    containers are missing or stopped, which an operator can run as a health gate after a change [CODE]; in 22.2.0
-    it misses unhealthy ones ([Findings F25](../reference/findings.md#f25))
+    containers are missing or stopped, which an operator can run as a health gate after a change [CODE]; in 23.0.0
+    it still misses unhealthy ones ([Findings F25](../reference/findings.md#f25))
     ([Pre-execution checklist](../operations/pre-execution-checklist.md) item 5, health gates).
 18. **SSH host keys of `nova_ssh` and `keystone_ssh` change on every recreate**, because `/etc/ssh` is on no volume
     (`roles/nova-cell/defaults/main.yml:461-466`, `roles/keystone/defaults/main.yml:60-63`); since 2026.1, no dsa key is

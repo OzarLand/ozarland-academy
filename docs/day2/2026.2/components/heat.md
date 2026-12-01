@@ -61,7 +61,7 @@ Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `kolla/docker/heat/heat-
 - **Other:** the four HAProxy backends add `option httpchk` (`GET /healthcheck` in 2026.1), rendered by
   `-t heat` without restarting HAProxy ([F18](../reference/findings.md#f18)); `heat_copy_certs`
   (`roles/heat/defaults/main.yml:275`); the image names take `docker_image_name_prefix`; the 2025.1 heat-base image pinned setuptools 81, a pin that the
-  22.2.0 image no longer has (no `setuptools` in kolla `kolla/docker/heat/heat-base/Dockerfile.j2`).
+  2026.1 and 2026.2 images no longer have (no `setuptools` in kolla `kolla/docker/heat/heat-base/Dockerfile.j2`).
 - **Still holds in 2026.2:** the three handlers in the same order; `heat_metadata_server_url` and
   `heat_waitcondition_server_url` from the public CFN base endpoint (`roles/heat/templates/heat.conf.j2:6-7`); the
   bootstrap part of the image start script (kolla `kolla/docker/heat/heat-api/extend_start.sh:5-17`). **Since 2026.1:**

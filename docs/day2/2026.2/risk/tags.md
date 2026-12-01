@@ -305,7 +305,7 @@ does not declare check-mode support (`library/kolla_container.py:358-362`), so i
 is [NOT AVAILABLE] ([Predict and inspect a run](../operations/predict-a-run.md), [Open questions
 Q9](../troubleshooting/open-questions.md#q9)). To predict restarts, use `genconfig` plus `kolla_set_configs --check`
 (end of [§3.1](#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites)), or the new `kolla-ansible
-check` to see which containers are missing or stopped (in 22.2.0 it misses unhealthy ones,
+check` to see which containers are missing or stopped (in 23.0.0 it still misses unhealthy ones,
 [Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)).
 
 ---

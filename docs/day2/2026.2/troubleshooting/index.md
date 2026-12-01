@@ -14,7 +14,7 @@ already known as a bug or as an open point, and which checks the study names.
 <img src="../assets/images/S3-what-is-not-known.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Ilyan lean over a map whose centre is still blank, marked at its edge by a small navy pennant.">
 
 > [!IMPORTANT]
-> The study rests only on reading source code: kolla-ansible `22.2.0`, the kolla image repository `22.2.0`,
+> The study rests only on reading source code: kolla-ansible `23.0.0`, the kolla image repository `23.0.0`,
 > ansible-collection-kolla `stable/2026.1` (commit `ab3f6c2`) and the ansible-core 2.21.7 source. Nothing was run against a host, there are
 > no timings, and every statement about data-plane or VM impact is [NOT AVAILABLE] ([Limits of this
 > study](../reference/method-and-limits.md#limits-of-this-study)). All conclusions come from the 2026.1 implementation.
@@ -154,7 +154,7 @@ carries none.
 | What you see | What the code does | Read |
 |---|---|---|
 | `--list-tasks` shows only `include_tasks` placeholders; the CLI cannot pass `--list-tags` or `--list-hosts` | [F7](../reference/findings.md#f7) still holds; **since 2025.1**, the CLI keeps only `--list-tasks`; call `ansible-playbook` for the others [CODE]. | [Predict and inspect a run §1](../operations/predict-a-run.md#1-commands-and-what-they-show); [Tags §2.6](../risk/tags.md#26---list-tasks-is-not-usable-for-kolla-code) |
-| `kolla-ansible check` passed while a container was unhealthy | **New in 22.2.0** ([F25](../reference/findings.md#f25)) [CODE]: the unhealthy test reads the wrong key; read the health with `docker ps`. Fixed on `stable/2026.1` after the tag. | [Known bugs and limitations](known-bugs-and-limitations.md) (row `check`) |
+| `kolla-ansible check` passed while a container was unhealthy | **New in 22.2.0, still in 23.0.0** ([F25](../reference/findings.md#f25)) [CODE]: the unhealthy test reads the wrong key; read the health with `docker ps`. Fixed on `stable/2026.1` after the tag. | [Known bugs and limitations](known-bugs-and-limitations.md) (row `check`) |
 | A `--check --diff` run skipped the `kolla_container` tasks | Modules without check-mode support are skipped [CODE]. | [Predict and inspect a run §1](../operations/predict-a-run.md#1-commands-and-what-they-show) |
 | The tag name did not predict what the run did | A tag name does not describe the work a run performs [CODE]. | [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) |
 
@@ -229,7 +229,7 @@ dependencies](../components/dependencies.md) and [Database operations](../operat
 
 ## Is it known?
 
-- [Known bugs and limitations](known-bugs-and-limitations.md) — the limitations and bugs found in `22.2.0`, by
+- [Known bugs and limitations](known-bugs-and-limitations.md) — the limitations and bugs found in `23.0.0`, by
   area, with their status against 2025.1
 - [Findings](../reference/findings.md) — the headline findings [F1–F33](../reference/findings.md#f1); [F23 to
   F33](../reference/findings.md#f23) are since 2026.1 or 22.2.0, [F18 to F22](../reference/findings.md#f18) are since

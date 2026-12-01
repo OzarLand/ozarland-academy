@@ -10,7 +10,7 @@ Scope: roles `haproxy` (in 2026.1, as since 2023.1, the `loadbalancer` role: hap
 2023.1), `ovn` (the `ovn-controller` and `ovn-db` roles), `ovs-dpdk`, `service-cert-copy`, and the `certificates.yml`
 playbook/role.
 
-Sources: kolla-ansible tag `22.2.0` (commit `4b493ef`), kolla `22.2.0` (commit `27e4241`). Paths that start
+Sources: kolla-ansible tag `23.0.0` (commit `4b493ef`), kolla `23.0.0` (commit `27e4241`). Paths that start
 with `ansible/`, `tools/`, `kolla_ansible/`, `releasenotes/` or `doc/` are relative to the kolla-ansible repository
 root; other kolla-ansible paths are relative to `ansible/`. Supported Ansible: ansible-core 2.19 (except 2.19.0) to 2.20 (`requirements.txt:4`); this sheet cites ansible-core 2.21.7, the only version read (2.19 is NOT AVAILABLE).
 

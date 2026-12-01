@@ -97,7 +97,7 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
     `syslog_facilities` (`roles/fluentd/defaults/main.yml:43`); the Elasticsearch and OpenSearch outputs, with
     `bulk_message_request_threshold` and `chunk_limit_size` (`roles/fluentd/defaults/main.yml:69,74`); and custom files
     under `{{ node_custom_config }}/fluentd/` [CODE] (`roles/fluentd/tasks/config.yml:38-131`). **Since 2026.1:**
-    the OpenSearch output lists every host of the `opensearch` group instead of one address, and in 22.2.0 ignores
+    the OpenSearch output lists every host of the `opensearch` group instead of one address, and in 23.0.0 still ignores
     `opensearch_address` (`roles/fluentd/templates/conf/output/03-opensearch.conf.j2:1-6`; [Known bugs and
     limitations](../troubleshooting/known-bugs-and-limitations.md));
   - `logrotate.conf` (cron play, built from `cron_logrotate_services`, task at `roles/cron/tasks/config.yml:28-88`). A
@@ -198,7 +198,7 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
     a `logrotate.conf`-only change shows up only in `cron`. The check covers the files and the command; it does not
     cover image, volume or unit-file changes, which `compare_container` compares itself, and lists with `-v` under
     `comparison_failures`. `kolla-ansible check -t common,cron,fluentd` reports missing or stopped containers, not
-    pending changes; in 22.2.0 it misses unhealthy ones ([F25](../reference/findings.md#f25));
+    pending changes; in 23.0.0 it still misses unhealthy ones ([F25](../reference/findings.md#f25));
   - after: `docker ps --filter name=fluentd --filter name=cron --filter name=kolla_toolbox` shows fresh start times
     for the changed containers; `docker logs fluentd` has no parse errors; logs still reach the configured output.
 

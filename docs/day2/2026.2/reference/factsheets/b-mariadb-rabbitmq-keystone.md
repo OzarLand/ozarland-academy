@@ -6,7 +6,7 @@ tags: [mariadb, rabbitmq, keystone, mariadb-backup, mariadb-recovery, handlers]
 
 # Fact sheet B
 
-Source: `kolla-ansible` at tag `22.2.0` (commit `4b493ef`), the kolla image repository at tag `22.2.0` (commit
+Source: `kolla-ansible` at tag `23.0.0` (commit `4b493ef`), the kolla image repository at tag `23.0.0` (commit
 `27e4241`) and ansible-core 2.21.7. Kolla-Ansible paths are relative to `ansible/` unless they start with
 `kolla_ansible/`, `etc/`, `releasenotes/` or `doc/`.
 Labels: **FACT** = read directly from source code (cited): kolla-ansible, the kolla image repository (cited as kolla
@@ -505,7 +505,7 @@ volume get the new cookie.
 | **pull** | `service-images-pull` | `roles/rabbitmq/tasks/pull.yml` |
 | **stop** | `service-stop`: all nodes **at once** | `roles/rabbitmq/tasks/stop.yml` |
 | **precheck** | group check, free ports, and `getent ahostsv4/6 <hostname>` for every rabbit host, failing unless every line resolves to that host's api IP (nodename `rabbit@<hostname>`); TLS files when TLS is on (2026.1 no longer accepted `kolla_tls_backend_cert`/`_key`, which 2025.1 accepted; **since 2026.2** they are accepted again as the last candidates). When a `rabbitmq` container exists: list the queues and assert that every queue except `reply_` and `_fanout` ones is a quorum queue, that `reply_` (and `_fanout` without stream fanout) queues are quorum, and that `_fanout` queues are streams while stream fanout is on. **Since 2025.1:** these asserts no longer depend on any switch, the `ha-all` policy assert is gone, and the `prechecks` role no longer compares HA and quorum ([F17](../findings.md#f17)). **Since 2026.1:** with stream fanout on, the two retention values are validated | `roles/rabbitmq/tasks/precheck.yml:1-186` (`:63-79`, `:81-109`, `:111-165`, `:167-186`) |
-| **check** | **Since 2025.1:** `check.yml` = `service-check` (container missing or not running fails; the unhealthy test finds nothing in 22.2.0, [F25](../findings.md#f25)), run by `kolla-ansible check` | `roles/rabbitmq/tasks/check.yml:2-4`; `kolla_ansible/cli/commands.py:526` |
+| **check** | **Since 2025.1:** `check.yml` = `service-check` (container missing or not running fails; the unhealthy test finds nothing in 23.2.0, [F25](../findings.md#f25)), run by `kolla-ansible check` | `roles/rabbitmq/tasks/check.yml:2-4`; `kolla_ansible/cli/commands.py:526` |
 | **config** | `config.yml`. Nothing notifies | `roles/rabbitmq/tasks/config.yml:1-107` |
 
 ### 2.4 Config files (`ansible/roles/rabbitmq/tasks/config.yml`)
@@ -977,7 +977,7 @@ All of these are `run_once` per batch, except the cron generator, which runs on 
 | Roles with `memcache_secret_key` | **21** | Token cache in memcached with `memcache_security_strategy = {{ memcache_security_strategy }}`, default `ENCRYPT` (for example `roles/nova/templates/nova.conf.j2:112-127`; `group_vars/all/memcached.yml:10`) |
 | Roles that call `service-ks-register` | **27** (keystone included) | During their deploy/reconfigure they create services, endpoints, users, roles and grants through the toolbox cloud `kolla-admin-internal`, i.e. **`keystone_internal_url` on the internal VIP:5000** with `openstack_interface: internal`, `run_once`, with retries (`roles/service-ks-register/tasks/main.yml:9-26`; `roles/kolla_toolbox/templates/clouds.yaml.j2:23-34`; `group_vars/all/common.yml:300-304,330`) |
 
-Every count is a recursive grep of the 22.2.0 templates (tasks for `service-ks-register`). Compared with 2025.1 (23, 29,
+Every count is a recursive grep of the 23.0.0 templates (tasks for `service-ks-register`). Compared with 2025.1 (23, 29,
 25, 22 and 30 roles), the drop comes from the roles removed in 2026.1: `zun` for `www_authenticate_uri`; `kuryr`, `venus`,
 `zun` and `common` for `auth_url` (with `kolla_toolbox` added); `venus` and `zun` for memcached (`zun` for `memcache_secret_key`); `kuryr`, `venus` and
 `zun` for `service-ks-register`.

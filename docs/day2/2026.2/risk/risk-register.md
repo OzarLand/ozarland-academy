@@ -123,7 +123,7 @@ studies; each entry says whether the risk still applies to 2026.2, with the code
 
 - **Likelihood** = how likely the operation is to cause the impact *when the triggering condition is present*.
 - **Severity** = worst realistic outcome.
-- **Evidence** cites the 22.2.0 source lines, or the study section that cites them. Nothing was run. [NOT AVAILABLE]
+- **Evidence** cites the 23.0.0 source lines, or the study section that cites them. Nothing was run. [NOT AVAILABLE]
   marks outcomes that the sources do not establish; they are left for the community to confirm.
 
 ## Matrix
@@ -410,7 +410,7 @@ image 4.1.
 | **Likelihood** | Certain |
 | **Severity** | Critical |
 | **Precautions** | Use `prechecks`, `pull`, then `upgrade`, with `kolla_toolbox` first ([R34](#r34)); per-service tags or `--limit` batches (`upgrade` ignores `kolla_serial`, [R32](#r32)) |
-| **Evidence** | `group_vars/all/common.yml:309-312`; `module_utils/kolla_container_worker.py:89-132`, `module_utils/kolla_docker_worker.py:358-378` (new image → recreate); `nova.yml:181-308` (reload and online-migration plays, `kolla_action == 'upgrade'` only); `roles/neutron/tasks/deploy.yml:18-31`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:808`, `roles/neutron/tasks/upgrade.yml:1-6` (the rolling path only), `roles/neutron/tasks/rolling_upgrade.yml:17-92`; kolla `kolla/docker/neutron/neutron-server/extend_start.sh:5-13`, `kolla/docker/placement/placement-api/extend_start.sh:5-9`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run); [F15](../reference/findings.md#f15) |
+| **Evidence** | `group_vars/all/common.yml:309-312`; `module_utils/kolla_container_worker.py:89-132`, `module_utils/kolla_docker_worker.py:358-378` (new image → recreate); `nova.yml:181-308` (reload and online-migration plays, `kolla_action == 'upgrade'` only); `roles/neutron/tasks/deploy.yml:18-31`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/tasks/upgrade.yml:1-6` (the rolling path only), `roles/neutron/tasks/rolling_upgrade.yml:17-92`; kolla `kolla/docker/neutron/neutron-server/extend_start.sh:5-13`, `kolla/docker/placement/placement-api/extend_start.sh:5-9`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run); [F15](../reference/findings.md#f15) |
 
 <a id="r13"></a>
 

@@ -203,7 +203,7 @@ Short IDs (X1…X18) are used in the impact table (§2). The lots add their own 
 - `kolla-ansible check` still filters on `value.Status` (`ansible/roles/service-check/tasks/main.yml:29-32`), so it does
   not report unhealthy containers; fixed after the tag (`6a25bc9`).
 - Fluentd still ships to the `opensearch` group and ignores `opensearch_address`
-  (`ansible/roles/fluentd/templates/conf/output/03-opensearch.conf.j2:5`); fixed after the tag (`e9c4ff3`).
+  (`ansible/roles/fluentd/templates/conf/output/03-opensearch.conf.j2:6`); fixed after the tag (`e9c4ff3`).
 
 ### X18 — Fixed on `stable/2026.2` after 23.0.0 [commit titles]
 

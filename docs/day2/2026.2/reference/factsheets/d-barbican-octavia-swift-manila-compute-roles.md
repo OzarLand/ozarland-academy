@@ -6,8 +6,8 @@ tags: [barbican, octavia, swift, manila, iscsi, scaling]
 
 # Fact sheet D
 
-Source: Kolla-Ansible tag `22.2.0` (commit `4b493ef`), kolla tag `22.2.0` (commit `27e4241`),
-ansible-collection-kolla `22.2.0` (commit `09189c7`). All paths below are relative to the repo root.
+Source: Kolla-Ansible tag `23.0.0` (commit `4b493ef`), kolla tag `23.0.0` (commit `27e4241`),
+ansible-collection-kolla `stable/2026.2` (commit `ab3f6c2`). All paths below are relative to the repo root.
 Labels: **FACT** (the default, not written out) = read directly from the cited source: kolla-ansible, the kolla image
 repository (cited as kolla `kolla/docker/...`), the collection (cited as ansible-collection-kolla `roles/...`) or Ansible
 (cited as ansible-core 2.21.7 `lib/ansible/...`). **NOT AVAILABLE** = these sources do not establish it, often because
@@ -327,8 +327,8 @@ relay, `ovn_sb_connection_no_relay` (`octavia.conf.j2:30-34`; `ansible/group_var
 
 ## 3. Swift
 
-**Removed in 2025.1, still absent in 2026.2.** Kolla Ansible 22.2.0 has no `swift` role, no swift play in
-`ansible/site.yml`, no `enable_swift` under `ansible/group_vars/all/`, and kolla 22.2.0 builds no swift image (2025.1
+**Removed in 2025.1, still absent in 2026.2.** Kolla Ansible 23.0.0 has no `swift` role, no swift play in
+`ansible/site.yml`, no `enable_swift` under `ansible/group_vars/all/`, and kolla 23.0.0 builds no swift image (2025.1
 release note `remove-swift-5ebd7b5c4a2cb5b7.yaml`). The 2024.1 study of the role (plays, "old-style" services, ring
 files, task flow, ports and oddities) is in the
 [2024.1 fact sheet D, §3](../../../2024.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/#3-swift).

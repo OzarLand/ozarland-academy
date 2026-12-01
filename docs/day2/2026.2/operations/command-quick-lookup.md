@@ -10,7 +10,7 @@ impact: [restarts-on-drift, writes-config, pulls-images]
 One row per command: the hosts it touches with the 2026.1 `multinode` example inventory, the containers that can
 restart, the one-shot containers it runs and what scales its work. Fifteen rows are `-t <tag> reconfigure` (the
 `-t chrony` row is kept to record that the tag still selects nothing in 2026.2); the last four are `reconfigure` without
-a tag, `deploy-containers`, `genconfig` and `pull`. Each row is checked against the 22.2.0 code;
+a tag, `deploy-containers`, `genconfig` and `pull`. Each row is checked against the 23.0.0 code;
 [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) gives the full detail.
 
 **Since 2025.1, for every row** [CODE]:

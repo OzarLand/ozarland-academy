@@ -76,7 +76,7 @@ cards follow them.
 
 ### What since 2026.1
 
-Read in the 22.2.0 sources and compared with 2025.1 [CODE]:
+Read in the 22.2.0 sources for the 2026.1 study and compared with 2025.1 [CODE]; the 2026.2 changes are in the section above:
 
 | Item | 2026.1 | Evidence |
 |---|---|---|

@@ -166,7 +166,7 @@ study](../2025.1/).
 | Component | Version |
 |---|---|
 | OpenStack release | 2026.1 (`openstack_release: "2026.1"`, `group_vars/all/common.yml:309`) |
-| Kolla-Ansible | 23.x series, the 2026.1 series: tag `22.2.0`, commit `4b493ef` |
+| Kolla-Ansible | 23.x series, the 2026.1 series: tag `23.0.0`, commit `4b493ef` |
 | Kolla (images) | tag `22.2.0` of `openstack/kolla`, commit `27e4241` |
 | ansible-collection-kolla | branch `stable/2026.1`, commit `ab3f6c2`; the collection has no 2026.2 tag (`requirements.yml` pins the branch, `requirements.yml:5`) |
 | Ansible | ansible-core 2.21.7 (`requirements.txt:14` accepts 2.19.1 to 2.20) |

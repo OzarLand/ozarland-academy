@@ -158,7 +158,7 @@ sequenceDiagram
   Note over CT,CP: Plays 6-10 — skipped (upgrade only)
 ```
 
-Read from the 22.2.0 code [CODE]: the loadbalancer includes render the frontends without notifying
+Read from the 23.0.0 code [CODE]: the loadbalancer includes render the frontends without notifying
 (`roles/nova/tasks/loadbalancer.yml:2-7`, `roles/haproxy-config/tasks/main.yml:2-21`); play 1 (`nova.yml:29-65`;
 `roles/nova/tasks/bootstrap.yml:2-62`, `roles/nova/tasks/map_cell0.yml:2-85`); play 2 (`nova.yml:67-100`;
 `roles/nova-cell/tasks/bootstrap.yml:2-49`, `roles/nova-cell/tasks/create_cells.yml:2-63`); play 3
@@ -186,7 +186,7 @@ Read from the 22.2.0 code [CODE]: the loadbalancer includes render the frontends
 
 ## 4. Are all compute nodes affected? Does nova-compute restart on every compute?
 
-- **Tasks:** yes. The nova-cell play targets the whole `compute` group (`nova.yml:125-147`). Read from the 22.2.0 task
+- **Tasks:** yes. The nova-cell play targets the whole `compute` group (`nova.yml:125-147`). Read from the 23.0.0 task
   files, a no-change run makes 29 remote module invocations per compute and 36 on the first compute (default service
   set with Cinder LVM, `kvm`, Docker and a non-Ubuntu host), as in 2025.1; 2024.1 made 27 and 31. The 2025.1 additions were the container
   facts call of the version check, the hypervisor list (run on the first conductor) and the `compute_id` copy ([Compute

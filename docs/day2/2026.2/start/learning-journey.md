@@ -130,8 +130,8 @@ from the easiest to the most detailed. You do not need to read everything at onc
 
 ## Where this journey starts
 
-This study reads the sources of one tag, Kolla-Ansible 22.2.0, the 2026.1 release. It also describes what the move
-to 2026.1 does to a cloud that 2025.1 deployed, so several quiz items, and the "first 2026.1 run" items of [Ten things
+This study reads the sources of one tag, Kolla-Ansible 23.0.0, the 2026.2 release. It also describes what the move
+to 2026.2 does to a cloud that 2026.1 deployed, so several quiz items, and the "first 2026.2 run" items of [Ten things
 to know](ten-things-to-know.md), start from such a cloud. If your first cloud is new, for example the 2026.1 lab of the
 Academy's [Quick lab](../../../lab/variants/openstack-cloud/), you have no 2025.1 cloud and no earlier run to compare
 with: those items are not about your cloud, but the rest of the study is about the same release.

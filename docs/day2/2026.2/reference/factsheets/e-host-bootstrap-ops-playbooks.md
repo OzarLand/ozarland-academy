@@ -6,14 +6,14 @@ tags: [bootstrap-servers, prechecks, destroy, migrate-container-engine, mariadb-
 
 # Fact sheet E
 
-Source: `kolla-ansible` at tag `22.2.0` (commit `4b493ef`) and `ansible-collection-kolla` from the git branch
+Source: `kolla-ansible` at tag `23.0.0` (commit `4b493ef`) and `ansible-collection-kolla` from the git branch
 `stable/2026.1` (commit `ab3f6c2`), which provides the roles that `bootstrap-servers` runs (`ansible/kolla-host.yml:13-15`;
 `requirements.yml:2-5` installs the collection from that branch). Kolla-Ansible paths starting with `tools/`, `doc/`,
 `tests/`, `etc/`, `zuul.d/`, `kolla_ansible/` or `ansible/` are relative to the repo root; `roles/...`,
 `group_vars/...` and `*.yml` playbooks are relative to `ansible/`. In §1–§3, `etc_hosts/…`, `baremetal/…`,
 `packages/…`, `kolla/docker/…`, `podman/…`, `journal/…`, `kolla_user/…`, `docker_sdk/…`, `podman_sdk/…` and
 `apparmor_libvirt/…` are ansible-collection-kolla `roles/<role>/…`. Ansible behaviour claims cite **ansible-core
-2.21.7** (as `lib/ansible/...`). 22.2.0 accepts ansible-core 2.19 and 2.20 (`requirements.txt:13-14`,
+2.21.7** (as `lib/ansible/...`). 23.0.0 accepts ansible-core 2.20 and 2.21 (`requirements.txt:13-14`,
 `roles/prechecks/vars/main.yml:4-5`); only 2.21.7 is read here, so ansible-core 2.19 behaviour is NOT AVAILABLE.
 
 Labels: **FACT** = [CODE], read directly from the sources (cited): kolla-ansible, ansible-collection-kolla, the kolla
@@ -221,7 +221,7 @@ absent from, ansible-core: for example `docker_prune` at ansible-core 2.21.7
   jobs, on the deployed previous-release cloud before the upgrade (repository root
   `roles/kolla-ansible-upgrade/tasks/main.yml:12-21`, whose comment says bootstrap is needed before upgrade;
   **since 2026.1:** the `tests/upgrade.sh` script is replaced by this role). CI has Podman jobs
-  (`zuul.d/scenarios/aio.yaml:45-59,97-119`). The re-run hazards below are read from the code; runtime effects that the
+  (`zuul.d/scenarios/aio.yaml:32-47,84-89,102-107`). The re-run hazards below are read from the code; runtime effects that the
   code does not show are marked NOT AVAILABLE.
 
 ### 1.1 Task-by-task: `pre-install.yml`
@@ -649,11 +649,11 @@ Cost model, with N = the length of `kolla_ansible_delegate_facts_hosts`, by defa
     the time zone to containers, which no longer mount it ([F35](../findings.md#f35)). **Since 2026.1:** the
     `/etc/timezone` check on Debian is gone, with the `/etc/timezone` bind mounts.
   - `api_interface` present, active, with an address (`port_checks.yml`; skipped for `deployment` group hosts,
-    `main.yml:17-20`).
+    `main.yml:14-17`).
   - systemd is the service manager (`service_checks.yml:2-7`); `docker --version` ≥ 18.09, only with Docker
     (`service_checks.yml:9-22`, `vars/main.yml:2`); Docker SDK ≥ 3.4.1, also only with Docker, `dbus` importable
     (baremetal only, both engines) and **Ansible 2.20–2.21, since 2026.2** (`package_checks.yml:2-32`,
-    `vars/main.yml:3-5`).
+    `vars/main.yml:4-5`).
   - empty values in passwords.yml (`grep`, `delegate_to: localhost`, `run_once`) (`service_checks.yml:24-32`; passes
     vacuously if the vault is encrypted, per the note above the task).
   - fails if `nscd` is running (`service_checks.yml:34-48`).
@@ -737,7 +737,7 @@ Cost model, with N = the length of `kolla_ansible_delegate_facts_hosts`, by defa
     is `[ "$dir" == "$inventory" ]` (72) against `$dir` = `/etc/kolla/<name>`. **Since 2025.1:** the list now
     comes from Ansible's `ansible_inventory_sources` (`cleanup_host.yml:15`), not from the CLI. ansible-core turns each
     `-i` path into an absolute, normalised path relative to the current directory, without resolving symlinks
-    (ansible-core 2.21.7 `lib/ansible/cli/__init__.py:446`, `lib/ansible/utils/path.py:29-61`), and exposes the list as
+    (ansible-core 2.21.7 `lib/ansible/cli/__init__.py:446`, `lib/ansible/utils/path.py:29-62`), and exposes the list as
     `ansible_inventory_sources` (`lib/ansible/utils/vars.py:213-232`). So a relative `-i multinode` given from
     `/etc/kolla` now protects `/etc/kolla/multinode`; an inventory inside a subdirectory such as
     `/etc/kolla/inventory/hosts` still matches no entry, and that entry is removed. Without `-i` the CLI passes
@@ -943,8 +943,8 @@ for this sheet [CODE]:
   `kolla_ansible/ansible.py:102-124`); `--include-dev` is a plain flag (`kolla_ansible/cli/commands.py:353-357`); and the
   command is run as an argument list, not as an unquoted string (`kolla_ansible/utils.py:174-191`).
 - **Environment check.** The CLI does not check the Ansible version itself; the supported range is the
-  `ansible-core>=2.19,!=2.19.0,<2.21` requirement (`requirements.txt:14`) and the prechecks' 2.19–2.20 test
-  (`roles/prechecks/vars/main.yml:4-5`), **since 2026.1** from 2.17–2.18.
+  `ansible-core>=2.20,<2.22` requirement (`requirements.txt:14`) and the prechecks' 2.20–2.21 test
+  (`roles/prechecks/vars/main.yml:4-5`), **since 2026.2** from 2.19–2.20.
 - **Confirmation guard.** `stop`, `destroy` and `prune-images` require `--yes-i-really-really-mean-it`
   (`kolla_ansible/cli/commands.py:314,347,391`). `bootstrap-servers` (which can restart Docker everywhere),
   `nova-libvirt-cleanup` and the new `migrate-container-engine` (which stops every container,
@@ -978,7 +978,7 @@ for this sheet [CODE]:
     - Fact caching: `gathering = smart`, `fact_caching = jsonfile`, `fact_caching_connection = /tmp/ansible-facts`, and
       an optional `fact_caching_timeout` (36-66); populating the cache with `kolla-ansible gather-facts` before a
       `--limit` run (68-85).
-    - `inject_facts_as_vars = False` (87-104). A grep of 22.2.0 `ansible/` for common injected fact names
+    - `inject_facts_as_vars = False` (87-104). A grep of 23.0.0 `ansible/` for common injected fact names
       (`ansible_hostname`, `ansible_nodename`, `ansible_distribution`, `ansible_os_family`, `ansible_default_ipv4`,
       `ansible_interfaces` and others) outside `ansible_facts` finds none.
     - Fact filtering `kolla_ansible_setup_filter: "ansible_[!qt]*"`, "reported to be as large as 18x" (106-129).

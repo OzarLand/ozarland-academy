@@ -79,13 +79,13 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 >   ansible-collection-kolla, which `kolla-ansible install-deps` installs from `requirements.yml`; the collection
 >   installs Docker or Podman and, **since 2026.1**, writes `kolla.target` [CODE] ([§1](#1-top-level-layout)).
 
-> Scope: the `22.2.0` tag of `openstack/kolla-ansible` (commit `4b493ef`), with ansible-collection-kolla at the
-> `stable/2026.1` branch that `requirements.yml` pins (studied at commit `ab3f6c2`; the branch has no 2026.2 tag). Unprefixed
+> Scope: the `23.0.0` tag of `openstack/kolla-ansible` (commit `4b493ef`), with ansible-collection-kolla at the
+> `stable/2026.2` branch that `requirements.yml` pins (studied at commit `ab3f6c2`; the branch has no 2026.2 tag). Unprefixed
 > paths are relative to the `ansible/` directory of the kolla-ansible checkout (`site.yml`, `roles/…`,
 > `group_vars/…`, `library/…`, `module_utils/…`); paths that start with `kolla_ansible/`, `tools/`, `etc/` or `doc/`,
 > and `pyproject.toml`, `setup.cfg`, `requirements.txt`, `requirements.yml` and `requirements-core.yml`, are at the root of the
 > checkout. Paths prefixed `ansible-collection-kolla`, `kolla` or `ansible-core 2.21.7` point into the collection, the
-> kolla image repository (`22.2.0`, commit `27e4241`) or the Ansible source. The evidence labels **[CODE]** and
+> kolla image repository (`23.0.0`, commit `27e4241`) or the Ansible source. The evidence labels **[CODE]** and
 > **[NOT AVAILABLE]** are defined once, in [Evidence labels](../start/conventions.md#evidence-labels).
 
 ---
@@ -291,7 +291,7 @@ Facts about the structure [CODE, `site.yml`]:
      ([fact sheet B §1–2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb);
      [Tags](../risk/tags.md)).
    - **Bug: `cyborg` (`site.yml:864`)** uses `serial|default("0")`, not `kolla_serial`, so `-e kolla_serial=N` has no
-     effect on cyborg. Still present in 22.2.0.
+     effect on cyborg. Still present in 23.0.0.
    - **`max_fail_percentage` on every play.** Every play of `site.yml` (and those of `mariadb.yml`, `rabbitmq.yml`,
      `nova.yml` and `kolla-host.yml`) sets `max_fail_percentage` to
      `<name>_max_fail_percentage | default(kolla_max_fail_percentage) | default(100)` (e.g. `site.yml:11-14,88-91`;
@@ -738,7 +738,7 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
    restart is enough to apply a changed or added config file, and why Kolla-Ansible never applies config by
    reloading a service.
 
-   A restart also applies most removals [CODE]. Before copying, `kolla_set_configs` (kolla 22.2.0) reads a state
+   A restart also applies most removals [CODE]. Before copying, `kolla_set_configs` (kolla 23.0.0) reads a state
    file kept inside the container, `/etc/kolla/defaults/state`, and for every destination it has ever written either
    restores the image's original file (saved under `/etc/kolla/defaults/`) or deletes it when the image had none; it
    then records any new destinations (kolla `kolla/docker/base/set_configs.py:37-38, :413-474, :476-499, :501-538,

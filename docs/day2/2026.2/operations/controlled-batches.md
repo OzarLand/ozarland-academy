@@ -242,7 +242,7 @@ kolla-ansible deploy -i multinode -t nova -e kolla_serial=10 -e kolla_max_fail_p
 - The restart plays of mariadb and rabbitmq read the same variables (`mariadb.yml:26-29`, `rabbitmq.yml:38-41`): with
   one node per batch, any value below 100 stops the run when that node fails.
 - The same applies to the `check` command: a container that is missing or stopped fails its host
-  (`roles/service-check/tasks/main.yml:12-24`), so with a value below 100 a `check` run can stop early. In 22.2.0 an
+  (`roles/service-check/tasks/main.yml:12-24`), so with a value below 100 a `check` run can stop early. In 23.0.0 an
   unhealthy container does not fail it ([Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)).
 
 ## 2. Separate "write config" from "apply" (recommended pattern)

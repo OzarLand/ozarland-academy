@@ -64,7 +64,7 @@ quiz:
 
 Nova is split into two roles and ten plays. It is the component with the most hosts (every compute), the most coupling
 (Glance, Neutron, Placement, Cinder, Keystone, RabbitMQ, MariaDB) and the highest VM-impact risk. This page is the
-2026.1 study, read in the `22.2.0` sources; where it compares, it compares with 2025.1. `nova.yml` has the same plays
+2026.2 study, read in the `23.0.0` sources; where it compares, it compares with 2026.1 or 2025.1. `nova.yml` has the same plays
 as in 2025.1, only its formatting changed (`ansible.builtin.` prefixes, quotes), so the play line numbers below are the
 same.
 
@@ -421,8 +421,8 @@ What happens to running VMs is **not established by these sources** [NOT AVAILAB
   survival depend on QEMU's cgroup membership at stop time.
 - [NOT AVAILABLE: libvirt and systemd behaviour] Where libvirtd puts QEMU processes (host `machine.slice` through
   systemd-machined, or cgroups written directly), and so whether QEMU survives the stop of the container. [CODE] Four
-  settings give the container the host's view: the host `/run` bind mount (`defaults/main.yml:452`), `pid_mode: host`
-  (`:10`), `cgroupns_mode: host` (`:11`) and `/sys/fs/cgroup` mounted rw (`:455`).
+  settings give the container the host's view: the host `/run` bind mount (`defaults/main.yml:451`), `pid_mode: host`
+  (`:10`), `cgroupns_mode: host` (`:11`) and `/sys/fs/cgroup` mounted rw (`:454`).
 - **Since 2025.1** [NOT AVAILABLE: libvirt and QEMU semantics]: what happens to the console output of guests started
   before a `nova_libvirt` restart, now that it goes through the virtlogd of the old container, and whether a restarted
   libvirtd reconnects them to the new virtlogd ([Q22](../troubleshooting/open-questions.md#q22)). On the first 2025.1

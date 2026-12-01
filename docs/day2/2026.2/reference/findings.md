@@ -89,7 +89,7 @@ The study consolidates three things. This page holds the first:
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence
 labels](../start/conventions.md#evidence-labels). The study rests only on reading source code; no run against a host is
 used as evidence. Paths are relative to the kolla-ansible `22.2.0` checkout (commit `4b493ef`); paths prefixed
-`kolla` point into the kolla image repository (`22.2.0`, commit `27e4241`), and `ansible-core 2.21.7` into the
+`kolla` point into the kolla image repository (`23.0.0`, commit `27e4241`), and `ansible-core 2.21.7` into the
 Ansible source.
 
 ## Headline findings

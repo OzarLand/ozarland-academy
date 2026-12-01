@@ -7,7 +7,7 @@ tags: [glance, placement, cinder, horizon, heat, reconfigure, one-shot]
 # Fact sheet C
 
 All paths are relative to the repo root (`$SRC`). Every claim comes from reading source code only: kolla-ansible at the
-tag `22.2.0` (commit `4b493ef`), the kolla images repo at the tag `22.2.0` (commit `27e4241`), and, for Ansible
+tag `23.0.0` (commit `4b493ef`), the kolla images repo at the tag `23.0.0` (commit `27e4241`), and, for Ansible
 semantics, the Ansible source (cited as ansible-core 2.21.7 `lib/ansible/...:N`). Modules run inside the kolla-toolbox
 image come from that image's `ansible-core==2.21.*` plus Ansible collections (kolla `kolla/docker/kolla-toolbox/Dockerfile.j2:87`,
 `kolla/docker/kolla-toolbox/requirements.yml`); the collection sources installed in that image are not among the studied
@@ -633,7 +633,7 @@ and since 2025.1, no `kolla_action != "config"` guard.
 3. **cinder-backup restart:** NOT AVAILABLE: whether backups and restores in progress are killed and marked `error` on
    the next start. Because of the `cinder_backup_driver` default, see oddity 5.
 4. **Upgrade restarts every cinder-volume and cinder-backup at once, twice** (flush at `upgrade.yml:17-18`, then
-   `reload.yml` at `upgrade.yml:20-21`; always serial 0 in 2026.1, [F19](../findings.md#f19)). There is no
+   `reload.yml` at `upgrade.yml:20-21`; always serial 0 in 2026.2, [F19](../findings.md#f19)). There is no
    `[upgrade_levels]` pinning in the template. The code comment explains the second restart: after an upgrade, services
    keep an RPC version cap until all of them are restarted, and the role waits 30 s for the services to update their
    version in the database (`handlers/main.yml:63-81`). The `reload.yml` restart is a plain `restart_container`,
