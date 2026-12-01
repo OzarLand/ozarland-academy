@@ -7,7 +7,7 @@ tags: [fluentd, cron, kolla-toolbox, tags, loop-notify, kolla-set-configs, risk,
 # Common: fluentd, cron, kolla_toolbox
 
 This page is the starting point for the `common` role: the containers `fluentd`, `kolla_toolbox` and `cron`, on the
-compute, control, monitoring, network and storage nodes of the example inventory. In 2023.1 the role is no meta
+compute, control, monitoring, network and storage nodes of the example inventory. In 2023.2 the role is no meta
 dependency of any other role (no `roles/*/meta` directory): it runs only in its own play, "Apply role common", on the
 groups `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`, with the play tag `common` (`site.yml:87-98`). `-t common`
 therefore runs it, and a service tag such as `-t nova` does not [CODE]. The lists below say where the study covers how
@@ -29,7 +29,7 @@ service card follows them.
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `common`; why
   the
   tag now reaches the included tasks: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)
-- **Risks:** [R2](../risk/risk-register.md#r2); [R25](../risk/risk-register.md#r25) does not apply to 2023.1 (the
+- **Risks:** [R2](../risk/risk-register.md#r2); [R25](../risk/risk-register.md#r25) does not apply to 2023.2 (the
   risk register keeps the entry and says why)
 
 ### Dependencies
@@ -67,19 +67,19 @@ service card follows them.
 
 ### Known limits and open points
 
-- [F2](../reference/findings.md#f2), "`-t common` is a no-op": does not hold in 2023.1. The tag `common` is on the play
+- [F2](../reference/findings.md#f2), "`-t common` is a no-op": does not hold in 2023.2. The tag `common` is on the play
   (`site.yml:95-96`), and the tasks of the dynamic include in `roles/common/tasks/main.yml:2` inherit it through their
-  parent block (ansible-core 2.14.18 `lib/ansible/plugins/strategy/__init__.py:840-841`,
+  parent block (ansible-core 2.15.13 `lib/ansible/plugins/strategy/__init__.py:840-841`,
   `lib/ansible/playbook/block.py:352-360`) [CODE] ([Apply `common` changes
   §2](../operations/apply-common-changes.md#2-the-tag-does-nothing)). The reverse surprise is new: a tagged service run
   no longer applies pending `common` changes, which wait for an untagged run or `-t common`.
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": still holds. `Check common containers` loops over
   `common_services` with `notify: "Restart {{ item.key }} container"` (`roles/common/tasks/check-containers.yml:2-17`),
-  and ansible-core 2.14.18 notifies every handler of a changed looped result
-  (`lib/ansible/plugins/strategy/__init__.py:614-631`): a change for one container restarts all three on that host
+  and ansible-core 2.15.13 notifies every handler of a changed looped result
+  (`lib/ansible/plugins/strategy/__init__.py:657-683`): a change for one container restarts all three on that host
   [CODE].
 - [Q10](../troubleshooting/open-questions.md#q10) compares Ansible 2.8.20 and 2.9.27 and does not cover
-  ansible-core 2.14.18; for 2023.1, F1 and F2 are settled by the code cited in the two items above.
+  ansible-core 2.15.13; for 2023.2, F1 and F2 are settled by the code cited in the two items above.
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": for `common`, the
   `enable_*` flags of the OpenStack services (`fluentd_input_openstack_services`,
   `roles/common/defaults/main.yml:138-204`)
@@ -103,7 +103,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:86 |
+| Play | site.yml:87 |
 | Tags | common |
 | Play host patterns | cron, fluentd, kolla-logs, kolla-toolbox |
 | Node types in play (example inventory) | compute, control, monitoring, network, storage |
@@ -111,7 +111,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 | Containers | `fluentd`, `kolla_toolbox`, `cron` |
 | deploy/reconfigure flow (`tasks/deploy.yml`) | config → check-containers → bootstrap → flush handlers |
 | Task files | bootstrap.yml, check-containers.yml, check.yml, config.yml, config_validate.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, main.yml, precheck.yml, pull.yml, reconfigure.yml, stop.yml, upgrade.yml |
-| Templates | `admin-openrc.sh.j2`, `clouds.yaml.j2`, `conf/filter/00-record_transformer.conf.j2`, `conf/filter/01-rewrite.conf.j2`, `conf/filter/02-parser.conf.j2`, `conf/format/apache_access.conf.j2`, `conf/format/wsgi_access.conf.j2`, `conf/input/00-global.conf.j2`, `conf/input/01-syslog.conf.j2`, `conf/input/02-mariadb.conf.j2`, `conf/input/03-rabbitmq.conf.j2`, `conf/input/04-openstack-wsgi.conf.j2`, `conf/input/05-libvirt.conf.j2`, `conf/input/08-prometheus.conf.j2`, `conf/input/10-openvswitch.conf.j2`, `conf/output/00-local.conf.j2`, `conf/output/01-es.conf.j2`, `conf/output/03-opensearch.conf.j2`, `cron-logrotate-ansible.conf.j2`, `cron-logrotate-aodh.conf.j2`, `cron-logrotate-barbican.conf.j2`, `cron-logrotate-blazar.conf.j2`, `cron-logrotate-ceilometer.conf.j2`, `cron-logrotate-cinder.conf.j2`, `cron-logrotate-cloudkitty.conf.j2` … (+56) |
+| Templates | `admin-openrc.sh.j2`, `clouds.yaml.j2`, `conf/filter/00-record_transformer.conf.j2`, `conf/filter/01-rewrite.conf.j2`, `conf/filter/02-parser.conf.j2`, `conf/format/apache_access.conf.j2`, `conf/format/wsgi_access.conf.j2`, `conf/input/00-global.conf.j2`, `conf/input/01-syslog.conf.j2`, `conf/input/02-mariadb.conf.j2`, `conf/input/03-rabbitmq.conf.j2`, `conf/input/04-openstack-wsgi.conf.j2`, `conf/input/05-libvirt.conf.j2`, `conf/input/08-prometheus.conf.j2`, `conf/input/10-openvswitch.conf.j2`, `conf/input/11-letsencrypt.conf.j2`, `conf/output/00-local.conf.j2`, `conf/output/01-es.conf.j2`, `conf/output/03-opensearch.conf.j2`, `cron-logrotate-ansible.conf.j2`, `cron-logrotate-aodh.conf.j2`, `cron-logrotate-barbican.conf.j2`, `cron-logrotate-blazar.conf.j2`, `cron-logrotate-ceilometer.conf.j2`, `cron-logrotate-cinder.conf.j2` … (+59) |
 | Handlers (definition order) | Restart fluentd container; Restart kolla-toolbox container; Initializing toolbox container using normal user; Restart cron container |
 | Key variables | `enable_fluentd`, `enable_* (all, via td-agent/logrotate)`, `elasticsearch_address`, `enable_monasca` |
 | Role dependencies | none |
@@ -122,11 +122,11 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 - [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md) — the commands that
   push `common` changes, what restarts and how to verify
-- [Chrony](chrony.md) — `-t chrony`, the Ussuri way to push `common` changes; no chrony role or play in 2023.1
+- [Chrony](chrony.md) — `-t chrony`, the Ussuri way to push `common` changes; no chrony role or play in 2023.2
 - [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) — the tag semantics that make
-  `-t common` work in 2023.1
+  `-t common` work in 2023.2
 - [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard) —
-  the `common_run` guard (gone in 2023.1) and the global `fluentd` and `cron` configs
+  the `common_run` guard (gone in 2023.2) and the global `fluentd` and `cron` configs
 - [Why a small change creates a large workload](../risk/small-change-large-workload.md) — `enable_<new service>: yes`
   changes fluentd/logrotate on every host
 - [Components](index.md) — the other component pages

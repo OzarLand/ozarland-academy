@@ -6,7 +6,7 @@ tags: [deploy, reconfigure, handlers, serial, scaling, images, kolla-set-configs
 
 # Architecture and concepts
 
-How Kolla-Ansible 2023.1 is built, how it decides what runs when, how its work grows with the number of compute nodes,
+How Kolla-Ansible 2023.2 is built, how it decides what runs when, how its work grows with the number of compute nodes,
 and what the kolla images do when a container starts. [Repository architecture](repository-architecture.md) defines the
 vocabulary that the other pages build on.
 
@@ -20,10 +20,10 @@ vocabulary that the other pages build on.
   CLI command becomes an `ansible-playbook` run, how `site.yml` is laid out, what every service role has in common,
   which custom modules actually touch the hosts, and what ansible-collection-kolla (pulled by `requirements.yml`)
   contributes.
-- **[Deployment execution flow](deployment-execution-flow.md)** — How Kolla-Ansible 2023.1 decides what runs when: play
+- **[Deployment execution flow](deployment-execution-flow.md)** — How Kolla-Ansible 2023.2 decides what runs when: play
   order, the steps inside each role, handler flush points, batching, and how `deploy`, `reconfigure`, `upgrade`,
   `deploy-containers`, `genconfig`, `pull` and `stop` differ.
-- **[Compute scaling and performance](compute-scaling-and-performance.md)** — Which Kolla-Ansible 2023.1 operations grow
+- **[Compute scaling and performance](compute-scaling-and-performance.md)** — Which Kolla-Ansible 2023.2 operations grow
   with the number of compute nodes, why, and how to bound them. No timings are given: work is counted as operations read
   from the source.
 - **[Kolla images: start path and one-shot containers](kolla-images.md)** — What the kolla images do when a container

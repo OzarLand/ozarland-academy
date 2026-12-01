@@ -56,11 +56,11 @@ example is keystone ([Reconfigure a single service
   `module_utils/kolla_systemd_worker.py:33`; [R24](../risk/risk-register.md#r24)).
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:
   the cinder role itself does not target computes; enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to
-  privileged with `/dev`, so glance-api is recreated. In 2023.1 `cinder_backend_ceph` also makes glance-api privileged,
+  privileged with `/dev`, so glance-api is recreated. In 2023.2 `cinder_backend_ceph` also makes glance-api privileged,
   without `/dev` (`roles/glance/defaults/main.yml:10,201-202`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in 2023.1: the systemd unit
+- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in 2023.2: the systemd unit
   stops the container with `docker stop -t <docker_graceful_timeout>`): drain long operations before restarts; raise
   `docker_graceful_timeout` if needed (it reaches the unit on the next restart).
 - [Reconfigure a single service
@@ -68,7 +68,7 @@ example is keystone ([Reconfigure a single service
   verification of `-t <svc> reconfigure`: before, `kolla-ansible -t <svc> genconfig`, then `kolla_set_configs --check`
   in each `<svc>` container and a diff of `/etc/kolla/haproxy/services.d/<svc>*.cfg` against the previous version;
   after, `openstack endpoint list --service <name>` is unchanged for each Keystone service the role registers, e.g.
-  `cinderv3` for cinder (the only service in `cinder_ks_services` in 2023.1, `roles/cinder/defaults/main.yml:334-340`),
+  `cinderv3` for cinder (the only service in `cinder_ks_services` in 2023.2, `roles/cinder/defaults/main.yml:334-340`),
   the API answers through the VIP, the container start times show which hosts restarted, and `docker ps --filter
   name=haproxy` shows whether HAProxy restarted.
 
@@ -76,7 +76,7 @@ example is keystone ([Reconfigure a single service
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `cinder`: no
   `host`/`backend_host`/`cluster`; etcd coordination uses only the first etcd host; Ceph backup driver default without a
-  Ceph config. Status: [CODE]. Checked against 2023.1: `cinder.conf.j2` still sets no `host`, `backend_host` or
+  Ceph config. Status: [CODE]. Checked against 2023.2: `cinder.conf.j2` still sets no `host`, `backend_host` or
   `cluster`; the etcd item no longer holds as written: with `cinder_coordination_backend: etcd` (the default only when
   Redis is disabled and etcd enabled, `group_vars/all.yml:1095`) the `backend_url` is
   `etcd3+<proto>://kolla_internal_fqdn:etcd_client_port`, i.e. the internal VIP, where the etcd role has a HAProxy
@@ -84,7 +84,7 @@ example is keystone ([Reconfigure a single service
   still defaults to `ceph` (`group_vars/all.yml:1098`, `roles/cinder/templates/cinder.conf.j2:27-30`) while
   `ceph.conf` is copied only with `cinder_backend_ceph` (`roles/cinder/tasks/config.yml:15-19`) [CODE].
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
-  finding that no longer holds as written in 2023.1. The role handlers pass `docker_common_options`, which carries
+  finding that no longer holds as written in 2023.2. The role handlers pass `docker_common_options`, which carries
   `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s) (`group_vars/all.yml:105,140,
   152-153`), and the container's systemd unit stops it with `docker stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:33`). On every restart, a service still running 60 s after SIGTERM is killed
@@ -98,23 +98,23 @@ example is keystone ([Reconfigure a single service
   cinder-backup restart; upgrade restarts every cinder-volume and cinder-backup at once; oddity: backup driver vs. ceph
   files; multipath is never configured; compute-host touchpoints; external Ceph needs cinder-volume and cinder-backup
   hosts in the `storage` group; the sanity check (if enabled) creates a 1 GB volume on every deploy/reconfigure.
-  Checked against 2023.1 [CODE]:
+  Checked against 2023.2 [CODE]:
   - the upgrade still restarts every cinder container of the play at once (handlers, `kolla_serial` 0 by default,
     `site.yml:534-545`), and then a second time: after the flush, `reload.yml` restarts every enabled cinder container
     "to remove RPC version pin", after a `cinder_rpc_version_startup_delay` pause (30 s) that only runs on `upgrade`;
     the online data migration runs last (`roles/cinder/tasks/upgrade.yml:20-43`, `roles/cinder/tasks/reload.yml:2-9`,
     `roles/cinder/handlers/main.yml:78-88`, `roles/cinder/defaults/main.yml:230`);
-  - the cinder role still sets no multipath option (no `multipath` in `roles/cinder/`); 2023.1 has a separate
+  - the cinder role still sets no multipath option (no `multipath` in `roles/cinder/`); 2023.2 has a separate
     `multipathd` play, off by default (`site.yml:444`, `group_vars/all.yml:851`);
   - `external_ceph.yml` copies `ceph.conf` and keyrings to the hosts of each service's own group (`cinder-volume`,
     `cinder-backup`), with no reference to the `storage` group (`roles/cinder/tasks/external_ceph.yml:13-15,30`);
-  - the sanity check does not exist in 2023.1: the role has no `check.yml` and `tasks/deploy.yml` has no check step
+  - the sanity check does not exist in 2023.2: the role has no `check.yml` and `tasks/deploy.yml` has no check step
     (`roles/cinder/tasks/deploy.yml:1-14`).
 - [fact sheet C §8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#8-not-available-list),
   "NOT AVAILABLE list", items 5 to 7: NOT AVAILABLE: whether cinder-backup works with default
   `cinder_backup_driver=ceph` and `cinder_backend_ceph=no`; whether the volumes owned by one of several RBD
   cinder-volume nodes can still be managed while that node is down, and what state an in-flight create-from-image is in
-  after a cinder-volume restart; Cinder RPC pinning after `kolla-ansible upgrade`. In 2023.1 the role restarts all
+  after a cinder-volume restart; Cinder RPC pinning after `kolla-ansible upgrade`. In 2023.2 the role restarts all
   cinder services after an upgrade to remove the RPC version pin (`roles/cinder/tasks/reload.yml:2`); whether the pin
   is in fact lifted is service-side behaviour: [NOT AVAILABLE].
 - [fact sheet C §6][sheet-c-6]: a reconfigure with a bumped image tag runs cinder's `db sync` without its online data
@@ -138,7 +138,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:519 |
+| Play | site.yml:534 |
 | Tags | cinder |
 | Play host patterns | cinder-api, cinder-backup, cinder-scheduler, cinder-volume |
 | Node types in play (example inventory) | control, storage |

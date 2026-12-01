@@ -51,7 +51,7 @@ per action
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
   input entry (`enable_X` for most OpenStack services, e.g. barbican, `roles/common/defaults/main.yml:141-142`): treat
   `enable_*` changes as fleet-wide changes; roll out with `--limit` batches; apply the `common` side deliberately with
-  `-t common`. In 2023.1 `td-agent.conf` and `logrotate.conf` change only when the `common` play runs (an untagged run
+  `-t common`. In 2023.2 `td-agent.conf` and `logrotate.conf` change only when the `common` play runs (an untagged run
   or `-t common`, `site.yml:87-98`), not under `-t barbican` [CODE].
 - [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code), row
   `enable_barbican: yes` (Barbican not even deployed): `nova.conf` is rewritten everywhere (adds `[barbican]`,
@@ -73,7 +73,7 @@ per action
   containers and no task generates the MKEK or HMAC keys (NOT AVAILABLE: what else an HSM setup needs); running
   `kolla-ansible deploy -t barbican` alone does not run the keystone play, so the `barbican_notifications` topic is not
   enabled in keystone.conf (NOT AVAILABLE: whether barbican-keystone-listener then receives project-deletion events);
-  copying the policy file uses `become: true`. All four still hold in 2023.1 [CODE]: `etc/kolla/passwords.yml:56`;
+  copying the policy file uses `become: true`. All four still hold in 2023.2 [CODE]: `etc/kolla/passwords.yml:56`;
   `barbican.conf.j2:32-40` sets `library_path`, `mkek_label` and `hmac_label` while no barbican task or volume refers
   to `barbican_library_path` (`group_vars/all.yml:1071`); the topic is enabled from the keystone role
   (`roles/keystone/defaults/main.yml:190-191`); `roles/barbican/tasks/config.yml` copies with `become: true`.
@@ -96,7 +96,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:765 |
+| Play | site.yml:780 |
 | Tags | barbican |
 | Play host patterns | barbican-api, barbican-keystone-listener, barbican-worker |
 | Node types in play (example inventory) | control |

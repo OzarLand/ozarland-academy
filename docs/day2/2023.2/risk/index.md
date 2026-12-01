@@ -6,7 +6,7 @@ tags: [risk, tags, loop-notify, limit, scaling]
 
 # Risk and impact
 
-Potentially dangerous operations on a running Kolla-Ansible 2023.1 platform, what a tag really executes, and why a small
+Potentially dangerous operations on a running Kolla-Ansible 2023.2 platform, what a tag really executes, and why a small
 change can create a large workload. Ratings are relative to a production cloud with running VMs.
 
 <img src="../assets/images/S3-small-change-large-effect.webp" width="1536" height="1024" loading="lazy" alt="Jo, holding a crate, and LUMO, reading, stand by a large brass gear mechanism on a bench where a small brass key lies on a parchment.">
@@ -27,9 +27,9 @@ change can create a large workload. Ratings are relative to a production cloud w
 <div class="grid cards" markdown>
 
 - **[Risk register](risk-register.md)** — 25 risks (R1–R25), each with what actually happens, its blast radius, VM and
-  API impact, likelihood, severity, precautions and evidence, and whether it still applies to 2023.1 (R25 does not;
+  API impact, likelihood, severity, precautions and evidence, and whether it still applies to 2023.2 (R25 does not;
   R5, R8, R9, R10 and R24 changed).
-- **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible 2023.1, and what each
+- **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible 2023.2, and what each
   important tag executes: on which hosts, and which containers can restart.
 - **[Tag index](tag-index.md)** — One row per tag: the component page of the tag, or the full row for the three rows
   without a component page.

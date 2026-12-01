@@ -1,6 +1,6 @@
 ---
 title: Deployment execution flow
-description: "How Kolla-Ansible 2023.1 decides what runs when: play order, steps inside a role, handler flush points, batching, and how the actions differ."
+description: "How Kolla-Ansible 2023.2 decides what runs when: play order, steps inside a role, handler flush points, batching, and how the actions differ."
 tags: [deploy, reconfigure, upgrade, deploy-containers, genconfig, pull, stop, handlers, serial, one-shot, nova]
 remember:
   - "There is no dependency resolution: order comes from play order, task order inside a role, handler flush points, <code>serial</code> and the MariaDB and RabbitMQ restart plays. <span class=\"ev ev-code\">CODE</span>"
@@ -22,13 +22,13 @@ quiz:
   - q: "Does <code>reconfigure</code> on a running cloud run the DB sync containers?"
     options: ["No, only <code>deploy</code> runs them", "Yes, of keystone, glance, cinder, placement, nova, neutron, heat and others", "Only for Neutron"]
     answer: 1
-    explain: "<code>reconfigure</code> still runs the DB sync containers <span class=\"ev ev-code\">CODE</span>. In 2023.1 Neutron's DB sync is no longer skipped."
+    explain: "<code>reconfigure</code> still runs the DB sync containers <span class=\"ev ev-code\">CODE</span>. In 2023.2 Neutron's DB sync is no longer skipped."
     see: "6-initial-deployment-vs-reconfiguration-what-actually-differs"
 ---
 
 # Deployment execution flow
 
-How Kolla-Ansible 2023.1 decides *what runs when*: play order, the steps inside each role, handler flush points,
+How Kolla-Ansible 2023.2 decides *what runs when*: play order, the steps inside each role, handler flush points,
 batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genconfig`, `pull` and `stop` differ.
 
 > [!NOTE]
@@ -47,7 +47,7 @@ batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genc
 >   role to all hosts in one batch, then restart the notified hosts in separate plays with `serial: "33%"`
 >   ([§5](#5-batching-serial-and-its-interaction-with-order)).
 > - **`reconfigure` on a running cloud still runs the DB sync containers** of keystone, glance, cinder, placement, nova,
->   neutron, heat and others [CODE]. In 2023.1 Neutron's DB sync is no longer skipped
+>   neutron, heat and others [CODE]. In 2023.2 Neutron's DB sync is no longer skipped
 >   ([§6](#6-initial-deployment-vs-reconfiguration-what-actually-differs)).
 > - **What one compute host goes through in a full `deploy`**, in order
 >   ([§2.4](#24-compute-node-deployment-what-one-compute-host-experiences)). On a fresh compute, `nova_compute` is
@@ -63,12 +63,12 @@ batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genc
 
 ## 1. How the order is decided
 
-There is **no dependency resolution** in Kolla-Ansible 2023.1. Order comes from these mechanisms only [CODE]:
+There is **no dependency resolution** in Kolla-Ansible 2023.2. Order comes from these mechanisms only [CODE]:
 
 | Mechanism | Effect | Evidence |
 |---|---|---|
 | Play order in `site.yml` / `nova.yml` / `mariadb.yml` / `rabbitmq.yml` | Services are applied strictly in file order. Ansible's default `linear` strategy runs play N on all its hosts (per batch) before play N+1 | `ansible/site.yml`, generated list in [Generated inventory §1](../reference/generated-inventory.md#1-plays-executed-by-siteyml-in-order) |
-| Role meta dependency on `common` | **None in 2023.1.** No role has a `meta/` directory. `common` is the `Apply role common` play, run after the prechecks play and before the loadbalancer play, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` hosts, tagged `common` | `site.yml:87-98`, `roles/common/tasks/main.yml:1-2` |
+| Role meta dependency on `common` | **None in 2023.2.** No role has a `meta/` directory. `common` is the `Apply role common` play, run after the prechecks play and before the loadbalancer play, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` hosts, tagged `common` | `site.yml:87-98`, `roles/common/tasks/main.yml:1-2` |
 | Task order inside a role | Fixed sequence: register → config(-host) → check-containers → bootstrap → flush handlers ([§3](#3-inside-a-role-the-standard-deploy-sequence)) | `roles/*/tasks/deploy.yml` |
 | Handler flush points | Restarts happen at `meta: flush_handlers` (end of most `deploy.yml`) or at the end of the play. The loadbalancer role deliberately defers to the end of its play | e.g. `roles/nova/tasks/deploy.yml:8-9`; `roles/loadbalancer/tasks/deploy.yml:8-11` |
 | Restart plays filled by handlers | MariaDB and RabbitMQ handlers only put hosts into groups (`group_by`); the following plays of `mariadb.yml` / `rabbitmq.yml` restart those groups with `serial: "33%"` | `roles/mariadb/handlers/main.yml:51-73`, `mariadb.yml:14-52`; `roles/rabbitmq/handlers/main.yml:2-4`, `rabbitmq.yml:26-41` |
@@ -252,7 +252,7 @@ flowchart TB
 `roles/ovn-controller/tasks/deploy.yml`, `setup-ovs.yml`; `roles/ovn-db/tasks/deploy.yml`;
 `roles/neutron/tasks/deploy.yml:2-23`, `bootstrap.yml:38`, `bootstrap_service.yml:2-21`]
 
-In 2023.1 the OVN controller play runs *before* the OVN database play. The neutron play deploys the server and *all*
+In 2023.2 the OVN controller play runs *before* the OVN database play. The neutron play deploys the server and *all*
 agents in a single play and a single handler flush. Agents are not deployed after the server has been verified.
 [NOT AVAILABLE] Whether the RPC layer tolerates the agents starting first.
 
@@ -268,7 +268,7 @@ Typical `deploy.yml` (Nova shown; Neutron adds `config-host` and runs its bootst
 | 2. Host configuration | `config-host.yml` (sysctl, modules, udev) | per host | yes |
 | 3. Config generation | `config.yml` (dirs, `config.json`, INI merges, policy, certs) | per host × per service × per file | yes |
 | 4. Container check | `check-containers.yml` (`compare_container`: container parameters, systemd unit file, `kolla_set_configs --check`) | per host × per container | yes |
-| 5. Bootstrap | `bootstrap.yml` (DB, user, grants) + `bootstrap_service.yml` (one-shot container: DB sync) | `run_once` / first host of the group | **yes** for most roles, Neutron included: its `bootstrap_neutron` DB-sync container has no `kolla_action` or `neutron_enable_rolling_upgrade` condition in 2023.1 (`roles/neutron/tasks/bootstrap.yml:38`, `bootstrap_service.yml:2-21`) |
+| 5. Bootstrap | `bootstrap.yml` (DB, user, grants) + `bootstrap_service.yml` (one-shot container: DB sync) | `run_once` / first host of the group | **yes** for most roles, Neutron included: its `bootstrap_neutron` DB-sync container has no `kolla_action` or `neutron_enable_rolling_upgrade` condition in 2023.2 (`roles/neutron/tasks/bootstrap.yml:38`, `bootstrap_service.yml:2-21`) |
 | 6. Flush handlers | `meta: flush_handlers` | notified hosts, in handler definition order | yes |
 | 7. Post steps | e.g. openvswitch `post-config.yml`, nova-cell discovery and `post-config.yml` | varies | yes |
 
@@ -302,7 +302,7 @@ Order caveats:
 | `stop` | no | no | no | no | no | no | `stop_container` for every enabled container on the host, honouring `skip_stop_containers` (`roles/service-stop/tasks/main.yml:2-12`) |
 | `precheck` | no | no | no | no | no | no | `prechecks` role + each role's `precheck.yml` (port checks, group validation) |
 | `validate-config` (`config_validate`, new) | no | no | no | no | no | no | `tools/kolla-ansible:553-555`. Runs `oslo-config-validator` inside each running container that has a validation list, and writes the errors under `service_config_validate_output_dir` on the deploy host (`roles/service-config-validate/tasks/main.yml:2-13`, `validate.yml:2-49`) |
-| `check` | – | – | – | – | – | – | **No longer a `kolla-ansible` command in 2023.1**: the wrapper has no `check` case (`tools/kolla-ansible:440-587`). The roles still carry a `check.yml`, reached only if `kolla_action=check` is passed to the playbooks some other way |
+| `check` | – | – | – | – | – | – | **No longer a `kolla-ansible` command in 2023.2**: the wrapper has no `check` case (`tools/kolla-ansible:440-587`). The roles still carry a `check.yml`, reached only if `kolla_action=check` is passed to the playbooks some other way |
 
 The combination **`genconfig` → (review the diff) → `deploy-containers --limit <batch>`** is the only built-in way to
 separate "write the config" from "apply it", and to apply in controlled batches. It works because `compare_container`
@@ -351,7 +351,7 @@ The bar lengths are illustrative only; no duration is known from the code.
   sync, Keystone registration, compute discovery (`wait_discover_computes.yml` runs for `all_computes_in_batch[0]`).
 - **MariaDB and RabbitMQ are not batched by `kolla_serial`.** Their role plays run all hosts in one batch; their
   handlers only add the hosts to restart groups, and the next plays restart those groups with `serial: "33%"`
-  (`mariadb.yml:14-40`, `rabbitmq.yml:26-41,82-98`). With three nodes that is one node per batch (ansible-core 2.14.18
+  (`mariadb.yml:14-40`, `rabbitmq.yml:26-41,82-98`). With three nodes that is one node per batch (ansible-core 2.15.13
   `lib/ansible/utils/helpers.py:32`). Each RabbitMQ node is put into maintenance mode before its restart
   (`roles/rabbitmq/tasks/restart_services.yml:9-17`)
   ([fact sheet B](../reference/factsheets/b-mariadb-rabbitmq-keystone.md)).
@@ -370,7 +370,7 @@ The bar lengths are illustrative only; no duration is known from the code.
 | Containers | All `create+start`: the container check finds no container, and the restart handler then starts a new one under its systemd unit [CODE `module_utils/kolla_container_worker.py:59-66`, `module_utils/kolla_docker_worker.py:360-369,384-403`]. Exception: on the bootstrap host (`groups[mariadb_shard_group][0]`), mariadb runs first as the one-shot `bootstrap_mariadb`, then a handler starts it with `--wsrep-new-cluster` and waits for its port and WSREP sync, and the "Restart bootstrap mariadb service" play runs `recreate_or_restart_container` on it (`roles/mariadb/tasks/bootstrap.yml:4-7`, `bootstrap_cluster.yml:2-27`, `roles/mariadb/handlers/main.yml:2-54`, `mariadb.yml:42-52`, `tasks/restart_services.yml:2-15`). [NOT AVAILABLE] Container counts, which depend on the inventory and the enable flags | Restart (config) or recreate (image or params) **only if** drift is detected; otherwise none [CODE `module_utils/kolla_container_worker.py:59-66`, `module_utils/kolla_docker_worker.py:360-382`] |
 | One-shot containers | DB bootstrap for every service, MariaDB and RabbitMQ bootstrap, fernet key generation, cell creation | DB sync containers **still run** for keystone, glance, cinder, placement, nova (API and cell DB sync, plus map_cell0, list_cells for cell0 and list_cells ×2), neutron, heat, plus barbican, octavia and others [CODE: in these roles `reconfigure.yml` imports `deploy.yml` and the bootstrap containers have no `kolla_action` guard, e.g. `roles/keystone/tasks/bootstrap_service.yml:33-50`; nova: `nova.yml:45-51,81-87`, `roles/nova/tasks/map_cell0.yml:2-30`, `list_cells` from `roles/nova-cell/tasks/create_cells.yml:2` and `discover_computes.yml:5`; neutron: `roles/neutron/tasks/bootstrap_service.yml:2-21`]. MariaDB/RabbitMQ bootstrap and the keystone Fernet bootstrap (`when: groups['keystone_fernet_running'] is not defined`, `roles/keystone/tasks/bootstrap_service.yml:52-75`) are not re-run |
 | Handler order effects | Every handler fires | Only notified handlers fire, but loop-notify widens them to all containers of the role on that host ([Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
-| Neutron DB sync (`bootstrap_neutron`) | runs | **runs too** in 2023.1 (no condition on `kolla_action` or `neutron_enable_rolling_upgrade`, `roles/neutron/tasks/bootstrap_service.yml:2-21`). The DB/user/grant tasks run as well |
+| Neutron DB sync (`bootstrap_neutron`) | runs | **runs too** in 2023.2 (no condition on `kolla_action` or `neutron_enable_rolling_upgrade`, `roles/neutron/tasks/bootstrap_service.yml:2-21`). The DB/user/grant tasks run as well |
 | Nova cell | `create_cell` | `update_cell` only if the transport URL or DB URL changed (`roles/nova-cell/tasks/create_cells.yml:31-55`) |
 | Fernet keys | generated | **re-distributed** from the first running keystone_fernet node to the others ([fact sheet B §3.6](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#36-fernet-key-lifecycle-fact-unless-marked), task flow in [§3.3](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#33-task-flow-per-kolla_action)) |
 | MariaDB | Galera bootstrap on the first host of the shard | cluster lookup; if config changed, restart plays with `serial: "33%"` (`mariadb.yml:14-40`) |
@@ -387,10 +387,10 @@ Handlers create ordering that is not visible in task files:
      (`roles/nova-cell/handlers/main.yml:74-151`).
    - openvswitch restarts `openvswitch_db` → waits → `openvswitch_vswitchd`
      (`roles/openvswitch/handlers/main.yml:2-29`).
-   - [CODE] ansible-core 2.14.18 copies the play's handler list in definition order into each host's state and walks it
+   - [CODE] ansible-core 2.15.13 copies the play's handler list in definition order into each host's state and walks it
      in that order, running the handlers notified for the host
-     (`lib/ansible/executor/play_iterator.py:192-197,430-452`).
-2. **Handlers of a play run on all notified hosts in parallel** (ansible-core 2.14.18: the linear strategy puts all
+     (`lib/ansible/executor/play_iterator.py:196-200,433-452`).
+2. **Handlers of a play run on all notified hosts in parallel** (ansible-core 2.15.13: the linear strategy puts all
    hosts in lockstep on the same handler, `lib/ansible/plugins/strategy/linear.py:84-123`). With `serial: 0`, every
    compute restarts `nova_compute` (and, through loop-notify, `nova_libvirt` and `nova_ssh`) in the same step.
 3. **Handler chains:**

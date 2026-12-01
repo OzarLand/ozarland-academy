@@ -44,7 +44,7 @@ kolla-ansible -i multinode -t nova reconfigure
 - **Scope:**
   - loadbalancer play (nova and nova-cell frontends; `site.yml:253-266`);
   - the 10 nova plays (`nova.yml:29-272`), the nova-cell play on **every compute**;
-  - `common` no longer runs under `-t nova`: in 2023.1 it is its own play, tagged `common` only (`site.yml:87-98`).
+  - `common` no longer runs under `-t nova`: in 2023.2 it is its own play, tagged `common` only (`site.yml:87-98`).
 - **One-shot:** 5 container runs (API DB sync, map_cell0, cell DB sync, list_cells ×2) plus RabbitMQ user/vhost,
   Keystone registration, SIGHUP of `nova_scheduler`, `discover_hosts` [CODE, when cell0 is mapped and the cell is
   unchanged: `roles/nova/tasks/bootstrap.yml:54-56`, `roles/nova-cell/tasks/bootstrap.yml:37-43`, `create_cells.yml:2`,
@@ -99,7 +99,7 @@ sequenceDiagram
 
 | Change | Files rewritten | Restarted on controllers | Restarted on **every compute** | Source |
 |---|---|---|---|---|
-| none | – | none unless a notifying task reports changed | none unless a notifying task reports changed | restart handlers run only when a notifying task reports changed ([Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)), and `check-containers` reports changed only for a missing or not-running container, a differing compared parameter, a `kolla_set_configs --check` exit 1/137 or Docker client error, or (new in 2023.1) a missing or different systemd unit file `kolla-<container>-container.service`, which is the case on the first run that creates these units (`module_utils/kolla_container_worker.py:59-90`, `module_utils/kolla_docker_worker.py:153-187`, `module_utils/kolla_systemd_worker.py:154-167`; [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)); [NOT AVAILABLE] whether every task reports unchanged on an unchanged cloud |
+| none | – | none unless a notifying task reports changed | none unless a notifying task reports changed | restart handlers run only when a notifying task reports changed ([Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)), and `check-containers` reports changed only for a missing or not-running container, a differing compared parameter, a `kolla_set_configs --check` exit 1/137 or Docker client error, or (new in 2023.2) a missing or different systemd unit file `kolla-<container>-container.service`, which is the case on the first run that creates these units (`module_utils/kolla_container_worker.py:59-90`, `module_utils/kolla_docker_worker.py:153-187`, `module_utils/kolla_systemd_worker.py:154-167`; [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)); [NOT AVAILABLE] whether every task reports unchanged on an unchanged cloud |
 | `/etc/kolla/config/nova.conf` (global override) | `nova.conf` of every nova service | nova_api, nova_scheduler, nova_conductor, nova_novncproxy | **nova_compute, nova_libvirt, nova_ssh** | both `Copying over nova.conf` loops merge `{{ node_custom_config }}/nova.conf` (`roles/nova/tasks/config.yml:64-82`, `roles/nova-cell/tasks/config.yml:69-89`); [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | `/etc/kolla/config/nova/nova-compute.conf` | `nova-compute/nova.conf` only | – | **nova_compute, nova_libvirt, nova_ssh** (libvirt and ssh by loop-notify) | `roles/nova-cell/tasks/config.yml:69-89`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | `/etc/kolla/config/nova/nova-scheduler.conf` | `nova-scheduler/nova.conf` only | nova_scheduler **+ nova_api** (loop-notify) | – | `roles/nova/tasks/config.yml:64-82`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
@@ -110,7 +110,7 @@ sequenceDiagram
 
 - **Tasks:** yes. The nova-cell play targets the whole `compute` group (`nova.yml:117-135`). The Ussuri count of
   remote module invocations per compute (46, 53 on the first compute) included the `common` tasks, which no longer run
-  under `-t nova`; read from the 2023.1 task files, the count is 26 per compute and 30 on compute001 ([Compute scaling
+  under `-t nova`; read from the 2023.2 task files, the count is 26 per compute and 30 on compute001 ([Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). Its number of
   task results is [NOT AVAILABLE].
 - **Restarts:** only where drift is detected. But most Nova-related changes are global ([Component dependencies
@@ -124,7 +124,7 @@ sequenceDiagram
   ordering restarts nova-ssh, then libvirt, *before* nova-compute [CODE] (`roles/nova-cell/handlers/main.yml:74-168`;
   handlers
   run in definition order: the iterator walks the play's handler list in order and runs each notified one, ansible-core
-  2.14.18 `lib/ansible/executor/play_iterator.py:197, :430-453`). With `libvirt_enable_sasl`, the libvirt handler also
+  2.15.13 `lib/ansible/executor/play_iterator.py:200, :433-452`). With `libvirt_enable_sasl`, the libvirt handler also
   notifies a readiness check and the SASL user creation, defined before the nova-compute handler
   (`roles/nova-cell/handlers/main.yml:96, :116-141`).
 
@@ -133,7 +133,7 @@ sequenceDiagram
 | Effect | Guaranteed by code | Depends on environment |
 |---|---|---|
 | nova-compute stop/start (SIGKILL after `docker_graceful_timeout`, 60 s by default, `group_vars/all.yml:140`) | yes, when drift | [NOT AVAILABLE] Whether VMs are unaffected, whether in-flight operations on that host fail or are left mid-task, and whether the service is reported down only if the restart exceeds `service_down_time` ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
-| libvirtd stop/start | yes, whenever nova-compute drifts | [NOT AVAILABLE] Whether VMs survive. [CODE] The container has `pid_mode: host`, `cgroupns_mode: host` (new in 2023.1), the host `/run` bind mount and `/sys/fs/cgroup` mounted rw (`roles/nova-cell/defaults/main.yml:8-9, :374, :376`), and the image's start scripts do nothing to QEMU, cgroups or `/var/run/libvirt` (kolla `docker/base/start.sh`, `docker/nova/nova-libvirt/extend_start.sh`; [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)). The open questions are therefore libvirt and Docker behaviour: where libvirtd puts QEMU (for example a host `machine.slice` scope), the stop (in 2023.1 each container is run by a systemd unit `kolla-<name>-container.service` whose `ExecStop` is `docker stop <name> -t <graceful_timeout>`, 60 s by default; the module stops or restarts that unit, or calls the Docker `stop` with the same timeout when no unit file exists; `module_utils/kolla_systemd_worker.py:20-39, :63-73`, `module_utils/kolla_docker_worker.py:362-384, :436-482`, `group_vars/all.yml:140, :152`; on a container whose entrypoint is dumb-init, kolla `docker/base/Dockerfile.j2:353`; which signals Docker sends, at the stop and after the timeout, is [NOT AVAILABLE]) and libvirtd re-attaching to running domains when it starts. [NOT AVAILABLE] Whether live migrations in progress fail, and whether libvirt API calls fail until libvirtd is back ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
+| libvirtd stop/start | yes, whenever nova-compute drifts | [NOT AVAILABLE] Whether VMs survive. [CODE] The container has `pid_mode: host`, `cgroupns_mode: host` (new in 2023.2), the host `/run` bind mount and `/sys/fs/cgroup` mounted rw (`roles/nova-cell/defaults/main.yml:8-9, :374, :376`), and the image's start scripts do nothing to QEMU, cgroups or `/var/run/libvirt` (kolla `docker/base/start.sh`, `docker/nova/nova-libvirt/extend_start.sh`; [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)). The open questions are therefore libvirt and Docker behaviour: where libvirtd puts QEMU (for example a host `machine.slice` scope), the stop (in 2023.2 each container is run by a systemd unit `kolla-<name>-container.service` whose `ExecStop` is `docker stop <name> -t <graceful_timeout>`, 60 s by default; the module stops or restarts that unit, or calls the Docker `stop` with the same timeout when no unit file exists; `module_utils/kolla_systemd_worker.py:20-39, :63-73`, `module_utils/kolla_docker_worker.py:360-382, :434-480`, `group_vars/all.yml:140, :152`; on a container whose entrypoint is dumb-init, kolla `docker/base/Dockerfile.j2:353`; which signals Docker sends, at the stop and after the timeout, is [NOT AVAILABLE]) and libvirtd re-attaching to running domains when it starts. [NOT AVAILABLE] Whether live migrations in progress fail, and whether libvirt API calls fail until libvirtd is back ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
 | nova-ssh stop/start | yes, with the above | [NOT AVAILABLE] Whether resize or cold-migration disk copies over port 8022 (`roles/nova-cell/defaults/main.yml:475`) are interrupted |
 | Scheduling | API and scheduler restarts are parallel on all controllers (serial 0) | [NOT AVAILABLE] Whether API calls fail during the restart window. [CODE] The scheduler gets SIGHUP on every run that reaches its hosts (cell-cache refresh, `nova.yml:140-156`); [NOT AVAILABLE] whether that is harmless |
 | Host mapping | `discover_hosts` runs every time | runs `nova-manage cell_v2 discover_hosts --by-service` to map newly registered computes (`roles/nova-cell/tasks/discover_computes.yml:14-18`, through `kolla_container_engine exec nova_conductor`); [NOT AVAILABLE] whether it affects existing instances |
@@ -161,7 +161,7 @@ sequenceDiagram
 - [Risk register](../risk/risk-register.md) — the risks this page names: [R1](../risk/risk-register.md#r1) (any config
   change touching nova-compute), [R2](../risk/risk-register.md#r2) (fleet-wide restarts after an `enable_*` change),
   [R3](../risk/risk-register.md#r3) (changing RabbitMQ group membership, password or port) and
-  [R24](../risk/risk-register.md#r24) (container stop timeout: `docker_graceful_timeout`, 60 s by default in 2023.1)
+  [R24](../risk/risk-register.md#r24) (container stop timeout: `docker_graceful_timeout`, 60 s by default in 2023.2)
 - [Nova](../components/nova.md) — service cards of the roles `nova` and `nova-cell`, and where to look
 - [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) — nova-libvirt: why
   its restart is special

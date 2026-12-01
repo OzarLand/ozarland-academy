@@ -74,19 +74,19 @@ and what stays open; the service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `mariadb`: the restart batches
-  have no `any_errors_fatal`; recovery stops healthy nodes; clustercheck started even when disabled. Status in 2023.1
+  have no `any_errors_fatal`; recovery stops healthy nodes; clustercheck started even when disabled. Status in 2023.2
   [CODE]: the restart plays set neither `any_errors_fatal` nor `max_fail_percentage` (`mariadb.yml:14-40`). A node that
   fails its port or WSREP wait (`roles/mariadb/tasks/restart_services.yml:18-45`) marks only its own host failed; when
   that is every host of the batch (always so with three nodes, one host per batch), ansible-core ends the playbook and
   the later batches are not restarted; when the batch has other hosts that succeed, the next batch still restarts its
-  nodes (ansible-core 2.14.18 `lib/ansible/executor/playbook_executor.py:204-208`, `lib/ansible/utils/helpers.py:25-32`;
+  nodes (ansible-core 2.15.13 `lib/ansible/executor/playbook_executor.py:204-208`, `lib/ansible/utils/helpers.py:25-32`;
   [R9](../risk/risk-register.md#r9)). Clustercheck: in deploy and reconfigure, the config and check tasks notify
   `restart mariadb-clustercheck` only for enabled items (`roles/mariadb/tasks/config.yml:42-53`,
   `check-containers.yml:13-18`); only recovery still starts it when disabled (`recover_cluster.yml:172-186,203-217`
   loop over `mariadb_services` with no `enabled` check). Whether the failed node is then still joining, and how large
   the quorum and availability risk is, [NOT AVAILABLE].
 - [Q6](../troubleshooting/open-questions.md#q6): "MariaDB rolling restart under load with a failure in wave 1: do later
-  waves proceed?" Status in 2023.1: control flow answered from the source [CODE], as in the row above: a failed batch
+  waves proceed?" Status in 2023.2: control flow answered from the source [CODE], as in the row above: a failed batch
   ends the playbook; a batch with a partial failure lets the next batch restart its nodes. [NOT AVAILABLE] Whether the
   failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the
   quorum and availability risk is.
@@ -104,7 +104,7 @@ and what stays open; the service card follows them.
   of the recursive chown on large trees (the MariaDB datadir among them).
 - [fact sheet B
   §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities),
-  "Operationally notable behaviour, risks and oddities", eleven items. Checked against 2023.1 [CODE]: reconfigure with
+  "Operationally notable behaviour, risks and oddities", eleven items. Checked against 2023.2 [CODE]: reconfigure with
   a galera.cnf change (now restarted by the `mariadb.yml` restart plays in `serial: "33%"` batches, not by the
   handlers, `roles/mariadb/handlers/main.yml:56-73`); clustercheck restart is not rolling (the handler runs in the role
   play, on all notified hosts at once, `handlers/main.yml:75-91`); WSREP-sync wait is only about 60 s (10 × 6 s,
@@ -130,7 +130,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | mariadb.yml (`import_playbook` at site.yml:385; 5 plays) |
+| Play | mariadb.yml (`import_playbook` at site.yml:401; 5 plays) |
 | Tags | mariadb |
 | Play host patterns | mariadb, mariadb_restart, mariadb_start, mariadb_bootstrap_restart |
 | Node types in play (example inventory) | control |

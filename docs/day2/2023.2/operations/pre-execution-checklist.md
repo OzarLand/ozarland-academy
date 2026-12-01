@@ -48,7 +48,7 @@ quiz:
   - q: "What does <code>-t common</code> do?"
     options: ["Nothing: it is a no-op", "It runs the common role (fluentd, kolla-toolbox, cron) in its own play"]
     answer: 1
-    explain: "In 2023.1 <code>common</code> is its own play, tagged <code>common</code>; in Ussuri the same tag was a no-op (step 7)."
+    explain: "In 2023.2 <code>common</code> is its own play, tagged <code>common</code>; in Ussuri the same tag was a no-op (step 7)."
 ---
 
 # Pre-execution checklist
@@ -67,7 +67,7 @@ What to check before running `kolla-ansible` against a production cloud. The che
      without that guard are no-ops, steps chained to guarded handlers, or bootstrap, check-containers or upgrade
      steps that genconfig never notifies (`tools/kolla-ansible:549-551`; e.g.
      `roles/nova-cell/handlers/main.yml:89-90, :114-115, :167-168`; `roles/swift/handlers/main.yml:2-4`). The Ussuri
-     exception, the unguarded handlers of the nova-hyperv role, no longer exists: 2023.1 has no `nova-hyperv` role and
+     exception, the unguarded handlers of the nova-hyperv role, no longer exists: 2023.2 has no `nova-hyperv` role and
      no Hyper-V support in `ansible/roles/`.
    - Then diff `/etc/kolla/<service>/` against the previous version. Keep `/etc/kolla` under version control on
      every host, or snapshot it before the run.
@@ -82,7 +82,7 @@ What to check before running `kolla-ansible` against a production cloud. The che
    §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)).
 3. **Know the batch size.**
    - `ANSIBLE_SERIAL` covers `reconfigure`/`upgrade`; `-e kolla_serial=N` covers `deploy`
-     (`tools/kolla-ansible:508, :517`).
+     (`tools/kolla-ansible:514, :523`).
    - mariadb and rabbitmq ignore it: their role plays have no `serial` and their restart plays use a fixed
      `serial: "33%"` (`mariadb.yml:20, :34`; `rabbitmq.yml:32, :88`).
    - cyborg uses the wrong variable (`site.yml:799`).
@@ -104,7 +104,7 @@ What to check before running `kolla-ansible` against a production cloud. The che
    - Prefer `--limit` and the narrowest tag.
    - Add `--skip-tags haproxy` when the frontends are not meant to change.
    - `-t common` now runs the common role (fluentd, kolla-toolbox, cron) in its own play; in Ussuri it was a no-op.
-     Service tags no longer run common: 2023.1 roles have no `meta` dependency on it (`site.yml:87-98`,
+     Service tags no longer run common: 2023.2 roles have no `meta` dependency on it (`site.yml:87-98`,
      `roles/common/tasks/main.yml:2`).
 8. **Rollback material.**
    - Previous `/etc/kolla/config`, `globals.yml`, `passwords.yml` and inventory under git.

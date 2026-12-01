@@ -45,7 +45,7 @@ check around a run and what stays open; the service card follows them.
 ### Before and after a run
 
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row
-  `openvswitch`: safe on its own "yes if unchanged"; **changed in 2023.1:** `system-id` and `hw-offload` are set
+  `openvswitch`: safe on its own "yes if unchanged"; **changed in 2023.2:** `system-id` and `hw-offload` are set
   through the `openvswitch_db` module in `kolla_toolbox`, and a change notifies `Restart openvswitch-vswitchd container`
   (`roles/openvswitch/tasks/post-config.yml:3-22`) [CODE]; whether the module reports *ok* when the value is already set
   is [NOT AVAILABLE] (the module is not in these sources). Image changes per host batch; prerequisite: the
@@ -64,11 +64,11 @@ check around a run and what stays open; the service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `openvswitch`: the Ussuri
-  `Set system-id` command that always reported changed is gone; 2023.1 uses the `openvswitch_db` module and restarts
+  `Set system-id` command that always reported changed is gone; 2023.2 uses the `openvswitch_db` module and restarts
   `openvswitch_vswitchd` when it reports changed (`roles/openvswitch/tasks/post-config.yml:3-22`) [CODE]. Whether it
   reports changed on an unchanged host: [NOT AVAILABLE].
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `ovs-dpdk`: the `pull` bug is
-  fixed in 2023.1 (`pull` imports `service-images-pull`, which reads `ovsdpdk_services` through
+  fixed in 2023.2 (`pull` imports `service-images-pull`, which reads `ovsdpdk_services` through
   `kolla_role_name: "ovsdpdk"`; `roles/ovs-dpdk/tasks/pull.yml:2-3`, `vars/main.yml:4`,
   `roles/service-images-pull/tasks/main.yml:14`); the NIC mapping file is still written once (`gen_config` only if the
   file is absent, `roles/ovs-dpdk/files/ovs-dpdkctl.sh:350-353`); the 300 s wait handler still has no port
@@ -89,7 +89,7 @@ check around a run and what stays open; the service card follows them.
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: agent, OVS and OVN images have no
   one-shot branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in kolla `docker/openvswitch/*`).
 - [F13](../reference/findings.md#f13), "The Nova deploy order" puts nova-compute before OVS and the Neutron agents on
-  new computes (`site.yml:559` imports `nova.yml` before the openvswitch play at `:546`) [CODE]; [NOT AVAILABLE] whether
+  new computes (`site.yml:559` imports `nova.yml` before the openvswitch play at `:561`) [CODE]; [NOT AVAILABLE] whether
   instances can be scheduled on such a compute before the later plays
   finish.
 - [fact sheet A §6.8](../reference/factsheets/a-infra-lb-ovn.md#68-operationally-notable), "Operationally notable" for
@@ -107,7 +107,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:546 |
+| Play | site.yml:561 |
 | Tags | openvswitch |
 | Play host patterns | openvswitch |
 | Node types in play (example inventory) | compute, network |

@@ -56,7 +56,7 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`.
   `roles/heat/templates/heat.conf.j2:12,16,19,46,52`, `roles/heat/defaults/main.yml:193`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in 2023.1: the systemd unit
+- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in 2023.2: the systemd unit
   stops the container with `docker stop -t <docker_graceful_timeout>`): drain long operations before restarts; raise
   `docker_graceful_timeout` if needed (it reaches the unit on the next restart).
 - [Reconfigure a single service
@@ -80,7 +80,7 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": Heat's bootstrap container
   does not re-apply a changed `heat_domain_admin_password` to Keystone [CODE].
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
-  finding that no longer holds as written in 2023.1. The role handlers pass `docker_common_options`, which carries
+  finding that no longer holds as written in 2023.2. The role handlers pass `docker_common_options`, which carries
   `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s) (`group_vars/all.yml:105,140,
   152-153`), and the container's systemd unit stops it with `docker stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:33`). On every restart, a service still running 60 s after SIGTERM is killed
@@ -99,7 +99,7 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`.
 - [fact sheet C §5.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#58-operational-notes),
   "Operational notes", four points: heat-engine restarts with stacks in progress (NOT AVAILABLE: upstream heat
   behaviour); with serial 0, every heat-engine restarts in the same handler flush on any heat.conf change; on upgrade
-  the db sync runs while old engines are still active, and all engines restart together after it (2023.1:
+  the db sync runs while old engines are still active, and all engines restart together after it (2023.2:
   config, check-containers, then `bootstrap_service.yml`, then the flush of handlers, `roles/heat/tasks/upgrade.yml:1-9`
   [CODE]); Heat does not touch compute hosts.
 - [fact sheet C §8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#8-not-available-list), items 8 and
@@ -117,7 +117,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:631 |
+| Play | site.yml:646 |
 | Tags | heat |
 | Play host patterns | heat-api, heat-api-cfn, heat-engine |
 | Node types in play (example inventory) | control |

@@ -11,7 +11,7 @@ What adding, removing or replacing a controller triggers on the rest of the plat
 `memcached` groups, which are children of `control` in the default inventory. The page gives no command line and no
 verification steps: it states what restarts, with the risks R3 and R4, lists what restarts when `control04` is added and
 `-t nova,neutron reconfigure` is run, and says that Galera and RabbitMQ membership changes need their own procedures
-(2023.1 has no automated member removal).
+(2023.2 has no automated member removal).
 
 The scenario section is written for the [assumed deployment](index.md#assumed-deployment).
 
@@ -29,9 +29,9 @@ The scenario section is written for the [assumed deployment](index.md#assumed-de
   all nova and neutron containers on all computes, and most control-plane services ([R3](../risk/risk-register.md#r3)
   and [R4](../risk/risk-register.md#r4) in [Risk register](../risk/risk-register.md)). A `memcached`-only change does
   not touch nova-compute (the compute `nova.conf` has no memcache list) but still restarts the neutron agents on
-  computes (`neutron.conf`) [CODE `inventory/multinode:89-93, :137-138`; no memcache setting in
+  computes (`neutron.conf`) [CODE `inventory/multinode:86-90, :121-122`; no memcache setting in
   `roles/nova-cell/templates/nova.conf.j2`; `roles/neutron/templates/neutron.conf.j2:125`].
-- Galera and RabbitMQ membership changes need their own procedures. 2023.1 has no automated member removal: the
+- Galera and RabbitMQ membership changes need their own procedures. 2023.2 has no automated member removal: the
   rabbitmq and mariadb roles never remove a node from the cluster, they only render the current group into the
   configuration (`roles/mariadb/templates/galera.cnf.j2:29`) (fact sheets
   [A](../reference/factsheets/a-infra-lb-ovn.md), [B](../reference/factsheets/b-mariadb-rabbitmq-keystone.md)).
@@ -52,7 +52,7 @@ The scenario section is written for the [assumed deployment](index.md#assumed-de
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) restarts the sibling
   containers.
 - **Plus:** RabbitMQ and Galera cluster joins, which need their own plays (`-t rabbitmq`, `-t mariadb`), now in the
-  separate playbooks `rabbitmq.yml` and `mariadb.yml` (`site.yml:385, :438`). Galera membership changes restart all DB
+  separate playbooks `rabbitmq.yml` and `mariadb.yml` (`site.yml:401, :454`). Galera membership changes restart all DB
   nodes (`galera.cnf` lists all nodes, `roles/mariadb/templates/galera.cnf.j2:29`); existing members restart in a play
   with `serial: "33%"` (`roles/mariadb/handlers/main.yml:56-73`, `mariadb.yml:14-26`) ([fact sheet B §1.4][sheet-b-14]
   and

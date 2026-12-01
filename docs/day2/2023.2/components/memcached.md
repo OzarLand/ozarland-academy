@@ -8,7 +8,7 @@ tags: [memcached, kolla-set-configs, inventory, risk, dependencies, bugs, unknow
 
 This page is the starting point for memcached, the `memcached` role: one container, `memcached`, on the control nodes of
 the example inventory (`inventory/multinode:121-122`), selected by the tags `memcached` and `memcache`
-(`site.yml:403-411`). In 2023.1 no role has a `common` dependency: `common` is its own play, tagged `common` only
+(`site.yml:403-411`). In 2023.2 no role has a `common` dependency: `common` is its own play, tagged `common` only
 (`site.yml:87-98`), so memcached is no longer an exception ([Tags §1](../risk/tags.md#1-where-tags-are-defined), row
 "Role-level tags") [CODE].
 The lists below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to
@@ -68,13 +68,13 @@ check around a run and what stays open; the service card follows them.
   "memcached": the sources do not establish whether cached tokens are lost when the membership changes or the container
   restarts, and the effect on auth latency and Horizon sessions.
 - [fact sheet A §3.8](../reference/factsheets/a-infra-lb-ovn.md#38-operationally-notable), "Operationally notable", four
-  items. Checked against 2023.1 [CODE]: all memcached instances restart at once (the play's `serial` is
+  items. Checked against 2023.2 [CODE]: all memcached instances restart at once (the play's `serial` is
   `kolla_serial`, default `0`, `site.yml:408`); adding or removing a memcached host is expensive (33 roles loop over
   `groups['memcached']` in their templates or defaults, [R4](../risk/risk-register.md#r4)); tag aliases differ: only
   `-t memcached` selects the memcached include of the loadbalancer play (`site.yml:229-233`), and that include renders
   a frontend only with `enable_haproxy_memcached` (default `no`, `group_vars/all.yml:772`,
   `roles/memcached/defaults/main.yml:11-13`), so with defaults the two tags differ in nothing visible; "memcached has
-  no `common` dependency" is no longer specific to memcached (no role has one in 2023.1, see above).
+  no `common` dependency" is no longer specific to memcached (no role has one in 2023.2, see above).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 14: memcached has no data volume and no
   persistence option [CODE]; whether every restart therefore empties the cache is [NOT AVAILABLE: memcached semantics].
 
@@ -86,7 +86,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:387 |
+| Play | site.yml:403 |
 | Tags | memcache, memcached |
 | Play host patterns | memcached |
 | Node types in play (example inventory) | control |

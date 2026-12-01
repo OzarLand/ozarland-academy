@@ -13,10 +13,10 @@ dependencies](dependencies.md) and [Nova deep dive](nova-deep-dive.md).
 <img src="../assets/images/S3-components.webp" width="1536" height="1024" loading="lazy" alt="LUMO, Ilyan and Noor, in a wheelchair and holding a brass inventory frame, look at two workbenches set with distinct models and brass instruments.">
 
 One row per service card. The columns "Role and tag", "Containers" and "Runs on" restate the card; "Runs on" is the
-card row "Node types running its containers", read with the 2023.1 example `multinode` inventory ([How to read a
+card row "Node types running its containers", read with the 2023.2 example `multinode` inventory ([How to read a
 service card](#how-to-read-a-service-card)). The MariaDB and RabbitMQ cards leave the play rows empty (their plays are
-in `mariadb.yml` and `rabbitmq.yml`, imported at `site.yml:401` and `:438`); their rows below are read from those
-playbooks and from `inventory/multinode` [CODE]. Chrony has no card: there is no `chrony` role in 2023.1.
+in `mariadb.yml` and `rabbitmq.yml`, imported at `site.yml:401` and `:454`); their rows below are read from those
+playbooks and from `inventory/multinode` [CODE]. Chrony has no card: there is no `chrony` role in 2023.2.
 
 ## OpenStack services
 
@@ -47,7 +47,7 @@ playbooks and from `inventory/multinode` [CODE]. Chrony has no card: there is no
 | [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`, tag `common` (its own play, `site.yml:87-98`; no other play runs it) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
 | [Open vSwitch](openvswitch.md) | role `openvswitch`, tag `openvswitch` | `openvswitch_db`, `openvswitch_vswitchd` | compute, network |
 | [OVN](ovn.md) | roles `ovn-controller` (tags `ovn`, `ovn-controller`) and `ovn-db` (tags `ovn`, `ovn-db`) | `ovn_controller`, `ovn_northd`, `ovn_nb_db`, `ovn_sb_db` | compute, control, network |
-| [Chrony](chrony.md) | none in 2023.1: no `roles/chrony`, no chrony play in `site.yml` | – | – |
+| [Chrony](chrony.md) | none in 2023.2: no `roles/chrony`, no chrony play in `site.yml` | – | – |
 | [iscsid / tgtd](iscsi.md) | role `iscsi`, tag `iscsi` | `iscsid`, `tgtd` | compute, control, storage |
 
 ## Across components
@@ -60,10 +60,10 @@ playbooks and from `inventory/multinode` [CODE]. Chrony has no card: there is no
 ## Roles without a component page
 
 Other roles: the roles that place containers on compute hosts (ceilometer, multipathd, collectd, telegraf, prometheus
-exporters, masakari, zun, kuryr, cyborg; skydive and nova-hyperv have no role in 2023.1, and `roles/monasca` only
-holds `tasks/cleanup.yml`) are in [fact sheet D
+exporters, masakari, zun, kuryr, cyborg; skydive, nova-hyperv and monasca have no role in 2023.2; zun is refused by the 2023.2
+prechecks) are in [fact sheet D
 §5](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#50-summary-table-compute-side);
-`bootstrap-servers` (in 2023.1 the ansible-collection-kolla roles `baremetal`, `docker`, `etc_hosts`, …) and the
+`bootstrap-servers` (in 2023.2 the ansible-collection-kolla roles `baremetal`, `docker`, `etc_hosts`, …) and the
 operational playbooks are in [fact sheet
 E](../reference/factsheets/e-host-bootstrap-ops-playbooks.md); every play, container, role and handler is listed in
 [Generated inventory](../reference/generated-inventory.md).
@@ -88,7 +88,7 @@ traced instead.
 ## How to read a service card
 
 For each core service: Kolla role, play in `site.yml`, tags, task flow for `deploy`/`reconfigure`, templates, handlers,
-key variables, and the node types its play touches with the 2023.1 example `multinode` inventory. "Play hosts" = every
+key variables, and the node types its play touches with the 2023.2 example `multinode` inventory. "Play hosts" = every
 host matched by the play's host patterns (before `enable_*` filtering). "Container hosts" = hosts where at least one
 container of the role is placed (group-based placement; `host_in_groups` expressions are summarised by their groups).
 

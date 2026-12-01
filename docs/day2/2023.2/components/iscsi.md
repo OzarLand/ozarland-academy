@@ -8,11 +8,11 @@ tags: [iscsi, bootstrap-servers, dependencies, bugs, unknowns]
 
 This page is the starting point for the `iscsi` role: the containers `iscsid` and `tgtd`, on the compute, control and
 storage nodes of the example inventory, selected by the tag `iscsi`. Its play runs only on hosts where
-`enable_iscsid` is true (`site.yml:433-442`), and in 2023.1 `enable_iscsid` is `enable_cinder` and
+`enable_iscsid` is true (`site.yml:433-442`), and in 2023.2 `enable_iscsid` is `enable_cinder` and
 `enable_cinder_backend_iscsi` only (`group_vars/all.yml:836`; Ussuri also counted `enable_ironic`). Inside the play,
 `iscsid` runs on `compute`, `cinder-volume` and `cinder-backup` hosts for cinder, and on `ironic-conductor` hosts when
 `enable_ironic` is set; `tgtd` runs only with the LVM backend and `cinder_target_helper: tgtadm`
-(`roles/iscsi/defaults/main.yml:6, :15, :61-72`) [CODE]. The lists below say where the study covers how to operate
+(`roles/iscsi/defaults/main.yml:6, :15, :62-73`) [CODE]. The lists below say where the study covers how to operate
 it, its impact, its dependencies and the evidence, what to check around a run and what stays open; the service card
 follows them.
 
@@ -66,15 +66,15 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   is free on the iscsid hosts, but 3260 is the target (tgtd) port).
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
-  11: both still hold in 2023.1. iscsid runs `iscsid -d 8 -f` (`roles/iscsi/templates/iscsid.json.j2:2`); the precheck
+  11: both still hold in 2023.2. iscsid runs `iscsid -d 8 -f` (`roles/iscsi/templates/iscsid.json.j2:2`); the precheck
   tests that `iscsi_port` (3260, `group_vars/all.yml:437`) is free on the iscsid hosts while no `iscsid` container
   exists yet (`roles/iscsi/tasks/precheck.yml:17-27`) [CODE].
-- New in 2023.1 [CODE]: the `iscsid` and `tgtd` containers no longer mount the `cinder` volume or `/sys/fs/cgroup`, and
+- New in 2023.2 [CODE]: the `iscsid` and `tgtd` containers no longer mount the `cinder` volume or `/sys/fs/cgroup`, and
   `tgtd` no longer mounts `iscsi_info` (`roles/iscsi/defaults/main.yml:40-58`). The precheck fails on RedHat-family
   hosts when `enable_tgtd` is true (`roles/iscsi/tasks/precheck.yml:29-35`); `cinder_target_helper` defaults to
   `lioadm` there (`group_vars/all.yml:1093`), so `tgtd` is not enabled by default on those hosts.
 - Ironic without the cinder iSCSI backend [CODE]: the `iscsid` service is enabled for `ironic-conductor` hosts
-  (`roles/iscsi/defaults/main.yml:6, :67-68`), but the play only targets `&enable_iscsid_True` hosts (`site.yml:41,
+  (`roles/iscsi/defaults/main.yml:6, :68-69`), but the play only targets `&enable_iscsid_True` hosts (`site.yml:41,
   :422`) and `enable_iscsid` no longer includes `enable_ironic` (`group_vars/all.yml:836`), so in that case the play
   matches no host and no `iscsid` container is deployed. [NOT AVAILABLE] Whether ironic needs one there.
 - [fact sheet D §8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#8-not-available-list):
@@ -98,7 +98,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:417 |
+| Play | site.yml:433 |
 | Tags | iscsi |
 | Play host patterns | iscsid, tgtd |
 | Node types in play (example inventory) | compute, control, storage |

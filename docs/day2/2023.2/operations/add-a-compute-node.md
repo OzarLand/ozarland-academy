@@ -31,12 +31,12 @@ kolla-ansible -i multinode deploy --limit compute501
 Details in [§2](#2-add-a-compute-node).
 
 - Facts for **all** hosts are still gathered, sequentially from `compute501` (`gather-facts.yml:30-54`; loop items
-  run one after another, ansible-core 2.14.18 `lib/ansible/executor/task_executor.py:261-338`). Enable fact caching for
+  run one after another, ansible-core 2.15.13 `lib/ansible/executor/task_executor.py:261-338`). Enable fact caching for
   large inventories: with cached facts the delegated `setup` is skipped (`gather-facts.yml:52-53`).
 - Discovery runs from the first compute of the batch, delegated to `nova-conductor[0]`. That host is outside the
-  limit, but `delegate_to` works: Ansible looks the delegated host up in the whole inventory [CODE ansible-core 2.14.18
+  limit, but `delegate_to` works: Ansible looks the delegated host up in the whole inventory [CODE ansible-core 2.15.13
   `lib/ansible/vars/manager.py:664-678`, `lib/ansible/inventory/manager.py:197-198`].
-- `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited; in 2023.1
+- `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited; in 2023.2
   the file is written by the `openstack.kolla.etc_hosts` role of ansible-collection-kolla, run by
   `openstack.kolla.baremetal` on the play hosts only: ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-3`,
   `roles/etc_hosts/tasks/etc-hosts.yml:25-37`; `kolla-host.yml:4-10`). Live
@@ -51,9 +51,9 @@ task files:
 - **On compute004:** 10 containers created, one per `compare_container` item of a compute: fluentd, kolla_toolbox,
   cron (`common`), iscsid (`enable_iscsid` follows the Cinder LVM backend), openvswitch_db, openvswitch_vswitchd,
   neutron_openvswitch_agent, nova_libvirt, nova_ssh, nova_compute (`roles/common/defaults/main.yml:4, :13, :25`;
-  `roles/iscsi/defaults/main.yml:4`, `group_vars/all.yml:653-654, :700`; `roles/openvswitch/defaults/main.yml:4, :20`;
+  `roles/iscsi/defaults/main.yml:4`, `group_vars/all.yml:788-789, :836`; `roles/openvswitch/defaults/main.yml:4, :20`;
   `roles/nova-cell/defaults/main.yml:3-18, :53-55`; groups in `inventory/multinode`). The Ussuri count of 11 included
-  `chrony`, which has no role in 2023.1 ([Compute scaling
+  `chrony`, which has no role in 2023.2 ([Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). The number of
   task results is [NOT AVAILABLE].
 - **Elsewhere (via `delegate_to`):**
@@ -86,7 +86,7 @@ task files:
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) — work per
-  compute host, read from the task files: the `compare_container` items of a compute (10 in 2023.1, §2)
+  compute host, read from the task files: the `compare_container` items of a compute (10 in 2023.2, §2)
 - [Execution flow
   §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences) —
   compute node deployment: what one compute host experiences

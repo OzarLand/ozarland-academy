@@ -1,15 +1,16 @@
 ---
 title: Ansible listings
-description: "ansible-core 2.14.18's own parse of the unmodified Kolla-Ansible 2023.1-eol playbooks: the --list-tags and --list-tasks listings and their limits."
+description: "ansible-core 2.15.13's own parse of the unmodified Kolla-Ansible 2023.2-eol playbooks: the --list-tags and --list-tasks listings and their limits."
 tags: [tags, evidence]
 ---
 
 # Ansible listings
 
-These two files are ansible-core 2.14.18's own parse of the unmodified Kolla-Ansible `2023.1-eol` playbooks, produced
-with the `multinode` example inventory, Kolla-Ansible 2023.1 installed in the virtual environment and
+These two files are ansible-core 2.15.13's own parse of the unmodified Kolla-Ansible `2023.2-eol` playbooks, produced
+with the `multinode` example inventory, Kolla-Ansible 2023.2 installed in the virtual environment and
 ansible-collection-kolla on the collections path. They list what the playbooks contain; nothing was executed against a
-host. They replace the Ansible 2.9.27 listings of the Ussuri study, which do not carry over.
+host. They replace the ansible-core 2.14.18 listings of the 2023.1 study, which do not carry over. Compared with 2023.1, the
+loadbalancer play is followed by the new `Apply role letsencrypt` play, so every later play number is one higher.
 
 | File | Command (from the kolla-ansible checkout, multinode inventory) |
 |---|---|

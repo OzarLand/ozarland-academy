@@ -1,14 +1,14 @@
 ---
 title: Chrony
-description: Chrony in 2023.1 - the chrony role, play, groups and image of Ussuri no longer exist; host time sync is the operator's job and is only checked by the prechecks.
+description: Chrony in 2023.2 - the chrony role, play, groups and image of Ussuri no longer exist; host time sync is the operator's job and is only checked by the prechecks.
 tags: [chrony, fluentd, cron, kolla-toolbox, tags, risk, dependencies, unknowns]
 ---
 
 # Chrony
 
-This page was the starting point for chrony, the `chrony` role of Ussuri. **2023.1 has no chrony role** [CODE]:
+This page was the starting point for chrony, the `chrony` role of Ussuri. **2023.2 has no chrony role** [CODE]:
 `ansible/roles/` has no `chrony` directory, `site.yml` has no chrony play (its first service play is "Apply role
-common", `site.yml:87-98`), `inventory/multinode` has no `chrony` or `chrony-server` group, and kolla 2023.1 has no
+common", `site.yml:87-98`), `inventory/multinode` has no `chrony` or `chrony-server` group, and kolla 2023.2 has no
 `docker/chrony` image. Kolla-Ansible no longer deploys a time service. Time sync is left to the host, and the only code
 that deals with it is a precheck ([Before and after a run](#before-and-after-a-run)). The page keeps its sections so
 that
@@ -18,14 +18,14 @@ links to it still resolve; each says what still applies.
 
 ### Operate
 
-- **Scenario:** none for chrony in 2023.1. The Ussuri use of `-t chrony` to push `common` changes is replaced by
+- **Scenario:** none for chrony in 2023.2. The Ussuri use of `-t chrony` to push `common` changes is replaced by
   `-t common` ([Apply `common` changes (fluentd, cron, kolla_toolbox)
   §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts)).
 - **Command:** [Apply `common` changes (fluentd, cron, kolla_toolbox)
   §1.1](../operations/apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox):
   `kolla-ansible -i multinode -t common reconfigure`.
 - [Command quick lookup by tag](../operations/command-quick-lookup.md), row `-t chrony reconfigure`: no `chrony` role or
-  play in 2023.1; only the `always`-tagged plays run (fact gathering, `site.yml:2` and `gather-facts.yml`; host
+  play in 2023.2; only the `always`-tagged plays run (fact gathering, `site.yml:2` and `gather-facts.yml`; host
   grouping, `site.yml:7-78`).
 - Host time sync itself is checked by `kolla-ansible prechecks` (`tools/kolla-ansible:444-446` sets
   `kolla_action=precheck`; the prechecks play runs on the group `kolla_action_precheck`, `site.yml:80-85`).
@@ -36,7 +36,7 @@ links to it still resolve; each says what still applies.
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `chrony`:
   nothing besides the `always` plays.
 - **Risks:** [R2](../risk/risk-register.md#r2) and [R25](../risk/risk-register.md#r25) no longer involve chrony: the
-  `common` play is reached with `-t common` or an untagged run (R25 does not apply to 2023.1).
+  `common` play is reached with `-t common` or an untagged run (R25 does not apply to 2023.2).
 
 ### Dependencies
 
@@ -49,10 +49,10 @@ links to it still resolve; each says what still applies.
 ### Evidence
 
 - **Fact sheet:** [fact sheet A §4](../reference/factsheets/a-infra-lb-ovn.md#4-chrony-role) describes the Ussuri role.
-- **Code for 2023.1:** `roles/prechecks/tasks/timesync_checks.yml:1-47` (host NTP daemon and clock checks),
+- **Code for 2023.2:** `roles/prechecks/tasks/timesync_checks.yml:1-47` (host NTP daemon and clock checks),
   `roles/prechecks/tasks/main.yml:7-9` (where they run), `roles/prechecks/defaults/main.yml:6` (the switch).
 - **Image side:** [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour): no chrony image in kolla
-  2023.1.
+  2023.2.
 - **Host side:** ansible-collection-kolla (`bootstrap-servers`) neither installs nor configures an NTP daemon (no
   `chrony` or `ntp` in its `roles/`), and no longer removes the host `chrony` package
   ([R14](../risk/risk-register.md#r14))
@@ -79,11 +79,11 @@ links to it still resolve; each says what still applies.
   [§4.8](../reference/factsheets/a-infra-lb-ovn.md#48-operationally-notable); [fact sheet D
   §5.12](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#512-chrony)): the VIP as internal time
   source, `ip_nonlocal_bind` on the chrony servers, the public pool default, a chrony restart stepping the clock. None
-  of them applies to 2023.1: there is no chrony container, configuration or VIP time source to restart or reconfigure.
+  of them applies to 2023.2: there is no chrony container, configuration or VIP time source to restart or reconfigure.
 - [NOT AVAILABLE] Which time source the hosts use, and how the operator configures it: the host NTP daemon is outside
   the Kolla-Ansible code. The precheck only proves that one of five daemons is active and that `timedatectl` reports a
   synchronised clock at precheck time; no deploy or reconfigure task checks it again.
-- [NOT AVAILABLE] What happens to a `chrony` container left on a host from an earlier release: no 2023.1 task stops,
+- [NOT AVAILABLE] What happens to a `chrony` container left on a host from an earlier release: no 2023.2 task stops,
   removes or checks it (no `chrony` reference in `ansible/` outside the precheck that looks at host services).
 - [R14](../risk/risk-register.md#r14): a `bootstrap-servers` re-run on a live host still removes host packages
   (`open-iscsi`, `libvirt*`, …), but `chrony` is no longer among them (ansible-collection-kolla
@@ -95,12 +95,12 @@ links to it still resolve; each says what still applies.
 
 The rows of the card are explained in [How to read a service card](index.md#how-to-read-a-service-card).
 
-<!-- Service card removed: there is no chrony role in 2023.1. -->
+<!-- Service card removed: there is no chrony role in 2023.2. -->
 
 ## Related
 
 - [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md) — `-t common
-  reconfigure`, the 2023.1 command that pushes `common` changes (it replaces `-t chrony reconfigure`)
+  reconfigure`, the 2023.2 command that pushes `common` changes (it replaces `-t chrony reconfigure`)
 - [Common: fluentd, cron, kolla_toolbox](common.md) — the `common` role and its own play
 - [HAProxy + Keepalived](haproxy-keepalived.md) — the loadbalancer role; the VIP is no longer a time source
 - [Component dependencies §5](dependencies.md#5-compute-node-dependency-summary) — the global inputs of a compute host

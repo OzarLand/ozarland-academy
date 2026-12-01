@@ -59,20 +59,20 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
   maintenance; batch with `--limit`; verify RabbitMQ cluster health first.
 - [R10](../risk/risk-register.md#r10), precautions for a RabbitMQ image change (`upgrade`): maintenance window; watch
-  for agent and compute services reported down. In 2023.1 `upgrade` no longer stops every broker: the restart play
+  for agent and compute services reported down. In 2023.2 `upgrade` no longer stops every broker: the restart play
   drains each node (`rabbitmq_upgrade` `drain`), recreates it and waits with `rabbitmqctl wait --timeout 60`, in
   `serial: "33%"` batches (`rabbitmq.yml:26-41`, `roles/rabbitmq/tasks/restart_services.yml:9-39`) [CODE].
 
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), first row `rabbitmq`: outward RabbitMQ
-  `pull` looks up `outward_rabbitmq_services`. Status in 2023.1: [CODE]: with outward RabbitMQ enabled, the outward
+  `pull` looks up `outward_rabbitmq_services`. Status in 2023.2: [CODE]: with outward RabbitMQ enabled, the outward
   plays set `project_name: outward_rabbitmq` (`rabbitmq.yml:71`) and no `kolla_role_name`, so
   `service-images-pull` looks up `outward_rabbitmq_services` (`roles/rabbitmq/tasks/pull.yml:2-3`,
   `roles/service-images-pull/tasks/main.yml:14`); that variable is not defined anywhere, the `vars` lookup raises an
-  undefined-variable error (ansible-core 2.14.18 `lib/ansible/plugins/lookup/vars.py:94-104`) and "Pull images" fails
+  undefined-variable error (ansible-core 2.15.13 `lib/ansible/plugins/lookup/vars.py:94-104`) and "Pull images" fails
   on the outward-rabbitmq hosts.
-- New in 2023.1 [CODE]: the outward post-configuration play includes the whole role, not `post-deploy.yml`
+- New in 2023.2 [CODE]: the outward post-configuration play includes the whole role, not `post-deploy.yml`
   (`rabbitmq.yml:100-115`, no `tasks_from`, unlike `:51-55` for `rabbitmq`). On `deploy` and `reconfigure` it
   therefore runs the deploy flow of the role again on the outward-rabbitmq hosts (`roles/rabbitmq/tasks/main.yml:2-3`)
   instead of `feature-flags.yml` (`post-deploy.yml:2`). [NOT AVAILABLE] Whether the outward brokers then run without
@@ -93,7 +93,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files [CODE].
 - [fact sheet B
   §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities),
-  "Operationally notable behaviour, risks and oddities", eight items. Checked against 2023.1 [CODE]: reconfigure with a
+  "Operationally notable behaviour, risks and oddities", eight items. Checked against 2023.2 [CODE]: reconfigure with a
   config change (now a drained restart in `serial: "33%"` batches, see R10 above); "upgrade = full outage of the
   message bus" no longer holds: `roles/rabbitmq/tasks/upgrade.yml:2-10` has no cluster-wide stop
   ([R10](../risk/risk-register.md#r10));
@@ -101,7 +101,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
   [NOT AVAILABLE], `group_by` order); scaling the rabbitmq group changes `transport_url` (the templates of 30 roles
   reference `rpc_transport_url`, grep of `roles/*/templates`; `group_vars/all.yml:249,259`); password change; the
   `kolla-ansible pull` bug with outward rabbitmq enabled (still present, see above); `check.yml` is empty
-  (`roles/rabbitmq/tasks/check.yml`), while `rabbitmq_hostname` no longer exists in 2023.1 (no match in `ansible/`);
+  (`roles/rabbitmq/tasks/check.yml`), while `rabbitmq_hostname` no longer exists in 2023.2 (no match in `ansible/`);
   the precheck still runs `getent` for every rabbit host on every rabbit host, N² lookups
   (`roles/rabbitmq/tasks/precheck.yml:65-69,155-159`).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 9 and 10: the RabbitMQ cookie is fixed at
@@ -118,7 +118,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | rabbitmq.yml (`import_playbook` at site.yml:438; 6 plays) |
+| Play | rabbitmq.yml (`import_playbook` at site.yml:454; 6 plays) |
 | Tags | rabbitmq |
 | Play host patterns | rabbitmq, rabbitmq_restart, outward-rabbitmq, outward_rabbitmq_restart |
 | Node types in play (example inventory) | control |

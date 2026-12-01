@@ -67,20 +67,20 @@ challenges:
       answer: 1
       explain: "A <code>run_once</code> task runs once per batch of its own play; compute discovery runs on the first compute of each nova-cell batch, so it repeats once per batch that contains computes <span class=\"ev ev-code\">CODE</span>."
       see: "operations/controlled-batches/#12-rolling-reconfigure-with-ansible_serial"
-    - q: "In 2023.1, does <code>kolla-ansible -t keystone reconfigure</code> also check and possibly restart the <code>common</code> containers (fluentd, kolla_toolbox, cron) on the keystone hosts?"
+    - q: "In 2023.2, does <code>kolla-ansible -t keystone reconfigure</code> also check and possibly restart the <code>common</code> containers (fluentd, kolla_toolbox, cron) on the keystone hosts?"
       options: ["Yes: <code>common</code> is a meta dependency of every role and inherits the tag", "Yes, but only on the loadbalancer hosts", "No: <code>common</code> is its own play, tagged <code>common</code> only, so it runs only under <code>-t common</code> or a run without tags"]
       answer: 2
-      explain: "No role has a <code>meta/</code> directory; <code>common</code> is a separate play with <code>tags: common</code>, so a service tag never touches the <code>common</code> containers in 2023.1."
+      explain: "No role has a <code>meta/</code> directory; <code>common</code> is a separate play with <code>tags: common</code>, so a service tag never touches the <code>common</code> containers in 2023.2."
       see: "operations/reconfigure-a-service/#2-execute-a-service-specific-tag-implicit-effects"
-    - q: "In 2023.1, does <code>-t neutron reconfigure</code> run the one-shot <code>bootstrap_neutron</code> container (<code>neutron-db-manage upgrade head</code>)?"
+    - q: "In 2023.2, does <code>-t neutron reconfigure</code> run the one-shot <code>bootstrap_neutron</code> container (<code>neutron-db-manage upgrade head</code>)?"
       options: ["No, never: the neutron DB sync is deploy-only", "Yes: it runs on every deploy and reconfigure, whatever <code>neutron_enable_rolling_upgrade</code>", "Only when <code>neutron_enable_rolling_upgrade</code> is <code>no</code>"]
       answer: 1
-      explain: "The quick lookup table says that in 2023.1 <code>bootstrap_neutron</code> runs on every deploy and reconfigure, whatever <code>neutron_enable_rolling_upgrade</code>; the untagged <code>reconfigure</code> runs the db sync of every enabled service, neutron included."
+      explain: "The quick lookup table says that in 2023.2 <code>bootstrap_neutron</code> runs on every deploy and reconfigure, whatever <code>neutron_enable_rolling_upgrade</code>; the untagged <code>reconfigure</code> runs the db sync of every enabled service, neutron included."
       see: "operations/command-quick-lookup/"
     - q: "Step 1 of the checklist runs <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code> before the real run. Why can it be run safely?"
       options: ["It writes config but restarts no Docker container: every container restart handler has <code>when: kolla_action != \"config\"</code>", "It writes nothing: it only prints the config it would render", "It restarts containers, but only one host at a time"]
       answer: 0
-      explain: "genconfig writes config but does not restart any Docker container; the handlers without that guard are no-ops, chained steps, or steps genconfig never notifies. The Ussuri nova-hyperv exception no longer exists in 2023.1. Then you diff <code>/etc/kolla/&lt;service&gt;/</code>."
+      explain: "genconfig writes config but does not restart any Docker container; the handlers without that guard are no-ops, chained steps, or steps genconfig never notifies. The Ussuri nova-hyperv exception no longer exists in 2023.2. Then you diff <code>/etc/kolla/&lt;service&gt;/</code>."
       see: "operations/pre-execution-checklist/"
   judge:
     - q: "You add one extra controller to the inventory. Why is this small change a large workload?"
@@ -112,12 +112,12 @@ challenges:
     - q: "On a fresh cloud where Keystone was never deployed, you run <code>kolla-ansible deploy -t nova</code>. What happens?"
       options: ["Kolla deploys Keystone first, because the nova role declares a dependency on it", "The run fails at Keystone registration: nothing enforces a dependency when you use tags", "Nova deploys fine and registers itself in Keystone later, once Keystone is deployed"]
       answer: 1
-      explain: "Nothing enforces a dependency when you use tags: <code>--tags</code> filters plays, and <code>-t nova</code> on a fresh cloud fails at Keystone registration if Keystone was never deployed <span class=\"ev ev-code\">CODE</span>. Kolla-Ansible never declares inter-service dependencies explicitly: in 2023.1 no role has a <code>meta</code> directory."
+      explain: "Nothing enforces a dependency when you use tags: <code>--tags</code> filters plays, and <code>-t nova</code> on a fresh cloud fails at Keystone registration if Keystone was never deployed <span class=\"ev ev-code\">CODE</span>. Kolla-Ansible never declares inter-service dependencies explicitly: in 2023.2 no role has a <code>meta</code> directory."
       see: "components/dependencies/#6-deployment-order-vs-runtime-dependency"
     - q: "You set <code>enable_barbican: yes</code>. The flag changes <code>nova.conf</code> and also <code>common</code>'s fluentd and cron files. Does a nova run restart <code>cron</code>, <code>fluentd</code> and <code>kolla_toolbox</code> on the nova hosts?"
       options: ["No: the nova roles have no <code>meta/</code>, so a nova run does not touch them; they restart only when the <code>common</code> play runs", "Yes: <code>common</code> is a meta dependency of nova, so its container check restarts them on every nova host", "Yes, but only on the computes, through loop-notify of the <code>nova_compute</code> handler"]
       answer: 0
-      explain: "In 2023.1 <code>common</code> is its own play tagged <code>common</code> and the nova roles have no <code>meta/</code> (no role dependency), so a nova run does not touch <code>cron</code>, <code>fluentd</code> or <code>kolla_toolbox</code>; an untagged or <code>-t common</code> run restarts them on every host of the <code>common</code> play <span class=\"ev ev-code\">CODE</span>."
+      explain: "In 2023.2 <code>common</code> is its own play tagged <code>common</code> and the nova roles have no <code>meta/</code> (no role dependency), so a nova run does not touch <code>cron</code>, <code>fluentd</code> or <code>kolla_toolbox</code>; an untagged or <code>-t common</code> run restarts them on every host of the <code>common</code> play <span class=\"ev ev-code\">CODE</span>."
       see: "components/nova-deep-dive/#23-configuration-dependencies-inputs-that-change-novas-files"
     - q: "You run <code>kolla-ansible deploy</code> with <code>--limit</code> set to one new compute host. Why does work still run on <code>control01</code>?"
       options: ["Because <code>--limit</code> is ignored by every play that includes the <code>compute</code> group", "It does not: <code>--limit</code> confines every action to the hosts you name", "Because <code>delegate_to: groups[x][0]</code> runs work on hosts outside the limit: the Neutron DB create/grant, the <code>bootstrap_neutron</code> container and cell discovery"]
@@ -129,10 +129,10 @@ challenges:
       answer: 1
       explain: "The cleanup at start is <span class=\"ev ev-code\">CODE</span>, but whether with the cleanup the routers on that node lose north-south and floating-IP connectivity until rebuilt, and whether HA routers fail over, is <span class=\"ev ev-na\">NOT AVAILABLE</span>. What <code>neutron-netns-cleanup</code> itself does is neutron code."
       see: "troubleshooting/what-is-not-known/#network-data-plane"
-    - q: "Kolla-Ansible 2023.1 also accepts ansible-core 2.13. If you run it with 2.13, do the study's statements about Ansible behaviour (loop-notify, tags, <code>run_once</code> with <code>serial</code>) still hold?"
-      options: ["Not established: only ansible-core 2.14.18 was read, so the behaviour of 2.13 is not available", "Yes: the study validated them with lab runs on both versions", "No: the study shows that 2.13 has no loop-notify"]
+    - q: "Kolla-Ansible 2023.2 also accepts ansible-core 2.14. If you run it with 2.14, do the study's statements about Ansible behaviour (loop-notify, tags, <code>run_once</code> with <code>serial</code>) still hold?"
+      options: ["Not established: only ansible-core 2.15.13 was read, so the behaviour of 2.14 is not available", "Yes: the study validated them with lab runs on both versions", "No: the study shows that 2.14 has no loop-notify"]
       answer: 0
-      explain: "Only one ansible-core version was read: Kolla-Ansible 2023.1 also accepts ansible-core 2.13 (<code>tools/kolla-ansible:10-11</code>), and its behaviour is <span class=\"ev ev-na\">NOT AVAILABLE</span>. The study rests only on reading source code, with no runtime or lab evidence."
+      explain: "Only one ansible-core version was read: Kolla-Ansible 2023.2 also accepts ansible-core 2.14 (<code>tools/kolla-ansible:10-11</code>), and its behaviour is <span class=\"ev ev-na\">NOT AVAILABLE</span>. The study rests only on reading source code, with no runtime or lab evidence."
       see: "reference/method-and-limits/#limits-of-this-study"
 ---
 
