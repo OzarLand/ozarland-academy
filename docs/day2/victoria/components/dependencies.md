@@ -110,7 +110,7 @@ flowchart LR
 | Component | Role / play | Hosts (example inventory) | Deploy-time needs | Runtime needs | Who depends on it |
 |---|---|---|---|---|---|
 | **Keepalived** | `haproxy` role, `site.yml:136` | `haproxy` → `network` | `ip_vs` module, sysctl `ip_nonlocal_bind` | VRRP between haproxy hosts (multicast default, router id 51) | Everything addressed by VIP |
-| **HAProxy** | `haproxy` role + 49 `loadbalancer.yml` includes | `haproxy` | facts of **all backend hosts** (backend lists use `hostvars[host].ansible_facts.hostname`) | backends | All APIs, MariaDB (DB address = VIP) |
+| **HAProxy** | `haproxy` role + 47 `loadbalancer.yml` includes | `haproxy` | facts of **all backend hosts** (backend lists use `hostvars[host].ansible_facts.hostname`) | backends | All APIs, MariaDB (DB address = VIP) |
 | **MariaDB/Galera** | `mariadb` role, `site.yml:471` (no `serial`) | `mariadb` → `control` | `kolla_toolbox`; Galera bootstrap logic ([fact sheet B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb)) | HAProxy (clustercheck on port 4569) | Every service with a DB |
 | **RabbitMQ** | `rabbitmq` role, `site.yml:535` (no `serial`) | `rabbitmq` → `control` | erlang cookie, `/etc/hosts` (from `bootstrap-servers`) | – | Every service with RPC/notifications |
 | **Memcached** | `memcached` role, `site.yml:481` (no `common` dependency) | `memcached` → `control` | – | – | Keystone, all keystonemiddleware users, Horizon sessions |

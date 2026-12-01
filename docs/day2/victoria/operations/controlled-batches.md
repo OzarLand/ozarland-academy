@@ -16,7 +16,7 @@ scenarios:
     choices:
       - text: "Let the colleague run <code>-t nova reconfigure</code> now: it only applies the nova fix."
         verdict: "avoid"
-        why: "Between <code>genconfig</code> and the last batch, any other Kolla run that reaches those hosts applies the pending drift in files listed in <code>config_files</code> <span class=\"ev ev-code\">CODE</span>. That includes an unrelated <code>-t chrony</code> run that touches common (it checks the common containers, not the nova ones); <code>-t nova</code> reaches the computes. The remaining computes would restart outside your batches."
+        why: "Between <code>genconfig</code> and the last batch, any other Kolla run that reaches those hosts applies the pending drift in files listed in <code>config_files</code> <span class=\"ev ev-code\">CODE</span>. That includes an unrelated <code>-t common</code> run (it checks the common containers, not the nova ones; in Victoria <code>-t chrony</code> no longer reaches common); <code>-t nova</code> reaches the computes. The remaining computes would restart outside your batches."
       - text: "Reboot the remaining computes first and run the batches afterwards."
         verdict: "risky"
         why: "Hosts restarted by Docker or reboot also pick up the new config, because <code>COPY_ALWAYS</code> copies the files and rewrites <code>/run_command</code> at container start <span class=\"ev ev-code\">CODE</span>. The new config would be applied by the reboots, not by your controlled batches."
@@ -131,8 +131,8 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
 Caveats:
 
 - Between steps 1 and 3, **any other Kolla run that reaches those hosts applies the pending drift in files listed in
-  `config_files`**. That includes an unrelated `-t chrony` run that touches common: the nova containers are not
-  checked by it, but the common ones are.
+  `config_files`**. That includes an unrelated `-t common` run: the nova containers are not checked by it, but
+  the common ones are (in Victoria `-t chrony` no longer reaches common, `site.yml:111-122`).
 - Drift confined to `config.json`'s `command` or `permissions` (e.g. memcached's `-m`/`-c`, whose `config_files` is
   empty) is never detected: `kolla_set_configs --check` compares only `config_files` (kolla
   `docker/base/set_configs.py:417-420`, [Kolla images

@@ -1,10 +1,10 @@
 ---
 title: Technical findings
-description: The fifteen headline findings of the Kolla-Ansible victoria-eol source study, F1 to F15, each with its evidence and why it matters.
+description: The fifteen headline findings of the Kolla-Ansible victoria-eol source study, F1 to F15, each with its evidence and why it matters; F2 and F11 no longer hold in Victoria.
 tags: [evidence, loop-notify, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, docker]
 remember:
   - "Restart blast radius is per role-on-host, not per container: a nova-compute-only change restarts <code>nova_libvirt</code> and <code>nova_ssh</code>. <span class=\"ev ev-code\">CODE</span>"
-  - "<code>-t common</code> is a no-op: <code>common</code> changes (fluentd/cron/toolbox) are applied by whatever run first reaches the host, often unexpectedly. <span class=\"ev ev-code\">CODE</span>"
+  - "<code>-t common</code> is no longer a no-op in Victoria: <code>common</code> is a play of its own, which <code>-t common</code> selects and a service tag skips. <span class=\"ev ev-code\">CODE</span>"
   - "<code>docker_graceful_timeout</code> is ignored: every stop sends SIGKILL to a container still running 10 s after SIGTERM. <span class=\"ev ev-code\">CODE</span>"
   - "Same-tag image rebuilds are not picked up by <code>deploy</code>/<code>reconfigure</code>/<code>upgrade</code>: only absent images are pulled; an explicit <code>pull</code> is required. <span class=\"ev ev-code\">CODE</span>"
   - "<code>--limit</code> does not confine actions: \"only the new compute\" still executes DB-sync containers on a controller. <span class=\"ev ev-code\">CODE</span>"
@@ -16,13 +16,13 @@ quiz:
     see: "f3--docker_graceful_timeout-and-docker_client_timeout-are-ignored"
   - q: "In Victoria, what does <code>-t common</code> do?"
     options: ["Nothing: it is a no-op, because tags on the dynamic <code>include_tasks</code> do not propagate to the included tasks", "It renders the common configs and restarts what changed"]
-    answer: 0
-    explain: "<code>-t common</code> is a no-op <span class=\"ev ev-code\">CODE</span>. <code>common</code> changes (fluentd/cron/toolbox) are applied by whatever run first reaches the host, often unexpectedly."
+    answer: 1
+    explain: "F2 no longer holds in Victoria <span class=\"ev ev-code\">CODE</span>: <code>common</code> is a play of its own tagged <code>common</code>, whose included tasks inherit the play tag. A service tag such as <code>-t nova</code> no longer runs it."
     see: "f2---t-common-is-a-no-op"
   - q: "In Victoria, with default flags, does <code>reconfigure</code> run Neutron's DB sync?"
     options: ["Yes: as for most services, it re-runs the DB-sync bootstrap container", "Only when <code>neutron_enable_rolling_upgrade</code> is left at its default", "No: with the default <code>neutron_enable_rolling_upgrade: \"yes\"</code>, <code>bootstrap_neutron</code> runs on <code>deploy</code> but is skipped on <code>reconfigure</code>"]
-    answer: 2
-    explain: "Neutron is the exception to <code>reconfigure</code> = <code>deploy</code> <span class=\"ev ev-code\">CODE</span>: a reconfigure re-runs Neutron's DB create/grant tasks but not its DB sync. Only non-default flags (<code>enable_neutron_sfc</code>, or <code>neutron_enable_rolling_upgrade: \"no\"</code>) make it apply Neutron schema migrations."
+    answer: 0
+    explain: "The Ussuri Neutron exception is gone in Victoria <span class=\"ev ev-code\">CODE</span>: <code>bootstrap_neutron</code> has no condition any more and runs on every <code>deploy</code> and <code>reconfigure</code>, migrating neutron and each enabled subproject."
     see: "f5--reconfigure--deploy"
 ---
 
@@ -40,8 +40,9 @@ The study consolidates three things. This page holds the first:
 > **Key answers**
 >
 > - **Fifteen headline findings ([F1–F15](#f1))**, each with its evidence and why it matters, among them loop-notify
->   amplification ([F1](#f1)), the `-t common` no-op ([F2](#f2)), the ignored stop timeout ([F3](#f3)), same-tag image
->   rebuilds ([F4](#f4)) and `reconfigure` = `deploy` ([F5](#f5)) ([Headline findings](#headline-findings)).
+>   amplification ([F1](#f1)), the ignored stop timeout ([F3](#f3)), same-tag image rebuilds ([F4](#f4)) and
+>   `reconfigure` = `deploy` ([F5](#f5)) ([Headline findings](#headline-findings)). Two Ussuri findings no longer hold
+>   in Victoria: the `-t common` no-op ([F2](#f2)) and the `ml2_conf.ini` merge into the OVS agent ([F11](#f11)).
 
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence
 labels](../start/conventions.md#evidence-labels). The study rests only on reading source code; no run against a host is
@@ -52,7 +53,7 @@ used as evidence.
 | # | Finding |
 |---|---|
 | [F1](#f1) | Loop-notify amplification |
-| [F2](#f2) | `-t common` is a no-op |
+| [F2](#f2) | `-t common` is a no-op (no longer holds in Victoria) |
 | [F3](#f3) | `docker_graceful_timeout` and `docker_client_timeout` are ignored |
 | [F4](#f4) | Same-tag image rebuilds are not picked up by `deploy`/`reconfigure`/`upgrade` |
 | [F5](#f5) | `reconfigure` = `deploy` |
@@ -61,7 +62,7 @@ used as evidence.
 | [F8](#f8) | `--limit` does not confine actions |
 | [F9](#f9) | With `--limit`, all hosts' facts are gathered sequentially |
 | [F10](#f10) | `kolla_serial` makes `run_once` steps repeat per batch |
-| [F11](#f11) | The `openvswitch_agent.ini` merge includes the operator's `ml2_conf.ini` overrides |
+| [F11](#f11) | The `openvswitch_agent.ini` merge includes the operator's `ml2_conf.ini` overrides (no longer holds in Victoria) |
 | [F12](#f12) | The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start when `enable_neutron_agent_ha: yes` |
 | [F13](#f13) | The Nova deploy order puts nova-compute before OVS and the Neutron agents on new computes |
 | [F14](#f14) | `kolla_set_configs --check` has blind spots |
@@ -81,11 +82,15 @@ used as evidence.
 
 ### F2 — `-t common` is a no-op
 
+**No longer holds in Victoria** [CODE]. `common` is a play of its own, with play-level `tags: common`
+(`site.yml:111-122`), and no role has a `meta/` directory, so nothing else reaches the role. The included tasks inherit
+the play tag, so `-t common` renders the common configs and restarts what changed.
+
 | | |
 |---|---|
-| **Finding** | **`-t common` is a no-op.** Tags on the dynamic `include_tasks` do not propagate to the included tasks |
-| **Evidence** | [CODE] `roles/common/tasks/main.yml:1-10`; ansible 2.9.27 `lib/ansible/playbook/task_include.py:135-154`, `lib/ansible/playbook/block.py:311-314,329-360,378-380`, `lib/ansible/plugins/strategy/linear.py:371` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)) |
-| **Why it matters** | `common` changes (fluentd/cron/toolbox) are applied by whatever run first reaches the host, often unexpectedly |
+| **Finding** | **Ussuri:** `-t common` was a no-op, because tags on the dynamic `include_tasks` do not propagate to the included tasks. **Victoria:** `roles/common/tasks/main.yml:1-2` is a bare `include_tasks: "{{ kolla_action }}.yml"`, reached only from the `Apply role common` play; `-t common` runs it on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` hosts, and a service tag (e.g. `-t nova`) skips it |
+| **Evidence** | [CODE] `site.yml:111-122`; `roles/common/tasks/main.yml:1-2`; ansible 2.9.27 `lib/ansible/playbook/block.py:329-360`, `lib/ansible/plugins/strategy/linear.py:371` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)); [list-tags-site.txt](listings/list-tags-site.txt) play #6 |
+| **Why it matters** | `common` changes (fluentd/cron/toolbox) are applied by a full run or by `-t common`, and no longer by a service run. Enabling a service with `-t <svc>` leaves its fluentd input and logrotate entry out until then ([Apply `common` changes](../operations/apply-common-changes.md)) |
 
 <a id="f3"></a>
 
@@ -113,9 +118,9 @@ used as evidence.
 
 | | |
 |---|---|
-| **Finding** | **`reconfigure` = `deploy`** for 70 of the 72 roles that have a `tasks/reconfigure.yml` (67 via `import_tasks: deploy.yml`, plus congress, mongodb and nova-hyperv via `include_tasks: deploy.yml`; only swift and bifrost have their own logic). A reconfigure re-runs Keystone registration, DB creation/grants and the DB-sync bootstrap containers of most services. Neutron is the exception: with the default `neutron_enable_rolling_upgrade: "yes"`, `bootstrap_neutron` runs on `deploy` but is skipped on `reconfigure`, so a reconfigure re-runs Neutron's DB create/grant tasks but not its DB sync |
-| **Evidence** | [CODE] `roles/*/tasks/reconfigure.yml`; `roles/neutron/tasks/bootstrap_service.yml:21-22,24-46`, `roles/neutron/defaults/main.yml:615`. One-shot containers counted from the code: `-t nova` starts 5 on `control01` when cell0 is mapped and the cell is unchanged (API DB sync, `map_cell0`, cell DB sync, `list_cells` ×2: `roles/nova/tasks/bootstrap.yml:52-54`, `map_cell0.yml:2-26`, `roles/nova-cell/tasks/bootstrap.yml:38-40`, `create_cells.yml:2-3`, `discover_computes.yml:5`); on `-t neutron reconfigure` with default flags the neutron role starts none (`roles/neutron/tasks/bootstrap_service.yml:21-22,41-42`, `group_vars/all.yml:683`). [NOT AVAILABLE] Totals for a run without a tag, which depend on the enabled services |
-| **Why it matters** | A "reconfigure" can apply schema migrations if the image tag moved, for most services; for Neutron only with non-default flags: `enable_neutron_sfc` (the `bootstrap_neutron_sfc` container runs `neutron-db-manage --subproject networking-sfc … upgrade head` on every reconfigure) or `neutron_enable_rolling_upgrade: "no"` (full `bootstrap_neutron`). There is never a "config only" path except `genconfig` + `deploy-containers` |
+| **Finding** | **`reconfigure` = `deploy`** for 67 of the 69 roles that have a `tasks/reconfigure.yml` (all via `import_tasks: deploy.yml`; only swift and bifrost have their own logic). A reconfigure re-runs Keystone registration, DB creation/grants and the DB-sync bootstrap containers of the services. The Ussuri Neutron exception is gone: `bootstrap_neutron` is imported without any condition and runs on every `deploy` and `reconfigure`; `neutron_enable_rolling_upgrade` is read only by `upgrade.yml` |
+| **Evidence** | [CODE] `roles/*/tasks/reconfigure.yml`; `roles/neutron/tasks/bootstrap.yml:36`, `roles/neutron/tasks/bootstrap_service.yml:1-21`, `roles/neutron/tasks/upgrade.yml:2-6`, `roles/neutron/defaults/main.yml:615`. One-shot containers counted from the code: `-t nova` starts 5 on `control01` when cell0 is mapped and the cell is unchanged (API DB sync, `map_cell0`, cell DB sync, `list_cells` ×2: `roles/nova/tasks/bootstrap.yml:52-54`, `map_cell0.yml:2-26`, `roles/nova-cell/tasks/bootstrap.yml:38-40`, `create_cells.yml:2-3`, `discover_computes.yml:5`); on `-t neutron reconfigure` the neutron role starts one, `bootstrap_neutron` on the first `neutron-server` host (`roles/neutron/tasks/bootstrap_service.yml:17-21`). [NOT AVAILABLE] Totals for a run without a tag, which depend on the enabled services |
+| **Why it matters** | A "reconfigure" applies schema migrations if the image tag moved, for Neutron too (`neutron-db-manage … upgrade head` for neutron and each enabled subproject, kolla `docker/neutron/neutron-server/extend_start.sh:5-13`; the separate Ussuri `bootstrap_neutron_sfc` container no longer exists). There is never a "config only" path except `genconfig` + `deploy-containers` |
 
 <a id="f6"></a>
 
@@ -144,7 +149,7 @@ used as evidence.
 | | |
 |---|---|
 | **Finding** | **`--limit` does not confine actions.** `delegate_to: groups[x][0]` runs work on hosts outside the limit. With `deploy --limit` set to a compute host, `control01` (the first `neutron-server` and `nova-conductor` host of the `multinode` inventory) runs the Neutron DB create/grant and the `bootstrap_neutron` container, plus cell discovery (`nova_list_cells`, `openstack compute service list`, `nova-manage cell_v2 discover_hosts`). The nova-cell RabbitMQ user/vhost creation is also delegated (to the first RabbitMQ host), but it runs only when the first nova-conductor is inside the limit, so a limit to compute hosts does not run it |
-| **Evidence** | [CODE] `site.yml:750-764` and `nova.yml:117-126` (both plays include `compute`); `roles/neutron/tasks/bootstrap.yml:12-13,31-32`, `bootstrap_service.yml:19-22`; `roles/nova-cell/tasks/wait_discover_computes.yml:41-42,86-89`, `discover_computes.yml:4-21`, `get_cell_settings.yml:2-16`; `roles/nova-cell/tasks/rabbitmq.yml:10-12`; `inventory/multinode:3-5,133-134,295-296,317-318` |
+| **Evidence** | [CODE] `site.yml:750-764` and `nova.yml:117-126` (both plays include `compute`); `roles/neutron/tasks/bootstrap.yml:12-13,31-32`, `bootstrap_service.yml:20-21`; `roles/nova-cell/tasks/wait_discover_computes.yml:41-42,86-89`, `discover_computes.yml:4-21`, `get_cell_settings.yml:2-16`; `roles/nova-cell/tasks/rabbitmq.yml:10-12`; `inventory/multinode:3-5,133-134,295-296,317-318` |
 | **Why it matters** | "Only the new compute" still executes DB-sync containers on a controller |
 
 <a id="f9"></a>
@@ -171,11 +176,15 @@ used as evidence.
 
 ### F11 — The `openvswitch_agent.ini` merge includes the operator's `ml2_conf.ini` overrides
 
+**No longer holds in Victoria** [CODE]. `ml2_conf.ini` is rendered only for `neutron-server` and
+`neutron-infoblox-ipam-agent`; `openvswitch_agent.ini` and `linuxbridge_agent.ini` have their own template and override
+files ([R5](../risk/risk-register.md#r5)).
+
 | | |
 |---|---|
-| **Finding** | **The `openvswitch_agent.ini` merge** includes the operator's `ml2_conf.ini` overrides |
-| **Evidence** | [CODE] `roles/neutron/tasks/config.yml:184-199` |
-| **Why it matters** | Server-side ML2 changes restart every OVS agent |
+| **Finding** | **Ussuri:** the `openvswitch_agent.ini` merge included the operator's `ml2_conf.ini` overrides ("TODO(mnasiadka): Remove in V"). **Victoria:** `openvswitch_agent.ini` merges `templates/openvswitch_agent.ini.j2` with `neutron/openvswitch_agent.ini` and `neutron/<host>/openvswitch_agent.ini` only |
+| **Evidence** | [CODE] `roles/neutron/tasks/config.yml:145-165` (`services_need_ml2_conf_ini`), `:184-199` (`openvswitch_agent.ini`) |
+| **Why it matters** | Server-side ML2 changes no longer restart every OVS agent; they restart `neutron_server`, and through loop-notify every neutron container on a host that also runs neutron-server ([F1](#f1), [R5](../risk/risk-register.md#r5)). An agent option that an Ussuri cloud kept in `ml2_conf.ini` stops reaching the agents on the first Victoria run; it belongs in `neutron/openvswitch_agent.ini` (or `linuxbridge_agent.ini`) |
 
 <a id="f12"></a>
 
@@ -213,8 +222,8 @@ used as evidence.
 
 | | |
 |---|---|
-| **Finding** | **What the bootstrap containers run differs per image.** Nova's bootstrap containers run with `KOLLA_UPGRADE` (schema sync, no online data migrations outside `upgrade`). Placement's `KOLLA_BOOTSTRAP` container also runs `online_data_migrations`, on every deploy/reconfigure. Heat's does not re-apply a changed `heat_domain_admin_password` to Keystone. neutron-server's migrates `neutron-dynamic-routing`, which the rolling `upgrade` never migrates |
-| **Evidence** | [CODE] kolla `docker/nova/nova-api/extend_start.sh:9-25`, `docker/nova/nova-conductor/extend_start.sh:3-17`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/heat/heat-api/extend_start.sh:5-17`, `docker/neutron/neutron-server/extend_start.sh:5-12,34-38`; `roles/nova/tasks/bootstrap_service.yml:13`, `roles/nova-cell/tasks/bootstrap_service.yml:11`, `roles/placement/tasks/bootstrap_service.yml:11`, `roles/heat/tasks/bootstrap_service.yml:11,21`, `roles/neutron/defaults/main.yml:412` |
+| **Finding** | **What the bootstrap containers run differs per image.** Nova's bootstrap containers run with `KOLLA_UPGRADE` (schema sync, no online data migrations outside `upgrade`). Placement's `KOLLA_BOOTSTRAP` container also runs `online_data_migrations`, on every deploy/reconfigure. Heat's does not re-apply a changed `heat_domain_admin_password` to Keystone. In Ussuri, neutron-server's bootstrap migrated `neutron-dynamic-routing`, which the rolling `upgrade` never migrated; in Victoria both migrate neutron and the same enabled subprojects (`networking-sfc`, `neutron-dynamic-routing`, `neutron-vpnaas` when enabled) |
+| **Evidence** | [CODE] kolla `docker/nova/nova-api/extend_start.sh:9-25`, `docker/nova/nova-conductor/extend_start.sh:3-17`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/heat/heat-api/extend_start.sh:5-17`, `docker/neutron/neutron-server/extend_start.sh:5-13,27-32`; `roles/nova/tasks/bootstrap_service.yml:13`, `roles/nova-cell/tasks/bootstrap_service.yml:11`, `roles/placement/tasks/bootstrap_service.yml:11`, `roles/heat/tasks/bootstrap_service.yml:11,21`, `roles/neutron/defaults/main.yml:563-569,610,616` |
 | **Why it matters** | What a "reconfigure" or a tag-changing "deploy" does to databases depends on the image, not only on kolla-ansible ([Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run)) |
 
 ## Related

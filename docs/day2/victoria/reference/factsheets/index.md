@@ -13,7 +13,7 @@ Ansible source (ansible 2.9.27 `lib/ansible/...`). Anything these sources do not
 
 | Sheet | Scope |
 |---|---|
-| [A — infra / load balancing / OVN](a-infra-lb-ovn.md) | `haproxy` (+ keepalived, the 49 per-service `loadbalancer.yml` includes), `haproxy-config`, `memcached`, `chrony`, `ovn`, `ovs-dpdk`, `service-cert-copy`, `certificates.yml` |
+| [A — infra / load balancing / OVN](a-infra-lb-ovn.md) | `haproxy` (+ keepalived, the 47 per-service `loadbalancer.yml` includes), `haproxy-config`, `memcached`, `chrony`, `ovn`, `ovs-dpdk`, `service-cert-copy`, `certificates.yml` |
 | [B — MariaDB / RabbitMQ / Keystone](b-mariadb-rabbitmq-keystone.md) | Galera bootstrap/recovery/backup and rolling restart; RabbitMQ (incl. outward); Keystone fernet keys and runtime coupling |
 | [C — Glance / Placement / Cinder / Horizon / Heat](c-glance-placement-cinder-horizon-heat.md) | per-role flow, bootstrap on reconfigure, dependencies, restart impact |
 | [D — Barbican / Octavia / Swift / Manila + compute-side roles](d-barbican-octavia-swift-manila-compute-roles.md) | control-plane roles and every role that places containers on compute hosts; templates embedding host lists |
@@ -72,7 +72,7 @@ The list includes `neutron.conf`, which the neutron agents on compute hosts also
 change reaches computes.
 
 **Erratum (sheet A, "`tags: always` on the `import_role: haproxy-config` in every `loadbalancer.yml`").** This holds
-for 48 of the 49 `loadbalancer.yml` files. `roles/nova-cell/tasks/loadbalancer.yml` does not import `haproxy-config`
+for 46 of the 47 `loadbalancer.yml` files. `roles/nova-cell/tasks/loadbalancer.yml` does not import `haproxy-config`
 itself. It reaches it through a chain: `import_tasks: proxy_loadbalancer.yml`, then `include_tasks:
 cell_proxy_loadbalancer.yml`, then `import_role: haproxy-config`, with `tags: always` at every level. The effect is the
 same.

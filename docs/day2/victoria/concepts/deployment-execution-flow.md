@@ -3,7 +3,7 @@ title: Deployment execution flow
 description: "How Kolla-Ansible Victoria decides what runs when: play order, steps inside a role, handler flush points, batching, and how the actions differ."
 tags: [deploy, reconfigure, upgrade, deploy-containers, genconfig, pull, stop, handlers, serial, one-shot, nova]
 remember:
-  - "There is no dependency resolution: order comes from play order, the <code>common</code> meta dependency, task order inside a role, handler flush points and <code>serial</code>. <span class=\"ev ev-code\">CODE</span>"
+  - "There is no dependency resolution: order comes from play order, task order inside a role, handler flush points and <code>serial</code>; <code>common</code> is a play of its own, early in that order. <span class=\"ev ev-code\">CODE</span>"
   - "<code>genconfig</code>, then <code>deploy-containers --limit &lt;batch&gt;</code>, is the only built-in way to separate \"write the config\" from \"apply it\"."
   - "A batch runs the complete play, handler restarts included, before the next batch starts, but each play is traversed batch by batch for the whole fleet first."
   - "<code>reconfigure</code> on a running cloud still runs the DB sync containers of keystone, glance, cinder, placement, nova, heat and others. <span class=\"ev ev-code\">CODE</span>"
@@ -34,8 +34,9 @@ batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genc
 > [!NOTE]
 > **Key answers**
 >
-> - **There is no dependency resolution.** Order comes from five mechanisms only: play order, the `common` meta
->   dependency, task order inside a role, handler flush points and `serial` [CODE] ([§1](#1-how-the-order-is-decided)).
+> - **There is no dependency resolution.** Order comes from four mechanisms only: play order, task order inside a role,
+>   handler flush points and `serial` [CODE] ([§1](#1-how-the-order-is-decided)). The Ussuri `common` meta dependency
+>   is gone: `common` is a play of its own, before chrony.
 > - **What each action does** (`deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genconfig`, `pull`, `stop`,
 >   `precheck`, `check`): the action matrix ([§4](#4-action-matrix-what-each-kolla_action-does)). `genconfig`, then
 >   `deploy-containers --limit <batch>`, is the only built-in way to separate "write the config" from "apply it"
@@ -44,7 +45,7 @@ batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genc
 >   is still traversed batch by batch for the whole fleet before the next play starts. mariadb and rabbitmq always run
 >   all hosts in one batch ([§5](#5-batching-serial-and-its-interaction-with-order)).
 > - **`reconfigure` on a running cloud still runs the DB sync containers** of keystone, glance, cinder, placement, nova,
->   heat and others [CODE]; Neutron's DB sync is skipped by default
+>   heat and others, Neutron included in Victoria [CODE]
 >   ([§6](#6-initial-deployment-vs-reconfiguration-what-actually-differs)).
 > - **What one compute host goes through in a full `deploy`**, in order
 >   ([§2.4](#24-compute-node-deployment-what-one-compute-host-experiences)). On a fresh compute, `nova_compute` is
@@ -60,12 +61,11 @@ batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genc
 
 ## 1. How the order is decided
 
-There is **no dependency resolution** in Kolla-Ansible Victoria. Order comes from five mechanisms only [CODE]:
+There is **no dependency resolution** in Kolla-Ansible Victoria. Order comes from four mechanisms only [CODE]:
 
 | Mechanism | Effect | Evidence |
 |---|---|---|
-| Play order in `site.yml` / `nova.yml` | Services are applied strictly in file order. Ansible's default `linear` strategy runs play N on all its hosts (per batch) before play N+1 | `ansible/site.yml`, generated list in [Generated inventory §1](../reference/generated-inventory.md#1-plays-executed-by-siteyml-in-order) |
-| Role meta dependency on `common` | `common` runs *before* the first role a host meets | `roles/*/meta/main.yml`, `roles/common/tasks/main.yml:1-10` |
+| Play order in `site.yml` / `nova.yml` | Services are applied strictly in file order. Ansible's default `linear` strategy runs play N on all its hosts (per batch) before play N+1. `common` is one of these plays (`site.yml:111-122`); in Ussuri it was a meta dependency of every service role | `ansible/site.yml`, generated list in [Generated inventory §1](../reference/generated-inventory.md#1-plays-executed-by-siteyml-in-order) |
 | Task order inside a role | Fixed sequence: register → config(-host) → check-containers → bootstrap → flush handlers ([§3](#3-inside-a-role-the-standard-deploy-sequence)) | `roles/*/tasks/deploy.yml` |
 | Handler flush points | Restarts happen at `meta: flush_handlers` (end of most `deploy.yml`) or at the end of the play. haproxy deliberately defers to the end of its play | e.g. `roles/nova/tasks/deploy.yml:8-9`; haproxy `deploy.yml:8-11` |
 | `serial` / `kolla_serial` | Splits a play into batches; each batch completes the whole play, handlers included, before the next starts | `serial: '{{ kolla_serial\|default("0") }}'` on every service play except mariadb, rabbitmq and outward rabbitmq (no `serial` key) and cyborg, which reads `serial: '{{ serial\|default("0") }}'` (`site.yml:993`), so `kolla_serial` never batches it. The group_by, CentOS-check and prechecks plays have no `serial` key either |
@@ -87,8 +87,9 @@ Conditions only *remove* work, never reorder it:
 flowchart TB
   F["gather-facts (all hosts; delegated when --limit)"] --> G["group_by: distribution, kolla_action, enable_* flags"]
   G --> P["prechecks (only kolla_action=precheck)"]
-  P --> CH["chrony (+ common first time on every host)"]
-  CH --> HA["haproxy + keepalived<br/>+ 49 per-service loadbalancer includes<br/>(handlers flushed at END of this play)"]
+  P --> CO["common (fluentd, kolla_toolbox, cron) on the cron, fluentd, kolla-logs, kolla-toolbox hosts"]
+  CO --> CH["chrony"]
+  CH --> HA["haproxy + keepalived<br/>+ 47 per-service loadbalancer includes<br/>(handlers flushed at END of this play)"]
   HA --> MON["collectd → zookeeper → elasticsearch → influxdb → telegraf → redis → kibana"]
   MON --> DB["mariadb (no serial; rolling restart inside handlers)"]
   DB --> MC["memcached"]
@@ -106,9 +107,9 @@ flowchart TB
 ```mermaid
 flowchart LR
   KS["keystone"] --> KF["kafka → storm → karbor"] --> SW["swift"] --> GL["glance"] --> IR["ironic"] --> CI["cinder"] --> PL["placement"] --> NOVA["nova.yml (2.3)"]
-  NOVA --> NET["openvswitch / ovs-dpdk → ovn → nova-hyperv → neutron → kuryr (2.5)"]
-  NET --> HE["heat"] --> HO["horizon"] --> MISC["murano → solum → magnum → mistral → qinling → sahara → mongodb → panko"]
-  MISC --> MA["manila"] --> TEL["gnocchi → ceilometer → monasca → aodh"] --> BA["barbican"] --> MORE["congress → cyborg → tempest → designate → rally → vmtp → trove → watcher → grafana → cloudkitty → freezer → senlin → searchlight → tacker"]
+  NOVA --> NET["openvswitch / ovs-dpdk → ovn → neutron → kuryr (2.5)"]
+  NET --> HE["heat"] --> HO["horizon"] --> MISC["murano → solum → magnum → mistral → qinling → sahara → panko"]
+  MISC --> MA["manila"] --> TEL["gnocchi → ceilometer → monasca → aodh"] --> BA["barbican"] --> MORE["cyborg → tempest → designate → rally → vmtp → trove → watcher → grafana → cloudkitty → freezer → senlin → searchlight → tacker"]
   MORE --> OC["octavia"] --> TAIL["zun → skydive → vitrage → blazar → masakari"]
 ```
 
@@ -157,10 +158,10 @@ Details and Nova runtime dependencies: [Nova deep dive](../components/nova-deep-
 ### 2.4 Compute node deployment (what one compute host experiences)
 
 Sequence on one compute host during a full `deploy`, with the default enable flags and the `multinode` inventory
-groups (`iscsi` only with `enable_iscsid`) [CODE: facts and `group_by` first (`site.yml:2,7-95`); play order
-`site.yml:124-134,512-522,712-723,750-769`; task and
-handler order in each role's `tasks/deploy.yml` and `handlers/main.yml`; `common` once per host,
-`roles/common/tasks/main.yml:1-10`; discovery on the first compute of the batch only, delegated to the first
+groups (`iscsi` only with `enable_iscsid`) [CODE: facts and `group_by` first (`site.yml:2,7-92`); play order
+`site.yml:111-122,124-134,512-522,712-723,750-769`; task and
+handler order in each role's `tasks/deploy.yml` and `handlers/main.yml`; `common` in its own play,
+`roles/common/tasks/main.yml:1-2`; discovery on the first compute of the batch only, delegated to the first
 conductor, `roles/nova-cell/tasks/wait_discover_computes.yml:41-42,86-89` and `discover_computes.yml:20-21`]:
 
 ```mermaid
@@ -169,10 +170,11 @@ sequenceDiagram
   participant D as Deploy host
   participant C as compute001
   D->>C: setup (facts), group_by (always)
-  Note over D,C: Play "chrony" — the first role play this host appears in
+  Note over D,C: Play "common" (compute is in the common group)
   D->>C: common: config dirs, fluentd label check, config.json ×3, td-agent.conf, logrotate.conf, toolbox cookie
   D->>C: common: check containers (fluentd, kolla_toolbox, cron), create kolla_logs volume, link /var/log/kolla
   D->>C: handlers: Restart fluentd → kolla_toolbox (+ toolbox init) → cron
+  Note over D,C: Play "chrony"
   D->>C: chrony config + container → Restart chrony
   Note over D,C: Play "iscsi" (only if enable_iscsid)
   D->>C: iscsid config/check → Restart iscsid
@@ -238,7 +240,7 @@ reconfigure):
 | 2. Host configuration | `config-host.yml` (sysctl, modules, udev) | per host | yes |
 | 3. Config generation | `config.yml` (dirs, `config.json`, INI merges, policy, certs) | per host × per service × per file | yes |
 | 4. Container check | `check-containers.yml` (`compare_container` + `kolla_set_configs --check`) | per host × per container | yes |
-| 5. Bootstrap | `bootstrap.yml` (DB, user, grants) + `bootstrap_service.yml` (one-shot container: DB sync) | `run_once` / first host of the group | **yes** for most roles (Neutron: DB/user/grants yes. The `bootstrap_neutron` DB-sync container only when `neutron_enable_rolling_upgrade` is false, default `yes`, `roles/neutron/tasks/bootstrap_service.yml:21-22`) |
+| 5. Bootstrap | `bootstrap.yml` (DB, user, grants) + `bootstrap_service.yml` (one-shot container: DB sync) | `run_once` / first host of the group | **yes** for most roles, Neutron included in Victoria (`bootstrap_neutron` has no condition, `roles/neutron/tasks/bootstrap_service.yml:1-21`; in Ussuri it ran on `deploy` only) |
 | 6. Flush handlers | `meta: flush_handlers` | notified hosts, in handler definition order | yes |
 | 7. Post steps | e.g. openvswitch `post-config.yml`, nova-cell discovery | varies | yes |
 
@@ -263,8 +265,8 @@ Order caveats:
 | `reconfigure` | yes | yes | yes | yes (most roles) | yes | only if absent | Identical to deploy in most roles ([Repository architecture §4.2](repository-architecture.md#42-reconfigure-is-deploy)). `kolla_serial` passed |
 | `upgrade` | yes | yes | yes | yes: most roles re-run the deploy `KOLLA_BOOTSTRAP` one-shot with the new image (cinder, heat, barbican, octavia, manila, horizon, placement, legacy glance/neutron). Upgrade-only one-shots: keystone `KOLLA_UPGRADE` (expand + migrate) then `KOLLA_FINISH_UPGRADE` (contract); neutron rolling (default) `NEUTRON_DB_EXPAND`/`NEUTRON_DB_CONTRACT`; glance rolling (opt-in) `GLANCE_DB_EXPAND`/`MIGRATE`/`CONTRACT`; mariadb `mysql_upgrade`; `KOLLA_OSM` online migrations (nova, placement, cinder, rolling ironic). Nova `bootstrap_upgrade` re-runs its deploy db-sync container, minus DB creation and cell0 mapping ([Kolla images §4](kolla-images.md#4-one-shot-containers-what-the-environment-variables-run)) | yes (some roles) | only if absent → run `pull` first | Nova reload plays and the separate `KOLLA_OSM` online-migration containers are active only here. Placement's bootstrap container also runs `placement-manage db online_data_migrations` on every deploy/reconfigure (kolla `docker/placement/placement-api/extend_start.sh:5-9`); so does Ironic's with `ironic_enable_rolling_upgrade: no` |
 | `deploy-containers` | **no** | yes (incl. drift of the files listed in `config_files`; not `command`/`permissions` changes inside `config.json`, see below) | yes | no | no | only if absent | `tasks/deploy-containers.yml` = `check-containers.yml`. haproxy includes skipped (`site.yml:392`) |
-| `genconfig` (`config`) | yes | no | **all container restarts skipped** (`when: kolla_action != "config"`; only the deprecated nova-hyperv Windows-service handlers can actually run, since the other unguarded handlers are chained to guarded ones or never notified by genconfig, [Pre-execution checklist](../operations/pre-execution-checklist.md)) | no | no | no | Fluentd label check still pulls the fluentd image if missing (`roles/common/tasks/config.yml:26-37`) |
-| `pull` | no | no | no | no | no | **yes**, every enabled container mapped to the host, plus `common` | `service-images-pull` |
+| `genconfig` (`config`) | yes | no | **all container restarts skipped** (`when: kolla_action != "config"`; the unguarded handlers, such as the `Wait for … haproxy to start` handlers of `roles/haproxy/handlers/main.yml:72-75,150-153`, are chained to guarded ones or never notified by genconfig; the Ussuri nova-hyperv exception is gone with the role, [Pre-execution checklist](../operations/pre-execution-checklist.md)) | no | no | no | Fluentd label check still pulls the fluentd image if missing (`roles/common/tasks/config.yml:26-37`) |
+| `pull` | no | no | no | no | no | **yes**, every enabled container mapped to the host, plus the common images through the common play | `service-images-pull` |
 | `stop` | no | no | no | no | no | no | `stop_container` for every enabled container on the host, honouring `skip_stop_containers` |
 | `precheck` | no | no | no | no | no | no | `prechecks` role + each role's `precheck.yml` (port checks, group validation) |
 | `check` | no | no | no | no | no | no | `check.yml` (mostly empty; sanity checks disabled by default) |
@@ -326,7 +328,7 @@ gantt
 | Containers | All `create+start`: the container check finds no container, and the restart handler then starts a new one [CODE `kolla_docker.py:332-338,819-829`]. Exception: on the bootstrap host (`groups['mariadb'][0]`), mariadb runs first as the one-shot `bootstrap_mariadb`, then its handlers start it with `--wsrep-new-cluster` and run `recreate_or_restart_container` on it (`roles/mariadb/tasks/bootstrap.yml:4-7`, `bootstrap_cluster.yml:2-23`, `roles/mariadb/handlers/main.yml:2-20,89-91`, `tasks/restart_services.yml:2-13`). [NOT AVAILABLE] Container counts, which depend on the inventory and the enable flags | Restart (config) or recreate (image or params) **only if** drift is detected; otherwise none [CODE `kolla_docker.py:332-338,819-841`] |
 | One-shot containers | DB bootstrap for every service, MariaDB and RabbitMQ bootstrap, fernet key generation, cell creation | DB sync containers **still run** for keystone, glance, cinder, placement, nova (API and cell DB sync, plus map_cell0 and list_cells ×2), heat, plus barbican, octavia and others [CODE: in these roles `reconfigure.yml` imports `deploy.yml` and the bootstrap containers have no `kolla_action` guard, e.g. `roles/keystone/tasks/bootstrap_service.yml:32-49`; nova: `nova.yml:45-51,81-87`, `roles/nova/tasks/map_cell0.yml:2-23`, `list_cells` from `roles/nova-cell/tasks/create_cells.yml:2` and `discover_computes.yml:5`]. MariaDB/RabbitMQ bootstrap are not re-run |
 | Handler order effects | Every handler fires | Only notified handlers fire, but loop-notify widens them to all containers of the role on that host ([Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
-| Neutron DB sync (`bootstrap_neutron`) | runs | skipped by default (`neutron_enable_rolling_upgrade: yes`). The DB/user/grant tasks still run |
+| Neutron DB sync (`bootstrap_neutron`) | runs | **runs** in Victoria (no condition, `roles/neutron/tasks/bootstrap_service.yml:1-21`); in Ussuri it was skipped by default. The DB/user/grant tasks run too |
 | Nova cell | `create_cell` | `update_cell` only if the transport URL or DB URL changed (`roles/nova-cell/tasks/create_cells.yml:31-55`) |
 | Fernet keys | generated | **re-distributed** from the first running keystone_fernet node to the others ([fact sheet B §3.6](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#36-fernet-key-lifecycle-fact-unless-marked), task flow in [§3.3](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#33-task-flow-per-kolla_action)) |
 | MariaDB | Galera bootstrap on the first host | cluster lookup; rolling restart waves if config changed |

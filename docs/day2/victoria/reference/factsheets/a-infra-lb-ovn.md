@@ -372,7 +372,7 @@ restart per run, at the end of the haproxy play (the fix for LP#1864810/LP#18752
 
 ### 2.1 How it is applied
 
-- Only through `import_role` (with `tags: always`) from the 49 `ansible/roles/*/tasks/loadbalancer.yml` files, which are
+- Only through `import_role` (with `tags: always`) from the 47 `ansible/roles/*/tasks/loadbalancer.yml` files, which are
   `include_role`'d by the haproxy play (`site.yml:149-389`).
   - Every role that has a `loadbalancer.yml` is included; a diff of the two lists is empty.
   - `nova-cell` loops over cells (`ansible/roles/nova-cell/tasks/proxy_loadbalancer.yml:5-19` →

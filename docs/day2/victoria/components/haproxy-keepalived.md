@@ -7,7 +7,7 @@ tags: [haproxy, keepalived, tags, handlers, serial, inventory, risk, dependencie
 # HAProxy + Keepalived
 
 This page is the starting point for HAProxy and keepalived, the `haproxy` role: the containers `haproxy` and
-`keepalived`, on the network nodes of the example inventory, selected by the tag `haproxy`. The same play holds the 49
+`keepalived`, on the network nodes of the example inventory, selected by the tag `haproxy`. The same play holds the 47
 per-service `loadbalancer` includes, and each of them also carries its service tag. The lists below say where the study
 covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open;
 the service card follows them.
