@@ -20,9 +20,9 @@ quiz:
     explain: "It never compares <code>command</code>, <code>permissions</code> or removed entries <span class=\"ev ev-code\">CODE</span>."
     see: "31-what-is-compared"
   - q: "A file is removed from the configuration of a <code>COPY_ALWAYS</code> container. Does a restart remove it?"
-    options: ["No, never", "Most removals now apply, with exceptions"]
-    answer: 1
-    explain: "New in Zed, <code>kolla_set_configs</code> records the state of each destination at the first start and deletes or restores it at every later start."
+    options: ["No: the stale file stays in the container", "Yes, every removal applies"]
+    answer: 0
+    explain: "In Zed <code>kolla_set_configs</code> keeps no record of earlier entries; it only copies the current ones. The removal of dropped entries arrives in 2023.1."
     see: "35-what-a-restart-applies"
 ---
 
@@ -46,9 +46,8 @@ matched against Kolla-Ansible `zed-eol` (`b1527cd`). The images were read, not b
 >   [§3.3](#33-exit-codes). A newly rendered `optional` file is now drift (exit 1), not an error. Run by hand, it needs
 >   `docker exec -u root` ([§3.4](#34-running-it-by-hand-needs-root)).
 > - **What a `COPY_ALWAYS` restart applies:** changed or added files, mode and owner changes and a changed command
->   [CODE]. New in Zed, `kolla_set_configs` records the state of each destination at the container's first start
->   and, at every later start, deletes or restores those destinations before copying: most removals now apply too, with
->   exceptions ([§3.5](#35-what-a-restart-applies)).
+>   [CODE]. Removals do not apply: in Zed `kolla_set_configs` keeps no record of earlier entries, so a file dropped from
+>   `config.json` stays in the container until it is recreated ([§3.5](#35-what-a-restart-applies)).
 > - **One-shot containers:** what `KOLLA_BOOTSTRAP`, `KOLLA_UPGRADE`, `KOLLA_OSM` and the other variables run in each
 >   image, and which Kolla-Ansible task sets them ([§4](#4-one-shot-containers-what-the-environment-variables-run)).
 > - **Per-image start behaviour:** the table in [§5](#5-per-image-start-behaviour). The nova-libvirt start path is
@@ -80,9 +79,9 @@ labels](../start/conventions.md#evidence-labels): [CODE] (a kolla or Ansible pat
   `bifrost-deploy` `ENTRYPOINT`/`CMD` ([§2.1](#21-image-wiring)) were read, and every Dockerfile was searched for
   `HEALTHCHECK` ([§2.7](#27-healthcheck-scripts)) and for `ENTRYPOINT`/`CMD` overrides. The rest were not.
 - **Matched to Kolla-Ansible.** Each one-shot variable was traced to the task that sets it
-  ([§4](#4-one-shot-containers-what-the-environment-variables-run)) [CODE]. In Zed `kolla_docker` drives long-running
-  containers through systemd units (`module_utils/kolla_systemd_worker.py:20-74`); this page cites that path where it
-  changes what a start or stop does.
+  ([§4](#4-one-shot-containers-what-the-environment-variables-run)) [CODE]. In Zed `kolla_docker` drives every container
+  through the Docker API, with Docker's own restart policy (`module_utils/kolla_docker_worker.py:565-593, :641-686`);
+  there are no systemd units.
 - **`kolla_set_configs --check` was read, not run**: exit codes 0, 1 and 2 of [§3.3](#33-exit-codes) are read from kolla
   `docker/base/set_configs.py`; 137 and the exec client error are `kolla_docker` outcomes
   (`module_utils/kolla_docker_worker.py:384-419`).
@@ -97,17 +96,17 @@ labels](../start/conventions.md#evidence-labels): [CODE] (a kolla or Ansible pat
 
 Every kolla image inherits from kolla `docker/base/Dockerfile.j2` [CODE]:
 
-- `ENTRYPOINT ["dumb-init", "--single-child", "--"]` when `use_dumb_init` is on (`:352-354`; default True, kolla
-  `kolla/common/config.py:154`), and `CMD ["kolla_start"]` (`:382`). The MariaDB server image drops `--single-child`
+- `ENTRYPOINT ["dumb-init", "--single-child", "--"]` when `use_dumb_init` is on (`:356-358`; default True, kolla
+  `kolla/common/config.py:154`), and `CMD ["kolla_start"]` (`:386`). The MariaDB server image drops `--single-child`
   ([§2.6](#26-signals-and-pid-1)). bifrost-deploy resets both (`ENTRYPOINT []`, `CMD [ "/sbin/init" ]`, kolla
   `docker/bifrost/bifrost-deploy/Dockerfile.j2:29-30`), so `bifrost_deploy` never runs `kolla_start` or
   `kolla_set_configs`.
 - The base scripts are installed as `kolla_start` (`start.sh`), `kolla_set_configs` (`set_configs.py`),
   `kolla_copy_cacerts` (`copy_cacerts.sh`) and `kolla_httpd_setup` (`httpd_setup.sh`); `sudoers` becomes
-  `/etc/sudoers`, mode 0440 (`:346-350,366-368`).
-- `/usr/local/bin/kolla_extend_start` is created empty by `touch` (`:365`). An image gets start logic only by
+  `/etc/sudoers`, mode 0440 (`:350-354,369-372`).
+- `/usr/local/bin/kolla_extend_start` is created empty by `touch` (`:369`). An image gets start logic only by
   overwriting it.
-- `/var/log/kolla` gets group `kolla` and mode 2775 (`:369-371`).
+- `/var/log/kolla` gets group `kolla` and mode 2775 (`:373-375`).
 - Service users are added to group `kolla` (kolla `docker/macros.j2:50`). The base `sudoers` lets members of that
   group run two commands as root without a password, keeping their environment: `kolla_set_configs` and
   `kolla_copy_cacerts` (kolla `docker/base/sudoers:7,18,21`). New in Zed, it sets a `secure_path` that puts
@@ -149,9 +148,9 @@ flowchart TB
    `docker/horizon/extend_start.sh:5`) [CODE]. xtrace is on in that script, and in the `kolla_<service>_extend_start`
    it sources ([§2.5](#25-the-extend_start-chain)), where one-shots put a secret on a command line: heat's
    `--password ${HEAT_DOMAIN_ADMIN_PASSWORD}` (kolla `docker/heat/heat-api/extend_start.sh:12`) and the MariaDB upgrade
-   `mysql_upgrade ... --password="${DB_ROOT_PASSWORD}"` (kolla `docker/mariadb/mariadb-server/extend_start.sh:52`). The
-   MariaDB bootstrap now turns xtrace off around its root-password commands (`set +o xtrace` ... `set -o xtrace`,
-   `:24-28`) [CODE]. [NOT AVAILABLE: bash semantics, not in these sources] Whether the trace on stderr shows the
+   `mysql_upgrade ... --password="${DB_ROOT_PASSWORD}"` (kolla `docker/mariadb/mariadb-server/extend_start.sh:52`), and
+   the MariaDB bootstrap's root-password commands (`:23-25`): Zed does not turn xtrace off around them (the
+   `set +o xtrace` guard arrives in 2023.1) [CODE]. [NOT AVAILABLE: bash semantics, not in these sources] Whether the trace on stderr shows the
    remaining commands with their variables expanded, and so writes the secret there.
 
    `kolla_docker` returns the container's stderr in the task result when it waits for the container
@@ -161,8 +160,9 @@ flowchart TB
    with `no_log` reaches the callback with its result replaced by a `censored` message (ansible-core 2.13.13
    `lib/ansible/executor/task_queue_manager.py:420`, `lib/ansible/executor/task_result.py:131-139`). `bootstrap_heat`
    sets no `no_log` (`roles/heat/tasks/bootstrap_service.yml:2-30`); `upgrade_mariadb` does
-   (`roles/mariadb/tasks/post-upgrade.yml:2-24`) [CODE].
-2. `sudo -E kolla_set_configs` (`:11`) runs as root whatever the image `USER`, copies the configuration
+   (`roles/mariadb/tasks/upgrade.yml:4-26`); `bootstrap_mariadb` does not (`roles/mariadb/tasks/bootstrap_cluster.yml:2-23`)
+   [CODE].
+2. `sudo -E kolla_set_configs` (kolla `docker/base/start.sh:11`) runs as root whatever the image `USER`, copies the configuration
    ([§2.3](#23-kolla_set_configs-copy-and-permissions)) and writes `config.json`'s `command` to `/run_command`.
 3. `CMD=$(cat /run_command)` and `ARGS=""` (`:12-13`).
 4. `sudo kolla_copy_cacerts` (`:16`, [§2.4](#24-kolla_copy_cacerts-and-kolla_httpd_setup)), on every start whatever the
@@ -184,23 +184,15 @@ Without arguments, `kolla_set_configs` loads `/var/lib/kolla/config_files/config
 `source` and `dest`, plus `owner` and `perm` unless `preserve_properties`) and applies the strategy (kolla
 `docker/base/set_configs.py:242-257,276-296,386-402`) [CODE]:
 
-- `COPY_ALWAYS` (`:538-541`): defaults handling, copy and permissions on every start.
-- `COPY_ONCE` (`:542-551`): on the first start, defaults handling, copy, permissions and `mknod /configured`. On any
+- `COPY_ALWAYS` (`:389-391`): copy and permissions on every start.
+- `COPY_ONCE` (`:392-400`): on the first start, copy, permissions and `mknod /configured`. On any
   later start of the same container `ImmutableConfig` is raised with exit code 0: nothing is copied, permissions are not
   re-applied and `/run_command` keeps its first value. `kolla_start` continues normally.
 - Unset or any other value: `InvalidConfig`, exit 1 (`:401-402`).
 
-Defaults handling (`handle_defaults`, new in Zed, `:389-532`), before the copy:
-
-- The state lives in `/etc/kolla/defaults/state`, a JSON file in the container layer (`:32-33,429-434,437-449`).
-- **Restore** (`remove_or_restore_configs`, `:452-474`): for every destination recorded in the state, the file or tree
-  is deleted if it did not exist when it was recorded, or copied back from its saved original under
-  `/etc/kolla/defaults/` if it did.
-- **Record** (`backup_configs`, `:477-513`): every `config_files` entry not yet in the state is added, but only if its
-  `source` path exists as written (`os.path.exists`, so a glob source such as `extras/*` is never recorded, and an
-  optional entry is recorded only once its source exists). A destination that exists at that moment, from the image or
-  from a volume, is first saved under `/etc/kolla/defaults/<dest>`; one that does not exist is recorded as absent. A
-  destination already in the state is never re-recorded.
+There is no defaults handling in Zed: `set_configs.py` keeps no state of earlier destinations, and nothing is deleted
+or restored before the copy (the whole file has no `defaults` or `state` code; the `handle_defaults` step arrives in
+2023.1) [CODE].
 
 Copy, per `config_files` entry (`ConfigFile.copy`, `:133-160`):
 
@@ -212,27 +204,25 @@ Copy, per `config_files` entry (`ConfigFile.copy`, `:133-160`):
   directories (`roles/keystone/templates/keystone.json.j2:56-70`) and nova-libvirt's `/etc/libvirt/secrets`
   (`roles/nova-cell/templates/nova-libvirt.json.j2:46-52`) (grep of `roles/*/templates/*.json.j2`).
 - Directory sources are copied recursively. Every directory and file gets the entry's `owner` and `perm` (so
-  directories get the file mode, plus the execute bit wherever the read bit is set, new in Zed), or the source's mode
-  and owner with `preserve_properties` (`:78-103,119-134,364-371`).
-- An `OSError` during the copy is logged and re-raised: exit 2 (`:155-163,579-581`).
-- Finally `command` is written to `/run_command`, mode 0644 (`:311-321`).
+  directories get the file mode, plus the execute bit wherever the read bit is set), or the source's mode
+  and owner with `preserve_properties` (`:75-100,116-131,361-368`).
+- An `OSError` during the copy is logged and re-raised: exit 2 (`:152-160,428-430`).
+- Finally `command` is written to `/run_command`, mode 0644 (`:308-318`).
 
-Permissions, per `permissions` entry (`handle_permissions`, `:334-386`):
+Permissions, per `permissions` entry (`handle_permissions`, `:331-383`):
 
-- `path` is a glob. A path that matches nothing is skipped without a warning (`:379`).
-- `owner` is `user[:group]`, the group defaulting to the user (`:324-331`). An unknown user or group raises
-  `KeyError`: exit 2 (`:341-343,579-581`).
-- `chown` always, `chmod` only if `perm` is given. A failing chown or chmod is only logged (`:351-377`).
+- `path` is a glob. A path that matches nothing is skipped without a warning (`:376`).
+- `owner` is `user[:group]`, the group defaulting to the user (`:321-328`). An unknown user or group raises
+  `KeyError`: exit 2 (`:338-340,428-430`).
+- `chown` always, `chmod` only if `perm` is given. A failing chown or chmod is only logged (`:348-374`).
 - With `recurse`, the same is applied to every directory and file below, one unconditional `os.chown` per entry
-  (`:381-386`). Several manifests do this on data volumes ([§6](#6-day-2-consequences) item 10).
+  (`:378-383`). Several manifests do this on data volumes ([§6](#6-day-2-consequences) item 10).
 
 A failure here (missing required source, bad JSON, unknown user) aborts `kolla_start` through errexit. The container
-then exits non-zero. In Zed the default `unless-stopped` policy (`group_vars/all.yml:125`) is not given to Docker
-(`module_utils/kolla_docker_worker.py:286-321` sets no restart policy) but written into the container's systemd unit as
-`Restart=always`, with `RestartSec` 11 s, `StartLimitIntervalSec` 120 and `StartLimitBurst` 10 from
-`docker_client_timeout` 120 and `docker_restart_policy_retry` 10 (`module_utils/kolla_systemd_worker.py:20-74`,
-`group_vars/all.yml:113,128,158-161`) [CODE]. [NOT AVAILABLE: systemd semantics] Whether the unit then restarts the
-container in a loop until the input is fixed, or stops after the start limit is reached.
+then exits non-zero. In Zed the default `unless-stopped` policy (`group_vars/all.yml:125`) is given to Docker itself
+at container creation (`module_utils/kolla_docker_worker.py:583-593`, `group_vars/all.yml:151-159`); the retry count
+`docker_restart_policy_retry` (10, `group_vars/all.yml:128`) is passed only for `on-failure` [CODE]. [NOT AVAILABLE:
+Docker semantics] How often and how fast Docker then restarts the container until the input is fixed.
 
 ### 2.4 `kolla_copy_cacerts` and `kolla_httpd_setup`
 
@@ -277,10 +267,8 @@ instead (mariadb-clustercheck, cron and kolla-toolbox have a start script only s
   `neutron-l3-agent-wrapper.sh` (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:13-16`), `start-ovs` and
   `start-ovsdb-server` (`roles/openvswitch/templates/start-ovs.j2:2`, `start-ovsdb-server.j2:11`) and `haproxy_run.sh`
   (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:7-9`) [CODE]. [NOT AVAILABLE] Whether the service then gets
-  any SIGTERM before the container stops. A long-running container is stopped through its systemd unit, whose `ExecStop`
-  is `docker stop <name> -t <graceful_timeout>`, `docker_graceful_timeout` 60 s by default; `kolla_docker` calls the
-  Docker client's `stop` directly only for a container without a unit file, such as a one-shot
-  (`module_utils/kolla_systemd_worker.py:31-36`, `module_utils/kolla_docker_worker.py:436-452,460-480`,
+  any SIGTERM before the container stops. `kolla_docker` stops every container through the Docker client's `stop`
+  with `graceful_timeout`, `docker_graceful_timeout` 60 s by default (`module_utils/kolla_docker_worker.py:801-814,822-834`,
   `group_vars/all.yml:148,160`, [Repository architecture
   §6](repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker)) [CODE].
 
@@ -297,7 +285,7 @@ carry a `healthcheck` dict, e.g. memcached's `healthcheck_listen memcached <port
 (`roles/memcached/defaults/main.yml:10,32-43`) and MariaDB's `/usr/bin/clustercheck`
 (`roles/mariadb/defaults/main.yml:100-107`). `kolla_docker` passes it at container creation and compares it, so a
 changed healthcheck recreates the container (`module_utils/kolla_docker_worker.py:635-637`,
-`module_utils/kolla_container_worker.py:89,479-525`) [CODE]. No Kolla-Ansible task or handler reads the resulting
+`:137, :360-383, :736-800`) [CODE]. No Kolla-Ansible task or handler reads the resulting
 health status (grep of `roles/*/tasks`, `roles/*/handlers`, `library/`, `module_utils/` for `healthy`) [CODE].
 [NOT AVAILABLE: Docker semantics] What Docker does with an unhealthy container beyond reporting it. The mariadb image's
 own `healthcheck_mariadb` now exits 1 when the node is not synced (kolla
@@ -308,33 +296,33 @@ Kolla-Ansible does not use it.
 
 ## 3. `kolla_set_configs --check`: what it compares and its exit codes
 
-`kolla_docker`'s `compare_container` reports drift when the container is missing or differs, when the systemd unit file
-would change, or when `/usr/local/bin/kolla_set_configs --check`, run inside the running container with `docker exec`
-as root, says so (`module_utils/kolla_container_worker.py:20,59-66`, `module_utils/kolla_docker_worker.py:384-419`;
+`kolla_docker`'s `compare_container` reports drift when the container is missing or differs, or when
+`/usr/local/bin/kolla_set_configs --check`, run inside the running container with `docker exec` as root, says so
+(`module_utils/kolla_docker_worker.py:24,111-117,384-419`;
 [Repository architecture §4.3](repository-architecture.md#43-the-config--check--handler-pattern)). `--check` loads and
 validates `config.json` like a normal start, then calls `ConfigFile.check` for each `config_files` entry (kolla
-`docker/base/set_configs.py:405-424`). It does no defaults handling.
+`docker/base/set_configs.py:405-424`).
 
 ### 3.1 What is compared
 
-For each entry whose source glob matches something (`:220-242`) [CODE]:
+For each entry whose source glob matches something (`:217-239`) [CODE]:
 
-- **File source** (`_cmp_file`, `:165-198`): destination missing (drift), for `optional` entries too: the Ussuri
-  exemption of optional entries is gone (`:166-169`); byte-for-byte content; mode, as the last four octal digits of
+- **File source** (`_cmp_file`, `:162-195`): destination missing (drift), for `optional` entries too: the Ussuri
+  exemption of optional entries is gone (`:163-166`); byte-for-byte content; mode, as the last four octal digits of
   `st_mode` against the entry's `perm` string; owner user and group names.
-- **Directory source** (`_cmp_dir`, `:200-218`): every file below, as above. For subdirectories the `relpath`
-  arguments are reversed (`:204-205`), so the mode checked is that of the destination's parent against the file
+- **Directory source** (`_cmp_dir`, `:197-215`): every file below, as above. For subdirectories the `relpath`
+  arguments are reversed (`:201-202`), so the mode checked is that of the destination's parent against the file
   `perm`. A directory source that contains a subdirectory therefore reports drift on every run.
-- **`preserve_properties` entries** carry no `perm` (`:64-72`), so the mode test always fails (`:182`) and they report
+- **`preserve_properties` entries** carry no `perm` (`:60-69`), so the mode test always fails (`:179`) and they report
   drift on every run. Example: `prometheus_server`'s `extras/*` entry whenever extras exist
   (`roles/prometheus/templates/prometheus-server.json.j2:10-15`).
 
 ### 3.2 What is never compared
 
-- `config.json`'s `command` and `permissions`: `--check` iterates only `config_files` (`:556-559`). A manifest with
+- `config.json`'s `command` and `permissions`: `--check` iterates only `config_files` (`:405-408`). A manifest with
   `"config_files": []`, like memcached's, whose settings are all in its command, always returns 0
   (`roles/memcached/templates/memcached.json.j2:2-3`).
-- Entries removed from `config.json`, and optional entries whose source no longer exists (`:226-227`), even while
+- Entries removed from `config.json`, and optional entries whose source no longer exists (`:223-224`), even while
   their old destination is still in the container.
 - Extra files in a destination directory, and the mode and owner of the destination directories themselves (for
   subdirectories `_cmp_dir` checks the mode of a directory above the destination instead, [§3.1](#31-what-is-compared)).
@@ -345,7 +333,7 @@ For each entry whose source glob matches something (`:220-242`) [CODE]:
 | Exit code | Raised when | What `kolla_docker` does | Day-2 meaning |
 |---|---|---|---|
 | 0 | Every listed entry matches. Also a manifest with empty `config_files`, and any difference confined to `command`, `permissions`, removed entries or optional entries without a source | no drift (`module_utils/kolla_docker_worker.py:407-408`) | "No drift" covers the listed files only. A `config.json`-only change written by `genconfig` makes neither `deploy-containers` nor a later run restart the container ([§6](#6-day-2-consequences) item 1) |
-| 1 | `ConfigFileBadState`: a listed file differs in content, mode or owner, or a destination is missing, `optional` entries included (e.g. a newly rendered nova-compute `release` file, `roles/nova-cell/templates/nova-compute.json.j2:52-57`). Also `MissingRequiredSource` (a non-optional source matches nothing, `set_configs.py:221-222`) and `InvalidConfig` (bad JSON, no `command`, an entry without `owner`/`perm`; `:242-257,283-287`) | drift: the handler restarts the container (`module_utils/kolla_docker_worker.py:409-410`) | Usually real drift; the restart copies the new file. For a missing source or an invalid `config.json` the restarted container then fails in `kolla_set_configs` at every start (errexit; what systemd then does is [NOT AVAILABLE], [§2.3](#23-kolla_set_configs-copy-and-permissions)). `preserve_properties` entries and directory sources with subdirectories return 1 on every run |
+| 1 | `ConfigFileBadState`: a listed file differs in content, mode or owner, or a destination is missing, `optional` entries included (e.g. a newly rendered nova-compute `release` file, `roles/nova-cell/templates/nova-compute.json.j2:52-57`). Also `MissingRequiredSource` (a non-optional source matches nothing, `set_configs.py:221-222`) and `InvalidConfig` (bad JSON, no `command`, an entry without `owner`/`perm`; `:242-257,283-287`) | drift: the handler restarts the container (`module_utils/kolla_docker_worker.py:409-410`) | Usually real drift; the restart copies the new file. For a missing source or an invalid `config.json` the restarted container then fails in `kolla_set_configs` at every start (errexit; what Docker's restart policy then does is [NOT AVAILABLE], [§2.3](#23-kolla_set_configs-copy-and-permissions)). `preserve_properties` entries and directory sources with subdirectories return 1 on every run |
 | 2 | Any other exception (`set_configs.py:428-430`): a `config.json` that cannot be opened (`:282`, outside the `try`, e.g. run as a service user); a uid or gid with no passwd or group entry (`:185,190`) | raises: the check task fails on that host (`module_utils/kolla_docker_worker.py:416-419`, `library/kolla_docker.py:406-408`) | An environment problem, not drift. Entries are checked in order and the first difference ends the check (`set_configs.py:405-408,425-427`) |
 | 137 | the exec was killed because the container exited | drift (`module_utils/kolla_docker_worker.py:411-415`) | the container is unstable; Kolla restarts it |
 | none | `docker exec` fails with a client error (container stopped or restarting) | drift (`module_utils/kolla_docker_worker.py:393-399`) | a stopped container is restarted by the next run |
@@ -375,30 +363,24 @@ and is reached only through `deploy-bifrost` (`tools/kolla-ansible:476`).
 
 ### 3.5 What a restart applies
 
-- A `COPY_ALWAYS` restart (systemd `RestartUnit` of the same container, or stop and start for a unit-less one-shot,
-  `module_utils/kolla_docker_worker.py:460-480`) re-copies the listed entries and rewrites `/run_command`. Changed or
+- A `COPY_ALWAYS` restart (Docker `stop`, then `start` of the same container,
+  `module_utils/kolla_docker_worker.py:822-834`) re-copies the listed entries and rewrites `/run_command`. Changed or
   added files, mode and owner changes and a changed command apply [CODE]. Stale files inside a listed directory
   destination go too, because the destination is deleted first (except for `merge` entries,
   [§2.3](#23-kolla_set_configs-copy-and-permissions)).
-- Removals now apply in most cases (new in Zed). Before copying, every start deletes each recorded destination that
-  did not exist at the container's first start, and restores each one that did (from the image or a volume) to that
-  original (kolla `docker/base/set_configs.py:452-474,516-532,538-541`) [CODE]. So the destination of an entry dropped
-  from `config.json`, or of an optional source that is gone, is removed (or reset to the original) at the next start,
-  provided it was recorded. Exceptions [CODE]:
-  - Glob sources are never recorded (`:502`), so their destinations still stay, e.g. prometheus `extras/*`
-    (`roles/prometheus/templates/prometheus-server.json.j2:10-15`).
-  - The state and the saved originals are in `/etc/kolla/defaults`, in the container layer (`:32-33`). A recreate
-    starts a new state. A destination on a volume that already holds a file at the new container's first start is
-    saved as the "original" and restored on later starts. Example: nova-compute's SASL `auth.conf`
-    (`roles/nova-cell/templates/nova-compute.json.j2:58-64`) is under `/var/lib/nova`, the `nova_compute` volume when
-    the libvirt container is used (`roles/nova-cell/defaults/main.yml:372`, `group_vars/all.yml:731,1025`). Turned off
-    by `libvirt_enable_sasl` after a restart-only history, it is deleted at the next start; turned off after the
-    container was recreated while SASL was on, the copy found on the volume at that recreate is restored instead.
-  - Under `COPY_ONCE` nothing happens after the first start ([§2.3](#23-kolla_set_configs-copy-and-permissions)).
+- Removals do not apply in Zed. A restart copies only the entries listed now (kolla
+  `docker/base/set_configs.py:299-306,386-391`); nothing records or deletes the destinations of earlier entries
+  [CODE]. So the destination of an entry dropped from `config.json`, or of an optional source that is gone, keeps its
+  stale file in the container layer until the container is recreated; on a volume it stays even then. Examples:
+  prometheus `extras/*` files removed on the host (`roles/prometheus/templates/prometheus-server.json.j2:10-15`), and
+  nova-compute's SASL `auth.conf` (`roles/nova-cell/templates/nova-compute.json.j2:58-64`), which is under
+  `/var/lib/nova`, the `nova_compute` volume when the libvirt container is used (`roles/nova-cell/defaults/main.yml:372`,
+  `group_vars/all.yml:731,1025`), when `libvirt_enable_sasl` is turned off. The removal of dropped entries arrives
+  in 2023.1.
 
-  `--check` still does not flag dropped entries ([§3.2](#32-what-is-never-compared)), so only a restart for another
-  reason applies the removal. [NOT AVAILABLE] Whether Keystone still reads a removed policy file
-  (`roles/keystone/templates/keystone.json.j2:31-37`) when the restart has not happened.
+  `--check` does not flag dropped entries either ([§3.2](#32-what-is-never-compared)). [NOT AVAILABLE] Whether
+  Keystone still reads a removed policy file (`roles/keystone/templates/keystone.json.j2:31-37`) left in the
+  container.
 - CA certificates are purged and re-added on every start ([§2.4](#24-kolla_copy_cacerts-and-kolla_httpd_setup)), from
   `/etc/kolla/<svc>/ca-certificates/`. A CA deleted from `kolla_certificates_dir/ca/`, or left there after
   `kolla_copy_ca_into_containers` is turned off, stays in that directory, because the `copy` task never deletes files
@@ -414,9 +396,9 @@ and is reached only through `deploy-bifrost` (`tools/kolla-ansible:476`).
 ## 4. One-shot containers: what the environment variables run
 
 Kolla-Ansible starts one-shot containers with `kolla_docker` `start_container`, `detach: False`,
-`restart_policy: oneshot`, a label such as `BOOTSTRAP` or `UPGRADE`, and a variable that selects a branch of the
-image's start script. A `oneshot` container gets no systemd unit and is started with the Docker client directly; the
-module waits for it and returns its rc, stdout and stderr (`module_utils/kolla_docker_worker.py:355-360,400-434`). The
+`restart_policy: no`, a label such as `BOOTSTRAP` or `UPGRADE`, and a variable that selects a branch of the
+image's start script. The module creates and starts it with the Docker client, waits for it and returns its rc, stdout
+and stderr, then removes it (`remove_on_exit`, default true) (`module_utils/kolla_docker_worker.py:641-644,670-710`). The
 variables are sent with an empty value (`module_utils/kolla_docker_worker.py:616-618`) and every branch tests only
 whether they are set (`${!VAR[@]}`). The one-shot runs the whole of `kolla_start` first: `kolla_set_configs` with the
 config directory mounted into it, `kolla_copy_cacerts`, then the branch, which ends in `exit 0` before the service
@@ -436,11 +418,11 @@ whose `command` is `"false"` (`roles/nova/defaults/main.yml:174-175`, `roles/nov
 | barbican-api | `barbican-db-manage upgrade` (kolla `docker/barbican/barbican-api/extend_start.sh:5-8`) | none | `bootstrap_barbican`, deploy/reconfigure and upgrade (`roles/barbican/tasks/bootstrap_service.yml:2-20`, `upgrade.yml:6`) | Schema upgrade on every deploy/reconfigure |
 | octavia-api | `octavia-db-manage upgrade head` (kolla `docker/octavia/octavia-api/extend_start.sh:5-8`) | none | `bootstrap_octavia`, deploy/reconfigure and upgrade (`roles/octavia/tasks/bootstrap_service.yml:2-20`, `upgrade.yml:6`) | Schema upgrade on every deploy/reconfigure |
 | manila-api | `manila-manage db sync` (kolla `docker/manila/manila-api/extend_start.sh:6-9`) | none | `bootstrap_manila`, deploy/reconfigure and upgrade (`roles/manila/tasks/bootstrap_service.yml:2-20`, `upgrade.yml:6`) | Schema sync on every deploy/reconfigure |
-| nova-api | `nova-manage api_db sync`, `db sync --local_cell`, `db online_data_migrations` (kolla `docker/nova/nova-api/extend_start.sh:9-14`). Unreachable: Kolla-Ansible never sets it for Nova | `KOLLA_UPGRADE`: `api_db sync`, `db sync --local_cell` (`:16-20`). `KOLLA_OSM`: `db online_data_migrations` (`:22-25`). New: `KOLLA_UPGRADE_CHECK`: `nova-status upgrade check`, exiting with its code (`:27-30`) | `nova_api_bootstrap` with `KOLLA_UPGRADE`, run_once, deploy/reconfigure and upgrade (`roles/nova/tasks/bootstrap_service.yml:2-21`, `nova.yml:45-61`), again when `map_cell0` reports a change (`roles/nova/tasks/map_cell0.yml:25-26`). `KOLLA_OSM`, upgrade only (`nova.yml:230-247`, `roles/nova/tasks/online_data_migrations.yml:2-20`). `nova_upgrade_checks` with `KOLLA_UPGRADE_CHECK` and the normal nova-api config, upgrade only; the run fails unless rc is 0 or 1 (`roles/nova/tasks/upgrade.yml:10-40`) | `db sync --local_cell` targets cell0: the bootstrap `nova.conf` has `[database]` = cell0 (`roles/nova/templates/nova.conf.j2:93-94`, `roles/nova/tasks/config_bootstrap.yml:22-33`). The bootstrap command is `"false"` (`nova-api-bootstrap.json.j2:2`), so success relies on the `exit 0` |
+| nova-api | `nova-manage api_db sync`, `db sync --local_cell`, `db online_data_migrations` (kolla `docker/nova/nova-api/extend_start.sh:9-14`). Unreachable: Kolla-Ansible never sets it for Nova | `KOLLA_UPGRADE`: `api_db sync`, `db sync --local_cell` (`:16-20`). `KOLLA_OSM`: `db online_data_migrations` (`:22-25`). `KOLLA_UPGRADE_CHECK`: `nova-status upgrade check`, exiting with its code (`:27-30`); the image carries the label `upgrade_check=true` (kolla `docker/nova/nova-api/Dockerfile.j2:3`) | `nova_api_bootstrap` with `KOLLA_UPGRADE`, run_once, deploy/reconfigure and upgrade (`roles/nova/tasks/bootstrap_service.yml:2-21`, `nova.yml:45-61`), again when `map_cell0` reports a change (`roles/nova/tasks/map_cell0.yml:25-26`). `KOLLA_OSM`, upgrade only (`nova.yml:230-247`, `roles/nova/tasks/online_data_migrations.yml:2-20`). `nova_upgrade_checks` with `KOLLA_UPGRADE_CHECK` and the normal nova-api config, upgrade only, and only when the image has the `upgrade_check` label; the run fails unless rc is 0 or 1 (`roles/nova/tasks/upgrade.yml:9-53`) | `db sync --local_cell` targets cell0: the bootstrap `nova.conf` has `[database]` = cell0 (`roles/nova/templates/nova.conf.j2:93-94`, `roles/nova/tasks/config_bootstrap.yml:22-33`). The bootstrap command is `"false"` (`nova-api-bootstrap.json.j2:2`), so success relies on the `exit 0` |
 | nova-conductor | `nova-manage db sync --local_cell`, `db online_data_migrations` (kolla `docker/nova/nova-conductor/extend_start.sh:3-7`). Unreachable | `KOLLA_UPGRADE`: `db sync --local_cell` (`:9-12`). `KOLLA_OSM`: `db online_data_migrations` (`:14-17`) | `nova_cell_bootstrap` with `KOLLA_UPGRADE` on the first conductor, deploy/reconfigure and upgrade (`roles/nova-cell/tasks/bootstrap_service.yml:2-21`, `nova.yml:81-96`). `KOLLA_OSM`, upgrade only (`nova.yml:253-272`) | The same image runs `nova_super_conductor` (`roles/nova/defaults/main.yml:50-53,99`) |
 | neutron-server | `neutron-db-manage --subproject neutron upgrade head`, then `upgrade head` for each `NEUTRON_BOOTSTRAP_SERVICES` entry (kolla `docker/neutron/neutron-server/extend_start.sh:5-13`); no `--config-file` | `KOLLA_UPGRADE` with `NEUTRON_DB_EXPAND` or `NEUTRON_DB_CONTRACT`: `upgrade --expand` or `--contract` for neutron, then for each `NEUTRON_ROLLING_UPGRADE_SERVICES` entry (`:17-34`). The Ussuri `NEUTRON_SFC_BOOTSTRAP` branch is gone | `bootstrap_neutron` on every deploy/reconfigure, and on upgrade only when `neutron_enable_rolling_upgrade` is off (default `yes`) (`roles/neutron/tasks/bootstrap_service.yml:2-21`, `deploy.yml:20`, `bootstrap.yml:38`, `legacy_upgrade.yml:13`, `upgrade.yml:4-7`, `roles/neutron/defaults/main.yml:646`). Both lists are the enabled `neutron_subprojects`: networking-sfc, neutron-dynamic-routing, neutron-vpnaas, vmware-nsx (`roles/neutron/defaults/main.yml:592-600,641,647`). Expand and contract containers in `rolling_upgrade.yml:13-33,65-86` | Only enabled subprojects are migrated, on deploy and on upgrade alike ([§6](#6-day-2-consequences) item 8) |
-| mariadb | `mysql_install_db`, a temporary `mysqld_safe --wsrep-new-cluster --skip-networking --wsrep-on=OFF`, `kolla_security_reset` (root password), grants to `root@localhost` and `root@'%'`, shutdown; both steps' output is appended to `mariadb-bootstrap.log` (kolla `docker/mariadb/mariadb-server/extend_start.sh:5-29,40-44`) | `KOLLA_UPGRADE`: removes `/var/lib/mysql/.pki`, runs `mysql_upgrade` over TCP against the running local server (`:44-54`). `BOOTSTRAP_ARGS`: appended to `mysqld_safe` on any start (`:56-58`) | `bootstrap_mariadb` when a new cluster is bootstrapped (`roles/mariadb/tasks/bootstrap_cluster.yml:2-23`), then a handler starts `mariadb` with `BOOTSTRAP_ARGS=--wsrep-new-cluster` (`roles/mariadb/handlers/main.yml:2-20`). `upgrade_mariadb` on every MariaDB host, upgrade only, after the restarts (`roles/mariadb/tasks/post-upgrade.yml:2-24`, `mariadb.yml:68-72`); `roles/mariadb/tasks/upgrade.yml` now only imports `deploy.yml`. `--wsrep-recover` and `--wsrep-new-cluster` in `mariadb_recovery` (`roles/mariadb/tasks/recover_cluster.yml:35,117`) | The image forms no cluster itself and has no Galera recovery logic ([§5.4](#54-mariadb-what-the-image-does-not-do)) |
-| rabbitmq | writes `RABBITMQ_CLUSTER_COOKIE` to `/var/lib/rabbitmq/.erlang.cookie`, mode 400; nothing else: no `rabbitmqctl`, no join, no users (kolla `docker/rabbitmq/rabbitmq/extend_start.sh:7-18`; the image moved from `docker/rabbitmq/`, and Kolla-Ansible uses `rabbitmq`, `roles/rabbitmq/defaults/main.yml:52`) | none | `<project_name>_bootstrap`, only when the volume was just created on that host (`roles/rabbitmq/tasks/bootstrap.yml:10-26`) | A normal start never rewrites the cookie ([§6](#6-day-2-consequences) item 9) |
+| mariadb | `mysql_install_db`, a temporary `mysqld_safe --wsrep-new-cluster --skip-networking --wsrep-on=OFF`, `kolla_security_reset` (root password), grants to `root@localhost` and `root@'%'`, shutdown; the output goes to the container's stdout and stderr, not to a log file (kolla `docker/mariadb/mariadb-server/extend_start.sh:5-26,37-41`) | `KOLLA_UPGRADE`: removes `/var/lib/mysql/.pki`, runs `mysql_upgrade` over TCP against the running local server (`:44-54`). `BOOTSTRAP_ARGS`: appended to `mysqld_safe` on any start (`:56-58`) | `bootstrap_mariadb` when a new cluster is bootstrapped (`roles/mariadb/tasks/bootstrap_cluster.yml:2-23`), then a handler starts `mariadb` with `BOOTSTRAP_ARGS=--wsrep-new-cluster` (`roles/mariadb/handlers/main.yml:2-20`). `upgrade_mariadb` on every MariaDB host, upgrade only, after `deploy.yml` and its handler restarts (`roles/mariadb/tasks/upgrade.yml:2-26`). `--wsrep-recover` and `--wsrep-new-cluster` in `mariadb_recovery` (`roles/mariadb/tasks/recover_cluster.yml:35,117`) | The image forms no cluster itself and has no Galera recovery logic ([§5.4](#54-mariadb-what-the-image-does-not-do)) |
+| rabbitmq | writes `RABBITMQ_CLUSTER_COOKIE` to `/var/lib/rabbitmq/.erlang.cookie`, mode 400; nothing else: no `rabbitmqctl`, no join, no users (kolla `docker/rabbitmq/extend_start.sh:7-18`) | none | `<project_name>_bootstrap`, only when the volume was just created on that host (`roles/rabbitmq/tasks/bootstrap.yml:10-26`) | A normal start never rewrites the cookie ([§6](#6-day-2-consequences) item 9) |
 
 No one-shot branch exists in: keystone-fernet, keystone-ssh, cinder-volume, cinder-scheduler, cinder-backup,
 heat-api-cfn, heat-engine, the barbican, octavia and manila worker images, all swift images, nova-scheduler,
@@ -464,9 +446,9 @@ is copied, but `kolla_copy_cacerts` and `kolla_extend_start` do not run, and the
 | Container | Image | What runs after `kolla_set_configs` | Kolla-Ansible task |
 |---|---|---|---|
 | `bootstrap_keystone_fernet` | keystone-fernet | `keystone-manage fernet_setup` | `roles/keystone/tasks/bootstrap_service.yml:52-75` |
-| `nova_api_map_cell0` | nova-api | `nova-manage cell_v2 map_cell0` | `roles/nova/tasks/map_cell0.yml:3-21` |
+| `nova_api_map_cell0` | nova-api | `nova-manage cell_v2 map_cell0` | `roles/nova/tasks/map_cell0.yml:2-23` |
 | `nova_list_cells`, cell create and update | nova-conductor | `nova-manage cell_v2 list_cells`, `create_cell`, `update_cell` | `roles/nova-cell/tasks/get_cell_settings.yml:8`, `create_cells.yml:12,38` |
-| `mariabackup` | mariadb-server, the image of the running `mariadb` container when known | `/usr/local/bin/kolla_mariadb_backup.sh` ([§5](#5-per-image-start-behaviour)); the container is removed on exit | `roles/mariadb/tasks/backup.yml:2-35` |
+| `mariabackup` | mariadb-server (`mariabackup_image_full`, `roles/mariadb/defaults/main.yml:123-125`) | `/usr/local/bin/kolla_mariadb_backup.sh` ([§5](#5-per-image-start-behaviour)); the container is removed on exit | `roles/mariadb/tasks/backup.yml:2-23` |
 
 The keystone-fernet image ships its own `kolla_keystone_bootstrap`, a `fernet_setup` wrapper, which Kolla-Ansible does
 not use. Its changed detection is inverted: it reports `changed` when "Key repository is already initialized"
@@ -486,7 +468,7 @@ mode 755.
 |---|---|---|---|
 | base, openstack-base | root | Nothing: empty `kolla_extend_start` (kolla `docker/base/Dockerfile.j2:369`) | No `USER` in base, openstack-base or nova-base |
 | keystone | root | Log dir and `keystone.log` with owners fixed, `kolla_httpd_setup`, `ARGS=-DFOREGROUND` (kolla `docker/keystone/keystone/extend_start.sh:3-19,48-50`). The command `keystone-startup.sh` waits up to 36 × 5 s for fernet key 0, then execs httpd (`roles/keystone/templates/keystone-startup.sh.j2:9-24`) | Stale httpd run files are removed, so a restart is safe |
-| keystone-fernet | root | Runs `/usr/bin/fernet-node-sync.sh` if present, then chowns the key directory (kolla `docker/keystone/keystone-fernet/extend_start.sh:6-12`). Kolla-Ansible installs that script; it waits up to 10 × 60 s for key 0, then exits 1 (`roles/keystone/templates/fernet-node-sync.sh.j2:15-28`) | Without key 0 on the node the start waits up to 10 × 60 s and the script exits 1 before the cron command is exec'd ([§2.2](#22-kolla_start-step-by-step)), so no rotation cron runs there meanwhile [CODE]; what systemd then does is [NOT AVAILABLE] ([§2.3](#23-kolla_set_configs-copy-and-permissions)) |
+| keystone-fernet | root | Runs `/usr/bin/fernet-node-sync.sh` if present, then chowns the key directory (kolla `docker/keystone/keystone-fernet/extend_start.sh:6-12`). Kolla-Ansible installs that script; it waits up to 10 × 60 s for key 0, then exits 1 (`roles/keystone/templates/fernet-node-sync.sh.j2:15-28`) | Without key 0 on the node the start waits up to 10 × 60 s and the script exits 1 before the cron command is exec'd ([§2.2](#22-kolla_start-step-by-step)), so no rotation cron runs there meanwhile [CODE]; what Docker's restart policy then does is [NOT AVAILABLE] ([§2.3](#23-kolla_set_configs-copy-and-permissions)) |
 | keystone-ssh | root | Generates any missing SSH host key (rsa, dsa, ecdsa, ed25519); creates `/var/lib/keystone/.ssh` (kolla `docker/keystone/keystone-ssh/extend_start.sh:3-16`) | `/etc/ssh` is on no volume (`roles/keystone/defaults/main.yml:42-47`): new host keys on every recreate ([§6](#6-day-2-consequences) item 18) |
 | glance-api | glance | Log dir (kolla `docker/glance/glance-base/extend_start.sh:3-8`); no httpd step. `kolla_set_configs` recursively chowns `/var/lib/glance` and `/var/log/kolla/glance` (`roles/glance/templates/glance-api.json.j2:53-64`) | With the file backend `/var/lib/glance` is the image store: one chown per file on every start ([§6](#6-day-2-consequences) item 10) |
 | placement-api | root | Log dir and `placement-api.log`; `chown -R` only if the top-level owner differs (kolla `docker/placement/placement-base/extend_start.sh:3-13`); `kolla_httpd_setup` (`placement-api/extend_start.sh:23`) | – |
@@ -523,7 +505,7 @@ mode 755.
 | mariadb | mysql | `kolla_set_configs` recursively chowns `/var/log/kolla/mariadb` and `/var/lib/mysql` (`roles/mariadb/templates/mariadb.json.j2:12-23`); log dir; exec `mysqld_safe` plus `BOOTSTRAP_ARGS` if set (kolla `docker/mariadb/mariadb-server/extend_start.sh:28-34,56-58`) | No Galera recovery in the image ([§5.4](#54-mariadb-what-the-image-does-not-do)) |
 | mariadb (backup) | mysql | [§4.1](#41-one-shots-that-bypass-kolla_start). `backup.sh`: `mariabackup --backup --stream=xbstream`, gzipped into `/backup`, full or incremental from `BACKUP_TYPE` (kolla `docker/mariadb/mariadb-server/backup.sh:7-56`) | No retention or rotation in the image |
 | mariadb-clustercheck | root | Log dir (kolla `docker/mariadb/mariadb-clustercheck/extend_start.sh:3-11`, new in Zed). The command is `socat`, listening on the clustercheck port and running `clustercheck` per connection (`roles/mariadb/templates/mariadb-clustercheck.json.j2:2`); the Ussuri `xinetd` setup is gone | Stateless. The clustercheck script is not in the kolla source: it is downloaded from a Fedora package repository at build time (kolla `docker/mariadb/mariadb-base/Dockerfile.j2:27-33`) |
-| rabbitmq | rabbitmq | Recursive chown of `/var/lib/rabbitmq` and `/var/log/kolla/<project_name>` (`roles/rabbitmq/templates/rabbitmq.json.j2:53-64`); log dir (kolla `docker/rabbitmq/rabbitmq/extend_start.sh:20-26`); cookie untouched | Clustering is `classic_config` peer discovery (`roles/rabbitmq/templates/rabbitmq.conf.j2:18-20`), not the image |
+| rabbitmq | rabbitmq | Recursive chown of `/var/lib/rabbitmq` and `/var/log/kolla/<project_name>` (`roles/rabbitmq/templates/rabbitmq.json.j2:53-64`); log dir (kolla `docker/rabbitmq/extend_start.sh:20-26`); cookie untouched | Clustering is `classic_config` peer discovery (`roles/rabbitmq/templates/rabbitmq.conf.j2:18-20`), not the image |
 | memcached | memcached | Nothing: no start script, empty `config_files`, all settings in the command (`roles/memcached/templates/memcached.json.j2:2-3`) | No volume; whether a restart empties the cache is [NOT AVAILABLE] ([§6](#6-day-2-consequences) item 14) |
 | haproxy | root | No start script. `kolla_set_configs` replaces `haproxy.cfg` and the whole `services.d/` (`roles/loadbalancer/templates/haproxy/haproxy.json.j2:11-21`); `haproxy_run.sh` starts `haproxy -W -db` (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:7-9`) | The image's reload helper `kolla_ensure_haproxy_latest_config` (kolla `docker/haproxy/haproxy/ensure_latest_config.sh:5-14`) is never called (grep of `ansible/`): config applies by restart only ([Risk register R8](../risk/risk-register.md#r8)) |
 | keepalived | root | Removes a stale `/run/keepalived.pid` (kolla `docker/keepalived/extend_start.sh:3-6`); exec `keepalived -nld` | VIP health is `check_alive.sh`, which now runs the scripts Kolla-Ansible puts in `/checks` ([§6](#6-day-2-consequences) item 15) |
@@ -539,8 +521,7 @@ mode 755.
 The image is built from `base`, not `nova-base` (kolla `docker/nova/nova-libvirt/Dockerfile.j2:1`), and runs as root
 [CODE]. On every start `kolla_set_configs` deletes and re-copies only the files listed in
 `roles/nova-cell/templates/nova-libvirt.json.j2:3-70` (`libvirtd.conf`, `qemu.conf`, TLS files, Ceph and SASL files),
-except `/etc/libvirt/secrets`, which is merged rather than deleted first (`:46-52`); before that, the defaults
-handling of [§2.3](#23-kolla_set_configs-copy-and-permissions) deletes or restores each recorded destination. The
+except `/etc/libvirt/secrets`, which is merged rather than deleted first (`:46-52`). The
 manifest has no `permissions` block. `extend_start.sh` then mounts xenfs only if `lsmod` shows it and creates the log
 file (kolla `docker/nova/nova-libvirt/extend_start.sh:3-16`). The Zed image no longer touches `/dev/kvm`:
 Kolla-Ansible
@@ -555,8 +536,6 @@ QEMU, and libvirtd's reconnect on start ([Nova deep dive
 [Q1](../troubleshooting/open-questions.md#q1)). The SASL DB `/etc/libvirt/passwd.db` is on no volume; only
 `/etc/libvirt/qemu` is (`roles/nova-cell/defaults/main.yml:374`). It survives a restart and is lost on every recreate,
 and the `Create libvirt SASL user` handler re-creates it (`roles/nova-cell/handlers/main.yml:96,131-141`).
-[NOT AVAILABLE] Whether the image ships `/etc/libvirt/secrets`; if it does not, the defaults handling deletes the
-merged directory at every start before re-copying it, which makes `merge` moot.
 
 ### 5.2 horizon: static assets
 
@@ -577,8 +556,8 @@ The command is Kolla-Ansible's `/usr/local/bin/neutron-l3-agent-wrapper.sh`
 (`roles/neutron/templates/neutron-l3-agent.json.j2:2-9`) [CODE]. It sets errexit. With `enable_neutron_agent_ha`
 (default `no`, `group_vars/all.yml:721`) it first runs `neutron-netns-cleanup --force --agent-type l3` (the wrapper's
 comment: "Remove all l3 related netns"); it then runs `neutron-l3-agent` without `exec`
-(`neutron-l3-agent-wrapper.sh.j2:3-16`). The cleanup runs on every container start: handler restart, recreate, systemd
-restart, reboot. A cleanup failure aborts the start. [NOT AVAILABLE] What the command deletes: it is neutron code, which
+(`neutron-l3-agent-wrapper.sh.j2:3-16`). The cleanup runs on every container start: handler restart, recreate, a restart by
+Docker's restart policy, reboot. A cleanup failure aborts the start. [NOT AVAILABLE] What the command deletes: it is neutron code, which
 is not in these sources ([F12](../reference/findings.md#f12)).
 Because the wrapper does not `exec` the agent, bash stays dumb-init's only child ([§2.6](#26-signals-and-pid-1)) [CODE].
 [NOT AVAILABLE] Whether `docker stop`'s SIGTERM then reaches only bash, so that the agent gets no graceful shutdown, and
@@ -591,9 +570,9 @@ new-cluster decision [CODE: kolla `docker/mariadb/mariadb-server/extend_start.sh
 Kolla-Ansible (`roles/mariadb/tasks/recover_cluster.yml`, `lookup_cluster.yml`). A normal start is `mysqld_safe` with
 the rendered `galera.cnf`, whose `gcomm://` lists every host of the MariaDB shard group, or is empty on a single node
 (`roles/mariadb/templates/galera.cnf.j2:29`). `BOOTSTRAP_ARGS` is read from the container environment on every start
-(`extend_start.sh:56-58`), and the containers started with `--wsrep-new-cluster` have `restart_policy: oneshot`, so
-they get no systemd unit (`roles/mariadb/handlers/main.yml:2-20`, `roles/mariadb/tasks/recover_cluster.yml:110-126`,
-`module_utils/kolla_docker_worker.py:355-360,400-403`). The mariadb bootstrap, upgrade and `--wsrep-recover` one-shots
+(`extend_start.sh:56-58`), and the containers started with `--wsrep-new-cluster` have `restart_policy: no`, so
+Docker never restarts them by itself (`roles/mariadb/handlers/main.yml:2-20`, `roles/mariadb/tasks/recover_cluster.yml:110-126`,
+`module_utils/kolla_docker_worker.py:583-593`). The mariadb bootstrap, upgrade and `--wsrep-recover` one-shots
 also run the recursive `/var/lib/mysql` chown of [§5](#5-per-image-start-behaviour), since they use the same manifest.
 
 ---
@@ -616,10 +595,9 @@ also run the recursive `/var/lib/mysql` chown of [§5](#5-per-image-start-behavi
    same case exited 2 and failed the check-containers task (kolla `docker/base/set_configs.py:163-166`) [CODE]
    ([Pre-execution checklist](../operations/pre-execution-checklist.md), [Predict and inspect a
    run](../operations/predict-a-run.md)).
-4. **A restart now removes most dropped files.** Destinations of entries removed from `config.json` are deleted, or
-   reset to the original found at the container's first start, at the next start; glob sources are not covered, and a
-   file found on a volume when the container was created is restored rather than deleted
-   ([§3.5](#35-what-a-restart-applies)). `--check` does not report them, so the removal waits for a restart. CA
+4. **A restart does not remove dropped files.** Destinations of entries removed from `config.json` keep their stale
+   files until the container is recreated, and for good when they are on a volume ([§3.5](#35-what-a-restart-applies));
+   `--check` does not report them either. CA
    certificate files are purged and re-added on every start, but only from `/etc/kolla/<svc>/ca-certificates/`, where a
    CA deleted from `kolla_certificates_dir/ca/` stays (the `copy` task never deletes,
    [§3.5](#35-what-a-restart-applies))
@@ -630,7 +608,7 @@ also run the recursive `/var/lib/mysql` chown of [§5](#5-per-image-start-behavi
    containers with `KOLLA_UPGRADE` (`api_db sync` + `db sync --local_cell`, `db sync --local_cell`); the images'
    `KOLLA_BOOTSTRAP` branches are unreachable ([§4](#4-one-shot-containers-what-the-environment-variables-run)) [CODE].
    Upgrade also runs `nova-status upgrade check` first and stops on a result other than 0 or 1
-   (`roles/nova/tasks/upgrade.yml:10-40`) [CODE] ([Nova deep dive
+   when the image carries the `upgrade_check` label (`roles/nova/tasks/upgrade.yml:9-53`) [CODE] ([Nova deep dive
    §4](../components/nova-deep-dive.md#4-the-nova-plays-step-by-step-ansiblenovayml), [Findings
    F15](../reference/findings.md#f15)).
 6. **Placement's online data migrations run on every deploy/reconfigure**, inside `bootstrap_placement`, and twice on
@@ -652,7 +630,7 @@ also run the recursive `/var/lib/mysql` chown of [§5](#5-per-image-start-behavi
    then safe against running servers ([Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md)).
 9. **The RabbitMQ cookie is fixed at bootstrap.** The image writes `.erlang.cookie` only in the bootstrap container on a
    new volume. A changed `rabbitmq_cluster_cookie` recreates the brokers (env compare,
-   `roles/rabbitmq/defaults/main.yml:13-15`, `module_utils/kolla_container_worker.py:85`) but their cookie file keeps
+   `roles/rabbitmq/defaults/main.yml:13-15`, `module_utils/kolla_docker_worker.py:132`) but their cookie file keeps
    the old value, while `kolla_toolbox` gets the new one [CODE; consequences NOT AVAILABLE] ([fact sheet B
    §2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#2-rabbitmq-ansiblerolesrabbitmq-used-twice)).
 10. **Recursive chown on data volumes at every start.** `kolla_set_configs` makes one `chown` per file of the glance
@@ -739,7 +717,7 @@ also run the recursive `/var/lib/mysql` chown of [§5](#5-per-image-start-behavi
   `/usr/share/ovn/scripts/` path on distributions that ship `ovn-ctl` elsewhere.
 - **`/var/run` as a symlink to `/run`** in the images, which would put libvirt's runtime state on the host `/run`
   bind mount. The Dockerfiles do not show it.
-- **Whether a failing `kolla_set_configs` causes a restart loop** under the container's systemd unit
+- **Whether a failing `kolla_set_configs` causes a restart loop** under Docker's `unless-stopped` policy
   ([§2.3](#23-kolla_set_configs-copy-and-permissions)), what Docker does with an unhealthy container
   ([§2.7](#27-healthcheck-scripts)), and **the CA bundle after the last custom CA is removed**
   ([§2.4](#24-kolla_copy_cacerts-and-kolla_httpd_setup)).
