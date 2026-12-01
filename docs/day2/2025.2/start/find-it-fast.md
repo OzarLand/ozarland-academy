@@ -86,4 +86,4 @@ are the reference.
 - [Tag index](../risk/tag-index.md) — lookup by tag
 - [Components](../components/index.md) — lookup by service
 - [Glossary](../reference/glossary.md) — lookup by term
-- [Find it fast (2024.1)](../../2024.1/start/find-it-fast/) — the same page for the previous release
+- [Find it fast (2025.1)](../../2025.1/start/find-it-fast/) — the same page for the previous release

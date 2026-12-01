@@ -50,4 +50,4 @@ change can create a large workload. Ratings are relative to a production cloud w
   operation pages, among them `critical`
 - [Compute scaling §5](../concepts/compute-scaling-and-performance.md#5-why-a-small-change-becomes-a-large-workload) —
   the work multiplier and the restart multiplier
-- [Risk and impact (2024.1)](../../2024.1/risk/) — the same pages for the previous release
+- [Risk and impact (2025.1)](../../2025.1/risk/) — the same pages for the previous release

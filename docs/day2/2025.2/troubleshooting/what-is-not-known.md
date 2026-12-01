@@ -186,6 +186,6 @@ and [fact sheet E](../reference/factsheets/e-host-bootstrap-ops-playbooks.md) a 
 - [Findings](../reference/findings.md) — [F16](../reference/findings.md#f16) and [F17](../reference/findings.md#f17),
   behind [Q20](open-questions.md#q20) and [Q16](open-questions.md#q16), and [F21](../reference/findings.md#f21), behind
   [Q23](open-questions.md#q23)
-- [What is not known (2024.1)](../../2024.1/troubleshooting/what-is-not-known/) — the same page for the previous
+- [What is not known (2025.1)](../../2025.1/troubleshooting/what-is-not-known/) — the same page for the previous
   release
 - [Troubleshooting](index.md) — the symptom index

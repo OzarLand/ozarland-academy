@@ -132,4 +132,4 @@ for the community to confirm.
 - [Technical findings](../reference/findings.md) — the headline findings, each with its evidence
   ([F18](../reference/findings.md#f18) to [F22](../reference/findings.md#f22) are new in 2025.1)
 - [Operations](../operations/index.md) — the operation pages, each with its commands
-- [Ten things to know (2024.1)](../../2024.1/start/ten-things-to-know/) — the same page for the previous release
+- [Ten things to know (2025.1)](../../2025.1/start/ten-things-to-know/) — the same page for the previous release

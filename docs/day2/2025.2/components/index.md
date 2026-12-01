@@ -34,7 +34,7 @@ Chrony has no card: still no `chrony` role in 2025.2 (no `roles/chrony` director
 | [Placement](placement.md) | role `placement`, tag `placement` | `placement_api` | control |
 | [Nova](nova.md), API level | role `nova`, tags `nova`, `nova-api(-*)` | `nova_api`, `nova_metadata`, `nova_scheduler`, `nova_super_conductor` | control |
 | [Nova](nova.md), cell level | role `nova-cell`, tags `nova`, `nova-cell(-*)` | `nova_libvirt`, `nova_ssh`, `nova_novncproxy`, `nova_spicehtml5proxy`, `nova_serialproxy`, `nova_conductor`, `nova_compute`, `nova_compute_ironic` | compute, control |
-| [Neutron](neutron.md) | role `neutron`, tag `neutron` | `neutron_server`, `neutron_openvswitch_agent`, `neutron_dhcp_agent`, `neutron_l3_agent`, `neutron_sriov_agent`, `neutron_mlnx_agent`, `neutron_eswitchd`, `neutron_metadata_agent`, `neutron_ovn_metadata_agent`, `neutron_bgp_dragent`, `neutron_infoblox_ipam_agent`, `neutron_metering_agent`, `ironic_neutron_agent`, `neutron_tls_proxy`, `neutron_ovn_agent` | compute, control, network |
+| [Neutron](neutron.md) | role `neutron`, tag `neutron` | `neutron_server`, `neutron_rpc_server`, `neutron_periodic_worker`, `neutron_ovn_maintenance_worker` (the three new in 2025.2), `neutron_openvswitch_agent`, `neutron_dhcp_agent`, `neutron_l3_agent`, `neutron_sriov_agent`, `neutron_mlnx_agent`, `neutron_eswitchd`, `neutron_metadata_agent`, `neutron_ovn_metadata_agent`, `neutron_bgp_dragent`, `neutron_infoblox_ipam_agent`, `neutron_metering_agent`, `ironic_neutron_agent`, `neutron_ovn_agent` (`neutron_tls_proxy` is gone in 2025.2) | compute, control, network |
 | [Cinder](cinder.md) | role `cinder`, tag `cinder` | `cinder_api`, `cinder_scheduler`, `cinder_volume`, `cinder_backup` | control, storage |
 | [Horizon](horizon.md) | role `horizon`, tag `horizon` | `horizon` | control |
 | [Heat](heat.md) | role `heat`, tag `heat` | `heat_api`, `heat_api_cfn`, `heat_engine` | control |
@@ -47,11 +47,11 @@ Chrony has no card: still no `chrony` role in 2025.2 (no `roles/chrony` director
 
 | Component | Role and tag | Containers | Runs on |
 |---|---|---|---|
-| [MariaDB/Galera](mariadb.md) | role `mariadb`, tag `mariadb` (`mariadb.yml:3-16`, five plays) | `mariadb`, `mariadb_clustercheck` | control |
+| [MariaDB/Galera](mariadb.md) | role `mariadb`, tag `mariadb` (`mariadb.yml:3-16`, five plays) | `mariadb` (`mariadb_clustercheck` is gone in 2025.2) | control |
 | [RabbitMQ](rabbitmq.md) | role `rabbitmq`, tag `rabbitmq` (`rabbitmq.yml:3-70`, three plays) | `rabbitmq` | control |
 | [Memcached](memcached.md) | role `memcached`, tags `memcache`, `memcached` | `memcached` | control |
-| [HAProxy + Keepalived](haproxy-keepalived.md) | role `loadbalancer`, tags `haproxy`, `keepalived`, `loadbalancer`; each of the 38 per-service `include_role … tasks_from: loadbalancer` tasks in this play (39 in 2024.1) also carries its service tag; changed in 2025.1, only the play's final check restarts HAProxy | `haproxy`, `proxysql`, `keepalived`, `haproxy_ssh` (only with `enable_letsencrypt`) | network |
-| [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`, tag `common` (its own play, `site.yml:87-100`; no other play runs it) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
+| [HAProxy + Keepalived](haproxy-keepalived.md) | role `loadbalancer`, tags `haproxy`, `keepalived`, `loadbalancer`; each of the 37 per-service `include_role … tasks_from: loadbalancer` tasks in this play (38 in 2025.1) also carries its service tag; changed in 2025.1, only the play's final check restarts HAProxy | `haproxy`, `proxysql`, `keepalived`, `haproxy_ssh` (only with `enable_letsencrypt`) | network |
+| [Common: fluentd, cron, kolla_toolbox](common.md) | roles `common`, `cron`, `fluentd`, tags `common`, `cron`, `fluentd` (three plays since 2025.2, `site.yml:87-129`; no other play runs them) | `kolla_toolbox` (`common`), `cron`, `fluentd` | compute, control, monitoring, network, storage |
 | [Open vSwitch](openvswitch.md) | role `openvswitch`, tag `openvswitch` | `openvswitch_db`, `openvswitch_vswitchd` | compute, network |
 | [OVN](ovn.md) | roles `ovn-controller` (tags `ovn`, `ovn-controller`) and `ovn-db` (tags `ovn`, `ovn-db`) | `ovn_controller`, `ovn_northd`, `ovn_nb_db`, `ovn_sb_db`, `ovn_sb_db_relay` (new in 2025.1) | compute, control, network |
 | [Chrony](chrony.md) | none in 2025.2: no `roles/chrony`, no chrony play in `site.yml` | – | – |
@@ -79,11 +79,12 @@ listed in [Generated inventory](../reference/generated-inventory.md). New in 202
 (`site.yml:420-432`, on the `valkey` group, a child of `control`), and the `container-engine-migration` role backs
 `kolla-ansible migrate-container-engine` ([R31](../risk/risk-register.md#r31)). The `swift` role is removed in 2025.1,
 like the roles removed in 2024.1 (freezer, kafka, monasca, murano, sahara, senlin, solum, storm, vitrage, zookeeper):
-no directory under `ansible/roles/` and no play.
+no directory under `ansible/roles/` and no play. **Changed in 2025.2:** the `redis` and `venus` roles are removed the same
+way; `cron`, `fluentd` and `prometheus-node-exporters` are new roles with their own plays (`site.yml:102-129, :473-488`).
 
 ## How to read a component page
 
-Most component pages first say what changed in 2025.1 for the component. Every component page then has the same two
+Most component pages first say what changed in 2025.1 and 2025.2 for the component. Every component page then has the same two
 main parts: "Where to look", then the service card.
 
 "Where to look" lists the sections of the study that cover the component, under these sub-headings when the study has
@@ -121,4 +122,4 @@ the tool cannot resolve shows "–" (see the introduction for the cards concerne
 - [Generated inventory](../reference/generated-inventory.md) — every play, container, role and handler
 - [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) — what each image does on every start
 - [Risk register](../risk/risk-register.md) — the 33 risks that the "Risks" bullets point to
-- [Components (2024.1)](../../2024.1/components/) — the same pages for the previous release
+- [Components (2025.1)](../../2025.1/components/) — the same pages for the previous release

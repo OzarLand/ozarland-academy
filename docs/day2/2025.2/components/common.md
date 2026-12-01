@@ -157,21 +157,57 @@ Read in the 2025.2 sources and compared with 2024.1 [CODE]:
 
 The rows of the card are explained in [How to read a service card](index.md#how-to-read-a-service-card).
 
-<!-- BEGIN GENERATED: tools/service_cards.py common -->
+<!-- BEGIN GENERATED: tools/service_cards.py common cron fluentd -->
+
+### Log volume and kolla-toolbox — role `common`
 
 | Item | Value |
 |---|---|
-| Play | site.yml:88 |
+| Play | site.yml:87 |
 | Tags | common |
-| Play host patterns | cron, fluentd, kolla-logs, kolla-toolbox |
+| Play host patterns | kolla-logs, kolla-toolbox |
 | Node types in play (example inventory) | compute, control, monitoring, network, storage |
 | Node types running its containers | compute, control, monitoring, network, storage |
-| Containers | `fluentd`, `kolla_toolbox`, `cron` |
+| Containers | `kolla_toolbox` |
 | deploy/reconfigure flow (`tasks/deploy.yml`) | config → check-containers → bootstrap → flush handlers |
 | Task files | bootstrap.yml, check-containers.yml, check.yml, config.yml, config_validate.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, main.yml, precheck.yml, pull.yml, reconfigure.yml, stop.yml, upgrade.yml |
-| Templates | `admin-openrc-system.sh.j2`, `admin-openrc.sh.j2`, `clouds.yaml.j2`, `conf/filter/00-record_transformer.conf.j2`, `conf/filter/01-rewrite.conf.j2`, `conf/filter/02-parser.conf.j2`, `conf/format/apache_access.conf.j2`, `conf/format/wsgi_access.conf.j2`, `conf/input/00-global.conf.j2`, `conf/input/01-syslog.conf.j2`, `conf/input/02-mariadb.conf.j2`, `conf/input/03-rabbitmq.conf.j2`, `conf/input/04-openstack-wsgi.conf.j2`, `conf/input/05-libvirt.conf.j2`, `conf/input/08-prometheus.conf.j2`, `conf/input/10-openvswitch.conf.j2`, `conf/input/11-letsencrypt.conf.j2`, `conf/input/12-systemd.conf.j2`, `conf/input/13-uwsgi.conf.j2`, `conf/input/14-valkey.conf.j2`, `conf/output/00-local.conf.j2`, `conf/output/01-es.conf.j2`, `conf/output/03-opensearch.conf.j2`, `cron-logrotate-ansible.conf.j2`, `cron-logrotate-aodh.conf.j2` … (+62) |
-| Handlers (definition order) | Restart fluentd container; Restart kolla-toolbox container; Initializing toolbox container using normal user; Restart cron container |
-| Key variables | `enable_fluentd`, `enable_* (all, via td-agent/logrotate)`, `elasticsearch_address`, `enable_monasca` |
+| Templates | `admin-openrc-system.sh.j2`, `admin-openrc.sh.j2`, `clouds.yaml.j2`, `erl_inetrc.j2`, `kolla-toolbox.json.j2`, `public-openrc-system.sh.j2`, `public-openrc.sh.j2`, `rabbitmq-env.conf.j2`, `rabbitmq-erlang.cookie.j2` |
+| Handlers (definition order) | Restart kolla-toolbox container; Initializing toolbox container using normal user |
+| Key variables | `kolla_toolbox_image_full`, `kolla_toolbox_extra_volumes` |
+| Role dependencies | none |
+
+### Cron and logrotate — role `cron`
+
+| Item | Value |
+|---|---|
+| Play | site.yml:102 |
+| Tags | cron |
+| Play host patterns | cron |
+| Node types in play (example inventory) | compute, control, monitoring, network, storage |
+| Node types running its containers | compute, control, monitoring, network, storage |
+| Containers | `cron` |
+| deploy/reconfigure flow (`tasks/deploy.yml`) | config → check-containers → bootstrap → flush handlers |
+| Task files | bootstrap.yml, check-containers.yml, check.yml, config.yml, config_validate.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, main.yml, precheck.yml, pull.yml, reconfigure.yml, stop.yml, upgrade.yml |
+| Templates | `cron-logrotate-ansible.conf.j2`, `cron-logrotate-aodh.conf.j2`, `cron-logrotate-barbican.conf.j2`, `cron-logrotate-blazar.conf.j2`, `cron-logrotate-ceilometer.conf.j2`, `cron-logrotate-cinder.conf.j2`, `cron-logrotate-cloudkitty.conf.j2`, `cron-logrotate-collectd.conf.j2`, `cron-logrotate-cyborg.conf.j2`, `cron-logrotate-designate.conf.j2`, `cron-logrotate-etcd.conf.j2`, `cron-logrotate-fluentd.conf.j2`, `cron-logrotate-glance-tls-proxy.conf.j2`, `cron-logrotate-glance.conf.j2`, `cron-logrotate-global.conf.j2`, `cron-logrotate-gnocchi.conf.j2`, `cron-logrotate-grafana.conf.j2`, `cron-logrotate-hacluster.conf.j2`, `cron-logrotate-haproxy.conf.j2`, `cron-logrotate-heat.conf.j2`, `cron-logrotate-horizon.conf.j2`, `cron-logrotate-influxdb.conf.j2`, `cron-logrotate-ironic.conf.j2`, `cron-logrotate-keystone.conf.j2`, `cron-logrotate-kuryr.conf.j2` … (+25) |
+| Handlers (definition order) | Restart cron container |
+| Key variables | `cron_logrotate_*`, `enable_* (all, via logrotate)` |
+| Role dependencies | none |
+
+### Fluentd — role `fluentd`
+
+| Item | Value |
+|---|---|
+| Play | site.yml:116 |
+| Tags | fluentd |
+| Play host patterns | fluentd |
+| Node types in play (example inventory) | compute, control, monitoring, network, storage |
+| Node types running its containers | compute, control, monitoring, network, storage |
+| Containers | `fluentd` |
+| deploy/reconfigure flow (`tasks/deploy.yml`) | config → check-containers → bootstrap → flush handlers |
+| Task files | bootstrap.yml, check-containers.yml, check.yml, config.yml, config_validate.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, main.yml, precheck.yml, pull.yml, reconfigure.yml, stop.yml, upgrade.yml |
+| Templates | `conf/filter/00-record_transformer.conf.j2`, `conf/filter/01-rewrite.conf.j2`, `conf/filter/02-parser.conf.j2`, `conf/format/apache_access.conf.j2`, `conf/format/wsgi_access.conf.j2`, `conf/input/00-global.conf.j2`, `conf/input/01-syslog.conf.j2`, `conf/input/02-mariadb.conf.j2`, `conf/input/03-rabbitmq.conf.j2`, `conf/input/04-openstack-wsgi.conf.j2`, `conf/input/05-libvirt.conf.j2`, `conf/input/08-prometheus.conf.j2`, `conf/input/10-openvswitch.conf.j2`, `conf/input/11-letsencrypt.conf.j2`, `conf/input/12-systemd.conf.j2`, `conf/input/13-uwsgi.conf.j2`, `conf/input/14-valkey.conf.j2`, `conf/output/00-local.conf.j2`, `conf/output/01-es.conf.j2`, `conf/output/03-opensearch.conf.j2`, `fluentd.conf.j2`, `fluentd.json.j2` |
+| Handlers (definition order) | Restart fluentd container |
+| Key variables | `enable_fluentd`, `fluentd_*`, `enable_opensearch`, `enable_* (all, via inputs)` |
 | Role dependencies | none |
 
 <!-- END GENERATED -->

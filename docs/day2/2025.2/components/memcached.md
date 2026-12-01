@@ -123,7 +123,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:417 |
+| Play | site.yml:438 |
 | Tags | memcache, memcached |
 | Play host patterns | memcached |
 | Node types in play (example inventory) | control |

@@ -153,7 +153,11 @@ def has_role(role):
 
 core = []
 for title, role, keyvars in CORE:
-    if has_role(role):
+    if has_role(role) and role == 'common' and has_role('cron'):
+        # 2025.2: common keeps kolla_toolbox and the log volume, cron and fluentd are roles of their own
+        core.append(('Log volume and kolla-toolbox', role, ['kolla_toolbox_image_full', 'kolla_toolbox_extra_volumes']))
+        core += [(e[0], e[1], e[2]) for e in RENAMED['common'][2:] if has_role(e[1])]
+    elif has_role(role):
         core.append((title, role, keyvars))
     else:
         core += [(e[0], e[1], e[2] if len(e) > 2 else keyvars) for e in RENAMED.get(role, [])

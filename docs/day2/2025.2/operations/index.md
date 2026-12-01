@@ -162,4 +162,4 @@ that establishes it. The 2024.1 list had loop-notify as its second item; it is g
   playbook mapping and the `kolla_serial` rules)
 - [Tags](../risk/tags.md) (tag semantics)
 - [Conventions and evidence labels](../start/conventions.md#evidence-labels) (evidence labels)
-- [Operations (2024.1)](../../2024.1/operations/) (the same catalogue for the previous release)
+- [Operations (2025.1)](../../2025.1/operations/) (the same catalogue for the previous release)

@@ -198,7 +198,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | rabbitmq.yml (`import_playbook` at site.yml:483; 3 plays) |
+| Play | rabbitmq.yml (`import_playbook` at site.yml:518; 3 plays) |
 | Tags | rabbitmq |
 | Play host patterns | rabbitmq, rabbitmq_restart |
 | Node types in play (example inventory) | control |

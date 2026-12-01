@@ -308,7 +308,7 @@ The rows of the two cards are explained on the [Components](index.md#how-to-read
 
 | Item | Value |
 |---|---|
-| Play | nova.yml (`import_playbook` at site.yml:667) |
+| Play | nova.yml (`import_playbook` at site.yml:687) |
 | Tags | nova, nova-api(-*) |
 | Play host patterns | nova-api, nova-scheduler, nova-super-conductor |
 | Node types in play (example inventory) | control |
@@ -325,7 +325,7 @@ The rows of the two cards are explained on the [Components](index.md#how-to-read
 
 | Item | Value |
 |---|---|
-| Play | nova.yml (`import_playbook` at site.yml:667) |
+| Play | nova.yml (`import_playbook` at site.yml:687) |
 | Tags | nova, nova-cell(-*) |
 | Play host patterns | compute, nova-compute-ironic, nova-conductor, nova-novncproxy, nova-serialproxy, nova-spicehtml5proxy |
 | Node types in play (example inventory) | compute, control |

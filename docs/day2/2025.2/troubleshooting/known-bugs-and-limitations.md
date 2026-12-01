@@ -106,5 +106,5 @@ issue; these points are left for the community to confirm.
   `kolla_set_configs --check` compares, what it never compares, and how Docker and Podman read its exit codes
 - [What is not known](what-is-not-known.md) — the effects that the Status column marks [NOT AVAILABLE], by topic
 - [Open questions](open-questions.md) — the open questions
-- [2024.1 known bugs and limitations](../../2024.1/troubleshooting/known-bugs-and-limitations/) — the same page for
+- [2025.1 known bugs and limitations](../../2025.1/troubleshooting/known-bugs-and-limitations/) — the same page for
   2024.1

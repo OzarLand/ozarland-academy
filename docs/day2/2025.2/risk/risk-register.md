@@ -829,4 +829,4 @@ R25 is left out of the heat map: it does not apply to 2025.2.
 - [Tag index](tag-index.md) — from a tag to its component page, which lists the risks of the tag
 - [What a tag really executes](tags.md) — the shared check that replaced loop-notify, and the other tag semantics
   that the evidence cells cite
-- [2024.1 risk register](../../2024.1/risk/risk-register/) — the same page for 2024.1
+- [2025.1 risk register](../../2025.1/risk/risk-register/) — the same page for 2024.1

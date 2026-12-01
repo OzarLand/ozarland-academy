@@ -212,7 +212,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:979 |
+| Play | site.yml:999 |
 | Tags | octavia |
 | Play host patterns | octavia-api, octavia-health-manager, octavia-housekeeping, octavia-worker |
 | Node types in play (example inventory) | control |

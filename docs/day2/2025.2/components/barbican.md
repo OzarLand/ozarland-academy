@@ -137,7 +137,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:851 |
+| Play | site.yml:871 |
 | Tags | barbican |
 | Play host patterns | barbican-api, barbican-keystone-listener, barbican-worker |
 | Node types in play (example inventory) | control |

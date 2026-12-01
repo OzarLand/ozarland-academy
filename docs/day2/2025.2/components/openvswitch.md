@@ -184,7 +184,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:605 |
+| Play | site.yml:625 |
 | Tags | openvswitch |
 | Play host patterns | openvswitch |
 | Node types in play (example inventory) | compute, network |

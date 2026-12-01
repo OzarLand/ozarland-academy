@@ -249,4 +249,4 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:163-167`).
   §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container) — how
   `kolla_container` decides to pull an image and to recreate a container, with Docker and with Podman
 - [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code) — why only the changed container restarts in 2025.2
-- [2024.1 update container images](../../2024.1/operations/update-container-images/) — the same page for 2024.1
+- [2025.1 update container images](../../2025.1/operations/update-container-images/) — the same page for 2024.1

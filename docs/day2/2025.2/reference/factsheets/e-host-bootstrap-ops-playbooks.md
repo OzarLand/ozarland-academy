@@ -1054,4 +1054,4 @@ No lab run is planned for this study: they stay [NOT AVAILABLE] until the commun
 - [Database operations](../../operations/database-operations.md)
 - [Repository architecture §2](../../concepts/repository-architecture.md#2-from-cli-to-ansible-playbook), the 2025.2 CLI
 - [Findings F16, F17 and F19](../findings.md#f16)
-- [2024.1 fact sheet E](../../../2024.1/reference/factsheets/e-host-bootstrap-ops-playbooks/)
+- [2025.1 fact sheet E](../../../2025.1/reference/factsheets/e-host-bootstrap-ops-playbooks/)

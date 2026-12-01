@@ -846,7 +846,7 @@ Conversely, **adding a compute** changes non-compute configs: prometheus.yml (pr
 Status against 2025.2 in each item.
 
 1. to 4. **Swift: no longer apply**, the role is removed in 2025.1 (§3). The 2024.1 items stay in the
-   [2024.1 sheet](../../../2024.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/#7-consolidated-bugs-and-oddities)
+   [2025.1 sheet](../../../2025.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/#7-consolidated-bugs-and-oddities)
    for clouds that still run 2024.1.
 5. Octavia: `heartbeat_key = insecure` is still hard-coded (`ansible/roles/octavia/templates/octavia.conf.j2:81`). The
    amp network, secgroup and flavor are filled in by default from the resources that `octavia_auto_configure` creates,
@@ -925,5 +925,5 @@ To be confirmed by the community. None of these points was run on a lab.
 - [verification and errata for all sheets](index.md#verification-and-errata)
 - [service index](../../components/index.md)
 - [everything marked NOT AVAILABLE](../../troubleshooting/what-is-not-known.md)
-- [2024.1 fact sheet D](../../../2024.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/) — the
+- [2025.1 fact sheet D](../../../2025.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/) — the
   previous release, including the full Swift study

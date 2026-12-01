@@ -239,7 +239,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:574 |
+| Play | site.yml:594 |
 | Tags | cinder |
 | Play host patterns | cinder-api, cinder-backup, cinder-scheduler, cinder-volume |
 | Node types in play (example inventory) | control, storage |

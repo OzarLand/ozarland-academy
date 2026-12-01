@@ -107,4 +107,4 @@ task results per compute is [NOT AVAILABLE].
 - [Write config first, apply in controlled batches](../operations/controlled-batches.md) — `genconfig`, then
   `deploy-containers --limit` batch by batch
 - [Risk register](risk-register.md) — the risks, from [R1](risk-register.md#r1)
-- [2024.1 small change, large workload](../../2024.1/risk/small-change-large-workload/) — the same page for 2024.1
+- [2025.1 small change, large workload](../../2025.1/risk/small-change-large-workload/) — the same page for 2024.1

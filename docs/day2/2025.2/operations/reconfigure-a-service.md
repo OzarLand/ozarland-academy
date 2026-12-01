@@ -275,4 +275,4 @@ For an API service such as keystone, glance, cinder, heat or placement:
   tag inheritance, handlers that ignore tags, the haproxy play, the end of loop-notify
 - [Command quick lookup by tag](command-quick-lookup.md) — hosts touched, possible restarts and one-shot containers
   per tag
-- [2024.1 reconfigure a single service](../../2024.1/operations/reconfigure-a-service/) — the same page for 2024.1
+- [2025.1 reconfigure a single service](../../2025.1/operations/reconfigure-a-service/) — the same page for 2024.1

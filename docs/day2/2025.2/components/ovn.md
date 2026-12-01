@@ -183,7 +183,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:635 |
+| Play | site.yml:655 |
 | Tags | ovn, ovn-controller |
 | Play host patterns | ovn-controller |
 | Node types in play (example inventory) | compute, network |
@@ -200,7 +200,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:649 |
+| Play | site.yml:669 |
 | Tags | ovn, ovn-db |
 | Play host patterns | ovn-nb-db, ovn-northd, ovn-sb-db |
 | Node types in play (example inventory) | control |

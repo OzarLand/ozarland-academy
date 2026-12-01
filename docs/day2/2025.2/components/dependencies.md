@@ -351,4 +351,4 @@ respects runtime dependencies, with these caveats [CODE]:
 - [Operations](../operations/index.md) (what these dependencies do to a Day-2 run)
 - [Execution flow](../concepts/deployment-execution-flow.md) (deployment order)
 - [Components](index.md) (service index)
-- [2024.1 component dependencies](../../2024.1/components/dependencies/) (the previous release)
+- [2025.1 component dependencies](../../2025.1/components/dependencies/) (the previous release)

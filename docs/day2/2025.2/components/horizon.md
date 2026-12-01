@@ -166,7 +166,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:738 |
+| Play | site.yml:758 |
 | Tags | horizon |
 | Play host patterns | horizon |
 | Node types in play (example inventory) | control |

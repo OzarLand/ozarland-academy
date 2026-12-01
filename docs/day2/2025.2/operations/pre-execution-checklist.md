@@ -249,4 +249,4 @@ it. How to see each cause before the run: [Predict and inspect a run
 - [Technical findings F16, F17, F19](../reference/findings.md#f16) — the unit-text drift, the quorum-only RabbitMQ
   and the unbatchable `reconfigure` of §1 and §2
 - [RabbitMQ](../components/rabbitmq.md) — the quorum-only queues and the stricter prechecks
-- [2024.1 pre-execution checklist](../../2024.1/operations/pre-execution-checklist/) — the same page for 2024.1
+- [2025.1 pre-execution checklist](../../2025.1/operations/pre-execution-checklist/) — the same page for 2024.1

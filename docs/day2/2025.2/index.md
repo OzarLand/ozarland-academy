@@ -152,8 +152,8 @@ linked section says, and the linked section is the reference.
 
 The portal is a source-level study of Kolla-Ansible `21.3.0` (`openstack/kolla-ansible`, tag `21.3.0`, commit
 `50d85c5`). All conclusions come from the 2025.2 implementation, not from older or newer releases ([Method and limits
-of the study](reference/method-and-limits.md)). The study of the previous release is the [2024.1
-study](../2024.1/).
+of the study](reference/method-and-limits.md)). The study of the previous release is the [2025.1
+study](../2025.1/).
 
 | Component | Version |
 |---|---|

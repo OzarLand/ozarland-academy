@@ -78,4 +78,4 @@ hosts and tasks a run covers; no run was timed, so durations themselves are [NOT
   one-shot container runs
 - [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)
   — the work per compute host, read from the task files
-- [2024.1 command quick lookup](../../2024.1/operations/command-quick-lookup/) — the same table for 2024.1
+- [2025.1 command quick lookup](../../2025.1/operations/command-quick-lookup/) — the same table for 2024.1

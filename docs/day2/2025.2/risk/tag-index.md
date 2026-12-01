@@ -14,13 +14,18 @@ a component page (*(no tag)*, `letsencrypt`, `etcd`, `valkey`, the tags of the r
 Risk numbers link to the risk's own section of the [Risk register](risk-register.md).
 
 Changed in 2025.1: `valkey` is a new tag with its own play (`site.yml:420-432`), and `swift` selects nothing any more:
-the `swift` role and play are gone, so its row joins the removed services, and the 2025.2 [Swift](../components/swift.md)
-page describes only what the removal leaves behind. The other rows are as in 2024.1, with their 2025.2 lines.
+the `swift` role and play are gone, so its row joins the removed services, and the [Swift](../components/swift.md)
+page describes only what the removal leaves behind. **Changed in 2025.2:** `cron` and `fluentd` are tags of their own
+plays (`site.yml:102-129`), so `common` no longer reaches them; `prometheus-node-exporters` is a new play whose role is
+tagged `prometheus` and `prometheus-node-exporters` (`site.yml:473-488`); `redis` and `venus` select nothing any more (no role,
+no play). The other rows are as in 2025.1, with their 2025.2 lines.
 
 | Tag | What it executes ([Tags](tags.md)) | Scenario ([Operations](../operations/index.md)) | Command ([Operations](../operations/index.md)) | Risks ([Risk register](risk-register.md)) | Service card |
 |---|---|---|---|---|---|
 | *(no tag)* | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table), row *(no tag)* | [Apply `common` changes (fluentd, cron, kolla_toolbox) §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts) (`common` on all hosts), [Update container images §2](../operations/update-container-images.md#2-how-image-pulling-and-recreation-work-code) (new `openstack_tag` and `deploy`) | [Command quick lookup by tag](../operations/command-quick-lookup.md), row `reconfigure` (no tag) | [R2](risk-register.md#r2), [R12](risk-register.md#r12) | – |
-| `common` (its own play, `site.yml:87-100`) | → [Common: fluentd, cron, kolla_toolbox](../components/common.md#where-to-look) | | | | [Fluentd / cron / kolla-toolbox](../components/common.md#service-card) |
+| `common` (its own play, `site.yml:87-100`: `kolla_toolbox` and the log volume) | → [Common: fluentd, cron, kolla_toolbox](../components/common.md#where-to-look) | | | | [Common](../components/common.md#service-card) |
+| `cron` (its own play since 2025.2, `site.yml:102-114`) | → [Common: fluentd, cron, kolla_toolbox](../components/common.md#where-to-look) | | | | [Common](../components/common.md#service-card) |
+| `fluentd` (its own play since 2025.2, `site.yml:116-129`) | → [Common: fluentd, cron, kolla_toolbox](../components/common.md#where-to-look) | | | | [Common](../components/common.md#service-card) |
 | `nova` | → [Nova](../components/nova.md#where-to-look) | | | | [Nova (API level)](../components/nova.md#nova-api-level--role-nova), [Nova (cell level)](../components/nova.md#nova-cell-level--role-nova-cell) |
 | `nova-api` | → [Nova](../components/nova.md#where-to-look) | | | | [Nova (API level)](../components/nova.md#nova-api-level--role-nova) |
 | `nova-cell` | → [Nova](../components/nova.md#where-to-look) | | | | [Nova (cell level)](../components/nova.md#nova-cell-level--role-nova-cell) |
@@ -46,7 +51,7 @@ page describes only what the removal leaves behind. The other rows are as in 202
 | `memcached` / `memcache` | → [Memcached](../components/memcached.md#where-to-look) | | | | [Memcached](../components/memcached.md#service-card) |
 | `chrony` (still no play in 2025.2 `site.yml` and no role: selects nothing) | → [Chrony](../components/chrony.md#where-to-look) | | | | [Chrony](../components/chrony.md#service-card) |
 | `iscsi` | → [iscsid / tgtd](../components/iscsi.md#where-to-look) | | | | [iscsid / tgtd](../components/iscsi.md#service-card) |
-| removed: `swift` (in 2025.2), and the services removed in 2024.1: `freezer`, `monasca`, `murano`, `sahara`, `senlin`, `solum`, `vitrage`, `kafka`, `storm`, `zookeeper`, `outward-rabbitmq` (no role, no play: select nothing) | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table), row "removed services" | – | – (no row: [Command quick lookup by tag](../operations/command-quick-lookup.md)) | – | – |
+| removed: `redis` and `venus` (in 2025.2), `swift` (in 2025.1), and the services removed in 2024.1: `freezer`, `monasca`, `murano`, `sahara`, `senlin`, `solum`, `vitrage`, `kafka`, `storm`, `zookeeper`, `outward-rabbitmq` (no role, no play: select nothing) | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table), row "removed services" | – | – (no row: [Command quick lookup by tag](../operations/command-quick-lookup.md)) | – | – |
 | `service-rabbitmq` | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table), row `service-rabbitmq` (not usable as a selector: the tag sits on a block of the `service-rabbitmq` role, `roles/service-rabbitmq/tasks/main.yml:44-45`, which `roles/nova-cell/tasks/rabbitmq.yml:3-29` imports; that file is reached only through the dynamic `include_role` of `nova.yml:85-91`, which carries the nova tags, not this one) | – | – | – | – |
 | `baremetal` (`bootstrap-servers`) | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table) and [Tags §3.1](tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `baremetal` (`kolla-host.yml:4-14`) | [Add a compute node §2](../operations/add-a-compute-node.md#2-add-a-compute-node) | [Add a compute node §1.1](../operations/add-a-compute-node.md#11-add-a-compute-node) | [R14](risk-register.md#r14) | – |
 

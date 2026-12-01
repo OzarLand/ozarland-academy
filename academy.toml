@@ -157,9 +157,10 @@ tag = "2025.1-eom"
 
 [[module.release]]
 id = "2025.2"
-status = "planned"
+status = "available"
 openstack = "2025.2 Flamingo"
 kolla_ansible = "21.x"
+tag = "21.3.0"
 
 [[module.release]]
 id = "2026.1"

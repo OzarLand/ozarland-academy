@@ -27,8 +27,8 @@ already known as a bug or as an open point, and which checks the study names.
 > and APIs depends on the environment and is mostly [NOT AVAILABLE] in these sources ([Code guarantees and environment
 > dependence](../operations/index.md#code-guarantees-and-environment-dependence)).
 >
-> This page is an index. It adds no diagnosis and no procedure of its own. The detailed 2024.1 rows are in the [2024.1
-> troubleshooting index](../../2024.1/troubleshooting/).
+> This page is an index. It adds no diagnosis and no procedure of its own. The detailed 2024.1 rows are in the [2025.1
+> troubleshooting index](../../2025.1/troubleshooting/).
 
 ## Symptom index
 
@@ -260,4 +260,4 @@ The checks that the study names before and after a run, as links. This page adds
 - [Risk register](../risk/risk-register.md) — the risks, with their likelihood, severity and precautions
 - [Method and limits of the study](../reference/method-and-limits.md) — how the sources were read, and what a
   source-only study cannot establish
-- [2024.1 troubleshooting index](../../2024.1/troubleshooting/) — the same index for the previous release
+- [2025.1 troubleshooting index](../../2025.1/troubleshooting/) — the same index for the previous release
