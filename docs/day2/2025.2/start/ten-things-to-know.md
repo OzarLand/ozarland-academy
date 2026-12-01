@@ -3,7 +3,7 @@ title: Ten things to know before a production run
 description: Ten things to know before running Kolla-Ansible 2025.2 on production, each with the section that gives the evidence.
 tags: [reconfigure, deploy, serial, tags, limit, images, kolla-set-configs, genconfig, handlers, haproxy, rabbitmq, risk]
 remember:
-  - "<code>reconfigure</code> is <code>deploy</code> for 53 of the 54 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code> <span class=\"ev ev-code\">CODE</span>."
+  - "<code>reconfigure</code> is <code>deploy</code> for 54 of the 55 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code> <span class=\"ev ev-code\">CODE</span>."
   - "Config is applied by a full stop/start through the container's systemd unit, never a reload, and the stop timeout is 60 s, with Docker or Podman <span class=\"ev ev-code\">CODE</span>."
   - "Changed in 2025.1: only the containers that drifted restart, and a service tag no longer restarts HAProxy <span class=\"ev ev-code\">CODE</span>."
   - "Changed in 2025.1: <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>; only <code>deploy -e kolla_serial=N</code> batches a run <span class=\"ev ev-code\">CODE</span>."
@@ -12,7 +12,7 @@ quiz:
   - q: "What is the only lightweight path to apply config?"
     options: ["<code>reconfigure</code>", "<code>deploy</code> with a service tag", "<code>genconfig</code> followed by <code>deploy-containers</code>"]
     answer: 2
-    explain: "<code>reconfigure</code> is <code>deploy</code> for 53 of the 54 roles that have a <code>reconfigure.yml</code> (bifrost is the exception). The only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code> <span class=\"ev ev-code\">CODE</span>."
+    explain: "<code>reconfigure</code> is <code>deploy</code> for 54 of the 55 roles that have a <code>reconfigure.yml</code> (bifrost is the exception). The only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code> <span class=\"ev ev-code\">CODE</span>."
   - q: "You run <code>kolla-ansible reconfigure -i multinode -t nova -e kolla_serial=10</code>. How do the handlers restart a changed service?"
     options: ["Ten hosts at a time", "On every host of the play at once", "Only on the first host"]
     answer: 1
@@ -33,7 +33,7 @@ Ten things to know before running Kolla-Ansible 2025.2 on production. Each item 
 the section that gives the evidence; the main citations are repeated here. What a lab run has not confirmed is left
 for the community to confirm.
 
-1. **`reconfigure` is `deploy`** for 53 of the 54 roles that have a `reconfigure.yml`; only bifrost keeps its own logic
+1. **`reconfigure` is `deploy`** for 54 of the 55 roles that have a `reconfigure.yml`; only bifrost keeps its own logic
    (e.g. `roles/nova-cell/tasks/reconfigure.yml:2`). It re-runs Keystone registration, DB creation and the DB-sync
    bootstrap containers for most services, Neutron's included (`roles/neutron/tasks/bootstrap_service.yml:2-21`). The
    only lightweight path is `genconfig` (`kolla_ansible/cli/commands.py:113-125`) followed by `deploy-containers`

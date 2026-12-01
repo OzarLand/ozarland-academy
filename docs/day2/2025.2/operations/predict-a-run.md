@@ -4,7 +4,7 @@ description: In 2025.2, the commands that show what a kolla-ansible run would ta
 tags: [genconfig, kolla-set-configs, check-mode, prechecks, tags, podman]
 remember:
   - "Predict a run with <code>genconfig</code>, then <code>kolla_set_configs --check</code> in each container; <code>--list-tasks</code> is not useful. <span class=\"ev ev-code\">CODE</span>"
-  - "<code>genconfig</code> writes <code>/etc/kolla/&lt;svc&gt;/</code> and the haproxy <code>services.d</code> files of the tagged services, and restarts nothing apart from two narrow cases; changed in 2025.1, it no longer pulls the fluentd image. <span class=\"ev ev-code\">CODE</span>"
+  - "<code>genconfig</code> writes <code>/etc/kolla/&lt;svc&gt;/</code> and the haproxy <code>services.d</code> files of the tagged services, and restarts nothing apart from three narrow cases; changed in 2025.1, it no longer pulls the fluentd image. <span class=\"ev ev-code\">CODE</span>"
   - "Changed in 2025.1: the check also compares the container's command with <code>config.json</code>, and flags a recorded file that <code>config.json</code> no longer lists. With Docker, exit 1 (or 137) means drift; with Podman, only 1 does. Keep <code>-u root</code>. <span class=\"ev ev-code\">CODE</span>"
   - "The check sees config files and the command only: a changed image, volume, dimension or systemd unit text also restarts the container. On the first 2025.1 run after an upgrade from 2024.1, every unit without <code>PartOf=kolla.target</code> is drift, and with Docker outside the Red Hat family the new default ulimits recreate most containers. <span class=\"ev ev-code\">CODE</span>"
   - "Whether a <code>--check --diff</code> run fails or gives partial results is unknown, and the tasks marked <code>check_mode: false</code> (86) still run, five of which start one-shot containers: staging only. <span class=\"ev ev-na\">NOT AVAILABLE</span>"
@@ -79,7 +79,7 @@ restarts, and how to see it beforehand.
 >   parameters differ, or when its systemd unit text differs [CODE]. After an upgrade from 2024.1, look at the unit
 >   files, at the ulimits on Docker hosts outside the Red Hat family, and at the services the upgrade has not reached,
 >   whose image changes on the next run ([§2](#2-the-first-20251-run-on-a-cloud-deployed-by-20241)).
-> - **Since 2025.1, `genconfig`:** it no longer pulls the fluentd image, and apart from two narrow cases no config
+> - **Since 2025.1, `genconfig`:** it no longer pulls the fluentd image, and apart from three narrow cases no config
 >   task notifies a restart any more [CODE]. The CLI options follow the sub-command (`kolla-ansible genconfig -i
 >   multinode -t glance`).
 

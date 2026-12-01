@@ -23,6 +23,10 @@ release.
 ## Progress
 
 - Change map written: X1 to X19, impact table of the 69 pages, ten lots, 11 points for the community.
+- Pages carried over (citations of unchanged lines re-pointed mechanically); release identity set.
+- Lot 1 (method, conventions, repository architecture, glossary), lot 2 (listings, generated inventory, service
+  cards, tag index), lot 3 (execution flow, tags, controlled batches, compute scaling, findings): done. New: F23, F24,
+  R34; R25 applies again.
 
 ## Release steps
 

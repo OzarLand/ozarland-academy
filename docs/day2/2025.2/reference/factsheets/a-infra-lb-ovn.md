@@ -87,7 +87,7 @@ Common mechanics that apply to every role below (all verified in code):
     resolved to handlers at the flush (`lib/ansible/plugins/strategy/__init__.py:930-940`). A name reaches the handler of that exact name
     and every handler that `listen`s to it (`lib/ansible/plugins/strategy/__init__.py:510-559`). At a flush, every host walks the play's
     handler list in definition order and runs the handlers it was notified for (`lib/ansible/executor/play_iterator.py:198,424-443`); the
-    linear strategy keeps the hosts on the same handler (`lib/ansible/plugins/strategy/linear.py:47-90`). A notify sent
+    linear strategy keeps the hosts on the same handler (`lib/ansible/plugins/strategy/linear.py:50-93`). A notify sent
     by a handler while handlers run is applied at once (`lib/ansible/plugins/strategy/__init__.py:628-633`), so a handler defined later
     and notified that way runs in the same flush.
 - **Handlers are not tag-filtered in ansible-core 2.18.**

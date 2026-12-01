@@ -131,7 +131,7 @@ impact, not that all do. The classes and the sections that support each one are 
 classes](start/conventions.md#operation-impact-classes):
 
 - `read-only` — the corpus says the command changes nothing.
-- `writes-config` — the command renders config and, apart from two narrow cases, restarts no container.
+- `writes-config` — the command renders config and, apart from three narrow cases, restarts no container.
 - `pulls-images` — the command downloads images; running containers do not change.
 - `restarts-on-drift` — the command can restart containers, only if drift is detected.
 - `recreates-containers` — the command recreates containers (stop, rm, create, start) when their image or parameters

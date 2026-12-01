@@ -389,6 +389,13 @@ evidence; the pages are the reference, this list is the working record.
 
 | Item | Change | Where it is now |
 |---|---|---|
+| X4 | `-t common` no longer reaches cron and fluentd: R25 applies again, F2 holds again in part; R2 now names the `fluentd` and `cron` plays | [R25, R2](../../docs/day2/2025.2/risk/risk-register.md), [F2](../../docs/day2/2025.2/reference/findings.md), [Tags](../../docs/day2/2025.2/risk/tags.md) |
+| X20 (new) | `genconfig` can also restart `prometheus_node_exporter` and `prometheus_cadvisor`: the `prometheus-node-exporters` config task notifies unguarded handlers (`roles/prometheus-node-exporters/tasks/config.yml:18-30`, handlers `:2-27`); three narrow cases instead of two | [Conventions](../../docs/day2/2025.2/start/conventions.md), [Execution flow §4](../../docs/day2/2025.2/concepts/deployment-execution-flow.md) |
+| X16 | Now F23, which also notes that `prometheus-node-exporters/tasks/check.yml` is empty | [F23](../../docs/day2/2025.2/reference/findings.md) |
+| X21 (new) | 21.3.0 renders `qemu.conf` and `libvirtd.conf` from the role templates only (`roles/nova-cell/tasks/config.yml:150-161`); 2025.1-eom honoured operator `qemu.conf.j2` / `libvirtd.conf.j2`; restored by `57fa78f` after the tag. F24, R34 | [F24](../../docs/day2/2025.2/reference/findings.md), [R34](../../docs/day2/2025.2/risk/risk-register.md), [Compute scaling](../../docs/day2/2025.2/concepts/compute-scaling-and-performance.md) |
+| X7 | Loadbalancer includes: 37 (only `venus` removed); `site.yml` has 51 `Apply role` plays and 72 plays with the imports; 159 container definitions (161 in 2025.1) | [Execution flow §2](../../docs/day2/2025.2/concepts/deployment-execution-flow.md), [Repository architecture](../../docs/day2/2025.2/concepts/repository-architecture.md) |
+| – | `reconfigure` is `deploy` in 54 of 55 roles (skyline includes `deploy.yml`); `nova_cell_database_user` becomes `nova_<cell>` when `nova_cell_name` is set (`roles/nova-cell/defaults/main.yml:161`), for lot 7 | [F5](../../docs/day2/2025.2/reference/findings.md) |
+| – | Inherited error fixed: `mariadb` does not render `wsrep-notify.sh` (it did not in 2025.1 either) | [Tags §3.1](../../docs/day2/2025.2/risk/tags.md) |
 
 Corrections for the 2026.1 study: the `kolla-ansible check` health filter (2026.1 X20) is already broken in 21.3.0
 (X16); the Fluentd `opensearch_address` regression (2026.1 X17) is already in 21.3.0 (X14).

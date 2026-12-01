@@ -624,7 +624,7 @@ Cost model, with N = the length of `kolla_ansible_delegate_facts_hosts`, by defa
 - **Cost:** O(1) tasks per host per enabled service, plus full `gather-facts.yml`. Loops over other hosts exist only for
   `rabbitmq` hostname resolution (`roles/rabbitmq/tasks/precheck.yml:62-78`, for the rabbitmq hosts only) and the
   external-database check (`database_checks.yml:7`). There is no N² behaviour. The dominant cost at scale is Ansible's
-  per-task overhead across 71 plays (51 in `site.yml` plus 20 imported from `gather-facts.yml`, `mariadb.yml`,
+  per-task overhead across 72 plays (52 in `site.yml` plus 20 imported from `gather-facts.yml`, `mariadb.yml`,
   `rabbitmq.yml`, `nova.yml`; the swift play is gone and the valkey play is new, `site.yml:420`;
   [Generated inventory](../generated-inventory.md)). Prechecks plays inherit `serial: kolla_serial` from site.yml where
   it is set.

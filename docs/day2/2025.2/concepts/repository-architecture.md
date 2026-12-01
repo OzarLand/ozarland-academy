@@ -95,7 +95,7 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 | `requirements.yml` | Ansible Galaxy requirements: one collection, `https://opendev.org/openstack/ansible-collection-kolla`, `type: git`, `version: stable/2025.2` (`requirements.yml:2-5`) | Installed by `kolla-ansible install-deps` (`kolla_ansible/cli/commands.py:91-96`, `kolla_ansible/ansible.py:307-318`), which now retries `ansible-galaxy collection install --force` up to five times (`kolla_ansible/utils.py:96-127`). Without it `bootstrap-servers` cannot find its role. A branch, not a tag: what is installed is whatever the branch holds at install time |
 | `requirements-core.yml` | Seven Galaxy collections with upper bounds: `ansible.netcommon`, `ansible.posix`, `ansible.utils`, `community.crypto`, `community.general`, `community.docker`, `containers.podman` (`requirements-core.yml:2-23`) | **Since 2025.1:** `install-deps` always installs it, after `requirements.yml` (`kolla_ansible/ansible.py:315-318`); 2024.1 installed it only when the `ansible` package was absent |
 | ansible-collection-kolla (`openstack.kolla`, `galaxy.yml:2-3`) | Separate repository, roles only (no modules or plugins): `apparmor_libvirt`, `baremetal`, `docker`, `docker_sdk`, `etc_hosts`, `kolla_user`, `packages`, `podman`, `podman_sdk` | Holds the host-bootstrap code. kolla-ansible references it in one place: `kolla-host.yml:13` (`role: openstack.kolla.baremetal`). `baremetal` imports `etc_hosts`, `packages`, `openstack.kolla.{{ container_engine }}`, `kolla_user`, `openstack.kolla.{{ container_engine }}_sdk` and `apparmor_libvirt`, with `container_engine` defaulting to `kolla_container_engine` or `docker` (ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-3`, `install.yml:34-38`, `post-install.yml:2-19`, `defaults/main.yml:37`) |
-| `site.yml` | The main playbook (71 plays once `gather-facts.yml`, `mariadb.yml`, `rabbitmq.yml` and `nova.yml` are expanded: 51 + 2 + 5 + 3 + 10) | Every `deploy`, `reconfigure`, `upgrade`, `pull`, `stop`, `prechecks`, `check`, `genconfig`, `validate-config`, `deploy-containers` run goes through it |
+| `site.yml` | The main playbook (72 plays once `gather-facts.yml`, `mariadb.yml`, `rabbitmq.yml` and `nova.yml` are expanded: 51 + 2 + 5 + 3 + 10) | Every `deploy`, `reconfigure`, `upgrade`, `pull`, `stop`, `prechecks`, `check`, `genconfig`, `validate-config`, `deploy-containers` run goes through it |
 | `gather-facts.yml` | Imported first by `site.yml` (`site.yml:2`) and by `kolla-host.yml` (`kolla-host.yml:2`) | Fact gathering, including the special `--limit` path (see [Compute scaling](compute-scaling-and-performance.md)) |
 | `mariadb.yml`, `rabbitmq.yml` | Imported by `site.yml:436` and `:518` | MariaDB in 5 plays, RabbitMQ in 3 plays; the restart plays use `serial: "33%"` (`mariadb.yml:24, :42`; `rabbitmq.yml:36`) |
 | `nova.yml` | Imported by `site.yml:687` | Nova is split into 10 plays (see [Nova deep dive](../components/nova-deep-dive.md)) |
@@ -419,9 +419,10 @@ sequenceDiagram
   host, then the `copy` logic compares checksums on the target (`action_plugins/merge_configs.py:179-229`). So
   *every* config task costs one SSH round trip per host per item, even when nothing changes (see [Compute
   scaling](compute-scaling-and-performance.md)).
-- **Since 2025.1: the config step no longer notifies.** Only two config tasks still notify a restart handler:
-  Placement's WSGI file, only with `placement_wsgi_provider: apache` (`roles/placement/tasks/config.yml:58-74`), and
-  the Cinder Huawei XML files (`roles/cinder/tasks/external_huawei.yml:2-11`); the class `writes-config` of
+- **Since 2025.1: the config step no longer notifies.** Only three config tasks still notify a restart handler:
+  Placement's WSGI file, only with `placement_wsgi_provider: apache` (`roles/placement/tasks/config.yml:58-74`),
+  the Cinder Huawei XML files (`roles/cinder/tasks/external_huawei.yml:2-11`) and, new in 2025.2, the `config.json`
+  files of the `prometheus-node-exporters` role (`roles/prometheus-node-exporters/tasks/config.yml:18-30`); the class `writes-config` of
   [Conventions](../start/conventions.md#operation-impact-classes) lists what that means for `genconfig`. Outside the
   config step, a few tasks still notify (for example `roles/openvswitch/tasks/post-config.yml:2-23`, run by
   `deploy` and `upgrade`).
@@ -498,8 +499,11 @@ roles `service-check-containers`, `service-images-pull`, `service-stop`, `servic
 over its result (e.g. `roles/service-check-containers/tasks/main.yml:27`,
 `roles/service-images-pull/tasks/main.yml:14`, `roles/service-stop/tasks/main.yml:14`).
 
-The 2025.2 roles define 161 containers (159 in 2024.1: `swift`'s containers are gone, and `valkey`, `nova_metadata`
-and `ovn_sb_db_relay` are among the new ones). They are listed in [Generated inventory
+The 2025.2 roles define 159 containers (161 in 2025.1). Gone: `ironic_inspector`, `mariadb_clustercheck`,
+`neutron_tls_proxy`, `redis`, `redis_sentinel`, `venus_api` and `venus_manager`. New: `ironic_pxe_filter`,
+`keystone_httpd` (for federation), `neutron_rpc_server`, `neutron_periodic_worker` and
+`neutron_ovn_maintenance_worker`. `cron` and `fluentd` are now defined by their own roles, and
+`prometheus_node_exporter` and `prometheus_cadvisor` by the new `prometheus-node-exporters` role. They are listed in [Generated inventory
 §2](../reference/generated-inventory.md#2-containers-defined-by-each-role-role_services-in-defaultsmainyml).
 
 ---

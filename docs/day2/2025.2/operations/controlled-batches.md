@@ -89,6 +89,9 @@ The page uses the definition of [drift](index.md#drift) of the Operations hub.
 > - **What else changed since 2024.1:** `deploy-containers` restarts only the containers that changed (no more
 >   loop-notify); a change of `command` in `config.json` is now detected; `genconfig` restarts nothing for Nova and no
 >   longer pulls the fluentd image. The pattern itself still holds.
+> - **Changed in 2025.2:** the first run after the upgrade from 2025.1 changes the images and, on 21.3.0, drops any
+>   operator `qemu.conf.j2` or `libvirtd.conf.j2` ([F24](../reference/findings.md#f24)); treat it as its own batch
+>   sequence ([§1.1](#11-compute-changes-in-controlled-batches-recommended-pattern)).
 
 ## 1. Commands
 
@@ -142,8 +145,10 @@ The action now comes first (`kolla-ansible <action> <options>`); see [Convention
 - **Caveat:** `genconfig -t nova-cell` also renders the conductor and console config on controllers, because the
   nova-cell play targets `nova-conductor`, `nova-novncproxy`, `nova-serialproxy` and `nova-spicehtml5proxy` as well
   as `compute` (`nova.yml:125-134`). Include them in a batch too, or the drift stays pending there.
-- **Since 2025.1, first run after the code update:** whatever you changed, the first check after the upgrade from
-  2024.1 can report drift on every container, because the systemd unit now carries `PartOf=kolla.target` and, with
+- **First run after the code update:** whatever you changed, the first check after an upgrade can report drift.
+  Changed in 2025.2: with 21.3.0, a `nova_libvirt` that ran with an operator `qemu.conf.j2` or `libvirtd.conf.j2`
+  drifts back to the role's templates ([F24](../reference/findings.md#f24), [R34](../risk/risk-register.md#r34)). In
+  2025.1, after the upgrade from 2024.1, every container could report drift, because the systemd unit now carries `PartOf=kolla.target` and, with
   Docker on hosts outside the Red Hat family, the default `ulimits` changed ([Repository architecture
   §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)). Run that
   first apply as its own controlled batch sequence, or after the upgrade itself, not together with a config change.
@@ -160,7 +165,7 @@ kolla-ansible deploy -i multinode -t nova -e kolla_serial=10
   (`kolla_ansible/cli/commands.py:20-22`), and `reconfigure` and `upgrade` always add `kolla_serial=0`
   (`kolla_ansible/cli/commands.py:136, :278`). That value comes after your own `-e` options
   (`kolla_ansible/ansible.py:261-266`), and ansible-core keeps the last value of a repeated extra var
-  (`lib/ansible/utils/vars.py:94-105, :198-224`), so `reconfigure -e kolla_serial=10` runs with 0 [CODE; to be confirmed by
+  (`lib/ansible/utils/vars.py:78-89, :182-212`), so `reconfigure -e kolla_serial=10` runs with 0 [CODE; to be confirmed by
   the community]. `deploy`, `deploy-containers`, `pull`, `genconfig`, `stop` and `check` set no `kolla_serial`, so
   your `-e kolla_serial=10` reaches their plays.
 - **`deploy` instead of `reconfigure`.** For a given tag both run the same tasks: every role's `reconfigure.yml` but
@@ -168,7 +173,7 @@ kolla-ansible deploy -i multinode -t nova -e kolla_serial=10
   §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)), the nova bootstrap plays act for both
   (`nova.yml:53-55`, `nova.yml:89-91`), and no task under `ansible/` tests `kolla_action == "deploy"` or `==
   "reconfigure"` on its own (a search of the tree finds the two values only together, in lists) [CODE].
-- Plays that set `serial: '{{ kolla_serial|default("0") }}'` run in batches of 10 hosts: gather-facts, common, the
+- Plays that set `serial: '{{ kolla_serial|default("0") }}'` run in batches of 10 hosts: gather-facts, common, cron, fluentd, the
   `loadbalancer` play, all nova plays and almost every service play (`gather-facts.yml:11`, `gather-facts.yml:40`,
   `site.yml:92`, `site.yml:136`, `nova.yml:140`).
 - **Not batched by it:**
@@ -248,20 +253,21 @@ kolla-ansible deploy -i multinode -t nova -e kolla_serial=10 -e kolla_max_fail_p
 
 1. `kolla-ansible genconfig -t nova` writes the new `nova.conf` on all hosts. **No restart.** **Since 2025.1:**
    the reason is new. The nova and nova-cell config steps notify no handler any more (in 2025.2 only Placement's WSGI
-   file and Cinder's Huawei XML files still notify from a config step,
+   file, Cinder's Huawei XML files and the `config.json` of the Prometheus node exporter and cAdvisor still notify
+   from a config step,
    [Conventions](../start/conventions.md#operation-impact-classes), row `writes-config`), and `genconfig` does not
    run the container check, so nothing notifies the restart handlers. Most handlers therefore no longer carry the
    `kolla_action != "config"` guard of 2024.1 (`roles/nova-cell/handlers/main.yml:70-159` has none on its restart
-   handlers; the guard is left only on `Reload libvirtd`, `:135-141`). An untagged `genconfig` also runs the common
-   play, which **no longer** pulls the fluentd image (2025.2 `roles/common/tasks/config.yml` has no `ensure_image`
-   task).
+   handlers; the guard is left only on `Reload libvirtd`, `:135-141`). An untagged `genconfig` also runs the common, cron and
+   fluentd plays, which pull no image.
 2. `kolla-ansible deploy-containers -t nova --limit compute001` restarts only the nova containers of compute001 that
    changed. Drift is detected by `kolla_set_configs --check` inside `compare_container`
    (`module_utils/kolla_container_worker.py:58-65`). On compute001, with the default `nova_compute_virt_type: "kvm"`
    (`group_vars/all/nova.yml:14`, `group_vars/all/nova.yml:4`), its tasks make 4 remote module invocations (`setup` and 3
    `compare_container`: nova-libvirt, nova-ssh, nova-compute) plus the delegated fact loop and the one notify task
    (`gather-facts.yml:19-25`, `gather-facts.yml:49-61`; `roles/service-check-containers/tasks/main.yml:4-41`). Roles
-   have no `meta` dependency and common runs only in its own play, tagged `common` (`site.yml:87-100`) ([Compute
+   have no `meta` dependency, and common, cron and fluentd run only in their own plays, tagged with their names
+   (`site.yml:87-129`) ([Compute
    scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). No
    bootstrap, no Keystone registration and no haproxy work run (`roles/nova-cell/tasks/deploy-containers.yml:2`,
    `nova.yml:53-55`, `site.yml:346-348`).
@@ -277,8 +283,8 @@ Caveats:
   §2.2](../risk/tags.md#22-handlers-ignore-tags-code)). Copy `services.d` before `genconfig` if you want to diff it.
 - Between steps 1 and 3, **any other Kolla run that reaches the nova-cell check on those hosts applies the pending
   drift**: an untagged run, `-t nova` or `-t nova-cell` (the tags of the nova-cell play, `nova.yml:135-139`).
-  Unrelated tags do not do it through common: common runs only for an untagged run or `-t common`
-  (`site.yml:97-98`).
+  Unrelated tags do not do it through common, cron or fluentd: they run only for an untagged run or their own tag
+  (`site.yml:97-98`, `:111-112`, `:126-127`).
 - A change confined to the `permissions` list of `config.json` is never detected ([§1.1](#11-compute-changes-in-controlled-batches-recommended-pattern)).
   No Kolla run restarts the container for it, step 2 included. It takes effect only at the next restart for another
   reason.

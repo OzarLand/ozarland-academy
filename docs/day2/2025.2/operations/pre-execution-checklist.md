@@ -4,7 +4,7 @@ description: In 2025.2, the eight checks to make before every production run of 
 tags: [genconfig, kolla-set-configs, serial, max-fail-percentage, pull, limit, mariadb-backup, prechecks, quorum-queues, systemd, risk]
 remember:
   - "Before every production run: know the diff, the restart set and the batch size; pull first; health gates and workload gates; scope; rollback material."
-  - "Run <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code>: it writes config and, apart from two narrow cases, restarts no container. Then diff <code>/etc/kolla/&lt;service&gt;/</code> against the previous version. <span class=\"ev ev-code\">CODE</span>"
+  - "Run <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code>: it writes config and, apart from three narrow cases, restarts no container. Then diff <code>/etc/kolla/&lt;service&gt;/</code> against the previous version. <span class=\"ev ev-code\">CODE</span>"
   - "Changed in 2025.1: only the containers that drifted restart, and a service tag no longer restarts HAProxy. <span class=\"ev ev-code\">CODE</span>"
   - "Changed in 2025.1: <code>reconfigure</code> and <code>upgrade</code> always run every host at once (<code>kolla_serial=0</code>); batch with <code>deploy -e kolla_serial=N</code> or <code>--limit</code>. mariadb and rabbitmq restart with a fixed <code>serial: \"33%\"</code>, etcd has no <code>serial</code>, and with the default <code>max_fail_percentage</code> of 100 a failed host only drops out, unless every host of a batch fails. <span class=\"ev ev-code\">CODE</span>"
   - "First 2025.1 run after 2024.1: classic RabbitMQ queues must be gone, units without <code>PartOf=kolla.target</code> restart, Docker containers outside the Red Hat family are recreated for the new ulimits, and a <code>deploy</code> or <code>reconfigure</code> moves every service that <code>kolla-ansible upgrade</code> has not reached to its 2025.2 image. <span class=\"ev ev-code\">CODE</span>"
@@ -99,9 +99,10 @@ needs.
 
 1. **Know the diff before you run.**
    - Run `kolla-ansible genconfig` with the same tags and `--limit`. **Since 2025.1:** this writes config and, apart
-     from two narrow cases, restarts no container: the config tasks no longer notify the restart handlers, which come
-     from the shared check step that `genconfig` does not run; the two config tasks that still notify can restart
-     `placement-api` (with `placement_wsgi_provider: apache`) and `cinder-volume` (with Huawei XML files)
+     from three narrow cases, restarts no container: the config tasks no longer notify the restart handlers, which come
+     from the shared check step that `genconfig` does not run; the three config tasks that still notify can restart
+     `placement-api` (with `placement_wsgi_provider: apache`), `cinder-volume` (with Huawei XML files) and, new in
+     2025.2, `prometheus_node_exporter` and `prometheus_cadvisor`
      (`kolla_ansible/cli/commands.py:113-125`; [Execution
      flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)). It no longer
      pulls the fluentd image.

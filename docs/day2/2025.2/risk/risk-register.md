@@ -1,6 +1,6 @@
 ---
 title: Risk register
-description: 33 potentially dangerous operations on a running Kolla-Ansible 2025.2 platform, with impact, likelihood, severity, precautions and evidence.
+description: 34 potentially dangerous operations on a running Kolla-Ansible 2025.2 platform, with impact, likelihood, severity, precautions and evidence.
 tags: [risk, nova, libvirt, neutron, openvswitch, ovn, haproxy, proxysql, mariadb, rabbitmq, memcached, keystone, glance, octavia, valkey, redis, deploy, reconfigure, upgrade, pull, stop, destroy, bootstrap-servers, migrate-container-engine, mariadb-recovery, genconfig, prechecks, quorum-queues, systemd, serial, limit, images, inventory]
 remember:
   - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16) and, new in 2025.1, <code>migrate-container-engine</code> (R31)."
@@ -78,13 +78,13 @@ quiz:
 
 Potentially dangerous operations on a running Kolla-Ansible 2025.2 platform: their impact and the precautions to take
 before running them. Ratings are relative to a production cloud with running VMs. The risk IDs are those of the earlier
-studies; each entry says whether the risk still applies to 2025.2, with the code that shows it. R31 to R33 are new in
-this study.
+studies; each entry says whether the risk still applies to 2025.2, with the code that shows it. R31 to R33 were new in
+the 2025.1 study, R34 is new in this one.
 
 > [!NOTE]
 > **Key answers**
 >
-> - **33 risks (R1–R33)**, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
+> - **34 risks (R1–R34)**, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
 >   precautions and evidence ([Matrix](#matrix)).
 > - **Rated Critical:** [R7](#r7) (`openvswitch_vswitchd` restart or recreate), [R12](#r12) (changing the image tag and
 >   running `deploy` instead of `upgrade`), [R14](#r14) (`bootstrap-servers` re-run on a live host), [R15](#r15)
@@ -106,8 +106,9 @@ this study.
 >   recreates containers for a new unit text and new default ulimits ([R26](#r26)); quorum queues are the only choice
 >   ([R27](#r27)); RabbitMQ moves to 4.0 and the CLI has no `rabbitmq-upgrade` ([R10](#r10), [R28](#r28)); Swift is
 >   removed ([R21](#r21)); the Octavia jobboard accepts Valkey ([R30](#r30)); `destroy` keeps the inventories by
->   their absolute paths ([R16](#r16)). [R24](#r24) still does not hold as written and [R25](#r25) still does not
->   apply.
+>   their absolute paths ([R16](#r16)). [R24](#r24) still does not hold as written.
+> - **Since 2025.2:** [R25](#r25) applies again: `cron` and `fluentd` left the `common` play. New: [R34](#r34), 21.3.0
+>   ignores operator `qemu.conf.j2` and `libvirtd.conf.j2` templates.
 > - **Likelihood × severity at a glance:** the [heat map](#heat-map-likelihood--severity).
 
 - **Likelihood** = how likely the operation is to cause the impact *when the triggering condition is present*.
@@ -143,15 +144,16 @@ this study.
 | [R22](#r22) | Inventory reordering | Medium | High |
 | [R23](#r23) | Any run with `--limit` on a large inventory | Certain | Low (time), Medium (drift) |
 | [R24](#r24) | Effective container stop timeout is 10 s (60 s since 2023.1) | Certain | Medium |
-| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Does not apply in 2025.2 | – |
+| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | High | Medium |
 | [R26](#r26) | First 2025.2 run on containers that the 2025.2 code has not touched | Certain (such containers) | High |
 | [R27](#r27) | Quorum queues only, on a cloud with classic queues | Certain (2024.1 defaults) | High |
 | [R28](#r28) | RabbitMQ version step refused by the version check | Low on the default images; Certain after a move to 4.1 | High |
 | [R29](#r29) | HAProxy frontend change written by `genconfig` or a tagged run | High | Medium (drift) |
 | [R30](#r30) | Octavia with the amphora provider and no Redis or Valkey | Certain (default) | Medium |
-| [R31](#r31) | `kolla-ansible migrate-container-engine` (new) | Certain | Critical |
-| [R32](#r32) | `reconfigure` or `upgrade` expected to honour `kolla_serial` (new) | High | High |
-| [R33](#r33) | First 2025.2 run with OVN: chassis move to the Southbound relays (new) | Certain (OVN) | Medium–High |
+| [R31](#r31) | `kolla-ansible migrate-container-engine` (since 2025.1) | Certain | Critical |
+| [R32](#r32) | `reconfigure` or `upgrade` expected to honour `kolla_serial` (since 2025.1) | High | High |
+| [R33](#r33) | First run with the OVN Southbound relays (default since 2025.1): chassis move to them | Certain (OVN) | Medium–High |
+| [R34](#r34) | Upgrade to 21.3.0 with operator `qemu.conf.j2` or `libvirtd.conf.j2` templates (new) | Certain (such templates) | High |
 
 <a id="r1"></a>
 
@@ -177,21 +179,22 @@ whose check reports a change restarts.
 
 ### R2 — Enabling or disabling a service with a logrotate or fluentd entry
 
-**Still applies to 2025.2** [CODE]: `common` is its own play, tagged `common` only, on the `cron`, `fluentd`,
-`kolla-logs` and `kolla-toolbox` groups. **Since 2025.1:** loop-notify is gone, so a fluentd-only change restarts
-`fluentd` alone, and the common config step no longer pulls the fluentd image.
+**Still applies to 2025.2, through other plays** [CODE]: **changed in 2025.2**, `fluentd.conf` and `logrotate.conf`
+are rendered by the `fluentd` and `cron` roles, in plays of their own tagged `fluentd` and `cron`, no longer by the
+`common` play ([R25](#r25)). **Since 2025.1:** loop-notify is gone, so a fluentd-only change restarts `fluentd`
+alone.
 
 | | |
 |---|---|
-| **Operation / trigger** | Enabling or disabling a service that has a fluentd input entry (`fluentd_input_openstack_services`, e.g. barbican) or a logrotate entry (`enable_X` for most services) in `globals.yml`, then running the `common` play (an untagged run, or `-t common`) |
-| **What actually happens** | `fluentd.conf` (its `00-global` input lists the enabled OpenStack services; `td-agent.conf` in 2024.1) and `logrotate.conf` render differently on **every host of the `common` play**; the shared check then finds `fluentd` and `cron` changed and restarts those two. `kolla_toolbox` restarts only if its own files changed. With the `multinode` inventory these are the `control`, `network`, `compute`, `storage` and `monitoring` hosts. A tagged service run (`-t nova`) does **not** run the `common` play: the files keep the old content until a later untagged or `-t common` run. Nova/Cinder/Glance configs gain sections (e.g. `[barbican]`), so those services restart when their play runs. New in 2025.1: `enable_valkey` adds a fluentd input, and a uWSGI input lists the services that run under uWSGI |
-| **Blast radius** | fleet-wide (untagged run or `-t common`); none for fluentd/cron on a tagged service run |
+| **Operation / trigger** | Enabling or disabling a service that has a fluentd input entry (`fluentd_input_openstack_services`, e.g. barbican) or a logrotate entry (`enable_X` for most services) in `globals.yml`, then running the `fluentd` and `cron` plays (an untagged run, or `-t fluentd,cron`) |
+| **What actually happens** | `fluentd.conf` (its `00-global` input lists the enabled OpenStack services; `td-agent.conf` in 2024.1) and `logrotate.conf` render differently on **every host of the `fluentd` and `cron` groups**; the shared check then finds `fluentd` and `cron` changed and restarts those two. With the `multinode` inventory these groups are children of `common`: the `control`, `network`, `compute`, `storage` and `monitoring` hosts. A tagged service run (`-t nova`) does **not** run these plays: the files keep the old content until a later untagged or `-t fluentd,cron` run; `-t common` alone no longer reaches them ([R25](#r25)). Nova/Cinder/Glance configs gain sections (e.g. `[barbican]`), so those services restart when their play runs. New in 2025.1: `enable_valkey` adds a fluentd input, and a uWSGI input lists the services that run under uWSGI |
+| **Blast radius** | fleet-wide (untagged run or `-t fluentd,cron`); none for fluentd/cron on a tagged service run |
 | **VM impact** | fluentd and cron are none of the containers that [Tags §3.1](tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) traces to running VMs [CODE]; [NOT AVAILABLE] whether their restart affects VMs another way ([Apply `common` changes (fluentd, cron, kolla_toolbox) §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts)); Nova restarts as R1 |
 | **API impact** | the services whose configs changed restart (stop with the `docker_graceful_timeout` of 60 s, then start; [R24](#r24)); [NOT AVAILABLE] how long their APIs are unavailable, and for how long logs are not collected while fluentd restarts |
 | **Likelihood** | High |
 | **Severity** | Medium |
-| **Precautions** | Treat `enable_*` changes as fleet-wide changes. Roll out with `--limit` batches or `deploy -e kolla_serial=N` ([R32](#r32)); apply the `common` side deliberately with `-t common` |
-| **Evidence** | `site.yml:87-100` (`Apply role common`, hosts `cron`/`fluentd`/`kolla-logs`/`kolla-toolbox`, `serial` at `:92`, `tags: common`); `inventory/multinode:49-54,200-210`; `roles/common/tasks/config.yml:104-170` (fluentd.conf), `:171-237` (logrotate.conf), `roles/common/defaults/main.yml:146-201` (fluentd service list), `roles/fluentd/templates/conf/input/13-uwsgi.conf.j2:2-5`, `roles/common/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:34-41`; `roles/nova-cell/templates/nova.conf.j2:231-236`; [Apply `common` changes §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts) |
+| **Precautions** | Treat `enable_*` changes as fleet-wide changes. Roll out with `--limit` batches or `deploy -e kolla_serial=N` ([R32](#r32)); apply the logging side deliberately with `-t fluentd,cron` |
+| **Evidence** | `site.yml:102-129` (`Apply role cron`, `Apply role fluentd`, `tags: cron`, `tags: fluentd`); `inventory/multinode:49-54,200-210`; `roles/fluentd/tasks/config.yml:69-132` (fluentd.conf), `roles/cron/tasks/config.yml:27-91` (logrotate.conf), `roles/fluentd/defaults/main.yml:84-136` (fluentd service list), `roles/fluentd/templates/conf/input/13-uwsgi.conf.j2:2-5`, `roles/fluentd/tasks/check-containers.yml:2-3`, `roles/cron/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:34-41`; `roles/nova-cell/templates/nova.conf.j2:231-236`; [Apply `common` changes §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts) |
 
 <a id="r3"></a>
 
@@ -620,21 +623,22 @@ unit `kolla-<name>-container.service` whose `ExecStop` is `/usr/bin/<engine> sto
 
 ### R25 — `-t common` believed to reconfigure fluentd/cron
 
-**Does not apply to 2025.2** [CODE], as since 2023.1: `common` is the `Apply role common` play in `site.yml`, with
-play-level `tags: common`, so `-t common` runs its tasks on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`
-hosts ([F2](../reference/findings.md#f2)). There is still no `chrony` role (the Ussuri workaround `-t chrony`).
+**Applies again in 2025.2** [CODE] ([F2](../reference/findings.md#f2)). From 2023.1 to 2025.1, `common` was a play of
+its own with play-level `tags: common`, so `-t common` reconfigured fluentd, cron and kolla_toolbox. **Changed in
+2025.2:** `cron` and `fluentd` are roles of their own, with plays tagged `cron` and `fluentd`; the `common` play keeps
+only the `kolla-logs` volume and kolla_toolbox. There is still no `chrony` role (the Ussuri workaround `-t chrony`).
 
 | | |
 |---|---|
-| **Operation / trigger** | `-t common` believed to reconfigure fluentd/cron |
-| **What actually happens** | `-t common` does reconfigure fluentd, cron and kolla_toolbox (config → check-containers → handlers). The reverse surprise exists instead: a tagged service run (e.g. `-t nova`) does not run the `common` play, so a fluentd/logrotate change waits for an untagged or `-t common` run ([R2](#r2)) |
-| **Blast radius** | the `common` hosts |
+| **Operation / trigger** | `-t common` run after a fluentd or logrotate change, as 2025.1 procedures say |
+| **What actually happens** | `-t common` runs the `common` play (kolla_toolbox config, the `kolla_logs` volume and the `/var/log/kolla` link) and reports success; the `cron` and `fluentd` plays do not run, so `logrotate.conf` and `fluentd.conf` keep their old content and fluentd and cron are not restarted. As before, a tagged service run (e.g. `-t nova`) runs none of the three plays ([R2](#r2)) |
+| **Blast radius** | none (the change waits) |
 | **VM impact** | – |
 | **API impact** | – |
-| **Likelihood** | Does not apply in 2025.2 |
-| **Severity** | – |
-| **Precautions** | Use `-t common` to apply fluentd/cron changes; verify with `docker exec … kolla_set_configs --check` |
-| **Evidence** | `site.yml:87-100`; `roles/common/tasks/main.yml:1-2`; [Apply `common` changes §2](../operations/apply-common-changes.md#2-the-tag-does-nothing); [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
+| **Likelihood** | High (procedures written for 2025.1) |
+| **Severity** | Medium (drift) |
+| **Precautions** | Use `-t fluentd,cron` (or `-t common,cron,fluentd` for all three plays); verify with `docker exec -u root fluentd /usr/local/bin/kolla_set_configs --check` and the same in `cron` |
+| **Evidence** | `site.yml:87-129` (tags at `:97-98`, `:111-112`, `:126-127`); `roles/common/tasks/main.yml:1-2`; `roles/cron/tasks/main.yml:1-2`, `roles/fluentd/tasks/main.yml:1-2`; [Apply `common` changes §2](../operations/apply-common-changes.md#2-the-tag-does-nothing); [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
 
 <a id="r26"></a>
 
@@ -772,7 +776,7 @@ longer creates the persistence database.
 
 <a id="r33"></a>
 
-### R33 — First 2025.2 run with OVN: chassis move to the Southbound relays
+### R33 — First run with the OVN Southbound relays (default since 2025.1): chassis move to them
 
 **Since 2025.1** [CODE].
 
@@ -787,6 +791,24 @@ longer creates the persistence database.
 | **Severity** | Medium–High |
 | **Precautions** | Decide on the relays before the upgrade; to keep the 2024.1 layout, set `enable_ovn_sb_db_relay: no`; otherwise plan the first run as a network change |
 | **Evidence** | `group_vars/all/ovn.yml:3`, `:640-648`; `roles/ovn-controller/tasks/setup-ovs.yml:42`; `site.yml:655`, `:669-683`; `roles/ovn-db/defaults/main.yml:31-41`; [OVN](../components/ovn.md) |
+
+<a id="r34"></a>
+
+### R34 — Upgrade to 21.3.0 with operator `qemu.conf.j2` or `libvirtd.conf.j2` templates
+
+**New in 2025.2 (21.3.0 only)** [CODE] ([F24](../reference/findings.md#f24)); fixed on `stable/2025.2` after the tag.
+
+| | |
+|---|---|
+| **Operation / trigger** | The first `upgrade`, `deploy` or `reconfigure` with 21.3.0 on a cloud that has `/etc/kolla/config/nova/qemu.conf.j2`, `libvirtd.conf.j2` or their per-host variants, which `2025.1-eom` used |
+| **What actually happens** | 21.3.0 renders both files from the role's own templates and ignores the operator's; the check finds `nova_libvirt` changed and restarts it on every compute that had an override, with the default settings |
+| **Blast radius** | every compute with an override |
+| **VM impact** | [NOT AVAILABLE] whether running VMs survive a `nova_libvirt` restart; the settings the operator relied on are gone until the file is restored |
+| **API impact** | – |
+| **Likelihood** | Certain (clouds with such templates) |
+| **Severity** | High |
+| **Precautions** | Before the upgrade, look for `qemu.conf.j2` and `libvirtd.conf.j2` under `/etc/kolla/config/nova/`; if there are any, deploy from a `stable/2025.2` commit that contains `57fa78f`, or move the settings into variables the role templates read; run `genconfig -t nova-cell` and compare `/etc/kolla/nova-libvirt/` first |
+| **Evidence** | `roles/nova-cell/tasks/config.yml:150-161` (21.3.0); 2025.1-eom `roles/nova-cell/tasks/config.yml:150-180`; `roles/service-check-containers/tasks/main.yml:4-41`; [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) |
 
 ## Heat map (likelihood × severity)
 
@@ -808,6 +830,7 @@ quadrantChart
   R16 destroy: [0.05, 0.98]
   R11 pull: [0.9, 0.15]
   R24 60s stop timeout: [0.95, 0.45]
+  R25 common tag drift: [0.75, 0.35]
   R26 first run drift: [0.85, 0.72]
   R27 quorum only: [0.88, 0.72]
   R28 RabbitMQ version gate: [0.25, 0.66]
@@ -816,9 +839,8 @@ quadrantChart
   R31 container engine migration: [0.1, 0.97]
   R32 serial ignored: [0.7, 0.75]
   R33 OVN relays: [0.8, 0.6]
+  R34 libvirt templates dropped: [0.3, 0.8]
 ```
-
-R25 is left out of the heat map: it does not apply to 2025.2.
 
 ## Related
 
