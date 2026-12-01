@@ -85,9 +85,9 @@ each controller.
 - A completed Job pod has no metrics; "not found" lines in the loop are
   normal.
 
-**See also**: [Resource exhaustion](../troubleshooting/resource-exhaustion.md),
+**See also**: [Resource exhaustion](../../troubleshooting/resource-exhaustion.md),
 [Scale a service](../../operations/scale-a-service.md),
-[Architecture](../architecture.md)
+[Architecture](../../installation/architecture.md)
 
 ### Do the OpenStack pods have requests and limits, and what protects the node?
 
@@ -139,8 +139,8 @@ nothing evicts containers.
   limit that is too low turns into OOM kills. See the entry on requests
   and limits in [service administration](openstack-service-administration.md).
 
-**See also**: [Resource exhaustion](../troubleshooting/resource-exhaustion.md),
-[Pod pending or CrashLoopBackOff](../troubleshooting/pod-pending-or-crashloop.md)
+**See also**: [Resource exhaustion](../../troubleshooting/resource-exhaustion.md),
+[Pod pending or CrashLoopBackOff](../../troubleshooting/pod-pending-or-crashloop.md)
 
 ### Has anything been OOM-killed or restarted?
 
@@ -193,8 +193,8 @@ each host.
 - An evicted pod (node pressure) is not an OOM kill: look for `Evicted`
   in `oc get pods -A` and in events.
 
-**See also**: [Resource exhaustion](../troubleshooting/resource-exhaustion.md),
-[Node and OKD](../troubleshooting/node-and-okd.md)
+**See also**: [Resource exhaustion](../../troubleshooting/resource-exhaustion.md),
+[Node and OKD](../../troubleshooting/node-and-okd.md)
 
 ### How do I read events, and how far back do they go?
 
@@ -233,7 +233,7 @@ equivalent; the closest is the Docker daemon journal.
 - Sort explicitly; the default order is not chronological.
 
 **See also**: [Inspect service status](../../operations/inspect-service-status.md),
-[Pod pending or CrashLoopBackOff](../troubleshooting/pod-pending-or-crashloop.md)
+[Pod pending or CrashLoopBackOff](../../troubleshooting/pod-pending-or-crashloop.md)
 
 ### What metrics can I query without deploying telemetry?
 
@@ -293,8 +293,8 @@ at once.
 - These are infrastructure metrics. An API that answers 500 quickly looks
   perfectly healthy here.
 
-**See also**: [Storage troubleshooting](../troubleshooting/storage.md),
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md),
+**See also**: [Storage troubleshooting](../../troubleshooting/storage.md),
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md),
 [Enable a service](../../operations/enable-a-service.md)
 
 ### Which exporters already exist in the OpenStack pods?
@@ -350,7 +350,7 @@ containers enabled with Prometheus.
   compute node); it is not in the NodeSet service list of the lab.
 
 **See also**: [Enable a service](../../operations/enable-a-service.md),
-[Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md)
+[Galera and RabbitMQ](../../troubleshooting/galera-and-rabbitmq.md)
 
 ### Where are the logs and how do I follow one request across services?
 
@@ -417,7 +417,7 @@ logs after a pod is deleted. Kolla-Ansible equivalent:
   service (see [service administration](openstack-service-administration.md)).
 
 **See also**: [Logs](../../operations/logs.md),
-[Data plane troubleshooting](../troubleshooting/dataplane.md),
+[Data plane troubleshooting](../../troubleshooting/dataplane.md),
 [compute operations](openstack-compute.md)
 
 ### How do I find errors quickly across all pods, and which ones are noise?
@@ -478,8 +478,8 @@ in `openstack-operators`. Kolla-Ansible equivalent:
   you know where to look.
 
 **See also**: [Logs](../../operations/logs.md),
-[Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md),
-[Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md)
+[Reconciliation not progressing](../../troubleshooting/reconciliation-not-progressing.md),
+[Galera and RabbitMQ](../../troubleshooting/galera-and-rabbitmq.md)
 
 ### How much room is left on the compute node?
 
@@ -532,5 +532,5 @@ reservation for the image cache. Kolla-Ansible equivalent: same commands.
   container images.
 
 **See also**: [compute operations](openstack-compute.md),
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md),
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md),
 [Data plane changes](../../operations/dataplane-changes.md)

@@ -6,7 +6,7 @@ tags: [commands, cheat-sheet, oc, openstack]
 
 # Command quick lookup
 
-One-liners taken from the entries of this knowledge base, all run on the
+One-liners taken from the entries of the knowledge base, all run on the
 lab on 2026-11-12. Every block carries its label: **[READ-ONLY]**,
 **[CHANGE]** or **[DESTRUCTIVE]**. Run on the bastion after
 `oc project openstack`.
@@ -18,6 +18,26 @@ lab on 2026-11-12. Every block carries its label: **[READ-ONLY]**,
 > - Define the helpers of the two "helpers" sections first: most lines use `os`, `$o`, `compute`, `node`, `nb`,
 >   `sb` or `q`.
 > - Placeholders in angle brackets (`<instance-id>`, `<pv>`) must be replaced before running a line.
+
+| Section | Details in |
+| --- | --- |
+| [Identity and tenants](#identity-and-tenants) | [OpenStack identity and tenants](../docs/knowledge-base/openstack-identity-and-tenants.md) |
+| [Networking](#networking) | [OpenStack networking with OVN](../docs/knowledge-base/openstack-networking-ovn.md) |
+| [Compute](#compute) | [OpenStack compute operations](../docs/knowledge-base/openstack-compute.md) |
+| [Service administration](#service-administration) | [OpenStack service administration through operators](../docs/knowledge-base/openstack-service-administration.md) |
+| [Several compute nodes](#several-compute-nodes) | [Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md) |
+| [Backup and restore](#backup-and-restore) | [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md) |
+| [Capacity and observability](#capacity-and-observability) | [Capacity and observability](../docs/knowledge-base/openstack-capacity-and-observability.md) |
+| [OKD cluster health and etcd](#okd-cluster-health-and-etcd) | [OKD cluster health and etcd](../docs/knowledge-base/okd-cluster-health-and-etcd.md) |
+| [OKD node and host](#okd-node-and-host) | [OKD node and host operating system](../docs/knowledge-base/okd-node-and-host.md) |
+| [OKD node maintenance](#okd-node-maintenance) | [OKD node maintenance: MachineConfig rolls, drain and recovery](../docs/knowledge-base/okd-node-maintenance.md) |
+| [Leftovers and cleanup](#leftovers-and-cleanup) | [State of the lab after the knowledge base campaigns](../docs/knowledge-base/lab-state.md) |
+| [OKD workloads and resources](#okd-workloads-and-resources) | [OKD workloads and resources](../docs/knowledge-base/okd-workloads-and-resources.md) |
+| [OKD networking](#okd-networking) | [OKD cluster networking](../docs/knowledge-base/okd-networking.md) |
+| [OKD storage](#okd-storage) | [OKD storage](../docs/knowledge-base/okd-storage.md) |
+| [OKD access and security](#okd-access-and-security) | [OKD access, users and security](../docs/knowledge-base/okd-access-and-security.md) |
+| [OKD monitoring and alerting](#okd-monitoring-and-alerting) | [OKD monitoring and alerting](../docs/knowledge-base/okd-monitoring-and-alerting.md) |
+| [OLM and the OpenStack operators](#olm-and-the-openstack-operators) | [OLM and the OpenStack operators](../docs/knowledge-base/okd-olm-and-operators.md) |
 
 ## Helpers
 

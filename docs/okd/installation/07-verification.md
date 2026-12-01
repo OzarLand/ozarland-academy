@@ -1,18 +1,19 @@
 ---
 title: "Step 7 — Verification"
-description: "Run the smoke test and the functional test from the bastion: every layer healthy, then an instance booted on the compute node."
+description: "Run the smoke test and the functional test from the bastion: every layer healthy, an instance booted, and what to read next."
+tags: [installation, smoke-test, verification]
 ---
 
 # Step 7 — Verification
 
 **Where:** bastion.
 
-## In short
-
-- Two levels: the smoke test checks that every layer reports healthy; the
-  functional test also boots an instance on the compute node.
-- Both are safe to run again at any time, for example after a change or a
-  reboot.
+> [!NOTE]
+> **Key answers**
+>
+> - Two levels: the smoke test checks that every layer reports healthy; the functional test also boots an instance
+>   on the compute node.
+> - Both are safe to run again at any time, for example after a change or a reboot.
 
 ## Smoke test
 
@@ -71,12 +72,13 @@ and are reachable from the bastion and from the lab networks only.
 
 ## Where to go next
 
-1. [../concepts/](../../concepts/index.md) — if you skipped it.
-2. [Operations](../../operations/index.md) — the Day-2 guide and the lifecycle; start with
-   [Inspect service status](../../operations/inspect-service-status.md).
+1. [../concepts/](../concepts/index.md) — if you skipped it.
+2. [Operations](../operations/index.md) — the Day-2 guide and the lifecycle; start with
+   [Inspect service status](../operations/inspect-service-status.md).
 3. [../troubleshooting/](../troubleshooting/index.md) — runbooks, several
    with a "reproduce it in the lab" section.
 
----
+## Related
 
-**Previous:** [Step 6 — OpenStack data plane](06-openstack-data-plane.md) · **Up:** [Installation guide](index.md) · **Next:** [Operating OpenStack on OKD (Day 2)](../../operations/index.md)
+- [Inspect service status](../operations/inspect-service-status.md) — the health chain by hand
+- [Troubleshooting](../troubleshooting/index.md) — when a check fails

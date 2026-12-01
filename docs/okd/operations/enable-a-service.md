@@ -157,7 +157,7 @@ Secrets described above; delete them by hand if you want a clean namespace.
 - Each enabled service costs memory on a 32 GB node (about 400 MiB for
   Horizon, measured). Check `oc adm top node`
   before and after; see
-  [resource exhaustion](../docs/troubleshooting/resource-exhaustion.md).
+  [resource exhaustion](../troubleshooting/resource-exhaustion.md).
 - Do not enable `telemetry` on OKD without an image override: one of its
   images comes from a registry that requires a Red Hat account, and the pod
   stays in `ImagePullBackOff`.

@@ -239,7 +239,7 @@ oc get machineconfigpool master -o json | jq -r '.status.conditions[] | "\(.type
 
 The `ClusterVersion` message names the operator it is waiting for; that
 operator's conditions name the reason. See also
-[node and OKD troubleshooting](../docs/troubleshooting/node-and-okd.md).
+[node and OKD troubleshooting](../troubleshooting/node-and-okd.md).
 
 ## 6. Verification
 

@@ -1,23 +1,23 @@
 ---
 title: "Storage problems"
-description: "The lab uses the simplest possible storage: a fixed number of directories on the OKD node, each published as a PersistentVolume (PV) of class local-storage."
+description: "Runbook for the twelve local volumes of the lab: a Pending claim, a Released volume, and a full node disk under etcd and the databases."
+tags: [storage, pvc, pv, local-storage, disk]
 ---
 
 # Storage problems
 
-> Status: partially validated on the lab — validated on 2026-11-11 (OKD 4.22.0-okd-scos.10, operators 18-stable) for scenarios A and B (Pending claim reproduced with a throwaway claim; a `Released` volume produced, recovered and recycled for real); scenario C was validated read-only: the disk was not filled, and `crictl rmi --prune`, the image deletion and the clean-up of failed pods were not executed
+**Lab evidence** [LAB: 2026-11-11]: Validated on 2026-11-11 for scenarios A and B (Pending claim reproduced with a throwaway claim; a `Released` volume produced, recovered and recycled for real); scenario C was validated read-only: the disk was not filled, and `crictl rmi --prune`, the image deletion and the clean-up of failed pods were not executed. What was not run is [NOT AVAILABLE] on the lab.
 
-## In short
-
-- Twelve static local volumes, no provisioner: a claim binds one whole
-  volume or stays `Pending`.
-- Deleting a claim keeps the data: the volume becomes `Released` and
-  must be recovered or recycled by hand. A recreated claim takes another,
-  empty volume.
-- Never delete a `Bound` claim to fix a `Pending` one, and never clear a
-  `claimRef` without wiping when the volume goes to another service.
-- The 10Gi capacity is not enforced: any service can fill the node disk,
-  which etcd shares. Keep at least 20 % free.
+> [!NOTE]
+> **Key answers**
+>
+> - Twelve static local volumes, no provisioner: a claim binds one whole volume or stays `Pending`.
+> - Deleting a claim keeps the data: the volume becomes `Released` and must be recovered or recycled by hand. A
+>   recreated claim takes another, empty volume.
+> - Never delete a `Bound` claim to fix a `Pending` one, and never clear a `claimRef` without wiping when the
+>   volume goes to another service.
+> - The 10Gi capacity is not enforced: any service can fill the node disk, which etcd shares. Keep at least 20 %
+>   free.
 
 The lab uses the simplest possible storage: a fixed number of directories on
 the OKD node, each published as a PersistentVolume (PV) of class
@@ -37,7 +37,7 @@ Consumers in the lab: two Galera servers, two RabbitMQ servers, two OVN
 databases and Glance: seven volumes out of the twelve created by default.
 The two backup claims of the backup guide take two more: on 2026-11-12 the
 lab had nine volumes `Bound` and three `Available` (see
-[OKD storage](../knowledge-base/okd-storage.md)).
+[OKD storage](../docs/knowledge-base/okd-storage.md)).
 
 Life of a volume, and the two ways out of `Released` (scenario B):
 
@@ -240,7 +240,7 @@ oc debug node/${node} --quiet -- chroot /host ls -A /var/lib/openstack-lab-pv/pv
 - The wipe is the only command in this lab that destroys OpenStack data
   directly. Run it only on `Released` volumes, one at a time.
 - If the goal is to keep a database, back it up before deleting anything
-  (see [backup and restore](../../operations/backup-and-restore.md)).
+  (see [backup and restore](../operations/backup-and-restore.md)).
 
 ## Scenario C: node disk full
 
@@ -327,3 +327,9 @@ oc get openstackcontrolplane openstack
   ([runbook](galera-and-rabbitmq.md)): both may have stopped uncleanly.
 - etcd lives on the same disk. A full disk can take the whole cluster down,
   not only OpenStack: keep at least 20% free.
+
+## Related
+
+- [OKD storage](../docs/knowledge-base/okd-storage.md) — the lab records on the volumes
+- [Risk register R15](../risk/risk-register.md#r15) — one disk for everything
+- [OKD platform](../components/okd-platform.md) — the storage of the node

@@ -315,11 +315,11 @@ alphabetical order, so a name starting with `25-` overrides them.
   one is deleted directly.
 - If the run fails halfway the node is in an intermediate state, as with any
   Ansible run. Fix the cause and create another deployment; see
-  [data plane troubleshooting](../docs/troubleshooting/dataplane.md).
+  [data plane troubleshooting](../troubleshooting/dataplane.md).
 - Never edit configuration on the node by hand: the next run overwrites it.
 
 ## Related
 
 - [Data plane](../components/dataplane.md) — the services of the NodeSet and the known limits
 - [Reconciliation flow §5](../concepts/reconciliation-flow.md#5-the-data-plane-run) — how a run is executed
-- [Data plane runbook](../docs/troubleshooting/dataplane.md) — when a run fails
+- [Data plane runbook](../troubleshooting/dataplane.md) — when a run fails

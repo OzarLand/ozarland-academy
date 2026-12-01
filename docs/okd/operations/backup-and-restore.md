@@ -264,7 +264,7 @@ chmod 600 "${backup_dir}/etcd-backup.tar"
 ### 5.4 Full-lab backup: volume snapshots in the host cloud
 
 1. Shut the cluster down cleanly
-   ([06-okd-maintenance-impact.md](okd-node-maintenance.md), section
+   ([OKD node maintenance](okd-node-maintenance.md), section
    5.3), and stop the compute VM.
 2. **[CHANGE]** From the workstation, snapshot the root volumes of the OKD
    node and of the compute node with the host cloud client:
@@ -468,7 +468,7 @@ assumption: this one has been restored once, on an idle lab.
 - Each `GaleraBackup` consumes one of the static volumes (two of the five
   free ones on the lab, leaving three); with `Retain`, deleting the PVC
   later leaves a `Released` volume to clean by hand
-  ([storage troubleshooting](../docs/troubleshooting/storage.md)).
+  ([storage troubleshooting](../troubleshooting/storage.md)).
 - The backup volume receives a full copy of the database at each run, and
   nothing prunes old dumps (5.2). On the lab all volumes share the node
   disk.

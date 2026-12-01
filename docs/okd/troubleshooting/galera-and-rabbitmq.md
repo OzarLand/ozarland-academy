@@ -1,25 +1,24 @@
 ---
 title: "Galera and RabbitMQ"
-description: "Recovery decisions for Galera after an unclean stop and for a stuck RabbitMQ, with read-only checks, timings and the actions that must never be taken."
+description: "Runbook for the database and the broker: Galera not ready after an unclean stop, a stuck RabbitMQ, and the recovery decisions that can lose data."
+tags: [galera, mariadb, rabbitmq, recovery, quorum]
 ---
 
 # Galera and RabbitMQ
 
-> Status: partially validated on the lab — validated on 2026-11-11 (OKD 4.22.0-okd-scos.10, operators 18-stable) for every read-only command, the unclean stop and the clean restart of Galera, the restart of RabbitMQ and the reset of a RabbitMQ volume (executed on `rabbitmq-cell1`); the stuck-recovery and damaged-data cases of both tables were not provoked, because they would risk an unrecoverable lab
+**Lab evidence** [LAB: 2026-11-11]: Validated on 2026-11-11 for every read-only command, the unclean stop and the clean restart of Galera, the restart of RabbitMQ and the reset of a RabbitMQ volume (executed on `rabbitmq-cell1`); the stuck-recovery and damaged-data cases of both tables were not provoked, because they would risk an unrecoverable lab. What was not run is [NOT AVAILABLE] on the lab.
 
-## In short
-
-- Galera recovers by itself after an unclean stop: the mariadb operator
-  picks the replica to bootstrap. The first action is to wait two
-  minutes and watch (17 to 20 s on the lab).
-- Recovery needs every Galera pod running and the mariadb operator
-  running. If one is missing, restore that, not the database.
-- Never delete the Galera claim, edit `grastate.dat` or force-delete the
-  pod. The claim is the database.
-- RabbitMQ holds nothing OpenStack cannot recreate: resetting its volume
-  is a valid last resort. It is never one for Galera.
-- A message naming Nova or a database may hide a RabbitMQ outage: check
-  `oc get rabbitmq` and the pods first.
+> [!NOTE]
+> **Key answers**
+>
+> - Galera recovers by itself after an unclean stop: the mariadb operator picks the replica to bootstrap. The first
+>   action is to wait two minutes and watch (17 to 20 s on the lab) [LAB: 2026-11-11].
+> - Recovery needs every Galera pod running and the mariadb operator running. If one is missing, restore that, not
+>   the database.
+> - Never delete the Galera claim, edit `grastate.dat` or force-delete the pod. The claim is the database.
+> - RabbitMQ holds nothing OpenStack cannot recreate: resetting its volume is a valid last resort. It is never one
+>   for Galera.
+> - A message naming Nova or a database may hide a RabbitMQ outage: check `oc get rabbitmq` and the pods first.
 
 The database and the message bus are the two services where the Kolla
 experience transfers most directly (`mariadb_recovery`, a RabbitMQ that will
@@ -174,12 +173,12 @@ If the data directory is damaged beyond what MariaDB recovers by itself, the
 remaining options are a restore from backup or a rebuild of the database
 (which for the lab means redeploying the control plane on clean volumes).
 Both are described in
-[backup and restore](../../operations/backup-and-restore.md); neither should
+[backup and restore](../operations/backup-and-restore.md); neither should
 be improvised.
 
 Once Galera is `1/1`, services reconnect by themselves. If one keeps failing
 with stale connections, restart that service
-([guide](../../operations/restart-a-service.md)).
+([guide](../operations/restart-a-service.md)).
 
 ### 6. Verification
 
@@ -432,3 +431,9 @@ oc rsh openstackclient openstack network agent list
   BUILD` afterwards.
 - Never treat the Galera volume like the RabbitMQ volume. One is disposable,
   the other is not.
+
+## Related
+
+- [Galera](../components/galera.md) and [RabbitMQ](../components/rabbitmq.md) — the operators and their limits
+- [Backup and restore](../operations/backup-and-restore.md) — the state to have before a recovery
+- [Risk register R7, R8](../risk/risk-register.md#r7) — wipes and single-replica restarts

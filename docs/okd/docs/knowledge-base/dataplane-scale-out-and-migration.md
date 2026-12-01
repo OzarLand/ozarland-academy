@@ -27,7 +27,7 @@ Everything below was executed; the lab is back to its documented baseline
 of one compute node. On 2026-11-13 two more nodes were added for a few
 hours to test the gateway with three chassis, then removed the same way.
 The procedure pages are
-[OpenStack data plane](../installation/06-openstack-data-plane.md) and
+[OpenStack data plane](../../installation/06-openstack-data-plane.md) and
 [Data plane changes](../../operations/dataplane-changes.md); this file
 records what happened and what had to be fixed.
 
@@ -145,7 +145,7 @@ equivalent: add the host to the inventory, `kolla-ansible bootstrap-servers
 - The node is not usable by the scheduler until it is mapped to the cell:
   see the next entry.
 
-**See also**: [OpenStack data plane](../installation/06-openstack-data-plane.md),
+**See also**: [OpenStack data plane](../../installation/06-openstack-data-plane.md),
 [Data plane changes](../../operations/dataplane-changes.md).
 
 ### Who maps a new compute node to the cell?
@@ -195,7 +195,7 @@ later is not guaranteed to be picked up. Kolla-Ansible equivalent: the
 - Run `discover_hosts` after every deployment that adds a node, even
   when you do not use the script.
 
-**See also**: [Data plane troubleshooting](../troubleshooting/dataplane.md).
+**See also**: [Data plane troubleshooting](../../troubleshooting/dataplane.md).
 
 ### What does a node receive so that it can work with the others?
 
@@ -431,7 +431,7 @@ address.
   Nova refuses to start when the hypervisor host name of an existing
   compute node changes. It has to be right before the first deployment.
 
-**See also**: [Data plane troubleshooting](../troubleshooting/dataplane.md),
+**See also**: [Data plane troubleshooting](../../troubleshooting/dataplane.md),
 [Data plane changes](../../operations/dataplane-changes.md).
 
 ### How long is an instance unreachable when it changes node?
@@ -786,7 +786,7 @@ the compute nodes when distributed floating IPs are enabled.
 - A test that only pings a floating IP does not see any of this: the
   floating IPs are distributed and use the address of the instance port.
 
-**See also**: [Open questions](open-questions.md#observed-but-not-explained).
+**See also**: [Open questions](../../troubleshooting/open-questions.md#observed-but-not-explained).
 
 ### How do I remove a compute node cleanly?
 

@@ -202,12 +202,12 @@ last.
   rule: no change without a reason, never two at once, and never while
   another change is still rolling.
 - Do not combine an OpenStack change with OKD maintenance (node reboot,
-  cluster upgrade). See [node and OKD](../docs/troubleshooting/node-and-okd.md)
+  cluster upgrade). See [node and OKD](../troubleshooting/node-and-okd.md)
   and
   [impact of OKD maintenance on OpenStack](okd-node-maintenance.md).
 - Stop and investigate rather than stacking a second change on a failing
   first one. Use
-  [reconciliation not progressing](../docs/troubleshooting/reconciliation-not-progressing.md).
+  [reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md).
 - If in doubt on a lab: take notes, then try. If in doubt in production:
   do not.
 

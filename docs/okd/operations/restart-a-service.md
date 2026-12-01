@@ -142,7 +142,7 @@ oc get pod openstack-galera-0 -w
 ```
 
 If the Galera pod does not come back to `1/1`, do not delete it again: read
-[Galera and RabbitMQ](../docs/troubleshooting/galera-and-rabbitmq.md).
+[Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md).
 
 ### nova-compute on a compute node
 
@@ -187,7 +187,7 @@ oc rsh openstackclient openstack compute service list
   the OVN databases: it skips clean shutdown and can leave the data
   directory in a state that needs manual recovery.
 - Never delete the PVC to "really" restart a stateful service: that is data
-  loss, not a restart (see [storage](../docs/troubleshooting/storage.md)).
+  loss, not a restart (see [storage](../troubleshooting/storage.md)).
 - Do not delete the Deployment or StatefulSet itself to restart. The operator
   recreates it, but for a StatefulSet this is a needlessly risky way to get
   the same result.

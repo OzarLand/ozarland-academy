@@ -40,7 +40,7 @@ On the node [CODE]:
   `dataplane.openstack.org/confirm-delete=true`, and warns that the nodes may be left inconsistent
   (`openstack-operator/api/dataplane/v1beta1/openstackdataplanedeployment_webhook.go:118-136`,
   `openstack-operator/api/dataplane/v1beta1/const.go:23-25`) [CODE].
-- **A failed run:** [Data plane runbook, scenario A](../docs/troubleshooting/dataplane.md#scenario-a-a-data-plane-deployment-failed).
+- **A failed run:** [Data plane runbook, scenario A](../troubleshooting/dataplane.md#scenario-a-a-data-plane-deployment-failed).
 
 ### Impact and risk
 
@@ -106,4 +106,4 @@ deploy loop targets it, `openstack-operator/internal/dataplane/deployment.go:62-
 
 - [Control plane and data plane](../concepts/control-plane-and-data-plane.md) — the resources and the networks
 - [Nova](nova.md), [Neutron](neutron.md), [OVN](ovn.md) — the services whose configuration the nodes receive
-- [Data plane runbook](../docs/troubleshooting/dataplane.md) — failed runs, SSH and keys
+- [Data plane runbook](../troubleshooting/dataplane.md) — failed runs, SSH and keys

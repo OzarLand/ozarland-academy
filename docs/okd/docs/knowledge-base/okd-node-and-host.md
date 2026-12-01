@@ -102,7 +102,7 @@ equivalent: SSH to a controller, with `oc debug` being a `docker run
   daemon marks the node `Degraded` at the next check.
 
 **See also**:
-[Node and OKD troubleshooting](../troubleshooting/node-and-okd.md),
+[Node and OKD troubleshooting](../../troubleshooting/node-and-okd.md),
 [API health](okd-cluster-health-and-etcd.md#is-the-api-healthy-and-fast-right-now)
 
 ### What is the host operating system, and why can I not install a package?
@@ -354,7 +354,7 @@ unless-stopped` policy; kubelet is what restarts containers here.
   the certificate rotation).
 
 **See also**: [Logs](../../operations/logs.md),
-[Pod pending or CrashLoop](../troubleshooting/pod-pending-or-crashloop.md)
+[Pod pending or CrashLoop](../../troubleshooting/pod-pending-or-crashloop.md)
 
 ### How much is reserved for the system, and when would kubelet evict pods?
 
@@ -461,7 +461,7 @@ only arbiter.
   the way to see pressure building.
 
 **See also**:
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md),
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md),
 [Workloads and resources](okd-workloads-and-resources.md)
 
 ### How do I inspect containers below Kubernetes with `crictl` and CRI-O?
@@ -629,7 +629,7 @@ split.
 - `/var/log/pods` is readable only by root (`sudo sh -c` for globs).
 
 **See also**: [Storage](okd-storage.md),
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md)
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md)
 
 ### Which systemd units matter on the node, and how do I check them?
 
@@ -689,7 +689,7 @@ distribution.
   only covers host units.
 
 **See also**: [Networking](okd-networking.md),
-[Node and OKD troubleshooting](../troubleshooting/node-and-okd.md)
+[Node and OKD troubleshooting](../../troubleshooting/node-and-okd.md)
 
 ### Is the node clock synchronised, and to what?
 
@@ -748,8 +748,8 @@ container or host chrony, per node.
 - Changing the time source is a MachineConfig change, not an edit of
   `/etc/chrony.conf`.
 
-**See also**: [Infrastructure](../installation/01-infrastructure.md),
-[Data plane troubleshooting](../troubleshooting/dataplane.md)
+**See also**: [Infrastructure](../../installation/01-infrastructure.md),
+[Data plane troubleshooting](../../troubleshooting/dataplane.md)
 
 ### How long are host logs kept (journal, container logs, audit)?
 

@@ -122,12 +122,12 @@ of your edit. Nothing restarts if the rendered configuration is identical.
 The operator does **not** validate the content: it is pasted into the file
 as is. An option in the wrong section is silently ignored by the service; a
 value the service cannot parse makes the new pod crash
-(see [CrashLoopBackOff](../docs/troubleshooting/pod-pending-or-crashloop.md)).
+(see [CrashLoopBackOff](../troubleshooting/pod-pending-or-crashloop.md)).
 
 Why hand edits do not stick: the Secret and the `KeystoneAPI` resource are
 outputs. The operator rewrites them from the level above on every
 reconciliation (see
-[manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md)).
+[manual changes reverted](../troubleshooting/manual-changes-reverted.md)).
 
 For Nova the generated override file is named `02-nova-override.conf`
 instead of `custom.conf` (mounted as
@@ -243,4 +243,4 @@ oc get openstackcontrolplane openstack
 
 - [Predict a change](predict-a-change.md) — what a field change triggers before you save it
 - [Configuration, secrets and data](../concepts/configuration-secrets-and-data.md) — how the configuration is rendered
-- [Manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md) — why editing below the control plane fails
+- [Manual changes reverted](../troubleshooting/manual-changes-reverted.md) — why editing below the control plane fails

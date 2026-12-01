@@ -1,22 +1,22 @@
 ---
 title: "Step 5 — OpenStack control plane"
-description: "Installation step 5 deploys the OpenStack control plane from one OpenStackControlPlane resource, with its three inputs, the startup sequence and the done check."
+description: "Deploy the OpenStack control plane from one OpenStackControlPlane resource, with its three inputs, the startup sequence and the done check."
+tags: [installation, openstackcontrolplane, osp-secret, networks]
 ---
 
 # Step 5 — OpenStack control plane
 
 **Where:** bastion. **Command:** `scripts/bastion/06-openstack-controlplane.sh`
 
-## In short
-
-- One resource, `OpenStackControlPlane`, describes the whole control
-  plane. Nearly every Day-2 operation is an edit of this resource.
-- No order is scripted: each operator waits for what it depends on and
-  reports the wait in the conditions of its resource.
-- Passwords are generated into the Secret `osp-secret` and exist nowhere
-  else.
-- Done when the control plane shows `True`, "Setup complete". On the lab
-  all pods were running ten minutes after the `oc apply`.
+> [!NOTE]
+> **Key answers**
+>
+> - One resource, `OpenStackControlPlane`, describes the whole control plane. Nearly every Day-2 operation is an
+>   edit of this resource.
+> - No order is scripted: each operator waits for what it depends on and reports the wait in the conditions of its
+>   resource.
+> - Passwords are generated into the Secret `osp-secret` and exist nowhere else.
+> - Done when the control plane shows `True`, "Setup complete". On the lab all pods were running ten minutes after the `oc apply` [LAB].
 
 ## What we deploy
 
@@ -83,7 +83,7 @@ oc -n openstack get openstackcontrolplane openstack \
   configuration snippets. The operator merges them into the generated
   configuration; changing them later triggers a controlled restart. This is
   practised in
-  [../operations/04-change-service-configuration.md](../../operations/reconfigure-a-service.md).
+  [Reconfigure a service](../operations/reconfigure-a-service.md).
 - **Passwords live in the cluster only.** To use the admin account from the
   `openstackclient` pod you need nothing; to read a password:
 
@@ -125,12 +125,14 @@ the service that is not ready. Then:
 
 | Symptom | Look at |
 |---|---|
-| Pods `Pending` | `oc -n openstack describe pod <pod>` → events. Unbound PVC: [../troubleshooting/storage.md](../troubleshooting/storage.md). Insufficient memory: [../troubleshooting/resource-exhaustion.md](../troubleshooting/resource-exhaustion.md) |
-| Pods `ContainerCreating` for minutes | Network attachment problems: [../troubleshooting/network.md](../troubleshooting/network.md) |
-| A Service of type LoadBalancer with `<pending>` address | MetalLB pools: [../troubleshooting/network.md](../troubleshooting/network.md) |
-| `CrashLoopBackOff` | `oc -n openstack logs <pod> --previous`; [../troubleshooting/pod-pending-or-crashloop.md](../troubleshooting/pod-pending-or-crashloop.md) |
-| A condition stays False with no failing pod | [../troubleshooting/reconciliation-not-progressing.md](../troubleshooting/reconciliation-not-progressing.md) |
+| Pods `Pending` | `oc -n openstack describe pod <pod>` → events. Unbound PVC: [Storage problems](../troubleshooting/storage.md). Insufficient memory: [Resource exhaustion](../troubleshooting/resource-exhaustion.md) |
+| Pods `ContainerCreating` for minutes | Network attachment problems: [Network connectivity problems](../troubleshooting/network.md) |
+| A Service of type LoadBalancer with `<pending>` address | MetalLB pools: [Network connectivity problems](../troubleshooting/network.md) |
+| `CrashLoopBackOff` | `oc -n openstack logs <pod> --previous`; [Pod Pending, CrashLoopBackOff or ImagePullBackOff](../troubleshooting/pod-pending-or-crashloop.md) |
+| A condition stays False with no failing pod | [Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md) |
 
----
+## Related
 
-**Previous:** [Step 4 — OpenStack operators](04-openstack-operators.md) · **Next:** [Step 6 — OpenStack data plane](06-openstack-data-plane.md)
+- [Reconciliation flow](../concepts/reconciliation-flow.md) — what the operators do after the `oc apply`
+- [Components](../components/index.md) — one page per service
+- [Step 6 — OpenStack data plane](06-openstack-data-plane.md) — the next step

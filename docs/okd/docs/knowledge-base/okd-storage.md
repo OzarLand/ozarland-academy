@@ -30,7 +30,7 @@ container images and all logs. This file records how claims bind, where
 the data really is and how big, what happens when a claim is deleted,
 how to watch the shared disk, and what the removed image registry
 implies. Fault scenarios are in
-[Storage troubleshooting](../troubleshooting/storage.md). Commands run
+[Storage troubleshooting](../../troubleshooting/storage.md). Commands run
 on the bastion as the cluster administrator; `node` stands for
 `ssh core@192.168.130.10`.
 
@@ -129,8 +129,8 @@ implicitly; here they are explicit objects with a life cycle.
   on three, a Galera member can never move to another node with its
   data.
 
-**See also**: [Storage troubleshooting](../troubleshooting/storage.md),
-[Platform services](../installation/03-platform-services.md),
+**See also**: [Storage troubleshooting](../../troubleshooting/storage.md),
+[Platform services](../../installation/03-platform-services.md),
 [Configuration, secrets and data](../../concepts/configuration-secrets-and-data.md)
 
 ### Where is each claim's data on the node, and how big is it really?
@@ -279,7 +279,7 @@ data wait for the next container.
   the path first; an empty variable must never reach `find`.
 
 **See also**:
-[Storage troubleshooting, scenario B](../troubleshooting/storage.md),
+[Storage troubleshooting, scenario B](../../troubleshooting/storage.md),
 [Rollback limitations](../../risk/rollback-limitations.md)
 
 ### etcd, images, logs and volumes share one disk: what are the risks and how do I watch it?
@@ -363,7 +363,7 @@ the etcd latency sensitivity.
 **See also**:
 [Cluster health and etcd](okd-cluster-health-and-etcd.md),
 [How do I query Prometheus](okd-monitoring-and-alerting.md#how-do-i-query-prometheus-from-the-command-line),
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md)
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md)
 
 ### The image registry is "Removed": what does that imply?
 

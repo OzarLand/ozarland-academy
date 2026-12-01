@@ -1,28 +1,27 @@
 ---
 title: "Step 1 — Infrastructure"
-description: "Create the networks, the router, the bastion and the compute VM with Terraform from the workstation, ready for the OKD node."
+description: "Create the networks, the router, the bastion and the compute VM of the lab with Terraform on the host OpenStack cloud."
+tags: [installation, terraform, networks, bastion]
 ---
 
 # Step 1 — Infrastructure
 
 **Where:** workstation.
 
-## In short
-
-- Terraform creates the networks, the router, the bastion and the compute
-  VM, plus the network ports of the future OKD node. The OKD node itself
-  comes in step 2.
-- Two files hold your choices: `lab.env` (lab settings) and
-  `terraform.tfvars` (your host cloud).
-- `sync-to-bastion.sh` copies the repository to the bastion. Run it again
-  after every change made on the workstation.
-- Done when the bastion answers over SSH and `.work/infra.env` lists four
-  MAC addresses for the OKD node.
+> [!NOTE]
+> **Key answers**
+>
+> - Terraform creates the networks, the router, the bastion and the compute VM, plus the network ports of the
+>   future OKD node. The OKD node itself comes in step 2.
+> - Two files hold your choices: `lab.env` (lab settings) and `terraform.tfvars` (your host cloud).
+> - `sync-to-bastion.sh` copies the repository to the bastion. Run it again after every change made on the
+>   workstation.
+> - Done when the bastion answers over SSH and `.work/infra.env` lists four MAC addresses for the OKD node.
 
 ## What we deploy
 
 The virtual infrastructure described in
-[../architecture.md](../architecture.md): four networks, a router, a
+[Architecture](architecture.md): four networks, a router, a
 security group, the bastion, the compute node(s), and the network ports of
 the future OKD node. The OKD node itself is created in step 2, once its
 installer image exists.
@@ -133,12 +132,13 @@ Expected: the bastion answers, has an address on the machine network, and
 
 | Symptom | Look at |
 |---|---|
-| `terraform apply` fails with a quota error | [../prerequisites.md](../prerequisites.md#quota) |
-| Policy error on `port_security_enabled` | Port security cannot be disabled by project members; see [../architecture.md](../architecture.md#networking) |
+| `terraform apply` fails with a quota error | [Prerequisites](prerequisites.md#quota) |
+| Policy error on `port_security_enabled` | Port security cannot be disabled by project members; see [Architecture](architecture.md#networking) |
 | No floating IP available | Set `bastion_floating_ip = false` and `bastion_access_network` if the workstation shares a network with the lab project |
 | SSH to the bastion times out | `admin_cidrs` does not include your source address as seen by the cloud; check with `openstack security group rule list <prefix>-machine` |
 | SSH works but `sync-to-bastion.sh` cannot log in | `BASTION_USER` in `lab.env` does not match the image's default user |
 
----
+## Related
 
-**Previous:** [Installation guide](index.md) · **Next:** [Step 2 — OKD cluster](02-okd.md)
+- [Architecture](architecture.md#networks) — the four networks
+- [Step 2 — OKD](02-okd.md) — the next step

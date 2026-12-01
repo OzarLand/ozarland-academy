@@ -1,24 +1,24 @@
 ---
-title: "Investigating a failed or stalled upgrade"
-description: "Read-only, top-down method to find the first non-ready link of a failed or stalled OpenStack upgrade, with stall causes and fixes that resume reconciliation."
+title: "Failed update"
+description: "Read-only, top-down method to find the first non-ready link of a failed or stalled update of the services or the operators, with causes and fixes."
+tags: [update, openstackversion, olm, installplan, conditions]
 ---
 
-# Investigating a failed or stalled upgrade
+# Failed update
 
-> Status: partially validated on the lab — every read-only command was run on 2026-11-12 (OKD 4.22.0-okd-scos.10, operators 18-stable), at rest and during a staged minor update, and the webhook refusals were checked with `--dry-run=server`; no update was deliberately broken, so the failure rows of section 3 and the resolutions of section 5 were not exercised
+**Lab evidence** [LAB: 2026-11-12]: Every read-only command was run on 2026-11-12, at rest and during a staged minor update, and the webhook refusals were checked with `--dry-run=server`; no update was deliberately broken, so the failure rows of section 3 and the resolutions of section 5 were not exercised. What was not run is [NOT AVAILABLE] on the lab.
 
-## In short
-
-- There is no global "upgrade failed" flag. Find the first link of the
-  chain that is not `Ready`, then debug it as outside an upgrade.
-- Work top-down: which axis is moving, which stage, which service, which
-  pod or job.
-- The only "stall" seen on the lab is not a failure: the update waits for
-  your data plane deployment at stages 2 and 8.
-- Fix the cause; reconciliation resumes by itself. Do not set
-  `targetVersion` back, edit workloads by hand or delete PVCs to unblock.
-- The failure cases of this page come from the operator source: none was
-  provoked on the lab.
+> [!NOTE]
+> **Key answers**
+>
+> - There is no global "upgrade failed" flag. Find the first link of the chain that is not `Ready`, then debug it
+>   as outside an upgrade.
+> - Work top-down: which axis is moving, which stage, which service, which pod or job.
+> - The only "stall" seen on the lab is not a failure: the update waits for your data plane deployment at stages 2
+>   and 8 [LAB: 2026-11-12].
+> - Fix the cause; reconciliation resumes by itself. Do not set `targetVersion` back, edit workloads by hand or
+>   delete PVCs to unblock.
+> - The failure cases of this page come from the operator source [CODE]: none was provoked on the lab [NOT AVAILABLE].
 
 ## 1. Initial symptoms
 
@@ -154,12 +154,12 @@ MinorUpdateRabbitMQ         Unknown  Init       not started
 | `MinorUpdateAvailable` True while target equals deployed | The installed operator knows another version than the deployed one — newer after an operator upgrade, but also *older* if the operator content was put back |
 | A stage condition False for a long time and a pod in `ImagePullBackOff` / `ErrImagePull` | The target image cannot be pulled (wrong `customContainerImages`, registry unreachable, registry needing credentials) |
 | A `*-db-sync` Job failing, service condition `DBSyncReady` False | Schema migration failed; read the Job pod log |
-| Galera or RabbitMQ pod not ready during `MinorUpdateMariaDB` / `MinorUpdateRabbitMQ` | Stateful restart problem; see [troubleshooting](../troubleshooting/galera-and-rabbitmq.md) |
+| Galera or RabbitMQ pod not ready during `MinorUpdateMariaDB` / `MinorUpdateRabbitMQ` | Stateful restart problem; see [troubleshooting](galera-and-rabbitmq.md) |
 | `MinorUpdateControlplane` False with an error message | The control plane reported an error after the images were applied; read the control plane conditions |
 | CSV `Pending`, reason mentioning requirements | Missing prerequisite: Kubernetes version, a CRD, or an unapproved InstallPlan |
 | CSV `Installing` forever, an operator pod crash-looping | The new operator cannot start: read its log; a classic cause is a missing webhook certificate (cert-manager not healthy) |
 | Data plane deployment False, an Ansible pod in `Error` | A task failed on a node; the pod log ends with the Ansible error |
-| `patch` of `targetVersion` rejected by the webhook with "must be in the list of current or previous available versions" | Target not in the known versions (observed). A second refusal exists when `customContainerImages` is set and left unchanged across a version change ([Update OpenStack](../../operations/update-openstack.md)) |
+| `patch` of `targetVersion` rejected by the webhook with "must be in the list of current or previous available versions" | Target not in the known versions (observed). A second refusal exists when `customContainerImages` is set and left unchanged across a version change ([Update OpenStack](../operations/update-openstack.md)) |
 
 ## 4. Root cause explanation
 
@@ -177,7 +177,7 @@ The typical causes, from most to least frequent in a lab:
    pre-checks matter.
 4. **Resource exhaustion on the single node** during rollouts (two
    generations of a pod briefly coexist): pods `Pending` with scheduling
-   events. See [node and OKD troubleshooting](../troubleshooting/node-and-okd.md).
+   events. See [node and OKD troubleshooting](node-and-okd.md).
 5. **Data plane task failure**: package repository unreachable, DNS, SSH,
    or a node that was changed by hand.
 
@@ -195,7 +195,7 @@ oc -n openstack patch openstackversion openstack --type=json \
 
 **[CHANGE]** Pod stuck on an old failure after the cause is fixed — delete
 it; its controller recreates it (see
-[restarting a service](../../operations/restart-a-service.md) for what this
+[restarting a service](../operations/restart-a-service.md) for what this
 means for each workload type):
 
 ```bash
@@ -223,7 +223,7 @@ YAML
 ```
 
 **[CHANGE]** Unapproved InstallPlan — approve it
-([Upgrade the operators](../../operations/upgrade-the-operators.md)).
+([Upgrade the operators](../operations/upgrade-the-operators.md)).
 
 When you cannot fix forward, collect evidence before anything else:
 
@@ -240,15 +240,15 @@ the OpenStack, operator and platform namespaces, pod logs, one directory
 per control plane service). Treat the result as sensitive and remove it
 when done.
 
-Then decide with [04-rollback-limitations.md](../../risk/rollback-limitations.md):
+Then decide with [Rollback limitations](../risk/rollback-limitations.md):
 in the lab, the realistic fallback is restoring the volume snapshots taken
 before the change.
 
 ## 6. Verification
 
 Same as the verification of the operation that was in progress
-([Update OpenStack](../../operations/update-openstack.md) section 6 or
-[Upgrade the operators](../../operations/upgrade-the-operators.md) section 6), plus:
+([Update OpenStack](../operations/update-openstack.md) section 6 or
+[Upgrade the operators](../operations/upgrade-the-operators.md) section 6), plus:
 
 **[READ-ONLY]**
 
@@ -269,7 +269,7 @@ Both should print nothing.
   image sets with identical software); the result is not a supported path.
 - **Do not edit Deployments, StatefulSets or image fields of service CRs by
   hand** to "help" the update: the operators overwrite them
-  (see [why manual changes are reverted](../../concepts/operators-crds-and-reconciliation.md)).
+  (see [why manual changes are reverted](../concepts/operators-crds-and-reconciliation.md)).
 - **Do not delete PVCs or the Galera/RabbitMQ custom resources** to unblock
   a stage. That turns a stalled update into data loss.
 - Deleting a failed Job is safe only for Jobs the operator recreates
@@ -285,11 +285,13 @@ Both should print nothing.
   source, with reason and message strings that were not observed.
 - The resolutions of section 5 were not executed, except the removal of an
   image override (done on a healthy platform in
-  [Update OpenStack](../../operations/update-openstack.md)).
+  [Update OpenStack](../operations/update-openstack.md)).
 - Confirmed on the lab: the Ansible pod label `app=openstackansibleee`, the
   condition names, reasons and messages of a healthy update, the webhook
   message, and the must-gather image on OKD.
 
----
+## Related
 
-**Previous:** [Upgrading the OpenStack operators](../../operations/upgrade-the-operators.md) · **Up:** [Operations](../../operations/index.md) · **Next:** [Rollback: what can and cannot be undone](../../risk/rollback-limitations.md)
+- [Update OpenStack](../operations/update-openstack.md) — the update this page investigates
+- [Upgrade the operators](../operations/upgrade-the-operators.md) — the OLM side
+- [Reconciliation flow §4](../concepts/reconciliation-flow.md#4-the-minor-update-sequence) — the stages in the sources

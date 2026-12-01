@@ -125,8 +125,8 @@ equivalent: `kolla_external_vip_address` versus `kolla_internal_vip_address`.
 - A client outside the cluster needs DNS for
   `*.apps.okd.lab.example.com`; the bastion provides it on the lab.
 
-**See also**: [Architecture](../architecture.md),
-[DNS and routing](../troubleshooting/dns-and-routing.md),
+**See also**: [Architecture](../../installation/architecture.md),
+[DNS and routing](../../troubleshooting/dns-and-routing.md),
 [From Kolla to operators](../../concepts/from-kolla-to-operators.md)
 
 ### Where is the TLS certificate authority and how do I export it?
@@ -179,7 +179,7 @@ bundle. Kolla-Ansible equivalent: `kolla-ansible certificates` and
   root.
 
 **See also**: [Passwords and secrets](../../operations/passwords-and-secrets.md),
-[Platform services](../installation/03-platform-services.md)
+[Platform services](../../installation/03-platform-services.md)
 
 ### How do I create a domain, a project and users for a new team?
 
@@ -361,8 +361,8 @@ equivalent: a per-user openrc pointing at the external VIP.
 - `interface: public` is required outside the cluster; with `internal` the
   client hangs on names it cannot resolve.
 
-**See also**: [Verification](../installation/07-verification.md),
-[DNS and routing](../troubleshooting/dns-and-routing.md)
+**See also**: [Verification](../../installation/07-verification.md),
+[DNS and routing](../../troubleshooting/dns-and-routing.md)
 
 ### How do I add flavors, an image, a keypair and a security group?
 
@@ -414,7 +414,7 @@ host, or `init-runonce`.
 - A keypair belongs to a **user**, not to a project: another member of the
   project does not see it.
 
-**See also**: [Verification](../installation/07-verification.md),
+**See also**: [Verification](../../installation/07-verification.md),
 [Compute operations](openstack-compute.md)
 
 ### Where does Glance store an uploaded image on the node?
@@ -460,6 +460,6 @@ Kolla-Ansible equivalent: `/var/lib/glance/images` on the controller
 - With a local volume the images exist on one node only: they are not part
   of the database backup.
 
-**See also**: [Storage](../troubleshooting/storage.md),
+**See also**: [Storage](../../troubleshooting/storage.md),
 [Backup and restore](../../operations/backup-and-restore.md),
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md)
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md)

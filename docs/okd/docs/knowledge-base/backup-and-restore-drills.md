@@ -645,7 +645,7 @@ ssh core@192.168.130.10 "sudo rm $path/<path-to-file>"
 (14:01) had no record after the restore and was removed. The same check
 found three older files of 194 kB (dated the day before and the same
 morning) that match no active image either: they are not a result of the
-restore and were left in place ([open questions](open-questions.md)).
+restore and were left in place ([open questions](../../troubleshooting/open-questions.md)).
 
 **Why / how it works**: the file store names each file after the image
 identifier; Glance never scans the store. The opposite case (a record

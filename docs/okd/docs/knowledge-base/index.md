@@ -18,7 +18,7 @@ Every command was run on the lab (single-node OKD 4.22,
 openstack-k8s-operators 18-stable, OpenStack 2023.1 Antelope, one KVM
 compute node) on 2026-11-12; the gateway test with three compute nodes
 and the etcd restore were run on 2026-11-13. What could not be tested is
-listed in [open questions](open-questions.md), not guessed.
+listed in [open questions](../../troubleshooting/open-questions.md), not guessed.
 
 ## Start here
 
@@ -26,7 +26,7 @@ listed in [open questions](open-questions.md), not guessed.
   the [index](#index) of all 149 entries with their one-line answers.
 - **You only need the command**: open the [cheat sheet](../../operations/command-quick-lookup.md).
 - **Something is broken**: go to the
-  [troubleshooting runbooks](../troubleshooting/index.md); this
+  [troubleshooting runbooks](../../troubleshooting/index.md); this
   knowledge base explains normal operation, the runbooks start from a
   symptom.
 - **You are new to the lab**: follow the
@@ -39,25 +39,25 @@ first, it says what the page covers and what is worth remembering.
 
 | Page | Entries | Content |
 | --- | --- | --- |
-| [openstack-identity-and-tenants.md](openstack-identity-and-tenants.md) | 8 | Admin client, endpoints, CA, project and user setup, quotas, flavors, images |
-| [openstack-networking-ovn.md](openstack-networking-ovn.md) | 10 | Provider and project networks, floating IPs, OVN databases, tracing, gateway, metadata |
-| [openstack-compute.md](openstack-compute.md) | 13 | Instance lifecycle, compute node layout, Placement, allocation ratios, maintenance |
-| [openstack-service-administration.md](openstack-service-administration.md) | 13 | Configuration and policy overrides, Fernet keys, catalog, RabbitMQ, Galera, memcached |
-| [openstack-capacity-and-observability.md](openstack-capacity-and-observability.md) | 9 | Usage per service, limits, OOM and restarts, events, metrics, logs, request tracing |
-| [okd-cluster-health-and-etcd.md](okd-cluster-health-and-etcd.md) | 11 | Version, cluster operators, static pods and revisions, etcd, API health, platform certificates |
-| [okd-node-and-host.md](okd-node-and-host.md) | 11 | Shell on the node, CoreOS, MachineConfig, kubelet, CRI-O, disk, systemd units, time, log retention, cordon and drain |
-| [okd-node-maintenance.md](okd-node-maintenance.md) | 5 | MachineConfig roll with timings, paused pool, drain dry run, tools during a partial API, OVN agents after a node restart |
-| [okd-workloads-and-resources.md](okd-workloads-and-resources.md) | 6 | QoS classes and OOM order, requests and limits, PodDisruptionBudgets, quotas |
-| [okd-networking.md](okd-networking.md) | 10 | Cluster OVN versus OpenStack OVN, node interfaces, routes and ingress, DNS, NetworkPolicy, whereabouts, MetalLB |
-| [okd-storage.md](okd-storage.md) | 5 | Local volumes, claim binding, data location, recycling a volume, shared disk risks, image registry |
-| [okd-access-and-security.md](okd-access-and-security.md) | 8 | Credentials, named users, read-only access, operator permissions, security contexts, audit log |
-| [okd-monitoring-and-alerting.md](okd-monitoring-and-alerting.md) | 7 | Platform Prometheus and Alertmanager, queries, firing alerts, silences, events, console access |
-| [okd-olm-and-operators.md](okd-olm-and-operators.md) | 7 | Catalog, Subscription, InstallPlan, CSV, operator logs and restart, `operatorOverrides`, CRDs, garbage |
-| [backup-and-restore-drills.md](backup-and-restore-drills.md) | 12 | Database restore drills on both Galera instances, repairs afterwards, manual restore, etcd restore |
-| [dataplane-scale-out-and-migration.md](dataplane-scale-out-and-migration.md) | 13 | Second compute node, host discovery, scheduling, live and cold migration, evacuation, gateway failover, clean removal of a node |
-| [lab-state.md](lab-state.md) | 1 | What the campaigns left on the lab, with the commands to list and remove each item |
-| [cheat-sheet.md](../../operations/command-quick-lookup.md) | - | One-liners grouped by task |
-| [open-questions.md](open-questions.md) | - | What is not explained, not decided or not tested yet, and what has been settled since |
+| [OpenStack identity and tenants](openstack-identity-and-tenants.md) | 8 | Admin client, endpoints, CA, project and user setup, quotas, flavors, images |
+| [OpenStack networking with OVN](openstack-networking-ovn.md) | 10 | Provider and project networks, floating IPs, OVN databases, tracing, gateway, metadata |
+| [OpenStack compute operations](openstack-compute.md) | 13 | Instance lifecycle, compute node layout, Placement, allocation ratios, maintenance |
+| [OpenStack service administration through operators](openstack-service-administration.md) | 13 | Configuration and policy overrides, Fernet keys, catalog, RabbitMQ, Galera, memcached |
+| [Capacity and observability](openstack-capacity-and-observability.md) | 9 | Usage per service, limits, OOM and restarts, events, metrics, logs, request tracing |
+| [OKD cluster health and etcd](okd-cluster-health-and-etcd.md) | 11 | Version, cluster operators, static pods and revisions, etcd, API health, platform certificates |
+| [OKD node and host operating system](okd-node-and-host.md) | 11 | Shell on the node, CoreOS, MachineConfig, kubelet, CRI-O, disk, systemd units, time, log retention, cordon and drain |
+| [OKD node maintenance: MachineConfig rolls, drain and recovery](okd-node-maintenance.md) | 5 | MachineConfig roll with timings, paused pool, drain dry run, tools during a partial API, OVN agents after a node restart |
+| [OKD workloads and resources](okd-workloads-and-resources.md) | 6 | QoS classes and OOM order, requests and limits, PodDisruptionBudgets, quotas |
+| [OKD cluster networking](okd-networking.md) | 10 | Cluster OVN versus OpenStack OVN, node interfaces, routes and ingress, DNS, NetworkPolicy, whereabouts, MetalLB |
+| [OKD storage](okd-storage.md) | 5 | Local volumes, claim binding, data location, recycling a volume, shared disk risks, image registry |
+| [OKD access, users and security](okd-access-and-security.md) | 8 | Credentials, named users, read-only access, operator permissions, security contexts, audit log |
+| [OKD monitoring and alerting](okd-monitoring-and-alerting.md) | 7 | Platform Prometheus and Alertmanager, queries, firing alerts, silences, events, console access |
+| [OLM and the OpenStack operators](okd-olm-and-operators.md) | 7 | Catalog, Subscription, InstallPlan, CSV, operator logs and restart, `operatorOverrides`, CRDs, garbage |
+| [Backup and restore drills](backup-and-restore-drills.md) | 12 | Database restore drills on both Galera instances, repairs afterwards, manual restore, etcd restore |
+| [Data plane scale-out, migration and scale-in](dataplane-scale-out-and-migration.md) | 13 | Second compute node, host discovery, scheduling, live and cold migration, evacuation, gateway failover, clean removal of a node |
+| [State of the lab after the knowledge base campaigns](lab-state.md) | 1 | What the campaigns left on the lab, with the commands to list and remove each item |
+| [Command quick lookup](../../operations/command-quick-lookup.md) | - | One-liners grouped by task |
+| [Open questions](../../troubleshooting/open-questions.md) | - | What is not explained, not decided or not tested yet, and what has been settled since |
 
 ## Find by task
 
@@ -89,7 +89,7 @@ first, it says what the page covers and what is worth remembering.
 2. The "In short" block of each page of the [table above](#pages), in
    the order of the table.
 3. [State of the lab](lab-state.md): what exists on the lab today.
-4. [Open questions](open-questions.md): what is not known.
+4. [Open questions](../../troubleshooting/open-questions.md): what is not known.
 
 **Half a day** (in this order, with a terminal on the bastion):
 

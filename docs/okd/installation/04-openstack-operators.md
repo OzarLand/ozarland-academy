@@ -1,24 +1,24 @@
 ---
 title: "Step 4 — OpenStack operators"
-description: "Installation step 4 installs the OpenStack operators through OLM with manual approval, giving one controller per service before any OpenStack service exists."
+description: "Install the OpenStack operators through OLM with manual approval, from a catalog pinned by digest, and check the operator pods."
+tags: [installation, olm, operators, catalog, installplan]
 ---
 
 # Step 4 — OpenStack operators
 
 **Where:** bastion. **Command:** `scripts/bastion/05-openstack-operators.sh`
 
-## In short
-
-- This step installs the operators, not OpenStack: about twenty controller
-  pods and around a hundred new resource types, and still no OpenStack
-  service.
-- Two stages: OLM installs the single `openstack-operator` bundle, then the
-  `OpenStack` initialization resource makes it roll out one operator per
-  service.
-- The Subscription uses manual approval. The script approves the first
-  InstallPlan only; later ones are upgrades and are yours to approve.
-- The catalog image (`OPENSTACK_OPERATOR_INDEX`) decides which operator
-  version is installed. The example settings pin it by digest.
+> [!NOTE]
+> **Key answers**
+>
+> - This step installs the operators, not OpenStack: about twenty controller pods and around a hundred new resource
+>   types, and still no OpenStack service.
+> - Two stages: OLM installs the single `openstack-operator` bundle, then the `OpenStack` initialization resource
+>   makes it roll out one operator per service.
+> - The Subscription uses manual approval. The script approves the first InstallPlan only; later ones are upgrades
+>   and are yours to approve.
+> - The catalog image (`OPENSTACK_OPERATOR_INDEX`) decides which operator version is installed. The example
+>   settings pin it by digest.
 
 ## What we deploy
 
@@ -60,14 +60,14 @@ flowchart TD
    catalog is and subscribes to the package. The Subscription uses
    `installPlanApproval: Manual`; the script approves the first InstallPlan.
    Later ones (upgrades) are yours to approve:
-   [../lifecycle/02-operator-upgrade.md](../../operations/upgrade-the-operators.md).
+   [Upgrade the operators](../operations/upgrade-the-operators.md).
 2. **The `OpenStack` initialization resource** asks that operator to roll
    out the per-service operators, their CRDs and their admission webhooks.
 
 The CSV itself installs a single Deployment,
 `openstack-operator-controller-init`; that controller reconciles the
 `OpenStack` resource and creates the others
-([details](../../operations/upgrade-the-operators.md#1-context)).
+([details](../operations/upgrade-the-operators.md#1-context)).
 
 One extra object is installed when it is missing: the `BareMetalHost` CRD
 from the Metal3 project. The bare-metal provisioning operator is part of
@@ -85,7 +85,7 @@ recovers by itself.
   `oc api-resources | grep openstack.org` lists new kinds such as
   `KeystoneAPI` or `Galera`. A CRD teaches the Kubernetes API a new kind; a
   custom resource (CR) is an object of that kind. Details in
-  [../concepts/03-operators-crds-and-reconciliation.md](../../concepts/operators-crds-and-reconciliation.md).
+  [Operators, CRDs and reconciliation](../concepts/operators-crds-and-reconciliation.md).
 - **One operator per service.** When Keystone misbehaves in step 5, the
   controller to read is `keystone-operator-controller-manager`.
 - **Version pinning.** `OPENSTACK_OPERATOR_INDEX` in `lab.env` selects the
@@ -127,6 +127,8 @@ Expected: one Subscription, one approved InstallPlan and the CSV
 | `openstack` resource not Ready | `oc -n openstack-operators get openstack openstack -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.message}{"\n"}{end}'`, then the pods that are not Running |
 | A controller pod in `CrashLoopBackOff` mentioning a missing kind | A CRD it watches is absent. Seen on the lab with the infra operator and `FRRConfiguration` ("failed to wait for bgpconfiguration caches to sync"): run step 3 again. The other known case is `BareMetalHost` |
 
----
+## Related
 
-**Previous:** [Step 3 — Platform services](03-platform-services.md) · **Next:** [Step 5 — OpenStack control plane](05-openstack-control-plane.md)
+- [openstack-operator](../components/openstack-operator.md) — what OLM installs
+- [Upgrade the operators](../operations/upgrade-the-operators.md) — the later approvals
+- [Step 5 — OpenStack control plane](05-openstack-control-plane.md) — the next step

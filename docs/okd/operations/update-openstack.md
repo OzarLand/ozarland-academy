@@ -424,7 +424,7 @@ is `Ready`.
   different times can give different code. Prefer digests when you need
   reproducibility.
 - A wrong `customContainerImages` value is accepted by the API and fails
-  later as `ImagePullBackOff`; see [Failed update](../docs/lifecycle/03-failed-upgrade.md).
+  later as `ImagePullBackOff`; see [Failed update](../troubleshooting/failed-update.md).
 - The webhook accepts a previously known version as target. That makes
   "going back" *possible to request*, not safe: nothing reverses schema
   migrations or package updates.
@@ -448,4 +448,4 @@ is `Ready`.
 
 - [Reconciliation flow §4](../concepts/reconciliation-flow.md#4-the-minor-update-sequence) — the sequence in the version controller
 - [Upgrade the operators](upgrade-the-operators.md) — the step that publishes a newer version
-- [Failed update](../docs/lifecycle/03-failed-upgrade.md) — when the update stalls
+- [Failed update](../troubleshooting/failed-update.md) — when the update stalls

@@ -92,4 +92,4 @@ their evidence.
 
 - [Conventions and evidence labels](../start/conventions.md) — the three labels and the pinned sources
 - [Versions and validation status](../docs/versions.md) — what the lab ran, item by item
-- [Open questions](../docs/knowledge-base/open-questions.md) — what is still open, for the community to confirm
+- [Open questions](../troubleshooting/open-questions.md) — what is still open, for the community to confirm

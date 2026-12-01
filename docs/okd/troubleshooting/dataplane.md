@@ -1,24 +1,22 @@
 ---
 title: "Data plane problems"
-description: "The data plane is where the lab feels most like Kolla-Ansible: an Ansible run over SSH configures a host, and services run as containers under systemd."
+description: "Runbook for the compute nodes: a failed data plane deployment, SSH and key problems, nova-compute down, and a node without nested virtualisation."
+tags: [dataplane, ansible, ssh, nova-compute, kvm]
 ---
 
 # Data plane problems
 
-> Status: partially validated on the lab — validated on 2026-11-11 (OKD 4.22.0-okd-scos.10, operators 18-stable) for scenario A (two provoked failures, partial runs, a full second run), the read-only parts of scenario B and scenario C (service stopped and started); a key mismatch (scenario B) was not provoked and the emulation path of scenario D was not executed, because the lab compute node has KVM
+**Lab evidence** [LAB: 2026-11-11]: Validated on 2026-11-11 for scenario A (two provoked failures, partial runs, a full second run), the read-only parts of scenario B and scenario C (service stopped and started); a key mismatch (scenario B) was not provoked and the emulation path of scenario D was not executed, because the lab compute node has KVM. What was not run is [NOT AVAILABLE] on the lab.
 
-## In short
-
-- A data plane deployment is one Ansible run, recorded once: when it
-  fails, fix the cause and create a new deployment under a new name.
-- Read the `PLAY RECAP` and the summary line of the failed Job, not the
-  first `fatal:` line.
-- `True` on the NodeSet means "a deployment finished since the last
-  change", not "every service was applied".
-- `nova-compute` down is invisible to Kubernetes: only the OpenStack API
-  and the smoke test show it.
-- Problems that need two compute nodes are in the knowledge base (link
-  below).
+> [!NOTE]
+> **Key answers**
+>
+> - A data plane deployment is one Ansible run, recorded once: when it fails, fix the cause and create a new
+>   deployment under a new name.
+> - Read the `PLAY RECAP` and the summary line of the failed Job, not the first `fatal:` line.
+> - `True` on the NodeSet means "a deployment finished since the last change", not "every service was applied".
+> - `nova-compute` down is invisible to Kubernetes: only the OpenStack API and the smoke test show it.
+> - Problems that need two compute nodes are in the knowledge base (link below).
 
 The data plane is where the lab feels most like Kolla-Ansible: an Ansible run
 over SSH configures a host, and services run as containers under systemd.
@@ -33,7 +31,7 @@ Problems that only exist with two compute nodes (a node that is `up` but
 not mapped to the cell, a live migration that fails with "address
 resolution failed", a router gateway that is not taken over) were
 provoked on 2026-11-12 and are described in
-[Data plane scale-out, migration and scale-in](../knowledge-base/dataplane-scale-out-and-migration.md).
+[Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md).
 
 ## Scenario A: a data plane deployment failed
 
@@ -386,7 +384,7 @@ sudo systemctl restart edpm_nova_compute
 
 Configuration problem: fix it in the NodeSet or in `nova-extra-config` and
 run the `nova` service again
-([guide](../../operations/dataplane-changes.md)). Do not edit files under
+([guide](../operations/dataplane-changes.md)). Do not edit files under
 `/var/lib/openstack/` on the node.
 
 Host not registered:
@@ -421,7 +419,7 @@ both agents were left alone and reconnected by themselves 15 and 16
 minutes after their start; the restart saves that wait.
 Check it with `sudo podman exec ovn_controller ovn-appctl
 connection-status` and restart both units if it is `not connected`: see
-[why the OVN agents are dead after a reboot](../knowledge-base/okd-node-maintenance.md#why-are-the-ovn-agents-of-the-compute-node-dead-after-a-reboot-of-the-okd-node-and-how-do-i-fix-them).
+[why the OVN agents are dead after a reboot](../docs/knowledge-base/okd-node-maintenance.md#why-are-the-ovn-agents-of-the-compute-node-dead-after-a-reboot-of-the-okd-node-and-how-do-i-fix-them).
 
 ### 6. Verification
 
@@ -567,3 +565,9 @@ tests/smoke-test.sh --functional
   workloads.
 - The lab template sets `cpu_mode = none` together with `qemu`. That path
   was not executed: the lab compute node has KVM.
+
+## Related
+
+- [Data plane](../components/dataplane.md) — the services of the NodeSet and the known limits
+- [Data plane changes](../operations/dataplane-changes.md) — how a run is started
+- [Risk register R9, R10](../risk/risk-register.md#r9) — the data plane blind spots

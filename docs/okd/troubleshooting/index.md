@@ -1,25 +1,42 @@
 ---
-title: "Troubleshooting runbooks"
-description: "These runbooks cover faults that really occur on an operator-managed OpenStack: none of them is contrived."
+title: "Troubleshooting"
+description: "Runbooks by symptom for OpenStack on OKD, a bottom-up triage, the known bugs and limitations, the open questions and what is not known."
+tags: [troubleshooting, runbooks, triage, symptoms, bugs]
 ---
 
-# Troubleshooting runbooks
+# Troubleshooting
 
-<img src="../../assets/images/S6-troubleshooting.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Kest look at a pulley loop holding a crate in the air while a brass arm pushes another crate back into its marked frame on the floor.">
+<img src="../assets/images/S6-troubleshooting.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Kest look at a pulley loop holding a crate in the air while a brass arm pushes another crate back into its marked frame on the floor.">
 
-> Status: validated on the lab (OKD 4.22.0-okd-scos.10, operators 18-stable) on 2026-11-11
 
-These runbooks cover faults that really occur on an operator-managed
-OpenStack: none of them is contrived. Each one follows the same seven
+Runbooks for faults that really occurred on the lab, or that its design makes likely, with a bottom-up triage, and the
+pages that collect what the study knows to be broken, what it could not explain and what it could not establish. Each one follows the same seven
 sections (initial symptoms, read-only investigation, expected observations,
 root cause, resolution, verification, risks and precautions) and labels
 every command block **[READ-ONLY]**, **[CHANGE]** or **[DESTRUCTIVE]** as
-defined in [Command labels](../../start/conventions.md#command-labels).
+defined in [Command labels](../start/conventions.md#command-labels).
 Where useful, a "Reproduce it in the lab" section shows how to create the
 fault on purpose.
 
 Commands run on the bastion, in the `openstack` namespace unless a
 namespace is given (`oc project openstack`).
+
+
+**Lab evidence** [LAB: 2026-11-11] [LAB: 2026-11-12]: the triage and every runbook were run on the lab; each runbook
+says what was not provoked.
+
+> [!NOTE]
+> **Key answers**
+>
+> - **Triage bottom-up:** cluster, node, platform services, operators, control plane, data plane; stop at the first
+>   layer that is not healthy ([Triage](#triage-which-layer-is-broken)).
+> - **By symptom:** [Symptom to runbook](#symptom-to-runbook).
+> - **Known bugs:** backups that are never pruned, scripts that lose `set -e`, certificates left after a scale-in, a
+>   bootstrap that hides a `dnf` failure, health checks nothing acts on
+>   ([Known bugs and limitations](known-bugs-and-limitations.md)) [CODE].
+> - **Unanswered:** [Open questions](open-questions.md) (Q1 to Q52, from the lab) and
+>   [What is not known](what-is-not-known.md) (every [NOT AVAILABLE] of the study).
+> - **Before any fix:** save the evidence a fix would destroy ([Before you change anything](#before-you-change-anything)).
 
 ## Start here
 
@@ -32,7 +49,7 @@ namespace is given (`oc project openstack`).
 - **Before any fix**: read
   [before you change anything](#before-you-change-anything).
 - **You want to understand normal behaviour first**: the
-  [operations knowledge base](../knowledge-base/index.md) records what a
+  [operations knowledge base](../docs/knowledge-base/index.md) records what a
   healthy lab answers, task by task.
 
 ## Runbooks
@@ -49,6 +66,15 @@ namespace is given (`oc project openstack`).
 | [Manual changes reverted](manual-changes-reverted.md) | one | An edit disappeared or a deleted object came back |
 | [Galera and RabbitMQ](galera-and-rabbitmq.md) | A Galera not ready, B RabbitMQ not ready | APIs return 500 or hang, a database or broker pod is `0/1` |
 | [Data plane](dataplane.md) | A deployment failed, B SSH or key problem, C `nova-compute` down, D no nested virtualization | An Ansible run failed or the compute node misbehaves |
+| [Failed update](failed-update.md) | one | A minor update or an operator upgrade stalls or fails |
+
+And the pages that collect what is known to be broken or unknown:
+
+| Page | What it holds |
+|---|---|
+| [Known bugs and limitations](known-bugs-and-limitations.md) | The bugs found at the studied commits and the limitations of the lab, with evidence and status |
+| [Open questions](open-questions.md) | Q1 to Q52: what the lab saw and could not explain, defaults to decide, what was not tested, what was settled |
+| [What is not known](what-is-not-known.md) | Every [NOT AVAILABLE] of the study, by topic |
 
 Suggested reading order:
 
@@ -127,7 +153,7 @@ What a healthy lab answers:
 - The cluster operator filter prints only its header line.
 - Twelve PersistentVolumes, seven of them `Bound` (nine once the two
   backup claims of the backup guide exist, see
-  [OKD storage](../knowledge-base/okd-storage.md)); three cert-manager
+  [OKD storage](../docs/knowledge-base/okd-storage.md)); three cert-manager
   pods; one MetalLB `controller` and one `speaker` pod.
 - One ClusterServiceVersion, `openstack-operator`, in phase `Succeeded`. The
   operator pod filter shows the header and one `Completed` pod with a long
@@ -163,8 +189,10 @@ What a healthy lab answers:
 | Data plane deployment failed, `nova-compute` down, instances fail to boot | Data plane | [Data plane](dataplane.md) |
 | Everything broke after a node reboot | Node, then Galera | [Node and OKD](node-and-okd.md), [Galera and RabbitMQ](galera-and-rabbitmq.md) |
 | New instances get no network or no metadata after a restart of the OKD node | OVN agents of the compute node | [Node and OKD](node-and-okd.md), scenario B |
-| A compute node is `up` but gets no instance, live migration fails, a router gateway is not taken over | Several compute nodes | [Data plane scale-out, migration and scale-in](../knowledge-base/dataplane-scale-out-and-migration.md) |
-| A restore left instances, ports or images inconsistent | Databases versus OVN, Placement and Glance | [Backup and restore drills](../knowledge-base/backup-and-restore-drills.md) |
+| A compute node is `up` but gets no instance, live migration fails, a router gateway is not taken over | Several compute nodes | [Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md) |
+| A restore left instances, ports or images inconsistent | Databases versus OVN, Placement and Glance | [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md) |
+| A minor update or an operator upgrade does not finish | `OpenStackVersion`, OLM | [Failed update](failed-update.md) |
+| A backup volume fills up, a restore exits 0 with a failed file | Galera backup scripts | [Known bugs and limitations](known-bugs-and-limitations.md) |
 
 ## Before you change anything
 
@@ -173,6 +201,12 @@ What a healthy lab answers:
 2. Save evidence that a fix would destroy: `oc logs <pod> --previous`,
    `oc describe pod <pod>`, `oc get events --sort-by=.lastTimestamp`.
 3. Prefer the fix at the highest level (the `OpenStackControlPlane`
-   resource), and apply the [safe change checklist](../../operations/pre-execution-checklist.md).
+   resource), and apply the [Pre-execution checklist](../operations/pre-execution-checklist.md).
 4. Never start with a **[DESTRUCTIVE]** command. In every runbook they are
    the last resort and say what is lost.
+
+## Related
+
+- [Operations](../operations/index.md) — when something is to be changed rather than repaired
+- [Risk register](../risk/risk-register.md) — the rated risks behind several faults
+- [Knowledge base](../docs/knowledge-base/index.md) — what a healthy lab answers, task by task

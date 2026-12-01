@@ -109,7 +109,7 @@ there.
   bastion's `system:admin` context is never replaced.
 
 **See also**: [Certificates inventory](okd-cluster-health-and-etcd.md#which-certificates-does-the-platform-use-when-do-they-expire-and-which-rotate-by-themselves),
-[OKD installation](../installation/02-okd.md)
+[OKD installation](../../installation/02-okd.md)
 
 ### How do I add named users (a second administrator, a read-only user)?
 
@@ -556,7 +556,7 @@ Docker running everything as root-capable.
   the running pods: the damage appears at the next restart.
 
 **See also**:
-[Pod pending or CrashLoop](../troubleshooting/pod-pending-or-crashloop.md),
+[Pod pending or CrashLoop](../../troubleshooting/pod-pending-or-crashloop.md),
 [Storage](okd-storage.md)
 
 ### Who changed the OpenStackControlPlane (or logged in)? Querying the audit log

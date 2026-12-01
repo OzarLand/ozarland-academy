@@ -68,7 +68,7 @@ What sets it apart [CODE]:
 
 - The rendered files: `keystone.conf`, `custom.conf`, `httpd.conf`, `ssl.conf`, `my.cnf`, `keystone-api-config.json`
   [LAB: 2026-11-11].
-- The experiments with manual changes: [Manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md).
+- The experiments with manual changes: [Manual changes reverted](../troubleshooting/manual-changes-reverted.md).
 
 ### Known limits and open points
 

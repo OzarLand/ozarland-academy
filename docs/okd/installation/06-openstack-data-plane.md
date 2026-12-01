@@ -1,6 +1,7 @@
 ---
 title: "Step 6 — OpenStack data plane"
-description: "Installation step 6 configures the compute nodes with Ansible through a service, a node set and an immutable deployment resource, then verifies the result."
+description: "Configure the compute nodes with Ansible through a NodeSet and a deployment, and check that nova-compute and the OVN agents are up."
+tags: [installation, dataplane, nodeset, ansible, edpm]
 ---
 
 # Step 6 — OpenStack data plane
@@ -9,15 +10,14 @@ description: "Installation step 6 configures the compute nodes with Ansible thro
 
 Skip this step for a control-plane-only lab (`compute_count = 0`).
 
-## In short
-
-- Compute nodes are not Kubernetes nodes: the operator configures them
-  with Ansible over SSH, and the services run there as podman containers.
-- Three resources: services (the plays), a NodeSet (inventory and
-  variables) and a deployment (one run).
-- A deployment is immutable. To apply a change or retry, run the script
-  again with a **new** deployment name.
-- The first deployment took 21 minutes on the lab.
+> [!NOTE]
+> **Key answers**
+>
+> - Compute nodes are not Kubernetes nodes: the operator configures them with Ansible over SSH, and the services
+>   run there as podman containers.
+> - Three resources: services (the plays), a NodeSet (inventory and variables) and a deployment (one run).
+> - A deployment is immutable. To apply a change or retry, run the script again with a **new** deployment name.
+> - The first deployment took 21 minutes on the lab [LAB].
 
 ## What we deploy
 
@@ -65,7 +65,7 @@ Adding a second node later (`compute_count = 2`, then the script with a
 new deployment name) took the same 21 minutes and did not disturb the
 instances of the first node. Going to three nodes and back to one was also
 done on the lab. Both are recorded in
-[Data plane scale-out, migration and scale-in](../knowledge-base/dataplane-scale-out-and-migration.md).
+[Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md).
 
 Running the script again with the same deployment name only waits for that
 deployment and changes nothing on the nodes.
@@ -125,7 +125,7 @@ Expected: the containers `ovn_controller`, `ovn_metadata_agent` and
 
 ## If something fails
 
-See [../troubleshooting/dataplane.md](../troubleshooting/dataplane.md). In
+See [Data plane problems](../troubleshooting/dataplane.md). In
 short: find the failed job pod, read its Ansible output, fix the cause, and
 run the script again with a new deployment name:
 
@@ -135,6 +135,8 @@ run the script again with a new deployment name:
 scripts/bastion/07-openstack-dataplane.sh edpm-deployment-2
 ```
 
----
+## Related
 
-**Previous:** [Step 5 — OpenStack control plane](05-openstack-control-plane.md) · **Next:** [Step 7 — Verification](07-verification.md)
+- [Data plane](../components/dataplane.md) — the services of the NodeSet
+- [Data plane changes](../operations/dataplane-changes.md) — later runs
+- [Step 7 — Verification](07-verification.md) — the next step

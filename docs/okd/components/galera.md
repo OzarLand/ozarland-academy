@@ -83,7 +83,7 @@ Three behaviours set it apart from the `mariadb` role of Kolla-Ansible [CODE]:
 
 - The restores of both instances, the inconsistencies they leave in Nova, Neutron and OVN, and their repair:
   [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md) [LAB: 2026-11-12].
-- The unclean-stop scenario: [Galera and RabbitMQ runbook, scenario A](../docs/troubleshooting/galera-and-rabbitmq.md#scenario-a-galera-pod-not-ready-after-an-unclean-stop).
+- The unclean-stop scenario: [Galera and RabbitMQ runbook, scenario A](../troubleshooting/galera-and-rabbitmq.md#scenario-a-galera-pod-not-ready-after-an-unclean-stop).
 
 ### Before and after a change
 

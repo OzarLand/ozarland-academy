@@ -86,9 +86,9 @@ the controllers.
   [capacity and observability](openstack-capacity-and-observability.md)).
 - Members do not see the `OS-EXT-SRV-ATTR` fields; use the admin client.
 
-**See also**: [Verification](../installation/07-verification.md),
+**See also**: [Verification](../../installation/07-verification.md),
 [Logs](../../operations/logs.md),
-[Data plane troubleshooting](../troubleshooting/dataplane.md)
+[Data plane troubleshooting](../../troubleshooting/dataplane.md)
 
 ### How do I get the console log or a graphical console?
 
@@ -133,8 +133,8 @@ built from `kolla_external_fqdn`.
 - An empty console log does not mean a dead instance: some images log to
   the graphical console only.
 
-**See also**: [DNS and routing](../troubleshooting/dns-and-routing.md),
-[Architecture](../architecture.md)
+**See also**: [DNS and routing](../../troubleshooting/dns-and-routing.md),
+[Architecture](../../installation/architecture.md)
 
 ### How do I stop, start, reboot, rebuild, rescue or snapshot an instance?
 
@@ -195,7 +195,7 @@ Kolla-Ansible equivalent: identical.
 - Do not leave an instance in RESCUE: most other actions are refused in
   that state.
 
-**See also**: [Storage troubleshooting](../troubleshooting/storage.md),
+**See also**: [Storage troubleshooting](../../troubleshooting/storage.md),
 [Backup and restore](../../operations/backup-and-restore.md)
 
 ### Can I resize an instance when there is only one compute node?
@@ -317,9 +317,9 @@ logs in `/var/log/kolla/nova/`.
 - Files edited under `/var/lib/openstack/nova` are overwritten by the
   next `nova` deployment.
 
-**See also**: [Data plane troubleshooting](../troubleshooting/dataplane.md),
+**See also**: [Data plane troubleshooting](../../troubleshooting/dataplane.md),
 [Logs](../../operations/logs.md),
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md)
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md)
 
 ### How do I run nova-manage and nova-status?
 
@@ -392,7 +392,7 @@ Kolla-Ansible equivalent: `docker exec nova_api nova-manage ...` and
   the operator runs them as jobs.
 
 **See also**: [Inspect service status](../../operations/inspect-service-status.md),
-[Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md)
+[Galera and RabbitMQ](../../troubleshooting/galera-and-rabbitmq.md)
 
 ### How do I read capacity and allocations in Placement?
 
@@ -444,7 +444,7 @@ unless overridden in `nova.conf`.
 - The resource provider name is the hypervisor hostname, not the service
   host.
 
-**See also**: [Resource exhaustion](../troubleshooting/resource-exhaustion.md),
+**See also**: [Resource exhaustion](../../troubleshooting/resource-exhaustion.md),
 [capacity and observability](openstack-capacity-and-observability.md)
 
 ### How do I change an allocation ratio (or any nova-compute option) the supported way?
@@ -597,7 +597,7 @@ container is a systemd unit, so `systemctl` is the right tool, not
   does not touch it.
 
 **See also**: [Restart a service](../../operations/restart-a-service.md),
-[Data plane troubleshooting](../troubleshooting/dataplane.md),
+[Data plane troubleshooting](../../troubleshooting/dataplane.md),
 [Scale a service](../../operations/scale-a-service.md)
 
 ### How do I create a host aggregate and an availability zone?
@@ -734,7 +734,7 @@ identical behaviour; the line is in
 
 **See also**: [Logs](../../operations/logs.md),
 [identity and tenants](openstack-identity-and-tenants.md),
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md)
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md)
 
 ### How do I shelve an instance to free capacity without losing it?
 
@@ -795,7 +795,7 @@ rebuilds the disk from the snapshot. Kolla-Ansible equivalent: identical.
   as with stop and start.
 
 **See also**: [identity and tenants](openstack-identity-and-tenants.md),
-[Storage troubleshooting](../troubleshooting/storage.md)
+[Storage troubleshooting](../../troubleshooting/storage.md)
 
 ### What happens if I ask for a migration with a single compute node?
 
@@ -850,4 +850,4 @@ to migration. Kolla-Ansible equivalent: identical.
   see [Data plane scale-out, migration and scale-in](dataplane-scale-out-and-migration.md).
 
 **See also**: [Data plane changes](../../operations/dataplane-changes.md),
-[Data plane troubleshooting](../troubleshooting/dataplane.md)
+[Data plane troubleshooting](../../troubleshooting/dataplane.md)

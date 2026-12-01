@@ -107,7 +107,7 @@ cert-manager CA ─▶ Galera, RabbitMQ, Memcached ─▶ Keystone ─▶ Placem
 - **Backup.** A `GaleraBackup` CR schedules logical dumps to a dedicated PVC; executed on the lab [LAB: 2026-11-12], see
   [Backup and restore](../operations/backup-and-restore.md).
 - **Never delete its PVC.** See the
-  [Galera and RabbitMQ runbook](../docs/troubleshooting/galera-and-rabbitmq.md).
+  [Galera and RabbitMQ runbook](../troubleshooting/galera-and-rabbitmq.md).
 
 ## RabbitMQ
 
@@ -159,7 +159,7 @@ This is **not** Designate. It is a small internal DNS server, published on the
 ctlplane network (192.168.122.80), that compute nodes use as their resolver:
 it answers for control plane service names and node names and forwards the
 rest to the bastion. See
-[DNS and routing](../docs/troubleshooting/dns-and-routing.md).
+[DNS and routing](../troubleshooting/dns-and-routing.md).
 
 ## Keystone
 
@@ -284,7 +284,7 @@ the data plane. `openstack network agent list` shows an
 
 Horizon, Cinder, Swift, Barbican, Heat, Telemetry, Octavia, Designate, Manila
 and Ironic are disabled in the lab manifest (reasons in the
-[architecture](../docs/architecture.md#software-layers)). Their operators are
+[architecture](../installation/architecture.md#software-layers)). Their operators are
 installed all the same, so each can be enabled by a change of the control
 plane CR.
 

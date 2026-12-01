@@ -1,25 +1,24 @@
 ---
-title: "Manual changes reverted, deleted objects coming back"
-description: "Sooner or later an operator from the Kolla world edits a Deployment or a ConfigMap directly, as one would hot-fix a file under /etc/kolla/."
+title: "Manual changes reverted"
+description: "Why an edit of a Deployment, ConfigMap or service resource disappears and a deleted object comes back, and where to make the change instead."
+tags: [reconciliation, ownerreferences, drift, openstackcontrolplane]
 ---
 
-# Manual changes reverted, deleted objects coming back
+# Manual changes reverted
 
-> Status: validated on the lab (OKD 4.22.0-okd-scos.10, operators 18-stable) on 2026-11-11
+**Lab evidence** [LAB: 2026-11-11]: On 2026-11-11.
 
-## In short
-
-- Only the `OpenStackControlPlane` (and the other top resources) is
-  yours. Everything with an `ownerReferences` entry is rebuilt from
-  above.
-- An edit of a managed field is reverted within a second; an edit of a
-  field the operator does not set survives as invisible drift.
-- Changes made inside OpenStack (an endpoint URL) are not noticed until
-  the owning resource is reconciled again.
-- Deleted pods, Deployments and generated Secrets come back. A deleted
-  claim does not come back with its data.
-- To stop an operator in an emergency, use `operatorOverrides`; scaling
-  its Deployment by hand is itself reverted.
+> [!NOTE]
+> **Key answers**
+>
+> - Only the `OpenStackControlPlane` (and the other top resources) is yours. Everything with an `ownerReferences`
+>   entry is rebuilt from above.
+> - An edit of a managed field is reverted within a second; an edit of a field the operator does not set survives
+>   as invisible drift.
+> - Changes made inside OpenStack (an endpoint URL) are not noticed until the owning resource is reconciled again.
+> - Deleted pods, Deployments and generated Secrets come back. A deleted claim does not come back with its data.
+> - To stop an operator in an emergency, use `operatorOverrides`; scaling its Deployment by hand is itself
+>   reverted.
 
 Sooner or later an operator from the Kolla world edits a Deployment or a
 ConfigMap directly, as one would hot-fix a file under `/etc/kolla/`. The
@@ -88,7 +87,7 @@ every reconciliation. A reconciliation runs when the owner changes, when the
 owned object changes (operators watch what they create), when a dependency
 changes, and when the operator restarts. No periodic pass was seen on the
 lab: over 11 hours, idle operators logged nothing (see
-[when operators reconcile](../knowledge-base/okd-olm-and-operators.md#how-do-i-read-an-operators-logs-and-when-do-operators-actually-reconcile)).
+[when operators reconcile](../docs/knowledge-base/okd-olm-and-operators.md#how-do-i-read-an-operators-logs-and-when-do-operators-actually-reconcile)).
 What happens to your manual change depends on the kind of object:
 
 | You change... | What happens |
@@ -132,12 +131,12 @@ Make the change where it is declared:
 
 | You wanted to change | Declare it in |
 |----------------------|---------------|
-| A configuration option | `customServiceConfig` of the service in the `OpenStackControlPlane` ([guide](../../operations/reconfigure-a-service.md)) |
-| Replica count | `replicas` of the service template ([guide](../../operations/scale-a-service.md)) |
+| A configuration option | `customServiceConfig` of the service in the `OpenStackControlPlane` ([guide](../operations/reconfigure-a-service.md)) |
+| Replica count | `replicas` of the service template ([guide](../operations/scale-a-service.md)) |
 | Container image | `OpenStackVersion` `spec.customContainerImages` |
 | Service exposure, load balancer IP | `override.service` of the service template |
 | Resources of an operator pod | `operatorOverrides` in the `OpenStack` initialization resource |
-| Anything on a compute node | The NodeSet, then a new deployment ([guide](../../operations/dataplane-changes.md)) |
+| Anything on a compute node | The NodeSet, then a new deployment ([guide](../operations/dataplane-changes.md)) |
 
 If a manual change was made and you are unsure what remains, re-apply the
 repository state and compare:
@@ -253,3 +252,9 @@ oc get secret keystone-config-data -o jsonpath='{.data.custom\.conf}' | base64 -
 Observed on the lab: all three are undone at once. The Deployment is back
 to one replica and the Secret back to its empty `custom.conf` within a
 second; the new Placement pod is ready after about 25 seconds.
+
+## Related
+
+- [Operators, CRDs and reconciliation](../concepts/operators-crds-and-reconciliation.md) — why the operator writes back
+- [Reconfigure a service](../operations/reconfigure-a-service.md) — where the change belongs
+- [Risk register R4](../risk/risk-register.md#r4)

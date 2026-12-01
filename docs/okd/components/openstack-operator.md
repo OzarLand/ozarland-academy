@@ -66,7 +66,7 @@ It has two halves [CODE]:
 
 - The install chain, the logs and the garbage left behind:
   [OLM and operators](../docs/knowledge-base/okd-olm-and-operators.md) [LAB: 2026-11-12].
-- Manual edits reverted: [Manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md) [LAB: 2026-11-11].
+- Manual edits reverted: [Manual changes reverted](../troubleshooting/manual-changes-reverted.md) [LAB: 2026-11-11].
 
 ### Known limits and open points
 

@@ -79,7 +79,7 @@ openstack network delete lab-precheck
 ```
 
 If the first command is refused by policy, read the fallback discussion in
-[architecture.md](architecture.md#networking) before going further.
+[Architecture](architecture.md#networking) before going further.
 
 ### Outbound access
 
@@ -97,7 +97,7 @@ disconnected installation is out of scope.
 
 Access through an HTTP proxy is supported as long as the proxy accepts HTTPS
 (`CONNECT`) requests from the lab VMs: see
-[Running behind a proxy](installation/index.md#running-behind-a-proxy).
+[Running behind a proxy](index.md#running-behind-a-proxy).
 
 The lab also needs an NTP server; when none is reachable, the bastion can
 serve its own clock (`BASTION_NTP_SERVER` in `lab.env`).
@@ -117,7 +117,7 @@ ls -l /dev/kvm
 ```
 
 A count of `0` means compute nodes will use emulation. The lab still works;
-see [architecture.md](architecture.md#nested-virtualization).
+see [Architecture](architecture.md#nested-virtualization).
 
 ### CPU level
 

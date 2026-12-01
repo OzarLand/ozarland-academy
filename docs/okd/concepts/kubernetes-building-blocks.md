@@ -331,7 +331,7 @@ the service CR never becomes ready.
 Deleting a pod does **not** delete its PVC. What happens to the data when a
 PVC is deleted depends on the reclaim policy of the volume: the lab uses
 `Retain`, so the directory stays and the PV becomes `Released`. See the
-[storage runbook](../docs/troubleshooting/storage.md).
+[storage runbook](../troubleshooting/storage.md).
 
 ## Labels and selectors
 

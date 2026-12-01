@@ -231,7 +231,7 @@ yourself; nothing detects drift or reboots for you.
 
 **See also**:
 [OKD maintenance impact](../../operations/okd-node-maintenance.md),
-[Node and OKD troubleshooting](../troubleshooting/node-and-okd.md),
+[Node and OKD troubleshooting](../../troubleshooting/node-and-okd.md),
 [OKD node and host](okd-node-and-host.md)
 
 ### How do I prepare a MachineConfig change without rebooting yet, and see what is pending?
@@ -452,7 +452,7 @@ intermediate state to wait for.
 
 **See also**:
 [OKD cluster health and etcd](okd-cluster-health-and-etcd.md),
-[Node and OKD troubleshooting](../troubleshooting/node-and-okd.md)
+[Node and OKD troubleshooting](../../troubleshooting/node-and-okd.md)
 
 ### Why are the OVN agents of the compute node dead after a reboot of the OKD node, and how do I fix them?
 
@@ -573,5 +573,5 @@ reboot does not leave them stuck.
 
 **See also**:
 [OpenStack networking with OVN](openstack-networking-ovn.md),
-[Node and OKD troubleshooting](../troubleshooting/node-and-okd.md),
-[open questions](open-questions.md)
+[Node and OKD troubleshooting](../../troubleshooting/node-and-okd.md),
+[open questions](../../troubleshooting/open-questions.md)

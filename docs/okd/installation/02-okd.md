@@ -1,22 +1,22 @@
 ---
-title: "Step 2 — OKD cluster"
-description: "Turn one VM into a complete single-node OKD cluster with the agent-based installer, built on the bastion and booted from the workstation."
+title: "Step 2 — OKD"
+description: "Turn one VM into a single-node OKD cluster with the agent-based installer, from the bastion, and check that the cluster is healthy."
+tags: [installation, okd, agent-based-installer, single-node]
 ---
 
-# Step 2 — OKD cluster
+# Step 2 — OKD
 
 **Where:** bastion, with one command on the workstation.
 
-## In short
-
-- One VM becomes a complete OKD cluster: control plane and only worker.
-- The bastion builds a self-contained installer ISO; the workstation
-  uploads it and creates the node; the node installs itself.
-- The ISO embeds certificates valid for 24 hours: boot the node right
-  after building it.
-- DNS on the bastion is a hard dependency, during and after installation.
-- Measured on the lab: "Install complete" 46 minutes after the creation of
-  the node.
+> [!NOTE]
+> **Key answers**
+>
+> - One VM becomes a complete OKD cluster: control plane and only worker.
+> - The bastion builds a self-contained installer ISO; the workstation uploads it and creates the node; the node
+>   installs itself.
+> - The ISO embeds certificates valid for 24 hours: boot the node right after building it.
+> - DNS on the bastion is a hard dependency, during and after installation.
+> - Measured on the lab: "Install complete" 46 minutes after the creation of the node [LAB].
 
 ## What we deploy
 
@@ -118,7 +118,7 @@ never used again.
   `*.apps.<cluster>.<domain>` (every Route) must resolve before and after
   installation. On this lab they all point to the single node and are served
   by dnsmasq on the bastion. If the bastion DNS stops, `oc` stops working —
-  see [../troubleshooting/dns-and-routing.md](../troubleshooting/dns-and-routing.md).
+  see [DNS and routing problems](../troubleshooting/dns-and-routing.md).
 - **The node OS is managed by the cluster.** You do not `dnf install` on
   CentOS Stream CoreOS, and configuration changes are applied through
   cluster resources (MachineConfig). SSH access (`ssh core@<node>` from the
@@ -162,7 +162,7 @@ at 1442).
 | Validation "DNS resolution" failing on the console | dnsmasq on the bastion: `dig api-int.<cluster domain> @<bastion ip>`; security group between node and bastion |
 | Host status `insufficient`, "Host couldn't synchronize with any NTP server" | Normal for the first two minutes: it clears when the node has selected a time source. If it stays, no NTP server is reachable: set `BASTION_NTP_SERVER=true` and rebuild the ISO |
 | Stuck pulling images | Outbound access through the router or the proxy; `curl -I https://quay.io/v2/` from the bastion (add `--proxy <url>` behind a proxy; HTTP 401 is the expected answer) |
-| `bootstrap-complete` reached, `install-complete` times out | `oc get clusteroperators` and read the message of the ones not Available. A slow disk (etcd) is the usual cause of widespread flapping: [../prerequisites.md](../prerequisites.md#disk-latency) |
+| `bootstrap-complete` reached, `install-complete` times out | `oc get clusteroperators` and read the message of the ones not Available. A slow disk (etcd) is the usual cause of widespread flapping: [Prerequisites](prerequisites.md#disk-latency) |
 | ISO older than 24 hours | Rebuild: `scripts/bastion/02-create-agent-iso.sh --force`, then boot a new node |
 
 Collecting installer diagnostics:
@@ -185,6 +185,8 @@ terraform -chdir=deployment/infrastructure apply     # removes the OKD node, kee
 
 Then repeat this page from step 2 with `02-create-agent-iso.sh --force`.
 
----
+## Related
 
-**Previous:** [Step 1 — Infrastructure](01-infrastructure.md) · **Next:** [Step 3 — Platform services](03-platform-services.md)
+- [OKD in brief](../concepts/okd-in-brief.md) — the platform for an OpenStack operator
+- [OKD platform](../components/okd-platform.md) — the node as installed
+- [Step 3 — Platform services](03-platform-services.md) — the next step

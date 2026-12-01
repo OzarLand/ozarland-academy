@@ -1,24 +1,24 @@
 ---
 title: "The OKD node and OpenStack"
-description: "In a Kolla deployment the controllers are the control plane: if a controller is down, its containers are down. Here the same is true one level removed."
+description: "Runbook for the layer underneath: a NotReady node, a planned reboot of okd-0, and a degraded cluster operator, with what each does to OpenStack."
+tags: [okd, node, reboot, clusteroperators, kubelet]
 ---
 
 # The OKD node and OpenStack
 
-> Status: partially validated on the lab — validated on 2026-11-11 (OKD 4.22.0-okd-scos.10, operators 18-stable) for every read-only command run on the bastion and on the node, and for the planned reboot of scenario B (executed and measured, and measured twice more on 2026-11-12 during MachineConfig rolls), `cordon` and a server-side dry run of `drain` (2026-11-12); not executed: the host cloud commands, a hard stop of the VM, a real `drain`, the approval of certificate requests (none was pending), the restart of `crio` and `kubelet`, and any degraded cluster operator (none occurred)
+**Lab evidence** [LAB: 2026-11-11] [LAB: 2026-11-12]: Validated on 2026-11-11 for every read-only command run on the bastion and on the node, and for the planned reboot of scenario B (executed and measured, and measured twice more on 2026-11-12 during MachineConfig rolls), `cordon` and a server-side dry run of `drain` (2026-11-12); not executed: the host cloud commands, a hard stop of the VM, a real `drain`, the approval of certificate requests (none was pending), the restart of `crio` and `kubelet`, and any degraded cluster operator (none occurred). What was not run is [NOT AVAILABLE] on the lab.
 
-## In short
-
-- Everything OpenStack runs on one OKD node: recover in a fixed order
-  (VM, kubelet, etcd and API server, cluster operators, then OpenStack)
-  and do not touch OpenStack pods while the platform is still settling.
-- A planned reboot is a full control plane outage of about six minutes.
-  Instances keep running. Cordon and drain add nothing on a single node.
-- For about twenty seconds after the API returns, statuses are stale:
-  wait for the node to pass `NotReady` then `Ready`.
-- After any restart of the OKD node, check the OVN agents on each
-  compute node and restart `edpm_ovn_controller` and
-  `edpm_ovn_metadata_agent` if they are not connected.
+> [!NOTE]
+> **Key answers**
+>
+> - Everything OpenStack runs on one OKD node: recover in a fixed order (VM, kubelet, etcd and API server, cluster
+>   operators, then OpenStack) and do not touch OpenStack pods while the platform is still settling.
+> - A planned reboot is a full control plane outage of about six minutes. Instances keep running. Cordon and drain
+>   add nothing on a single node.
+> - For about twenty seconds after the API returns, statuses are stale: wait for the node to pass `NotReady` then
+>   `Ready`.
+> - After any restart of the OKD node, check the OVN agents on each compute node and restart `edpm_ovn_controller`
+>   and `edpm_ovn_metadata_agent` if they are not connected.
 
 In a Kolla deployment the controllers are the control plane: if a controller
 is down, its containers are down. Here the same is true one level removed.
@@ -165,7 +165,7 @@ sudo systemctl restart crio kubelet
 A node that stays `NotReady` after an unclean shutdown with CNI errors in
 the kubelet log is a known problem on some OKD releases; the workaround is
 release-specific, see
-[OKD maintenance impact](../../operations/okd-node-maintenance.md). It did
+[OKD maintenance impact](../operations/okd-node-maintenance.md). It did
 not occur on the lab with a clean reboot.
 
 Then wait. After the clean reboot of scenario B everything was back in
@@ -200,7 +200,7 @@ tests/smoke-test.sh
 - Do not hard-reboot the VM as a first reaction: each unclean stop is a new
   risk for etcd, Galera and RabbitMQ.
 - Take an etcd backup before experiments on the node
-  ([backup and restore](../../operations/backup-and-restore.md)).
+  ([backup and restore](../operations/backup-and-restore.md)).
 
 ## Scenario B: planned node reboot
 
@@ -251,7 +251,7 @@ oc rsh openstackclient openstack server list --all-projects -c Name -c Status
   recovery, and no certificate request had to be approved.
 - The two reboots of 2026-11-12 gave the same timeline; it is drawn as a
   sequence diagram in
-  [OKD node maintenance](../knowledge-base/okd-node-maintenance.md#how-do-i-apply-a-machineconfig-on-the-single-node-and-what-happens-step-by-step).
+  [OKD node maintenance](../docs/knowledge-base/okd-node-maintenance.md#how-do-i-apply-a-machineconfig-on-the-single-node-and-what-happens-step-by-step).
 - The pods are not replaced: the same pods come back with their restart
   counter increased by one (`nova-scheduler-0` by four). Galera was stopped
   cleanly and bootstrapped by itself ("Bootstrapping a new cluster", then
@@ -276,7 +276,7 @@ oc rsh openstackclient openstack server list --all-projects -c Name -c Status
   2026-11-12 (three reboots of the OKD node alone out of three), and
   again for both agents on the start of the whole lab of 2026-11-14
   (dated tally in
-  [Impact of OKD maintenance](../../operations/okd-node-maintenance.md#4-explanation-what-recovers-by-itself-and-in-which-order)).
+  [Impact of OKD maintenance](../operations/okd-node-maintenance.md#4-explanation-what-recovers-by-itself-and-in-which-order)).
   That last time nobody restarted them and both reconnected by
   themselves, 15 and 16 minutes after their start; "did not
   reconnect" above therefore means "not within the 8 to 15 minutes
@@ -382,9 +382,9 @@ oc adm uncordon ${node}
 ```
 
 For a longer stop (shutting the lab down for days), follow
-[OKD maintenance impact](../../operations/okd-node-maintenance.md) and
+[OKD maintenance impact](../operations/okd-node-maintenance.md) and
 take a backup first
-([backup and restore](../../operations/backup-and-restore.md)): a long stop
+([backup and restore](../operations/backup-and-restore.md)): a long stop
 adds the certificate considerations.
 
 ### 6. Verification
@@ -410,7 +410,7 @@ has changed something in OVN.
 - Never combine a node reboot with a pending OpenStack change.
 - A `MachineConfig` change or an OKD upgrade reboots the node on its own
   schedule (10 to 15 seconds after the change, measured; see
-  [OKD node maintenance](../knowledge-base/okd-node-maintenance.md)). On a single node that is an unannounced OpenStack outage: check
+  [OKD node maintenance](../docs/knowledge-base/okd-node-maintenance.md)). On a single node that is an unannounced OpenStack outage: check
   `oc get machineconfigpool` and plan it.
 - Forgetting `uncordon` is the classic cause of "everything is Pending after
   the reboot".
@@ -487,3 +487,9 @@ oc get clusteroperators | awk 'NR==1 || $3!="True" || $5!="False"'
   by cluster operators and revert, exactly like OpenStack objects.
 - Do not start an OKD upgrade while any cluster operator is degraded, and
   never during OpenStack maintenance.
+
+## Related
+
+- [OKD platform](../components/okd-platform.md) — the single node and its limits
+- [OKD node maintenance](../operations/okd-node-maintenance.md) — the planned reboot, measured
+- [Risk register R13, R14](../risk/risk-register.md#r13)

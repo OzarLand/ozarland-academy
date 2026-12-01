@@ -1,24 +1,23 @@
 ---
 title: "DNS and routing problems"
-description: "Three different DNS services exist in the lab. Mixing them up is the usual source of confusion."
+description: "Runbook for names and public URLs: the lab DNS on the bastion, Routes and the ingress router, names inside pods, and the compute nodes' resolvers."
+tags: [dns, routes, ingress, dnsmasq, coredns]
 ---
 
 # DNS and routing problems
 
-> Status: partially validated on the lab — validated on 2026-11-11 (OKD 4.22.0-okd-scos.10, operators 18-stable) for every read-only command and the dnsmasq stop/start reproduction; `scripts/bastion/01-setup-bastion.sh` was not re-run, and the failure patterns of scenarios B, C and D other than a stopped lab DNS were not provoked
+**Lab evidence** [LAB: 2026-11-11]: Validated on 2026-11-11 for every read-only command and the dnsmasq stop/start reproduction; `scripts/bastion/01-setup-bastion.sh` was not re-run, and the failure patterns of scenarios B, C and D other than a stopped lab DNS were not provoked. What was not run is [NOT AVAILABLE] on the lab.
 
-## In short
-
-- Three DNS services exist: the lab DNS on the bastion, the cluster DNS
-  for pods, and the data plane DNS for compute nodes. Find which one the
-  failing client uses before anything else.
-- The lab DNS on the bastion is a single point of failure: without it
-  `oc` fails with "connection refused", which looks like an API fault.
-- A Route that answers 503 has no ready pod behind it: it is a pod
-  fault, not a network fault.
-- On a compute node use `getent hosts`; a Service name that resolves
-  while an external name does not puts the fault behind the data plane
-  DNS.
+> [!NOTE]
+> **Key answers**
+>
+> - Three DNS services exist: the lab DNS on the bastion, the cluster DNS for pods, and the data plane DNS for
+>   compute nodes. Find which one the failing client uses before anything else.
+> - The lab DNS on the bastion is a single point of failure: without it `oc` fails with "connection refused", which
+>   looks like an API fault.
+> - A Route that answers 503 has no ready pod behind it: it is a pod fault, not a network fault.
+> - On a compute node use `getent hosts`; a Service name that resolves while an external name does not puts the
+>   fault behind the data plane DNS.
 
 Three different DNS services exist in the lab. Mixing them up is the usual
 source of confusion.
@@ -391,3 +390,9 @@ ssh -i .work/dataplane-ssh-key cloud-admin@192.168.122.100 'getent hosts quay.io
 
 - Do not hard-code resolvers in `/etc/resolv.conf` on a compute node: the
   next data plane deployment rewrites the network configuration.
+
+## Related
+
+- [OKD in brief](../concepts/okd-in-brief.md#routes-and-dns) — Routes and the wildcard name
+- [Network](network.md) — when the name resolves but the path fails
+- [OVN](../components/ovn.md) — how the compute nodes reach the databases by name

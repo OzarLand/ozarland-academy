@@ -114,7 +114,7 @@ there is no running component that corresponds to OLM.
   first.
 
 **See also**:
-[OpenStack operators installation](../installation/04-openstack-operators.md),
+[OpenStack operators installation](../../installation/04-openstack-operators.md),
 [Operators, CRDs and reconciliation](../../concepts/operators-crds-and-reconciliation.md)
 
 ### Is the catalog pinned to a digest, and how do I move a running lab from a tag to a digest?
@@ -195,7 +195,7 @@ digest instead of a moving branch tag.
   be disabled in the `OperatorHub` resource to save memory.
 
 **See also**:
-[OpenStack operators installation](../installation/04-openstack-operators.md),
+[OpenStack operators installation](../../installation/04-openstack-operators.md),
 [The image registry is "Removed"](okd-storage.md#the-image-registry-is-removed-what-does-that-imply)
 
 ### How do I read an operator's logs, and when do operators actually reconcile?
@@ -266,8 +266,8 @@ equivalent: nothing reconciles; drift stays until the next
   erased everything before 01:06.
 
 **See also**: [Logs](../../operations/logs.md),
-[Manual changes reverted](../troubleshooting/manual-changes-reverted.md),
-[Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md)
+[Manual changes reverted](../../troubleshooting/manual-changes-reverted.md),
+[Reconciliation not progressing](../../troubleshooting/reconciliation-not-progressing.md)
 
 ### How do I restart a service operator safely, and what does leader election do?
 
@@ -331,7 +331,7 @@ wait. Kolla-Ansible equivalent: none (no long-running controller).
   means the operator loses its lease: API latency or operator restarts.
 
 **See also**:
-[Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md),
+[Reconciliation not progressing](../../troubleshooting/reconciliation-not-progressing.md),
 [Cluster health and etcd](okd-cluster-health-and-etcd.md)
 
 ### How do I switch off or resize individual operators (`operatorOverrides`)?
@@ -564,5 +564,5 @@ oc delete job -n openstack <manual-job>
   (bounded by the per-container log rotation); the cost is small but
   not zero.
 
-**See also**: [Data plane troubleshooting](../troubleshooting/dataplane.md),
+**See also**: [Data plane troubleshooting](../../troubleshooting/dataplane.md),
 [Backup and restore](../../operations/backup-and-restore.md)

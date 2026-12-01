@@ -26,7 +26,7 @@ like, and where to look when something is stuck.
 > it, including database and etcd restores and a temporary scale-out to
 > three compute nodes. Not exercised: an operator upgrade through OLM (no
 > newer bundle was offered), the OKD upgrade, the emulation path. Every
-> page carries a status line, and [docs/versions.md](docs/versions.md)
+> page carries a status line, and [Versions and validation status](docs/versions.md)
 > states precisely what has been tested and what has not.
 
 **New here?** Start with the [reading guide](docs/index.md): it gives a
@@ -74,7 +74,7 @@ flowchart TB
 ```
 
 Details, sizing rationale and the constraints of running a cloud inside a
-cloud: [docs/architecture.md](docs/architecture.md).
+cloud: [Architecture](installation/architecture.md).
 
 ## Prerequisites
 
@@ -83,7 +83,7 @@ cloud: [docs/architecture.md](docs/architecture.md).
   networks with port security disabled.
 - A workstation with Terraform, the OpenStack client, SSH and Python 3.
 
-Full list and pre-flight checks: [docs/prerequisites.md](docs/prerequisites.md).
+Full list and pre-flight checks: [Prerequisites](installation/prerequisites.md).
 
 ## Deployment
 
@@ -110,20 +110,20 @@ tests/smoke-test.sh --functional
 ```
 
 Each command is explained — what it deploys, why, how to verify it, what to
-check when it fails — in the [installation guide](docs/installation/index.md).
+check when it fails — in the [installation guide](installation/index.md).
 
 ## Documentation
 
 | Section | Content |
 |---|---|
 | [Reading guide](docs/index.md) | Map of the documentation, reading paths, where to find what |
-| [Architecture](docs/architecture.md) | Design, sizing, networks, nested-cloud constraints, alternatives |
-| [Prerequisites](docs/prerequisites.md) | Quota, features and pre-flight checks |
+| [Architecture](installation/architecture.md) | Design, sizing, networks, nested-cloud constraints, alternatives |
+| [Prerequisites](installation/prerequisites.md) | Quota, features and pre-flight checks |
 | [Versions and status](docs/versions.md) | Selected versions, compatibility reasoning, what is tested, limitations |
-| [Installation](docs/installation/index.md) | Seven explained steps from empty project to running cloud |
+| [Installation](installation/index.md) | Seven explained steps from empty project to running cloud |
 | [Concepts](concepts/index.md) | Kubernetes, OKD and operators explained to OpenStack operators |
 | [Operations](operations/index.md) | Day-2 guide and lifecycle: status, logs, restarts, configuration changes, updates, backup, OKD maintenance |
-| [Troubleshooting](docs/troubleshooting/index.md) | Runbooks by symptom, with fault reproduction |
+| [Troubleshooting](troubleshooting/index.md) | Runbooks by symptom, with fault reproduction |
 | [Knowledge base](docs/knowledge-base/index.md) | Tested answers to day-to-day OpenStack and OKD administration questions, cheat sheet, open questions |
 
 ## Learning roadmap
@@ -132,10 +132,10 @@ check when it fails — in the [installation guide](docs/installation/index.md).
 
 | Phase | Goal | Material |
 |---|---|---|
-| 1. Understand the architecture | How OKD hosts OpenStack; operators, CRDs, reconciliation | [Architecture](docs/architecture.md), [Concepts](concepts/index.md), installation steps 3–6 |
-| 2. Operate OpenStack | Inspect, read logs, restart, reconfigure, troubleshoot | [Operations](operations/index.md), [Troubleshooting](docs/troubleshooting/index.md) |
+| 1. Understand the architecture | How OKD hosts OpenStack; operators, CRDs, reconciliation | [Architecture](installation/architecture.md), [Concepts](concepts/index.md), installation steps 3–6 |
+| 2. Operate OpenStack | Inspect, read logs, restart, reconfigure, troubleshoot | [Operations](operations/index.md), [Troubleshooting](troubleshooting/index.md) |
 | 3. Manage the lifecycle | Updates, operator upgrades, backup, rollback limits | [Operations](operations/index.md#the-four-version-axes) |
-| 4. Deepen OKD skills | Cluster networking, storage, scheduling, upgrades | [OKD in brief](concepts/okd-in-brief.md), [OKD upgrade](operations/okd-upgrade.md), [node and OKD runbook](docs/troubleshooting/node-and-okd.md) |
+| 4. Deepen OKD skills | Cluster networking, storage, scheduling, upgrades | [OKD in brief](concepts/okd-in-brief.md), [OKD upgrade](operations/okd-upgrade.md), [node and OKD runbook](troubleshooting/node-and-okd.md) |
 
 The order is deliberate: the lab keeps the OKD layer minimal so that the
 first weeks are spent on OpenStack operations.
@@ -166,7 +166,7 @@ Validated on one deployment (KVM compute node, behind an HTTPS proxy):
 
 The operator catalog is pinned to the digest that was validated; that
 digest, the status of every part of the lab and the list of
-known limitations are maintained in [docs/versions.md](docs/versions.md).
+known limitations are maintained in [Versions and validation status](docs/versions.md).
 In short: single node (no high availability), no Cinder/Swift, instances
 reachable from inside the lab only.
 
@@ -181,7 +181,7 @@ what it does not:
   [translation table](concepts/from-kolla-to-operators.md). The
   biggest difference is that the operators keep reconciling the desired state,
   so a manual edit of a ConfigMap is reverted
-  ([manual changes reverted](docs/troubleshooting/manual-changes-reverted.md)).
+  ([manual changes reverted](troubleshooting/manual-changes-reverted.md)).
 - **Rollback is different.** "Redeploy the previous tag" has no equivalent
   for three of the four version axes; the lab could not test a downgrade
   ([rollback limitations](risk/rollback-limitations.md)).

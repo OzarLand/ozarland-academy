@@ -177,7 +177,7 @@ This is the direct equivalent of dropping a file into
   whatever the snippet contains. A typo in an option name is silently ignored
   by oslo.config; an invalid value makes the service fail. On the lab a bad value put `nova-scheduler` in `CrashLoopBackOff`, while API pods failed without crash-looping
 [LAB: 2026-11-11]
-  ([runbook](../docs/troubleshooting/pod-pending-or-crashloop.md)).
+  ([runbook](../troubleshooting/pod-pending-or-crashloop.md)).
 - Do not put secrets in `customServiceConfig`: the CR is readable by anyone who
   can read the namespace's custom resources.
 - Services with several components expose the field at several levels. For
@@ -348,7 +348,7 @@ StorageClass named in `spec.storageClass` of the control plane CR.
 | Service | What is stored | PVC on the lab | If the PVC is lost |
 |---|---|---|---|
 | Galera (`openstack`, `openstack-cell1`) | All OpenStack databases | `mysql-db-openstack-galera-0`, `mysql-db-openstack-cell1-galera-0` | Total loss of the cloud's state unless a backup exists |
-| RabbitMQ (`rabbitmq`, `rabbitmq-cell1`) | Queues, users, definitions | `persistence-rabbitmq-server-0`, `persistence-rabbitmq-cell1-server-0` | Recreated empty; done once on the lab for `rabbitmq-cell1`, see the [runbook](../docs/troubleshooting/galera-and-rabbitmq.md) |
+| RabbitMQ (`rabbitmq`, `rabbitmq-cell1`) | Queues, users, definitions | `persistence-rabbitmq-server-0`, `persistence-rabbitmq-cell1-server-0` | Recreated empty; done once on the lab for `rabbitmq-cell1`, see the [runbook](../troubleshooting/galera-and-rabbitmq.md) |
 | OVN NB and SB databases | Logical network state | `ovndbcluster-nb-etc-ovn-ovsdbserver-nb-0`, `ovndbcluster-sb-etc-ovn-ovsdbserver-sb-0` | Not tested on the lab |
 | Glance (file store) | Image data | `glance-glance-default-single-0` | Images are lost (records remain in the database) |
 

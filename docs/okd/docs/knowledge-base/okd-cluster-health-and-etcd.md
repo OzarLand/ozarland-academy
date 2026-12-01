@@ -167,7 +167,7 @@ equivalent: none, the closest is the list of containers
 - The count is not fixed: it follows the enabled capabilities. This lab
   has 34 because every capability is enabled.
 
-**See also**: [Node and OKD troubleshooting](../troubleshooting/node-and-okd.md),
+**See also**: [Node and OKD troubleshooting](../../troubleshooting/node-and-okd.md),
 [OKD in brief](../../concepts/okd-in-brief.md)
 
 ### How do I read the Degraded and Progressing messages of an operator?
@@ -229,8 +229,8 @@ detailed conditions → operator log in the namespace
 - `SINCE` in `oc get co` is the last transition of `Available`, not the
   last time the operator was degraded.
 
-**See also**: [Node and OKD troubleshooting, scenario C](../troubleshooting/node-and-okd.md),
-[Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md)
+**See also**: [Node and OKD troubleshooting, scenario C](../../troubleshooting/node-and-okd.md),
+[Reconciliation not progressing](../../troubleshooting/reconciliation-not-progressing.md)
 
 ### Where does the control plane itself run, and what are revisions?
 
@@ -309,7 +309,7 @@ is the generated `/etc/kolla/<service>/` directory, versioned.
   `Completed` installer and pruner pods are history, not garbage to
   delete by hand.
 
-**See also**: [Node and OKD troubleshooting](../troubleshooting/node-and-okd.md),
+**See also**: [Node and OKD troubleshooting](../../troubleshooting/node-and-okd.md),
 [OKD node and host](okd-node-and-host.md)
 
 ### How do I check etcd: members, health, size, alarms and latency?
@@ -386,7 +386,7 @@ MariaDB of Kubernetes.
   backup is the only way back.
 
 **See also**: [Backup and restore](../../operations/backup-and-restore.md),
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md),
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md),
 [OKD monitoring](okd-monitoring-and-alerting.md)
 
 ### Does etcd need defragmentation, and who does it here?

@@ -109,7 +109,7 @@ OpenStack operations. Everything the learning path needs — operators,
 reconciliation, configuration changes, failures, upgrades — behaves the same
 on one node. The price is that there is no high availability: rebooting the
 node is an outage of the OpenStack APIs. That trade-off is itself a useful
-subject, covered in [lifecycle/06-okd-maintenance-impact.md](../operations/okd-node-maintenance.md).
+subject, covered in [OKD node maintenance](../operations/okd-node-maintenance.md).
 
 ### Why a bastion
 
@@ -207,7 +207,7 @@ it created, the installer configuration sets it on the node interfaces,
 OVN-Kubernetes derives the pod network MTU from it, and the Neutron
 configuration of the lab cloud receives it through `customServiceConfig`.
 MTU mismatches produce characteristic symptoms (small requests work, large
-transfers hang); see [troubleshooting/network.md](troubleshooting/network.md).
+transfers hang); see [Network connectivity problems](../troubleshooting/network.md).
 
 ### External access
 
@@ -220,7 +220,7 @@ transfers hang); see [troubleshooting/network.md](troubleshooting/network.md).
 - Lab VMs reach the internet (container registries, package repositories)
   through the router, or through an HTTP proxy when the cloud offers no
   direct outbound access (see
-  [Running behind a proxy](installation/index.md#running-behind-a-proxy)).
+  [Running behind a proxy](index.md#running-behind-a-proxy)).
 
 ## Software layers
 
@@ -260,9 +260,9 @@ Heat, Telemetry, Octavia, Designate, Manila, Ironic. Reasons: memory budget
 of a 32 GB node, no storage backend in the lab, and for Telemetry an image
 dependency on a registry that requires a vendor account. Enabling Horizon is
 used as an exercise in
-[operations/05-enable-a-service.md](../operations/enable-a-service.md).
+[Enable a service](../operations/enable-a-service.md).
 
-The exact versions are listed in [versions.md](versions.md).
+The exact versions are listed in [Versions and validation status](../docs/versions.md).
 
 ## Constraints of a nested lab
 
@@ -315,7 +315,7 @@ cap disk IOPS. A slow disk shows up as API latency, leader elections and
 flapping cluster operators rather than as a clear error.
 
 Before installing, measure on an instance using the intended flavor and
-volume type (procedure in [prerequisites.md](prerequisites.md#disk-latency)).
+volume type (procedure in [Prerequisites](prerequisites.md#disk-latency)).
 
 The OpenStack control plane stores its data in directories of the OKD node
 root volume, exposed as statically provisioned local PersistentVolumes. This
@@ -328,7 +328,7 @@ not how a production cluster would do it.
 The lab VMs are guests of shared hypervisors. CPU steal and noisy
 neighbours are possible, and installation times vary accordingly. Inside
 the lab, the single OKD node is close to its memory limit by design; see
-[troubleshooting/resource-exhaustion.md](troubleshooting/resource-exhaustion.md)
+[Resource exhaustion](../troubleshooting/resource-exhaustion.md)
 for what happens when it is exceeded.
 
 ## Mandatory versus optional

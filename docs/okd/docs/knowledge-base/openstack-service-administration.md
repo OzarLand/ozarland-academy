@@ -99,7 +99,7 @@ you write in `customServiceConfig` lands in the last file of the
 
 **See also**: [Configuration, secrets and data](../../concepts/configuration-secrets-and-data.md),
 [Change service configuration](../../operations/reconfigure-a-service.md),
-[Manual changes reverted](../troubleshooting/manual-changes-reverted.md)
+[Manual changes reverted](../../troubleshooting/manual-changes-reverted.md)
 
 ### How do I override one policy rule of a service?
 
@@ -373,7 +373,7 @@ equivalent: `keystone-manage fernet_rotate` from cron in the
   reconciliation after the period has elapsed, here 36 minutes late.
 
 **See also**: [Passwords and secrets](../../operations/passwords-and-secrets.md),
-[open questions](open-questions.md)
+[open questions](../../troubleshooting/open-questions.md)
 
 ### Who creates the catalog endpoints and what happens if one is deleted?
 
@@ -440,8 +440,8 @@ endpoints.
   retries by ID. It is noise, not an incident.
 
 **See also**: [Operators, CRDs and reconciliation](../../concepts/operators-crds-and-reconciliation.md),
-[Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md),
-[Manual changes reverted](../troubleshooting/manual-changes-reverted.md)
+[Reconciliation not progressing](../../troubleshooting/reconciliation-not-progressing.md),
+[Manual changes reverted](../../troubleshooting/manual-changes-reverted.md)
 
 ### How do I inspect RabbitMQ: users, queues, connections, alarms?
 
@@ -512,7 +512,7 @@ equivalent: `docker exec rabbitmq rabbitmqctl ...`; one broker, user
 - There is no `RabbitmqCluster` resource type on this version; do not
   follow guides that edit one.
 
-**See also**: [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md),
+**See also**: [Galera and RabbitMQ](../../troubleshooting/galera-and-rabbitmq.md),
 [Inspect service status](../../operations/inspect-service-status.md)
 
 ### How do I look inside Galera: databases, sizes, connections, slow queries?
@@ -575,7 +575,7 @@ one cluster, users named after the service.
 - Account names change when an account is recreated: never hard-code
   them in scripts.
 
-**See also**: [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md),
+**See also**: [Galera and RabbitMQ](../../troubleshooting/galera-and-rabbitmq.md),
 [Backup and restore](../../operations/backup-and-restore.md),
 [Passwords and secrets](../../operations/passwords-and-secrets.md)
 
@@ -684,14 +684,14 @@ by default.
 
 - The memory limit of memcached is about 9.9 GB (`-m 9932`) on a node
   with 31 GB and no pod limit: a cache that really filled up would take a
-  third of the node. See [open questions](open-questions.md).
+  third of the node. See [open questions](../../troubleshooting/open-questions.md).
 - The pod has no `nc`; use the bash `/dev/tcp` form above or
   `memcached-tool` with an explicit address and port.
 - memcached holds no durable data, but emptying it sends the next token
   validations of every service back to Keystone at once.
 
 **See also**: [Inspect service status](../../operations/inspect-service-status.md),
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md)
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md)
 
 ### How do I change the configuration of one Nova service only (for example turn off its debug logging)?
 
@@ -820,9 +820,9 @@ and `kolla-ansible reconfigure`.
   (seen with `oc explain` for the Nova API and memcached) but their
   behaviour was not checked.
 
-**See also**: [Resource exhaustion](../troubleshooting/resource-exhaustion.md),
+**See also**: [Resource exhaustion](../../troubleshooting/resource-exhaustion.md),
 [Scale a service](../../operations/scale-a-service.md),
-[Pod pending or CrashLoopBackOff](../troubleshooting/pod-pending-or-crashloop.md)
+[Pod pending or CrashLoopBackOff](../../troubleshooting/pod-pending-or-crashloop.md)
 
 ### Why do the API pods log "AMQP server is unreachable" every few minutes?
 
@@ -883,5 +883,5 @@ the same messages appear in `nova-api.log` when the API runs under
 - A broker that is really down gives the same message, but repeated every
   second and in **all** services.
 
-**See also**: [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md),
+**See also**: [Galera and RabbitMQ](../../troubleshooting/galera-and-rabbitmq.md),
 [Logs](../../operations/logs.md)

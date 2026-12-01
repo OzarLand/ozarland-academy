@@ -125,7 +125,7 @@ exists; all containers are equal before the kernel unless you set
 **See also**:
 [Do the OpenStack pods have requests and limits](openstack-capacity-and-observability.md#do-the-openstack-pods-have-requests-and-limits-and-what-protects-the-node),
 [Node and host](okd-node-and-host.md),
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md)
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md)
 
 ### How do I read the node's requests and limits accounting?
 
@@ -289,7 +289,7 @@ keystone`.
   `spec.rabbitmq.templates.<name>.resources`); changing them restarts
   the database or the message bus — plan it as a maintenance. Not done
   on the lab; which requests to give them is listed in the
-  [open questions](open-questions.md).
+  [open questions](../../troubleshooting/open-questions.md).
 
 **See also**:
 [How do I give a service CPU and memory requests and limits](openstack-service-administration.md#how-do-i-give-a-service-cpu-and-memory-requests-and-limits),
@@ -373,7 +373,7 @@ kernel line is the same.
   LimitRange (entry below) it gets the namespace defaults.
 
 **See also**:
-[Pod pending or crash loop](../troubleshooting/pod-pending-or-crashloop.md),
+[Pod pending or crash loop](../../troubleshooting/pod-pending-or-crashloop.md),
 [Monitoring and alerting](okd-monitoring-and-alerting.md)
 
 ### Do PodDisruptionBudgets protect the control plane here?
@@ -435,7 +435,7 @@ a crash or a node failure. With one replica a budget requiring one
 available pod would block every drain; nothing in this single-replica
 topology has one. Whether the operators create budgets for
 multi-replica Galera and RabbitMQ could not be checked here
-([open question](open-questions.md)).
+([open question](../../troubleshooting/open-questions.md)).
 Kolla-Ansible equivalent: none; the operator's discipline ("one
 controller at a time") plays this role.
 
@@ -451,7 +451,7 @@ controller at a time") plays this role.
   undrainable. Do not add budgets "for safety" on a single node.
 
 **See also**: [Node and host](okd-node-and-host.md),
-[Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md)
+[Galera and RabbitMQ](../../troubleshooting/galera-and-rabbitmq.md)
 
 ### How do ResourceQuota and LimitRange work, and are any in place?
 

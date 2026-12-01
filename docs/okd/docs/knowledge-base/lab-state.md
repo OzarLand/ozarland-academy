@@ -181,4 +181,4 @@ cleaned with `kolla-ansible prune-images` and by hand.
 [OLM and the OpenStack operators](okd-olm-and-operators.md) (garbage entry),
 [Backup and restore drills](backup-and-restore-drills.md),
 [OKD storage](okd-storage.md),
-[open questions](open-questions.md)
+[open questions](../../troubleshooting/open-questions.md)

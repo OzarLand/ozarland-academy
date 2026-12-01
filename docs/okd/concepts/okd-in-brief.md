@@ -228,7 +228,7 @@ usable:
 In the lab the three names are served by dnsmasq on the bastion and are only resolvable from the lab networks
 [LAB: 2026-11-12]. If that DNS stops, `oc` and the public
 endpoints fail while everything is healthy inside the cluster
-([DNS and routing](../docs/troubleshooting/dns-and-routing.md)).
+([DNS and routing](../troubleshooting/dns-and-routing.md)).
 
 Inside the cluster, services talk to each other through Service names
 (`<svc>.<namespace>.svc`), served by the cluster's own DNS.
@@ -252,7 +252,7 @@ oc get pod <pod> -n <namespace> -o jsonpath='{.metadata.annotations.openshift\.i
 This matters mostly when installing third-party components from upstream
 manifests written for plain Kubernetes: the lab grants `privileged` to the MetalLB speaker and `nonroot-v2` to its controller for this reason
 (`lab/scripts/bastion/04-platform-services.sh:106-108`) [CODE]
-([platform services](../docs/installation/03-platform-services.md)).
+([platform services](../installation/03-platform-services.md)).
 
 ## OKD versus Red Hat OpenShift: what affects this lab
 
@@ -319,4 +319,4 @@ data: review before sharing. See [Logs](../operations/logs.md).
 - [Control plane and data plane](control-plane-and-data-plane.md) — what runs on OKD and what does not
 - [OKD node maintenance](../operations/okd-node-maintenance.md) — the reboot and the cold start, measured
 - [Operator upgrade](../operations/upgrade-the-operators.md) — the InstallPlan approval
-- [Node and OKD runbook](../docs/troubleshooting/node-and-okd.md) — when the layer underneath fails
+- [Node and OKD runbook](../troubleshooting/node-and-okd.md) — when the layer underneath fails

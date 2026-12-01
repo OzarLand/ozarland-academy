@@ -76,4 +76,4 @@ The lab's platform [LAB: 2026-11-12]:
 
 - [OKD in brief](../concepts/okd-in-brief.md) — the platform for an OpenStack operator
 - [OpenStack operator](openstack-operator.md) — what OLM installs
-- [Node and OKD runbook](../docs/troubleshooting/node-and-okd.md) — when the layer underneath fails
+- [Node and OKD runbook](../troubleshooting/node-and-okd.md) — when the layer underneath fails

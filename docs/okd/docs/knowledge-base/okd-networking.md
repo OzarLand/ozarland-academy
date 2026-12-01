@@ -112,7 +112,7 @@ network directly.
   work, test with `ping -M do -s 1314`.
 
 **See also**: [OKD in brief](../../concepts/okd-in-brief.md),
-[Network troubleshooting](../troubleshooting/network.md)
+[Network troubleshooting](../../troubleshooting/network.md)
 
 ### There are two OVN deployments on the node: how do I tell them apart?
 
@@ -276,8 +276,8 @@ NetworkManager, three NADs, three MetalLB pools and one NetConfig.
 - The tenant NAD exists but no pod uses it in this lab; the `ens6`
   address is unused by the control plane.
 
-**See also**: [Architecture](../architecture.md),
-[Infrastructure installation](../installation/01-infrastructure.md)
+**See also**: [Architecture](../../installation/architecture.md),
+[Infrastructure installation](../../installation/01-infrastructure.md)
 
 ### How does a pod without a secondary interface reach the OpenStack networks?
 
@@ -369,8 +369,8 @@ bind directly on `api_interface`.
   compute node; not tested, by design.
 
 **See also**:
-[Platform services installation](../installation/03-platform-services.md),
-[Data plane troubleshooting](../troubleshooting/dataplane.md)
+[Platform services installation](../../installation/03-platform-services.md),
+[Data plane troubleshooting](../../troubleshooting/dataplane.md)
 
 ### How does a request reach an OpenStack API, end to end?
 
@@ -456,7 +456,7 @@ MetalLB plays keepalived.
 
 **See also**:
 [Inspect service status](../../operations/inspect-service-status.md),
-[DNS and routing troubleshooting](../troubleshooting/dns-and-routing.md)
+[DNS and routing troubleshooting](../../troubleshooting/dns-and-routing.md)
 
 ### What does the ingress router do with a route, and where does TLS end?
 
@@ -627,8 +627,8 @@ only; cluster DNS does not forward to it. Kolla-Ansible equivalent:
   image pulls and anything external fail.
 
 **See also**:
-[DNS and routing troubleshooting](../troubleshooting/dns-and-routing.md),
-[Infrastructure installation](../installation/01-infrastructure.md)
+[DNS and routing troubleshooting](../../troubleshooting/dns-and-routing.md),
+[Infrastructure installation](../../installation/01-infrastructure.md)
 
 ### Which NetworkPolicies exist, and how do I add one safely?
 
@@ -718,7 +718,7 @@ none; isolation there is by network interface and host firewall.
 
 **See also**:
 [Access and security](okd-access-and-security.md),
-[Network troubleshooting](../troubleshooting/network.md)
+[Network troubleshooting](../../troubleshooting/network.md)
 
 ### Which pod holds which address on the OpenStack networks, and how do I clean a leaked one?
 
@@ -803,7 +803,7 @@ there are the hosts'.
   allocation map is easy to damage.
 
 **See also**:
-[Pod pending or CrashLoop](../troubleshooting/pod-pending-or-crashloop.md),
+[Pod pending or CrashLoop](../../troubleshooting/pod-pending-or-crashloop.md),
 [Data plane changes](../../operations/dataplane-changes.md)
 
 ### Which virtual IPs does MetalLB announce, on which interface, and how do I verify from the compute node?
@@ -895,5 +895,5 @@ node there is no failover, only announcement.
   the compute node.
 
 **See also**:
-[Platform services installation](../installation/03-platform-services.md),
-[Galera and RabbitMQ troubleshooting](../troubleshooting/galera-and-rabbitmq.md)
+[Platform services installation](../../installation/03-platform-services.md),
+[Galera and RabbitMQ troubleshooting](../../troubleshooting/galera-and-rabbitmq.md)

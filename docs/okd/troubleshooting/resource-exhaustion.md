@@ -1,24 +1,23 @@
 ---
 title: "Resource exhaustion"
-description: "The lab runs OKD and the whole OpenStack control plane on one 32 GB node. That is enough, without much margin."
+description: "Runbook for memory and CPU on the single 32 GB node: evictions, OOM kills, Pending pods, and the figures measured on the lab."
+tags: [memory, cpu, eviction, oomkilled, capacity]
 ---
 
 # Resource exhaustion
 
-> Status: partially validated on the lab — every read-only command was run on 2026-11-11 (OKD 4.22.0-okd-scos.10, operators 18-stable) and the figures below were measured; memory pressure, evictions and OOM kills were not provoked, because exhausting the only node risks etcd and the databases
+**Lab evidence** [LAB: 2026-11-11]: Every read-only command was run on 2026-11-11 and the figures below were measured; memory pressure, evictions and OOM kills were not provoked, because exhausting the only node risks etcd and the databases. What was not run is [NOT AVAILABLE] on the lab.
 
-## In short
-
-- Three mechanisms with three symptoms: `Pending` with
-  `Insufficient memory` (scheduler, counts requests), `OOMKilled`
-  (container over its own limit), `Evicted` (kubelet, node under
-  pressure).
-- Only RabbitMQ has requests and limits. The other OpenStack pods are
-  not counted by the scheduler and are not capped: the node fills up for
-  real.
-- The largest consumers are OKD components, not OpenStack.
-- Fix by reducing demand, largest and least critical first, then check
-  Galera and RabbitMQ after any eviction or OOM episode.
+> [!NOTE]
+> **Key answers**
+>
+> - Three mechanisms with three symptoms: `Pending` with `Insufficient memory` (scheduler, counts requests),
+>   `OOMKilled` (container over its own limit), `Evicted` (kubelet, node under pressure).
+> - Only RabbitMQ has requests and limits. The other OpenStack pods are not counted by the scheduler and are not
+>   capped: the node fills up for real.
+> - The largest consumers are OKD components, not OpenStack.
+> - Fix by reducing demand, largest and least critical first, then check Galera and RabbitMQ after any eviction or
+>   OOM episode.
 
 The lab runs OKD and the whole OpenStack control plane on one 32 GB node.
 That is enough, without much margin. On a Kolla controller, running out of
@@ -155,7 +154,7 @@ oc patch openstackcontrolplane openstack --type=merge -p '{"spec":{"keystone":{"
 ```
 
 Lower API worker counts through `customServiceConfig` (see the
-[configuration guide](../../operations/reconfigure-a-service.md)).
+[configuration guide](../operations/reconfigure-a-service.md)).
 
 Clean up finished pods (they hold no memory, but clear the view):
 
@@ -203,3 +202,9 @@ Watch for ten minutes: restart counts must stop increasing.
   bastion).
 - Disabling a service with a database does not free its data; it frees its
   pods.
+
+## Related
+
+- [Storage](storage.md) — when the disk, not the memory, is full
+- [Services not deployed](../components/not-deployed.md) — the memory budget behind the disabled services
+- [Risk register R15](../risk/risk-register.md#r15)

@@ -252,11 +252,11 @@ Why the layout differs from Kolla:
 Reading logs resolves nothing by itself. Typical next steps:
 
 - Traceback mentioning a refused or timed-out connection to the database or
-  RabbitMQ: [Galera and RabbitMQ](../docs/troubleshooting/galera-and-rabbitmq.md).
+  RabbitMQ: [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md).
 - Configuration parse error at start-up:
-  [Pod Pending or CrashLoopBackOff](../docs/troubleshooting/pod-pending-or-crashloop.md).
+  [Pod Pending or CrashLoopBackOff](../troubleshooting/pod-pending-or-crashloop.md).
 - Operator log with repeated errors on the same resource:
-  [Reconciliation not progressing](../docs/troubleshooting/reconciliation-not-progressing.md).
+  [Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md).
 
 To get more detail, raise the log level through the control plane resource:
 see [Change service configuration](reconfigure-a-service.md).

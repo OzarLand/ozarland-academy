@@ -323,7 +323,7 @@ oc exec -n openstack nova-api-0 -c nova-api-api -- grep -r '^debug' /etc/nova/no
 One limit to remember: the operator does not validate the content of `customServiceConfig`. It is copied as text into
 `custom.conf` (`keystone-operator/internal/controller/keystoneapi_controller.go:1537-1540`) [CODE]. A wrong value is accepted and shows up later as a pod
 that does not start or an API that fails; see
-[Pod pending or crash loop](../docs/troubleshooting/pod-pending-or-crashloop.md).
+[Pod pending or crash loop](../troubleshooting/pod-pending-or-crashloop.md).
 
 ## Why manual edits of managed objects do not stick
 
@@ -352,7 +352,7 @@ cases are worse than an immediate revert:
 Manual edits are therefore not only ineffective but dangerous: they create a
 state that nobody declared and that disappears at an unpredictable moment. The
 experiments are in
-[Manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md).
+[Manual changes reverted](../troubleshooting/manual-changes-reverted.md).
 
 There is no general "pause reconciliation" switch. Scaling an operator Deployment to zero does not hold either: it
 came back within seconds on the lab [LAB: 2026-11-11], because the `OpenStack` initialization resource owns it. The
@@ -466,5 +466,5 @@ consequences:
 
 - [Configuration, secrets and data](configuration-secrets-and-data.md) — what the inputs of a service are
 - [Control plane and data plane](control-plane-and-data-plane.md) — the half that is not reconciled continuously
-- [Manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md) — the experiments behind the table above
+- [Manual changes reverted](../troubleshooting/manual-changes-reverted.md) — the experiments behind the table above
 - [Inspect service status](../operations/inspect-service-status.md) — the conditions, service by service

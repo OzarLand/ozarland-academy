@@ -138,7 +138,7 @@ likelihood, a severity, the precautions and the evidence.
 | **Likelihood** | Certain |
 | **Severity** | Low when reverted at once; Medium when the change is believed to be applied |
 | **Precautions** | Change the highest-level resource only |
-| **Evidence** | `keystone-operator/internal/controller/keystoneapi_controller.go:408` [CODE]; [Manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md) |
+| **Evidence** | `keystone-operator/internal/controller/keystoneapi_controller.go:408` [CODE]; [Manual changes reverted](../troubleshooting/manual-changes-reverted.md) |
 
 <a id="r5"></a>
 
@@ -234,7 +234,7 @@ likelihood, a severity, the precautions and the evidence.
 | **Likelihood** | Medium |
 | **Severity** | Medium |
 | **Precautions** | Read the Job log; fix the cause; create a new deployment with a new name |
-| **Evidence** | `openstack-operator/internal/controller/dataplane/openstackdataplanedeployment_controller.go:112-125` [CODE]; [Data plane runbook](../docs/troubleshooting/dataplane.md) |
+| **Evidence** | `openstack-operator/internal/controller/dataplane/openstackdataplanedeployment_controller.go:112-125` [CODE]; [Data plane runbook](../troubleshooting/dataplane.md) |
 
 <a id="r11"></a>
 

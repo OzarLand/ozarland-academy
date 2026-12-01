@@ -1,11 +1,12 @@
 ---
-title: "Installation guide"
-description: "Start here to build the lab from nothing."
+title: "Installation"
+description: "Build the lab from nothing in seven steps, one script each: infrastructure, OKD, platform services, operators, control plane, data plane, tests."
+tags: [installation, lab, scripts, terraform, okd]
 ---
 
-# Installation guide
+# Installation
 
-<img src="../../assets/images/S6-installation.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Noor, in a wheelchair and holding a brass inventory frame, look at a stone and brass citadel built in levels, with crates on each floor.">
+<img src="../assets/images/S6-installation.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Noor, in a wheelchair and holding a brass inventory frame, look at a stone and brass citadel built in levels, with crates on each floor.">
 
 **Start here** to build the lab from nothing. The installation is a
 sequence of seven steps, from the virtual infrastructure to a test instance
@@ -14,25 +15,25 @@ page explains what is deployed, why, how to verify it and what to look at
 when it fails. If you have been through them once, the
 [quick reference](#quick-reference) is enough.
 
-## In short
-
-- Seven numbered pages, run in order; each ends with a verification.
-- Commands run either on the **workstation** (has cloud credentials) or on
-  the **bastion** (has cluster access). Every page says which.
-- Everything that ends up in the cluster is a readable manifest under
-  `deployment/`; the scripts only fill in values, apply and wait.
-- Re-running a script after a failure is the normal way to continue.
-  Steps 1 and 2 need more care than steps 3 to 6 (see
-  [Pages](#pages)).
-- Count two hours for a first run, reading included.
+> [!NOTE]
+> **Key answers**
+>
+> - Seven numbered pages, run in order; each ends with a verification.
+> - Commands run either on the **workstation** (has cloud credentials) or on the **bastion** (has cluster access).
+>   Every page says which.
+> - Everything that ends up in the cluster is a readable manifest under `deployment/`; the scripts only fill in
+>   values, apply and wait.
+> - Re-running a script after a failure is the normal way to continue. Steps 1 and 2 need more care than steps 3 to
+>   6 (see [Pages](#pages)).
+> - Count two hours for a first run, reading included [LAB].
 
 ## Before you start
 
 | Prerequisite | Where |
 |---|---|
-| You know what the lab is made of: VMs, networks, software layers | [../architecture.md](../architecture.md) |
-| The host cloud project has the quota, flavors, images and network features | [../prerequisites.md](../prerequisites.md) |
-| The workstation has Terraform, the OpenStack client and an SSH key | [../prerequisites.md](../prerequisites.md#workstation) |
+| You know what the lab is made of: VMs, networks, software layers | [Architecture](architecture.md) |
+| The host cloud project has the quota, flavors, images and network features | [Prerequisites](prerequisites.md) |
+| The workstation has Terraform, the OpenStack client and an SSH key | [Prerequisites](prerequisites.md#workstation) |
 | The lab VMs reach the Internet only through an HTTP proxy | [Running behind a proxy](#running-behind-a-proxy), before the first bastion step |
 
 ## Pages
@@ -182,6 +183,8 @@ terraform -chdir=deployment/infrastructure destroy
 openstack image list --private -f value -c ID -c Name | grep agent-iso   # then delete these images
 ```
 
----
+## Related
 
-**Next:** [Step 1 — Infrastructure](01-infrastructure.md)
+- [Architecture](architecture.md) — what the lab is made of
+- [Prerequisites](prerequisites.md) — what the host cloud must offer
+- [Operations](../operations/index.md) — what to do once the smoke test passes

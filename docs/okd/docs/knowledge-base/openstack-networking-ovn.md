@@ -109,9 +109,9 @@ of the compute node. Neutron writes a `localnet` port in OVN and
 - Use `--no-dhcp`: OVN would otherwise answer DHCP on the control-plane
   network.
 
-**See also**: [Architecture](../architecture.md),
-[OpenStack data plane](../installation/06-openstack-data-plane.md),
-[Network troubleshooting](../troubleshooting/network.md)
+**See also**: [Architecture](../../installation/architecture.md),
+[OpenStack data plane](../../installation/06-openstack-data-plane.md),
+[Network troubleshooting](../../troubleshooting/network.md)
 
 ### How does a project build its network, router and floating IP?
 
@@ -170,8 +170,8 @@ here.
 - The router gateway and every floating IP consume addresses of the
   50-address pool, and each counts against the project quota.
 
-**See also**: [Architecture](../architecture.md),
-[DNS and routing](../troubleshooting/dns-and-routing.md)
+**See also**: [Architecture](../../installation/architecture.md),
+[DNS and routing](../../troubleshooting/dns-and-routing.md)
 
 ### How do I check connectivity, MTU, DNS and metadata from inside an instance?
 
@@ -239,8 +239,8 @@ resolver. Kolla-Ansible equivalent: `neutron_dhcp_agent` and
 - Instances have no direct Internet access on the lab (proxy only): a
   failing `curl` to the outside is not a Neutron fault.
 
-**See also**: [Network troubleshooting](../troubleshooting/network.md),
-[DNS and routing](../troubleshooting/dns-and-routing.md)
+**See also**: [Network troubleshooting](../../troubleshooting/network.md),
+[DNS and routing](../../troubleshooting/dns-and-routing.md)
 
 ### How do I run ovn-nbctl, ovn-sbctl and ovn-trace on this platform?
 
@@ -303,7 +303,7 @@ controller.
 - Read-only here means read-only by discipline: the same tools can delete
   logical objects that Neutron will not recreate by itself.
 
-**See also**: [Network troubleshooting](../troubleshooting/network.md),
+**See also**: [Network troubleshooting](../../troubleshooting/network.md),
 [Inspect service status](../../operations/inspect-service-status.md),
 [Control plane and data plane](../../concepts/control-plane-and-data-plane.md)
 
@@ -379,7 +379,7 @@ agents, namespaces and iptables.
 - `ovn-nbctl acl-list` needs a switch or port group name; with an empty
   argument it fails.
 
-**See also**: [Network troubleshooting](../troubleshooting/network.md),
+**See also**: [Network troubleshooting](../../troubleshooting/network.md),
 [Operators, CRDs and reconciliation](../../concepts/operators-crds-and-reconciliation.md)
 
 ### How do I trace a packet through OVN without sending it?
@@ -448,7 +448,7 @@ data path. Kolla-Ansible equivalent: `docker exec ovn_sb_db ovn-trace`.
 - The destination MAC must be the router port for routed traffic, not the
   final host.
 
-**See also**: [Network troubleshooting](../troubleshooting/network.md)
+**See also**: [Network troubleshooting](../../troubleshooting/network.md)
 
 ### How do I check whether a security group lets a new connection in?
 
@@ -512,7 +512,7 @@ OpenFlow firewall rules on the compute node.
 - A trace that ends in `output` while the service still does not answer
   points to the guest (firewall, service not listening).
 
-**See also**: [Network troubleshooting](../troubleshooting/network.md),
+**See also**: [Network troubleshooting](../../troubleshooting/network.md),
 [identity and tenants](openstack-identity-and-tenants.md)
 
 ### Which chassis is the gateway and how is it scheduled?
@@ -569,7 +569,7 @@ floating IPs).
 **See also**: [failover measured with two and three chassis](dataplane-scale-out-and-migration.md#what-happens-to-routers-and-floating-ips-when-the-node-hosting-the-gateway-goes-down)
 (two chassis did not fail over, three did),
 [Data plane changes](../../operations/dataplane-changes.md),
-[Data plane troubleshooting](../troubleshooting/dataplane.md),
+[Data plane troubleshooting](../../troubleshooting/dataplane.md),
 [Control plane and data plane](../../concepts/control-plane-and-data-plane.md)
 
 ### What does the compute node look like from the Open vSwitch side?
@@ -629,9 +629,9 @@ container.
 - Restarting `edpm_ovn_controller` is not harmless on a single gateway
   chassis (see the gateway entry above).
 
-**See also**: [Data plane troubleshooting](../troubleshooting/dataplane.md),
-[Network troubleshooting](../troubleshooting/network.md),
-[OpenStack data plane](../installation/06-openstack-data-plane.md)
+**See also**: [Data plane troubleshooting](../../troubleshooting/dataplane.md),
+[Network troubleshooting](../../troubleshooting/network.md),
+[OpenStack data plane](../../installation/06-openstack-data-plane.md)
 
 ### How does the metadata service reach an instance?
 
@@ -678,5 +678,5 @@ process inside the agent container instead of a separate container.
 - The path crosses the data plane **and** the control plane: a healthy
   agent with a failing `nova-metadata` pod gives HTTP 500 to the instance.
 
-**See also**: [Data plane troubleshooting](../troubleshooting/dataplane.md),
+**See also**: [Data plane troubleshooting](../../troubleshooting/dataplane.md),
 [Logs](../../operations/logs.md)

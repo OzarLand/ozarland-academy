@@ -214,7 +214,7 @@ When a task fails:
   `servicesOverride`.
 - Searching the log for `fatal:` gives false positives on ignored errors: read the `PLAY RECAP` [LAB: 2026-11-12].
 
-See the [data plane runbook](../docs/troubleshooting/dataplane.md).
+See the [data plane runbook](../troubleshooting/dataplane.md).
 
 ### Detecting undeployed changes
 
@@ -304,7 +304,7 @@ sudo virsh list --all
 
 The lab uses three of the usual OpenStack networks, each on its own interface
 (the upstream `storage` network is omitted; see the
-[architecture](../docs/architecture.md#networks)):
+[architecture](../installation/architecture.md#networks)):
 
 | Network | Carries | Who must reach it |
 |---|---|---|
@@ -337,7 +337,7 @@ the control plane CR, for example `[internalapi]`. On the lab, Neutron and the t
 
 Deleting a NAD does nothing to running pods; the next pod that starts fails, and the service CR reports
 `NetworkAttachmentsReady` as `False` [LAB: 2026-11-11]
-([runbook](../docs/troubleshooting/reconciliation-not-progressing.md)).
+([runbook](../troubleshooting/reconciliation-not-progressing.md)).
 
 For a Kolla operator: a NAD plays the role of `api_interface`,
 `tunnel_interface` or `storage_interface`, but per pod instead of per host.
@@ -370,7 +370,7 @@ address of the database pod [LAB: 2026-11-12].
 
 A Service whose `EXTERNAL-IP` stays `<pending>` has not obtained an address;
 the causes and the real event texts are in the
-[network runbook](../docs/troubleshooting/network.md).
+[network runbook](../troubleshooting/network.md).
 
 ### Routes: public HTTP endpoints
 
@@ -391,7 +391,7 @@ networks are *additional* addresses (and, with macvlan, additional MAC
 addresses), so the lab disables port security on the three OpenStack
 networks. VLAN tagging between VMs is not available either, so each network
 is a separate virtual network and interface rather than a VLAN on a trunk.
-Details and the address plan: [architecture](../docs/architecture.md#networks).
+Details and the address plan: [architecture](../installation/architecture.md#networks).
 
 ### Connections to keep in mind when troubleshooting
 
@@ -407,12 +407,12 @@ Details and the address plan: [architecture](../docs/architecture.md#networks).
 One real case from the lab: after a reboot of the OKD node alone, the OVN
 metadata agent on the compute node did not reconnect to the southbound
 database although its unit was active; restarting `edpm_ovn_metadata_agent`
-fixed it [LAB: 2026-11-11] ([node and OKD runbook](../docs/troubleshooting/node-and-okd.md)).
+fixed it [LAB: 2026-11-11] ([node and OKD runbook](../troubleshooting/node-and-okd.md)).
 
 MTU deserves special attention in a nested setup: Geneve adds overhead, and the
 underlying virtual network already has a reduced MTU. The lab passes the real
 MTU to Neutron through `customServiceConfig`; the chain is explained in the
-[architecture](../docs/architecture.md#mtu).
+[architecture](../installation/architecture.md#mtu).
 
 ## Host discovery
 
@@ -433,5 +433,5 @@ oc rsh -n openstack openstackclient openstack network agent list
 
 - [Configuration, secrets and data](configuration-secrets-and-data.md#compute-nodes) — what a compute change needs
 - [Data plane changes](../operations/dataplane-changes.md) — the procedure, with its limits
-- [Data plane runbook](../docs/troubleshooting/dataplane.md) — failed Jobs and unreachable nodes
-- [Architecture](../docs/architecture.md#networks) — the address plan of the lab
+- [Data plane runbook](../troubleshooting/dataplane.md) — failed Jobs and unreachable nodes
+- [Architecture](../installation/architecture.md#networks) — the address plan of the lab

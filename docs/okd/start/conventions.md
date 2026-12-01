@@ -53,12 +53,12 @@ The same three labels are used everywhere, and this is their single definition.
   The prefix `lab/` names the files of the lab itself, under `docs/okd/` of this repository
   (`lab/config/lab.env.example:39`).
 - **[LAB]** recorded on the lab of this module: one deployment on one host cloud, run between 2026-11-11 and
-  2026-11-13, behind an HTTPS proxy, with one OKD node and one compute node (up to three for a few hours). When the date
+  2026-11-14, behind an HTTPS proxy, with one OKD node and one compute node (up to three for a few hours). When the date
   matters it is written in the label: [LAB: 2026-11-12]. A duration, a count or a timing always has this label: the
   code gives none. The records are kept in the [Knowledge base](../docs/knowledge-base/index.md); no new run was made
   for this study, and none is planned.
 - **[NOT AVAILABLE]** neither the sources nor a recorded run establish it. Everything with this label is listed by
-  topic in [Open questions](../docs/knowledge-base/open-questions.md), for the community to confirm.
+  topic in [What is not known](../troubleshooting/what-is-not-known.md), for the community to confirm.
 
 A statement can carry two labels: what the code does [CODE], then what the lab showed of it [LAB]. When the two
 disagree, the page says so and both stay.
@@ -130,7 +130,7 @@ names are the ones of the whole academy; their meaning here is the operator mode
   its introduction. Most pages follow seven numbered sections: initial symptoms (usually a need), read-only
   investigation, expected observations, root cause (the mechanism), resolution, verification, risks and precautions.
   Risks are cited by number (R1 to R24) and link to the [risk register](../risk/risk-register.md).
-- **Lab pages:** the [Installation](../docs/installation/index.md) runs the scripts of the lab; its pages say what each
+- **Lab pages:** the [Installation](../installation/index.md) runs the scripts of the lab; its pages say what each
   script does, with `lab/` citations.
 
 ## Command labels

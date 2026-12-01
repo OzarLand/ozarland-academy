@@ -35,7 +35,7 @@ Every command of this page was run on the lab on 2026-11-11 [LAB: 2026-11-11]. N
 ## 2. Read-only investigation
 
 Go top-down through five levels. Stop at the first level that is not healthy
-and switch to the matching [runbook](../docs/troubleshooting/index.md).
+and switch to the matching [runbook](../troubleshooting/index.md).
 
 The order of the investigation; each level explains the one above it.
 
@@ -238,12 +238,12 @@ the first unhealthy level:
 
 | First unhealthy level | Go to |
 |-----------------------|-------|
-| 1 or 2: a condition is `False` and stays so | [Reconciliation not progressing](../docs/troubleshooting/reconciliation-not-progressing.md) |
-| 3 or 4: a pod is Pending, crash-looping or cannot pull its image | [Pod Pending or CrashLoopBackOff](../docs/troubleshooting/pod-pending-or-crashloop.md) |
-| 4: Galera or RabbitMQ pod not ready | [Galera and RabbitMQ](../docs/troubleshooting/galera-and-rabbitmq.md) |
-| 5: API errors while pods look fine | [Network](../docs/troubleshooting/network.md), [DNS and routing](../docs/troubleshooting/dns-and-routing.md) |
-| Data plane | [Data plane](../docs/troubleshooting/dataplane.md) |
-| `oc` itself fails | [Node and OKD](../docs/troubleshooting/node-and-okd.md) |
+| 1 or 2: a condition is `False` and stays so | [Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md) |
+| 3 or 4: a pod is Pending, crash-looping or cannot pull its image | [Pod Pending or CrashLoopBackOff](../troubleshooting/pod-pending-or-crashloop.md) |
+| 4: Galera or RabbitMQ pod not ready | [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md) |
+| 5: API errors while pods look fine | [Network](../troubleshooting/network.md), [DNS and routing](../troubleshooting/dns-and-routing.md) |
+| Data plane | [Data plane](../troubleshooting/dataplane.md) |
+| `oc` itself fails | [Node and OKD](../troubleshooting/node-and-okd.md) |
 
 ## 6. Verification
 
@@ -274,4 +274,4 @@ oc get openstackcontrolplane openstack
 
 - [Reconciliation flow](../concepts/reconciliation-flow.md) — the order in which the conditions turn `True`
 - [Logs](logs.md) — the next step when a level is not healthy
-- [Troubleshooting](../docs/troubleshooting/index.md) — the runbooks by symptom
+- [Troubleshooting](../troubleshooting/index.md) — the runbooks by symptom

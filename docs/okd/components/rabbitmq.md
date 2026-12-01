@@ -69,7 +69,7 @@ What to know before touching it [CODE]:
 
 ### Evidence
 
-- The not-ready scenario: [Galera and RabbitMQ runbook, scenario B](../docs/troubleshooting/galera-and-rabbitmq.md#scenario-b-rabbitmq-not-ready).
+- The not-ready scenario: [Galera and RabbitMQ runbook, scenario B](../troubleshooting/galera-and-rabbitmq.md#scenario-b-rabbitmq-not-ready).
 - The restart timings: [Service lifecycle reference](../concepts/service-lifecycle-reference.md#rabbitmq) [LAB: 2026-11-11].
 
 ### Before and after a change

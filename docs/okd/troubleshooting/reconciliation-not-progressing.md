@@ -1,24 +1,23 @@
 ---
 title: "Reconciliation not progressing"
-description: "You declared a state and the platform does not reach it: the control plane or a service resource stays False."
+description: "Runbook for a control plane or service resource that stays False: reading the conditions, the operator log, missing inputs and an operator restart."
+tags: [reconciliation, conditions, operators, osp-secret, nad]
 ---
 
 # Reconciliation not progressing
 
-> Status: partially validated on the lab — validated on 2026-11-11 (OKD 4.22.0-okd-scos.10, operators 18-stable) for the investigation, the missing NetworkAttachmentDefinition (5b) and the operator restart (5d); the missing `osp-secret` key (5a) was not executed (a wrong value desynchronises a service from Keystone), and of the condition table only the `NetworkAttachmentsReady` and `DeploymentReady` rows were observed
+**Lab evidence** [LAB: 2026-11-11]: Validated on 2026-11-11 for the investigation, the missing NetworkAttachmentDefinition (5b) and the operator restart (5d); the missing `osp-secret` key (5a) was not executed (a wrong value desynchronises a service from Keystone), and of the condition table only the `NetworkAttachmentsReady` and `DeploymentReady` rows were observed. What was not run is [NOT AVAILABLE] on the lab.
 
-## In short
-
-- Nothing stops and nothing prints: the operator writes where it is
-  blocked into the conditions of the resource.
-- Read in this order: control plane conditions, then the service
-  resource (and its children), then `observedGeneration`, then the
-  operator log, then the inputs.
-- The first condition that is not `True` names the blocked step; fix the
-  earliest one, the others follow.
-- Creating the missing input restarts the attempt by itself. Restarting
-  the operator pod is the last step, and harmless for the service.
-- Never delete a service resource to force a retry.
+> [!NOTE]
+> **Key answers**
+>
+> - Nothing stops and nothing prints: the operator writes where it is blocked into the conditions of the resource.
+> - Read in this order: control plane conditions, then the service resource (and its children), then
+>   `observedGeneration`, then the operator log, then the inputs.
+> - The first condition that is not `True` names the blocked step; fix the earliest one, the others follow.
+> - Creating the missing input restarts the attempt by itself. Restarting the operator pod is the last step, and
+>   harmless for the service.
+> - Never delete a service resource to force a retry.
 
 You declared a state and the platform does not reach it: the control plane
 or a service resource stays `False`. With Kolla-Ansible a failed deploy
@@ -280,3 +279,9 @@ oc apply -f .work/rendered/openstack/networks.yaml
 The pod starts without further action. `NetworkAttachmentsReady` passes
 through "not all pods have interfaces with ips as configured" and the
 control plane is `True` again about 45 seconds after the `oc apply`.
+
+## Related
+
+- [Reconciliation flow](../concepts/reconciliation-flow.md) — the order of the conditions
+- [Inspect service status](../operations/inspect-service-status.md) — the health chain
+- [openstack-operator](../components/openstack-operator.md) — the operators and their logs

@@ -10,7 +10,7 @@ The lab manifest disables eleven sections: Horizon, Cinder, Swift, Barbican, Tel
 Octavia, Designate and Redis (`lab/deployment/openstack/controlplane/openstackcontrolplane.yaml.tmpl:244-269`) [CODE].
 The reasons are the memory budget of a 32 GB node, no storage backend for Cinder and Swift, and, for Telemetry, an
 image hosted on a registry that requires a vendor account
-([architecture](../docs/architecture.md#software-layers)). Their operators are installed all the same, so each can be
+([architecture](../installation/architecture.md#software-layers)). Their operators are installed all the same, so each can be
 enabled by a change of `OpenStackControlPlane`.
 
 What the sources say about the switch [CODE]:
@@ -64,4 +64,4 @@ What the sources say about the switch [CODE]:
 ## Related
 
 - [Enable a service](../operations/enable-a-service.md) — the procedure
-- [Architecture](../docs/architecture.md#software-layers) — the choices of the lab
+- [Architecture](../installation/architecture.md#software-layers) — the choices of the lab

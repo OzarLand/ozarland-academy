@@ -83,7 +83,7 @@ that something changed, not to go back.
 | Operator version (CSV) | **No** | OLM only moves forward along the upgrade graph. CRDs are cluster-wide and are upgraded in place; resources may already be stored with new fields. Removing and reinstalling an older operator is a rebuild, not a rollback. |
 | OKD version | **No** | Downgrading an OKD cluster is not supported; etcd and node OS move forward. The only way back is restoring the cluster from before the upgrade. |
 | Data plane node packages and containers | Containers yes, packages no | A data plane deployment installs the containers of the target version, older ones included (observed). Packages updated by the `update` service (`dnf update`, kernel included) are not downgraded and host state is not handled. Rebuild the node instead (it is a pre-provisioned VM: recreate it and redeploy). |
-| Deleting a PVC with `Retain` volumes (lab storage) | Data survives on disk | The PV becomes `Released` and keeps its directory; reuse is manual. See [storage troubleshooting](../docs/troubleshooting/storage.md). |
+| Deleting a PVC with `Retain` volumes (lab storage) | Data survives on disk | The PV becomes `Released` and keeps its directory; reuse is manual. See [storage troubleshooting](../troubleshooting/storage.md). |
 | Deleting the `OpenStackControlPlane` CR | **No** | Everything it owns is garbage-collected. Treat as destructive. |
 
 The asymmetry to remember: **declarative configuration is reversible, state
@@ -105,7 +105,7 @@ the change.
    ```
 
 2. **Version changes (any axis)** — take the backups described in
-   [05-backup-and-restore.md](../operations/backup-and-restore.md): exported resources
+   [Backup and restore](../operations/backup-and-restore.md): exported resources
    and secrets, a database backup, an etcd backup. A database restore and
    an etcd restore were executed on the lab from such backups; what each
    one brings back, and what it leaves inconsistent, is in section 5.5 of

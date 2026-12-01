@@ -1,20 +1,21 @@
 ---
 title: "Step 3 — Platform services"
-description: "Installation step 3, run from the bastion, adds IP forwarding, twelve local volumes, cert-manager and MetalLB so the OpenStack operators can start on OKD."
+description: "Add IP forwarding, twelve local volumes, cert-manager, MetalLB and the FRRConfiguration definition that the OpenStack operators need on OKD."
+tags: [installation, storage, cert-manager, metallb, frr]
 ---
 
 # Step 3 — Platform services
 
 **Where:** bastion. **Command:** `scripts/bastion/04-platform-services.sh`
 
-## In short
-
-- One script adds what the OpenStack operators expect and a fresh OKD
-  cluster lacks: IP forwarding, local storage, cert-manager and MetalLB.
-- It also installs one CRD (`FRRConfiguration`) that the OpenStack infra
-  operator needs in order to start, although the lab does not use BGP.
-- Done when 12 PersistentVolumes are `Available` and the cert-manager and
-  MetalLB pods are `Running`.
+> [!NOTE]
+> **Key answers**
+>
+> - One script adds what the OpenStack operators expect and a fresh OKD cluster lacks: IP forwarding, local
+>   storage, cert-manager and MetalLB.
+> - It also installs one CRD (`FRRConfiguration`) that the OpenStack infra operator needs in order to start,
+>   although the lab does not use BGP.
+> - Done when 12 PersistentVolumes are `Available` and the cert-manager and MetalLB pods are `Running`.
 
 ## What we deploy
 
@@ -72,7 +73,7 @@ seconds and reports every object as unchanged.
 
   After step 5 some will be `Bound` to claims such as
   `mysql-db-openstack-galera-0`. See
-  [../concepts/02-kubernetes-building-blocks.md](../../concepts/kubernetes-building-blocks.md).
+  [Kubernetes building blocks, seen through OpenStack](../concepts/kubernetes-building-blocks.md).
 - **Security Context Constraints (SCC).** OKD refuses by default pods that
   want host networking or a fixed UID. Upstream manifests written for plain
   Kubernetes often need an explicit SCC grant, which is what the two
@@ -116,6 +117,7 @@ oc get crd frrconfigurations.frrk8s.metallb.io
 | Address pools rejected | The MetalLB webhook is not ready yet (the script retries for 3 minutes); `oc -n metallb-system logs deploy/controller` |
 | Cluster operators `Progressing` after the network patch | Expected for a few minutes: OVN-Kubernetes restarts its node components |
 
----
+## Related
 
-**Previous:** [Step 2 — OKD cluster](02-okd.md) · **Next:** [Step 4 — OpenStack operators](04-openstack-operators.md)
+- [OKD platform](../components/okd-platform.md) — why the definition of `FRRConfiguration` is installed alone
+- [Step 4 — OpenStack operators](04-openstack-operators.md) — the next step

@@ -56,7 +56,7 @@ each page on the lab, and the risks are those of the [Risk register](../risk/ris
 | [OKD upgrade](okd-upgrade.md) | `oc adm upgrade` | `recreates-containers`, `maintenance-window` | Not run | [R13](../risk/risk-register.md#r13) |
 | [Command quick lookup](command-quick-lookup.md) | One-liners by topic, from the knowledge base | – | Run on 2026-11-12 | – |
 
-A failed or stalled update is a troubleshooting case: [Failed update](../docs/lifecycle/03-failed-upgrade.md). What a
+A failed or stalled update is a troubleshooting case: [Failed update](../troubleshooting/failed-update.md). What a
 change cannot undo: [Rollback limitations](../risk/rollback-limitations.md).
 
 ## The one rule
@@ -66,7 +66,7 @@ StatefulSets, ConfigMaps, Secrets with generated configuration and the
 per-service custom resources (`KeystoneAPI`, `NovaAPI`, ...) are all outputs
 of an operator. Editing them by hand is either reverted within a second or,
 worse, silently kept until the next reconciliation overwrites it. See
-[manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md).
+[manual changes reverted](../troubleshooting/manual-changes-reverted.md).
 
 It is the same discipline as never editing `/etc/kolla/<service>/` on a
 controller: the files are generated, the source of truth is elsewhere.
@@ -158,7 +158,7 @@ compute node):
 
 ## Assumed deployment and conventions
 
-Every page assumes the lab as deployed by the [Installation](../docs/installation/index.md): one OKD node `okd-0`, one
+Every page assumes the lab as deployed by the [Installation](../installation/index.md): one OKD node `okd-0`, one
 compute node, the services of [Components](../components/index.md), and a shell on the bastion with the kubeconfig of
 the lab. Commands target the `openstack` namespace unless they say otherwise; set it once (this changes only your local
 client context):
@@ -272,4 +272,4 @@ oc get pods -l app=galera
 
 - [Reconciliation flow](../concepts/reconciliation-flow.md) — what the operators do after you save a resource
 - [Components](../components/index.md) — the service card of each component
-- [Troubleshooting](../docs/troubleshooting/index.md) — when something is broken rather than to be changed
+- [Troubleshooting](../troubleshooting/index.md) — when something is broken rather than to be changed

@@ -58,7 +58,7 @@ What sets it apart from the `ovn-db` and `ovn-controller` roles of Kolla-Ansible
 ### Evidence
 
 - The reboot case where the metadata agent did not reconnect:
-  [Node and OKD runbook](../docs/troubleshooting/node-and-okd.md) [LAB: 2026-11-11].
+  [Node and OKD runbook](../troubleshooting/node-and-okd.md) [LAB: 2026-11-11].
 - Repairing Neutron and OVN after a database restore:
   [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md#how-do-i-detect-and-repair-neutron-and-ovn-after-a-restore)
   [LAB: 2026-11-12].

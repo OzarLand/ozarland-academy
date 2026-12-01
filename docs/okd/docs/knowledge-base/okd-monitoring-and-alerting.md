@@ -114,7 +114,7 @@ here, but here without anything for OpenStack.
   (Observe menu), queries are PromQL.
 
 **See also**: [Node and host](okd-node-and-host.md),
-[Resource exhaustion](../troubleshooting/resource-exhaustion.md)
+[Resource exhaustion](../../troubleshooting/resource-exhaustion.md)
 
 ### How do I query Prometheus from the command line?
 
@@ -279,7 +279,7 @@ with rules you supply yourself; here the rules come with the platform.
   tell you now.
 
 **See also**: [Workloads and resources](okd-workloads-and-resources.md),
-[Node and OKD troubleshooting](../troubleshooting/node-and-okd.md)
+[Node and OKD troubleshooting](../../troubleshooting/node-and-okd.md)
 
 ### How do I silence an alert during a maintenance?
 
@@ -455,7 +455,7 @@ VIP through a jump host.
   page; it shows nothing OpenStack-specific.
 
 **See also**: [Access and security](okd-access-and-security.md),
-[Workstation prerequisites](../installation/index.md)
+[Workstation prerequisites](../../installation/index.md)
 
 ### What is monitored for OpenStack without the telemetry operator?
 

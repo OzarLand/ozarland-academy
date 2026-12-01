@@ -1,26 +1,24 @@
 ---
 title: "Network connectivity problems"
-description: "Four networks matter to OpenStack in the lab. Knowing which one a flow uses is half of the diagnosis."
+description: "Runbook for the paths between pods, nodes and the host cloud: MetalLB addresses, network attachments, the compute node path, and MTU."
+tags: [network, metallb, nad, multus, mtu]
 ---
 
 # Network connectivity problems
 
-> Status: partially validated on the lab — validated on 2026-11-11 (OKD 4.22.0-okd-scos.10, operators 18-stable) for every read-only command run on the bastion, the OKD node and the compute node, the MetalLB allocation failures (reproduced with throwaway Services) and the missing NAD; not executed: the host cloud checks and `terraform` commands of scenario C (outside the lab perimeter of this validation), a real port-security or interface-rename fault, whereabouts exhaustion, and any MTU change
+**Lab evidence** [LAB: 2026-11-11]: Validated on 2026-11-11 for every read-only command run on the bastion, the OKD node and the compute node, the MetalLB allocation failures (reproduced with throwaway Services) and the missing NAD; not executed: the host cloud checks and `terraform` commands of scenario C (outside the lab perimeter of this validation), a real port-security or interface-rename fault, whereabouts exhaustion, and any MTU change. What was not run is [NOT AVAILABLE] on the lab.
 
-## In short
-
-- Four networks, split the same way: `.10` the OKD node, `.30` to `.70`
-  pod interfaces, `.80` to `.90` MetalLB addresses, `.100` and above
-  compute nodes.
-- MetalLB addresses and macvlan pods only work because port security is
-  disabled on the three OpenStack networks. If it is enabled, every
-  scenario of this page appears at once.
-- Never test a MetalLB address with `ping`: test a TCP port from the
-  compute node and read the neighbour entry.
-- A NetworkAttachmentDefinition is read only when a pod is created: a
-  missing one stays hidden until the next restart.
-- MTU faults look like hangs on large transfers; probe with
-  `ping -M do`.
+> [!NOTE]
+> **Key answers**
+>
+> - Four networks, split the same way: `.10` the OKD node, `.30` to `.70` pod interfaces, `.80` to `.90` MetalLB
+>   addresses, `.100` and above compute nodes.
+> - MetalLB addresses and macvlan pods only work because port security is disabled on the three OpenStack networks.
+>   If it is enabled, every scenario of this page appears at once.
+> - Never test a MetalLB address with `ping`: test a TCP port from the compute node and read the neighbour entry.
+> - A NetworkAttachmentDefinition is read only when a pod is created: a missing one stays hidden until the next
+>   restart.
+> - MTU faults look like hangs on large transfers; probe with `ping -M do`.
 
 Four networks matter to OpenStack in the lab. Knowing which one a flow uses
 is half of the diagnosis.
@@ -249,7 +247,7 @@ pods of the affected network one at a time so that allocations are released
 properly. Cleaning a leaked allocation by hand was not executed during the
 validation of this page; it was done on 2026-11-12 on a simulated leak,
 with a JSON patch that tests the offset first: see
-[how do I clean a leaked address](../knowledge-base/okd-networking.md#which-pod-holds-which-address-on-the-openstack-networks-and-how-do-i-clean-a-leaked-one).
+[how do I clean a leaked address](../docs/knowledge-base/okd-networking.md#which-pod-holds-which-address-on-the-openstack-networks-and-how-do-i-clean-a-leaked-one).
 
 ### 6. Verification
 
@@ -534,3 +532,9 @@ oc rsh openstackclient openstack image list
   procedure with node reboots. Get it right at installation.
 - Never raise an MTU to "see if it helps"; only lower towards the measured
   path MTU.
+
+## Related
+
+- [Control plane and data plane](../concepts/control-plane-and-data-plane.md#networks) — the networks of the lab
+- [DNS and routing](dns-and-routing.md) — when the path works but the name does not
+- [Architecture](../installation/architecture.md#mtu) — the MTU chain

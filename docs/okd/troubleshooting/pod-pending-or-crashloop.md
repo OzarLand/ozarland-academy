@@ -1,25 +1,23 @@
 ---
 title: "Pod Pending, CrashLoopBackOff or ImagePullBackOff"
-description: "A pod status is the Kubernetes view of a container, where a Kolla operator would look at docker ps. Three statuses cover most failures."
+description: "Runbook for one pod that does not start: scheduling and Pending, CrashLoopBackOff from a bad configuration, and image pull errors."
+tags: [pods, pending, crashloopbackoff, imagepullbackoff, scheduling]
 ---
 
 # Pod Pending, CrashLoopBackOff or ImagePullBackOff
 
-> Status: partially validated on the lab — validated on 2026-11-11 (OKD 4.22.0-okd-scos.10, operators 18-stable) except the `nodeSelector` removal (the lab declares none), enabling `telemetry` and the image override (not executed: the pull errors were reproduced with throwaway pods instead)
+**Lab evidence** [LAB: 2026-11-11]: Validated on 2026-11-11 except the `nodeSelector` removal (the lab declares none), enabling `telemetry` and the image override (not executed: the pull errors were reproduced with throwaway pods instead). What was not run is [NOT AVAILABLE] on the lab.
 
-## In short
-
-- `Pending`: nothing has started, there is no log. The answer is in the
-  events of the pod.
-- `CrashLoopBackOff`: read `oc logs --previous` before deleting the pod.
-  After a `customServiceConfig` change the cause is usually a value of
-  the wrong type; revert it at the source.
-- API services behind Apache do not crash: the pod stays `Running` and
-  never becomes ready, with a misleading log.
-- `ImagePullBackOff`: the event shows the registry's answer. Deleting
-  the pod does not help.
-- The operator is not in error in any of these cases: it waits for the
-  pod, for ever.
+> [!NOTE]
+> **Key answers**
+>
+> - `Pending`: nothing has started, there is no log. The answer is in the events of the pod.
+> - `CrashLoopBackOff`: read `oc logs --previous` before deleting the pod. After a `customServiceConfig` change the
+>   cause is usually a value of the wrong type; revert it at the source.
+> - API services behind Apache do not crash: the pod stays `Running` and never becomes ready, with a misleading
+>   log.
+> - `ImagePullBackOff`: the event shows the registry's answer. Deleting the pod does not help.
+> - The operator is not in error in any of these cases: it waits for the pod, for ever.
 
 A pod status is the Kubernetes view of a container, where a Kolla operator
 would look at `docker ps`. Three statuses cover most failures. They mean
@@ -347,3 +345,9 @@ oc get openstackcontrolplane openstack
 - Overriding an image pins it: it no longer follows operator updates. Record
   the override in the repository.
 - Never add personal registry credentials to a lab you intend to share.
+
+## Related
+
+- [Logs](../operations/logs.md) — the previous container's log
+- [Resource exhaustion](resource-exhaustion.md) — when Pending is a memory problem
+- [Risk register R2](../risk/risk-register.md#r2) — a bad value in `customServiceConfig`
