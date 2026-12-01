@@ -15,7 +15,9 @@ the example inventory (`inventory/multinode:106-107`), selected by the tags `mem
 (`roles/memcached/tasks/check.yml:2-4`). **Since 2026.1** [CODE]: `memcached_services` has no `haproxy` entry any
 more (`roles/memcached/defaults/main.yml:2-10`), the image name is built from `docker_image_url`
 (`roles/memcached/defaults/main.yml:15`) and the volume list no longer mounts `/etc/timezone` on Debian and Ubuntu
-(`roles/memcached/defaults/main.yml:33-34`). The lists below say where the study covers how
+(`roles/memcached/defaults/main.yml:33-34`). **Since 2026.2** [CODE]: `/etc/localtime` is not mounted either and `TZ`
+is passed instead, so the first 2026.2 run recreates `memcached` on every control node, all at once
+([F35](../reference/findings.md#f35)). The lists below say where the study covers how
 to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open; the
 service card follows them.
 

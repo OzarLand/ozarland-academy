@@ -16,6 +16,13 @@ comes from `passwords.yml` (`etc/kolla/passwords.yml:46`, rendered as `kek` in
 `roles/barbican/templates/barbican.conf.j2:50` with the default `simple_crypto` plugin, `group_vars/all/barbican.yml:8`)
 [CODE] ([Component dependencies §3](dependencies.md#3-control-plane-services)).
 
+**Changed in 2026.2** [CODE]:
+
+- **Volumes and logs:** `/etc/localtime` is no longer mounted and `TZ` is passed instead, so the first 2026.2 run
+  recreates the barbican containers ([F35](../reference/findings.md#f35)); the log directory is created through `config.json`
+  `directories` and only its `*.log` files get `0664`.
+- Nothing else in the `barbican` role changes between 22.2.0 and 23.0.0 (diff of `ansible/roles/barbican`).
+
 **Since 2026.1** [CODE]:
 
 - **`barbican-api` no longer runs uWSGI in emperor mode:** the command is `uwsgi /etc/barbican/barbican-api-uwsgi.ini`

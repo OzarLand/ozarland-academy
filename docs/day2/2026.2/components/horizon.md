@@ -12,6 +12,15 @@ example inventory (`inventory/multinode:109-110`), selected by the tag `horizon`
 only when `horizon_backend_database` is true (`roles/horizon/tasks/deploy.yml:13-15`). As in 2024.1 and 2025.1, that variable is
 a plain `false` (`group_vars/all/horizon.yml:22`) [CODE] ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)).
 
+**Changed in 2026.2** [CODE]:
+
+- **Volumes and logs:** `/etc/localtime` is no longer mounted and `TZ` is passed instead, so the first 2026.2 run
+  recreates the `horizon` container ([F35](../reference/findings.md#f35)); the log directory is created through `config.json`
+  `directories` and only its `*.log` files get `0664`.
+- **Settings:** `TEMPLATE_DEBUG` and the `enable_lb`, `enable_firewall` and `enable_vpn` keys of
+  `OPENSTACK_NEUTRON_NETWORK` are no longer rendered in `_9998-kolla-settings.py`; the Let's Encrypt frontend
+  lines test `enable_letsencrypt | bool` (`roles/horizon/defaults/main.yml:37`).
+
 **Since 2026.1** [CODE]:
 
 - **uWSGI instead of Apache:** the container runs `uwsgi /etc/horizon/horizon-uwsgi.ini`

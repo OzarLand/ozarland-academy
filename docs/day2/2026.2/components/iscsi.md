@@ -8,7 +8,7 @@ tags: [iscsi, bootstrap-servers, dependencies, bugs, unknowns]
 
 This page is the starting point for the `iscsi` role: the containers `iscsid` and `tgtd`, on the compute, control and
 storage nodes of the example inventory (`inventory/multinode:311-317`), selected by the tag `iscsi`. Its play runs only
-on hosts where `enable_iscsid` is true (`site.yml:494-506`, pattern `&enable_iscsid_True` at `:499`), and in 2026.1
+on hosts where `enable_iscsid` is true (`site.yml:494-506`, pattern `&enable_iscsid_True` at `:499`), and in 2026.2
 `enable_iscsid` is still `enable_cinder` and `enable_cinder_backend_iscsi` only (`group_vars/all/iscsi.yml:2`), as in
 2024.1. Inside the play, `iscsid` is enabled for cinder through `enable_iscsid_for_cinder`, and on `ironic-conductor`
 hosts when `enable_ironic` is set; `tgtd` runs only with the LVM backend and `cinder_target_helper: tgtadm`

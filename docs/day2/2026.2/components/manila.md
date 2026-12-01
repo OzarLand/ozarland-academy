@@ -13,6 +13,14 @@ by the tag `manila` (`site.yml:779-793`) [CODE]. The manila-share hosts also get
 §3](dependencies.md#3-control-plane-services)): the neutron play includes `manila-share` (`site.yml:685-705`; [fact
 sheet D §4.1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#41-plays)).
 
+**Changed in 2026.2** [CODE]:
+
+- **Volumes and logs:** `/etc/localtime` is no longer mounted and `TZ` is passed instead, so the first 2026.2 run
+  recreates the manila containers ([F35](../reference/findings.md#f35)); the log directory is created through `config.json`
+  `directories` and only its `*.log` files get `0664`.
+- **VAST backend:** `enable_manila_backend_vast` (default `false`, `group_vars/all/manila.yml:9`) adds an NFS
+  backend `vast1` (`roles/manila/defaults/main.yml:247-249`).
+
 **Since 2026.1** [CODE]:
 
 - **`manila-api` runs under uWSGI:** `uwsgi /etc/manila/manila-api-uwsgi.ini` (`roles/manila/templates/manila-api.json.j2:2`),

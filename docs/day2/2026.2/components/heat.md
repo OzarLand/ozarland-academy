@@ -13,6 +13,13 @@ tag `heat` (`site.yml:721-734`). A changed `heat_domain_admin_password` reaches 
 Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `kolla/docker/heat/heat-api/extend_start.sh:10-14`; still holds in
 2026.1; [Component dependencies §3](dependencies.md#3-control-plane-services)).
 
+**Changed in 2026.2** [CODE]:
+
+- **Volumes and logs:** `/etc/localtime` is no longer mounted and `TZ` is passed instead, so the first 2026.2 run
+  recreates the heat containers ([F35](../reference/findings.md#f35)); the log directory is created through `config.json`
+  `directories` and only its `*.log` files get `0664`.
+- Nothing else in the `heat` role changes between 22.2.0 and 23.0.0 (diff of `ansible/roles/heat`).
+
 **Since 2026.1** [CODE]:
 
 - **`heat-api` and `heat-api-cfn` run under uWSGI instead of Apache:** `uwsgi /etc/heat/heat-api-uwsgi.ini` and

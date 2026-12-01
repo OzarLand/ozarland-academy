@@ -20,6 +20,13 @@ image and the four certificate files are still the operator's ([Component depend
 jobboard by default (`group_vars/all/octavia.yml:4`), which needs Valkey (Redis or Valkey in 2025.1, Redis alone in
 2024.1), and a second database, `octavia_persistence` [CODE].
 
+**Changed in 2026.2** [CODE]:
+
+- **Volumes and logs:** `/etc/localtime` is no longer mounted and `TZ` is passed instead, so the first 2026.2 run
+  recreates the octavia containers ([F35](../reference/findings.md#f35)); the log directory is created through `config.json`
+  `directories` and only its `*.log` files get `0664`.
+- Nothing else in the `octavia` role changes between 22.2.0 and 23.0.0 (diff of `ansible/roles/octavia`).
+
 **Since 2026.1** [CODE]:
 
 - **Jobboard on Valkey only:** the Redis role and `enable_redis` are gone; with the jobboard on, the `[task_flow]`
@@ -88,7 +95,7 @@ check around a run and what stays open; the service card follows them.
   `octavia_persistence_database_password` is a key of `etc/kolla/passwords.yml:121`. The assert runs only in the
   precheck action: the role includes `<kolla_action>.yml` (`roles/octavia/tasks/main.yml:2-3`) and `prechecks` sets
   `kolla_action=precheck` (`kolla_ansible/cli/commands.py:119-121`); `deploy`, `reconfigure` and `upgrade` render the
-  `[task_flow]` section whether or not the Valkey play runs (`site.yml:427-440`). How Octavia behaves when
+  `[task_flow]` section whether or not the Valkey play runs (`site.yml:432-444`). How Octavia behaves when
   the jobboard points at hosts with no Valkey is [NOT AVAILABLE].
 - **The bootstrap container also runs `upgrade_persistence`** [CODE]: with `KOLLA_BOOTSTRAP`, the `octavia-api` image
   runs `octavia-db-manage upgrade head` then `octavia-db-manage upgrade_persistence` (kolla

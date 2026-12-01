@@ -10,7 +10,9 @@ This page is the starting point for Open vSwitch, the `openvswitch` role: the co
 `openvswitch_vswitchd`, on the compute and network nodes of the example inventory (`inventory/multinode:95-98`),
 selected by the tag `openvswitch`. The play runs only while `enable_ovs_dpdk` is `no`; `ovs-dpdk` has its own play and
 tag (`site.yml:626-650`). The risk register item on an `openvswitch_vswitchd` restart or recreate is
-[R7](../risk/risk-register.md#r7). The lists below say where the study covers how to operate it, its impact, its
+[R7](../risk/risk-register.md#r7). **Since 2026.2** [CODE]: `/etc/localtime` is no longer mounted in either container and `TZ`
+is passed instead, so the first 2026.2 run recreates `openvswitch_db` and `openvswitch_vswitchd` on every compute and
+network node ([F35](../reference/findings.md#f35)), with the data-plane impact of R7. The lists below say where the study covers how to operate it, its impact, its
 dependencies and the evidence, what to check around a run and what stays open; the service card follows them.
 
 > [!NOTE]

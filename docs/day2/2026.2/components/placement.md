@@ -14,6 +14,14 @@ This page is the starting point for Placement, the `placement` role: one contain
 the DB sync and the online data migrations on every deploy and reconfigure ([Component dependencies
 §3](dependencies.md#3-control-plane-services)).
 
+**Changed in 2026.2** [CODE]:
+
+- **Volumes and logs:** `/etc/localtime` is no longer mounted and `TZ` is passed instead, so the first 2026.2 run
+  recreates the `placement_api` container ([F35](../reference/findings.md#f35)); the log directory is created through `config.json`
+  `directories` and only its `*.log` files get `0664`.
+- **Notifications** follow `enable_ceilometer` only (`roles/placement/defaults/main.yml:111-114`); the Infoblox
+  agent that also enabled them is gone.
+
 **Since 2026.1** [CODE]:
 
 - **uWSGI only:** `placement_wsgi_provider`, the Apache virtual host template `placement-api-wsgi.conf.j2` and its
@@ -34,7 +42,7 @@ the DB sync and the online data migrations on every deploy and reconfigure ([Com
   in 2026.1 (above). The role renders `placement-api-uwsgi.ini` through the shared `service-uwsgi-config` role
   (`roles/placement/tasks/config.yml:59-74`).
 - **Log files:** with uWSGI, `placement-api-error.log` and `placement-api-access.log` are no longer written (they came
-  from the Apache virtual host, 2025.1 `roles/placement/templates/placement-api-wsgi.conf.j2:31-33`). The service logs to
+  from the 2025.1 Apache virtual host). The service logs to
   `/var/log/kolla/placement/placement-api.log` (`log_file`, `roles/placement/templates/placement.conf.j2:4`;
   `service_name` is the service key, `roles/placement/tasks/config.yml:47`) and uWSGI to `placement-api-uwsgi.log`
   in the same directory (`roles/service-uwsgi-config/defaults/main.yml:4-5`,

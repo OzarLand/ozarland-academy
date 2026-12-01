@@ -13,6 +13,17 @@ and `cinder-backup` use the `-lvm` or `-multiple` groups: `inventory/multinode:1
 `roles/cinder/defaults/main.yml:44-47`, `:58-61`), selected by the tag `cinder` (`site.yml:593-611`). `iscsid` and `tgtd` are in the `iscsi` play, not under `-t cinder` ([Tags
 §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites)).
 
+**Changed in 2026.2** [CODE]:
+
+- **VAST backend:** `enable_cinder_backend_vast` (default `false`, `group_vars/all/cinder.yml:13`) adds a
+  `[vast-nvme-tcp]` backend (`roles/cinder/templates/cinder.conf.j2:243-245`) with its own prechecks
+  (`roles/cinder/tasks/precheck.yml:92-114`), and makes glance-api privileged with `/dev`
+  ([Glance](glance.md)).
+- **No `cinderv3` clean-up at upgrade any more** (below), and the Ceph keyring of the backup backend is copied only
+  when Ceph backup is on (`roles/cinder/tasks/external_ceph.yml:53-65`).
+- **Volumes and logs:** `/etc/localtime` is no longer mounted and `TZ` is passed, so the first 2026.2 run recreates
+  every cinder container ([F35](../reference/findings.md#f35)).
+
 **Since 2026.1** [CODE]:
 
 - **`cinder-volume` and `cinder-backup` move to the controllers in the example inventory.** Both groups now inherit
@@ -34,13 +45,13 @@ and `cinder-backup` use the `-lvm` or `-multiple` groups: `inventory/multinode:1
   `cinder-volume-multiple` outside `cinder-volume` and `cinder-backup` (the `storage` hosts of the example inventory)
   gets no `ceph/` directory, but its `config.json` lists it without `optional` (`roles/cinder/templates/cinder-volume.json.j2:16-22`),
   and `kolla_set_configs` stops on a missing required source (kolla `kolla/docker/base/set_configs.py:154-155`) [CODE
-  reasoning]. Not fixed in `stable/2026.1` at the time of the study; to be confirmed by the community.
+  reasoning]. **Still holds in 23.0.0**, and no commit on `stable/2026.2` up to `c0130cc` changes the cinder role; to be
+  confirmed by the community.
 - **`iscsid` for iSCSI backends:** see [F28](../reference/findings.md#f28) and [iscsid / tgtd](iscsi.md).
-- **The deprecated `cinderv3` service is deleted at upgrade.** `cinder_ks_services` registers only the `cinder`
-  service of type `block-storage` (`roles/cinder/defaults/main.yml:319-325`), and `upgrade.yml` removes the `cinderv3`
-  (`volumev3`) service and its endpoints with `state: absent` (`roles/cinder/tasks/upgrade.yml:23-35`, marked "Remove
-  me in 2026.2"). Clients and tools that look up `volumev3` in the catalog stop finding it after the upgrade (release
-  note `cinder-use-block-storage-in-service-catalog-7063d6b7d1039e36.yaml`).
+- **The deprecated `cinderv3` service.** `cinder_ks_services` registers only the `cinder` service of type
+  `block-storage` (`roles/cinder/defaults/main.yml:319-325`). The 2026.1 `upgrade` removed the `cinderv3`
+  (`volumev3`) service and its endpoints; **in 2026.2 that task is gone** (`roles/cinder/tasks/upgrade.yml:1-41`), so a
+  cloud that skipped the 2026.1 upgrade path keeps its `cinderv3` entries.
 - **uWSGI only:** `cinder_wsgi_provider` and the Apache virtual host are gone; `cinder-api` always runs
   `uwsgi /etc/cinder/cinder-api-uwsgi.ini` (`roles/cinder/templates/cinder-api.json.j2:2`,
   `roles/cinder/tasks/config.yml:57-73`). The HAProxy backends check `GET /healthcheck` with an expected 200, and the
@@ -155,7 +166,8 @@ example is keystone ([Reconfigure a single service
   (`roles/cinder/tasks/upgrade.yml:23-41`).
 - **Handlers:** [Tags §5](../risk/tags.md#5-role--handler-map-core-services); since 2025.1, a change restarts only
   the container whose files or definition changed ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-since-20251-code)).
-  The Ceph `.conf` task no longer notifies (`roles/cinder/tasks/external_ceph.yml:17-37`), so a change for
+  The Ceph `.conf` task no longer notifies (`roles/cinder/tasks/external_ceph.yml:17-37`; since 2026.2 the backup
+  backend is added to its list only when Ceph backup is on, `:37`), so a change for
   `cinder-volume` no longer restarts `cinder_backup` on a host in both groups [CODE].
 
 ### Before and after a run
@@ -179,9 +191,9 @@ example is keystone ([Reconfigure a single service
   check that `openstack endpoint list --service block-storage` lists the endpoints and that `cinderv3` is gone.
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:
   the cinder role itself does not target computes; enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to
-  privileged with `/dev`, so glance-api is recreated. In 2026.2 `cinder_backend_ceph` (with Cinder enabled) still makes
-  glance-api privileged, without `/dev` (`roles/glance/defaults/main.yml:10`,
-    `roles/glance/defaults/main.yml:183-183`) [CODE].
+  privileged with `/dev`, so glance-api is recreated. **Changed in 2026.2:** `cinder_backend_ceph` and the new VAST
+  backend (with Cinder enabled) also make glance-api privileged **with** `/dev` (`roles/glance/defaults/main.yml:10`,
+  `:184`, `:242-247`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `--skip-tags haproxy` when you don't
   intend to change frontends; a `-t cinder` run renders the frontends without restarting HAProxy
   ([F18](../reference/findings.md#f18)).
@@ -195,9 +207,8 @@ example is keystone ([Reconfigure a single service
   verification of `-t <svc> reconfigure`: before, `kolla-ansible genconfig -t <svc>`, then `kolla_set_configs --check`
   in each `<svc>` container and a diff of `/etc/kolla/haproxy/services.d/<svc>*.cfg` against the previous version;
     after, `openstack endpoint list --service <name>` is unchanged for each Keystone service the role registers; for
-  cinder in 2026.1 that is `block-storage` alone, with an `internal` and a `public` endpoint
-  (`roles/cinder/defaults/main.yml:319-325`); the `cinderv3` entries are deleted by `upgrade`, not by `reconfigure`
-  (`roles/cinder/tasks/upgrade.yml:23-35`). The API answers through the VIP and the container start times show which hosts restarted;
+  cinder in 2026.2 that is `block-storage` alone, with an `internal` and a `public` endpoint
+  (`roles/cinder/defaults/main.yml:319-325`); since 2026.2 no task deletes the old `cinderv3` entries. The API answers through the VIP and the container start times show which hosts restarted;
   HAProxy no longer restarts on a service tag ([F18](../reference/findings.md#f18)).
 
 ### Known limits and open points

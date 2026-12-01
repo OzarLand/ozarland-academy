@@ -17,12 +17,22 @@ trees.
   what a restart does to work in progress. These points are to be confirmed by the community.
 
 Behaviour inside the images (what `KOLLA_BOOTSTRAP`, `KOLLA_UPGRADE`, `KOLLA_OSM`, `GLANCE_DB_EXPAND` and similar
-variables actually run) is defined in the separate `kolla` images repo, whose `22.2.0` tag was read (see
+variables actually run) is defined in the separate `kolla` images repo, whose `23.0.0` tag was read (see
 [Kolla images](../../concepts/kolla-images.md)). A statement that cites a kolla path, written as kolla `kolla/docker/...` (for
 example kolla `kolla/docker/glance/glance-api/extend_start.sh` or kolla `kolla/docker/base/set_configs.py`), is read from that
 source like any other code claim. Image-side behaviour without such a citation is NOT AVAILABLE.
 
-**What changed since 2025.1, in one paragraph (FACT):** the five roles keep their task layout and `reconfigure.yml`
+**What changed in 2026.2, in one paragraph (FACT):** the five roles keep their task layout. **Glance:** one variable,
+`glance_api_privileged`, makes glance-api privileged and mounts `/dev` for the iSCSI, Ceph and new VAST Cinder
+backends (`ansible/roles/glance/defaults/main.yml:10`, `:184`, `:242-247`); the 2026.1 removal of `glance_tls_proxy`
+at `upgrade` and `stop` is gone. **Cinder:** a VAST backend is added (`enable_cinder_backend_vast`), the 2026.1
+deletion of the `cinderv3` catalog entries at `upgrade` is gone, and the Ceph keyrings are copied for the backup
+backend only when Ceph backup is on (`ansible/roles/cinder/tasks/external_ceph.yml:39-65`). **Placement:** the
+notifications follow Ceilometer only. **Horizon:** the `enable_lb`, `enable_firewall`, `enable_vpn` and
+`TEMPLATE_DEBUG` settings are gone from `_9998-kolla-settings.py`. Every container loses `/etc/localtime` and gets
+`TZ` ([F35](../findings.md#f35)), and the log directories come from `config.json` `directories`.
+
+**What changed in 2026.1, in one paragraph (FACT):** the five roles keep their task layout and `reconfigure.yml`
 is still `import_tasks: deploy.yml`, so reconfigure still runs the bootstrap container. **Every API now runs under
 uWSGI**, rendered by the shared `service-uwsgi-config` role: Glance (whose `glance_tls_proxy` container is gone),
 Placement and Cinder (no Apache option left), Heat and Horizon (Apache before). The Apache templates and their operator
@@ -30,7 +40,7 @@ override paths disappear with it. **Cinder:** `cinder-volume` and `cinder-backup
 (controllers) in the example inventory, with new `-lvm` and `-multiple` groups ([F33](../findings.md#f33)), and
 `upgrade` deletes the deprecated `cinderv3` catalog entries. **Horizon** keeps its sessions in Valkey when Valkey is
 enabled. The VMware Glance and Cinder backends and the Redis coordination backend are gone. Every role can talk TLS to
-the database (`database_enable_tls_internal`), and the containers lose `/etc/timezone` on Debian and Ubuntu.
+the database (`database_enable_tls_internal`), and the containers lost `/etc/timezone` on Debian and Ubuntu.
 **Since 2025.1, still true:** the config tasks do not notify; each role's `check-containers.yml` imports
 `service-check-containers`, which compares every container and notifies only the changed ones
 (`ansible/roles/service-check-containers/tasks/main.yml:4-42`); `reconfigure` and `upgrade` always run with
@@ -43,14 +53,14 @@ the database (`database_enable_tls_internal`), and the containers lose `/etc/tim
 >   exactly as deploy does; this still holds in 2026.2 ([§0](#0-cross-cutting-facts-apply-to-all-five-roles),
 >   [§6](#6-summary-matrix-what-reconfigure-does-per-role)).
 > - **Since 2026.1, uWSGI for every API:** the first 2026.1 run changes the command of `glance_api`, `heat_api`,
->   `heat_api_cfn` and `horizon`, removes `glance_tls_proxy` at `upgrade`, and stops reading the Apache override files
+>   `heat_api_cfn` and `horizon`, removed `glance_tls_proxy` at `upgrade` (no longer in 2026.2), and stops reading the Apache override files
 >   ([§1.2](#12-glance_services-ansiblerolesglancedefaultsmainyml2-42),
 >   [§2.4](#24-config-files-ansiblerolesplacementtasksconfigyml), [§4.4](#44-config-files-ansibleroleshorizontasksconfigyml),
 >   [§5.4](#54-config-files-ansiblerolesheattasksconfigyml)).
 > - **Since 2026.1, Cinder groups:** `cinder-volume` and `cinder-backup` default to the controllers, LVM uses new
 >   groups, and with LVM and another backend the Ceph and Huawei files are written only on the plain groups
->   ([F33](../findings.md#f33), [§3.2](#32-cinder_services-ansiblerolescinderdefaultsmainyml2-68)); `upgrade` deletes the
->   `cinderv3` catalog entries ([§3.3](#33-task-flow)).
+>   ([F33](../findings.md#f33), [§3.2](#32-cinder_services-ansiblerolescinderdefaultsmainyml2-68)); the 2026.1 `upgrade`
+>   deleted the `cinderv3` catalog entries, 2026.2 no longer does ([§3.3](#33-task-flow)).
 > - **Since 2025.1, still true:** the Glance `swift` store and the Cinder Swift backup driver are gone; the Cinder HA and
 >   coordination prechecks can fail a run ([§1.8](#18-operational-notes), [§3.3](#33-task-flow)).
 > - **Still holds:** the Glance file backend runs a single `glance-api` with no HA, Cinder's upgrade restarts every
@@ -122,13 +132,13 @@ before nova, and glance before cinder. Still holds in 2026.2 (`ansible/site.yml:
 
 | key | container | group / mapping | enabled | flags |
 |---|---|---|---|---|
-| glance-api | `glance_api` | `group: glance-api`, **`host_in_groups: inventory_hostname in glance_api_hosts`** (`ansible/roles/glance/defaults/main.yml:6`) | `true` | `privileged: enable_cinder and (enable_cinder_backend_iscsi or cinder_backend_ceph)` (`:10`); `environment: glance_api_container_proxy` = `container_proxy` (`:9`, `:191`). This is the only service in scope that receives http(s)_proxy. Volumes (`:177-186`): `glance_file_datadir_volume:/var/lib/glance/` (default named volume `glance`), **`/dev/shm` always** (since 2025.1, `:183`), and **`iscsi_info:/etc/iscsi` plus `/dev:/dev` when cinder iSCSI is enabled** (`:185-186`). **Since 2026.1:** a `wsgi` key (`glance.wsgi.api:application`, `:14`) and HAProxy `option httpchk GET /healthcheck` plus `http-check expect status 200` (`:24-25`). |
+| glance-api | `glance_api` | `group: glance-api`, **`host_in_groups: inventory_hostname in glance_api_hosts`** (`ansible/roles/glance/defaults/main.yml:6`) | `true` | `privileged: glance_api_privileged` (`:10`), **since 2026.2** `enable_cinder` and one of the iSCSI, Ceph or VAST Cinder backends (`:242-247`); `environment: glance_api_container_proxy` = `container_proxy` (`:9`, `:191`). This is the only service in scope that receives http(s)_proxy. Volumes (`:177-184`): `glance_file_datadir_volume:/var/lib/glance/` (default named volume `glance`), **`/dev/shm` always** (since 2025.1, `:182`), **`iscsi_info:/etc/iscsi` when cinder iSCSI is enabled** (`:183`), and **`/dev:/dev` whenever `glance_api_privileged`** (`:184`; 2026.1: only with iSCSI). **Since 2026.1:** a `wsgi` key (`glance.wsgi.api:application`, `:14`) and HAProxy `option httpchk GET /healthcheck` plus `http-check expect status 200` (`:24-25`). |
 
 **Removed in 2026.1: the `glance-tls-proxy` service.** glance-api runs under uWSGI and terminates the backend TLS itself
 (`service_uwsgi_config_tls_backend`, `glance-cert.pem` and `glance-key.pem`, `config.yml:49-70`); `glance_services`
-has only `glance-api` (`defaults/main.yml:2-42`), and the role has no `glance-tls-proxy` template any more. An old
-`glance_tls_proxy` container is stopped and removed only by `upgrade.yml:2-9` and `stop.yml:2-9`, not by deploy or
-reconfigure. The `glance_tls_proxy_healthcheck*` variables are still defined but used by nothing
+has only `glance-api` (`defaults/main.yml:2-42`), and the role has no `glance-tls-proxy` template any more. In 2026.1 an old
+`glance_tls_proxy` container was stopped and removed by `upgrade` and `stop`; **in 2026.2 no task removes it**
+(`upgrade.yml:1-8`, `stop.yml:1-7`). The `glance_tls_proxy_healthcheck*` variables are still defined but used by nothing
 (`defaults/main.yml:160-175`).
 
 **Critical mapping rule:**
@@ -156,12 +166,12 @@ is (`ansible/roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:
 | action | flow |
 |---|---|
 | deploy / reconfigure | `deploy.yml`: `register.yml` → `config.yml` → `check-containers.yml` → (`clone.yml` if dev) → `bootstrap.yml` → `meta: flush_handlers` (`ansible/roles/glance/tasks/deploy.yml:1-20`; `ansible/roles/glance/tasks/reconfigure.yml:2-3`). |
-| upgrade | `ansible/roles/glance/tasks/upgrade.yml:1-8`: **since 2026.1**, first stop and remove `glance_tls_proxy` (`:2-9`, `ignore_missing`); then `rolling_upgrade.yml` if `glance_enable_rolling_upgrade` (default `false`, `group_vars/all/glance.yml:14`), else `legacy_upgrade.yml`. **No `register.yml`** in either path, so endpoints are not refreshed on upgrade. |
+| upgrade | `ansible/roles/glance/tasks/upgrade.yml:1-8`: `rolling_upgrade.yml` if `glance_enable_rolling_upgrade` (default `false`, `group_vars/all/glance.yml:14`), else `legacy_upgrade.yml`. **No `register.yml`** in either path, so endpoints are not refreshed on upgrade. |
 | legacy upgrade | `config.yml` → `check-containers.yml` → `bootstrap_service.yml` (db sync, new image) → flush (`ansible/roles/glance/tasks/legacy_upgrade.yml:1-12`). It does **not** stop glance-api first. The docs claim "This upgrade method will stop APIs during database schema migrations" (`glance-guide.rst:146`), but the code does not do that: the old glance-api keeps serving while the new-image bootstrap migrates the schema, and `check-containers.yml` notifies the restart that the flush runs afterwards. |
 | rolling upgrade | see [§1.8](#18-operational-notes) |
 | deploy-containers | `check-containers.yml` only, then handlers (`ansible/roles/glance/tasks/deploy-containers.yml:2-3`) |
 | pull | `service-images-pull`. Only hosts where `host_in_groups` is true pull. |
-| stop | **since 2026.1:** remove `glance_tls_proxy` (`ansible/roles/glance/tasks/stop.yml:2-9`), then `service-stop` with `glance_services` (`stop.yml:2-7`) |
+| stop | `service-stop` with `glance_services` (`ansible/roles/glance/tasks/stop.yml:1-7`); the 2026.1 removal of `glance_tls_proxy` is gone |
 | precheck | `service-precheck` (groups exist) plus a free-port check on 9292 when glance_api is not running (`ansible/roles/glance/tasks/precheck.yml:1-29`). When `glance_backend_s3`, an assert that the four `glance_backend_s3_*` variables are defined (`precheck.yml:31-41`). **No check for the removed Swift store.** |
 | check | **Since 2025.1:** `check.yml` imports `service-check` ([§0](#0-cross-cutting-facts-apply-to-all-five-roles)). |
 | config | `config.yml` only. Nothing is notified, so nothing restarts. |
@@ -194,8 +204,8 @@ by 2024.1 is no longer listed in `config.json`, so it is no longer copied into t
 With Ceph, `glance-api.json.j2` copies the whole `ceph` directory to `/etc/ceph`
 (`ansible/roles/glance/templates/glance-api.json.j2:33-39`).
 
-`glance-api.json.j2:65-70` has
-`"permissions": [{"path": "/var/lib/glance", "owner": "glance:glance", "recurse": true}]`. `/var/lib/glance` is the
+`glance-api.json.j2:77-88` has, after the `0664` entry for the log files (since 2026.2),
+`{"path": "/var/lib/glance", "owner": "glance:glance", "recurse": true}`. `/var/lib/glance` is the
 `glance_file_datadir_volume` mount (`defaults/main.yml:179`), which with the file backend is the **entire image store**
 (`filesystem_store_datadir = /var/lib/glance/images/`, `templates/glance-api.conf.j2:60`). kolla_set_configs walks it
 and calls `os.chown` on every directory and file, unconditionally (kolla `kolla/docker/base/set_configs.py:423-494`).
@@ -248,8 +258,8 @@ reconfigure only adds registration, DB/user creation and the dev-mode clone (`de
 - **Cinder**: `enabled_backends` contains `cinder:cinder` whenever `enable_cinder` (`defaults/main.yml:203-204`;
   `glance-api.conf.j2:14-16`). **Since 2026.1:** a `[cinder]` store section with
   `cinder_catalog_info = block-storage::internalURL`, the CA file, and the `glance` service user in project `service`
-  (`glance-api.conf.j2:135-144`); this settles the 2025.1 open question on the catalog entry. The Cinder upgrade
-  now deletes the old `cinderv3` service ([§3](#3-cinder)). Nova uses `catalog_info = block-storage::internalURL`
+  (`glance-api.conf.j2:135-144`); this settles the 2025.1 open question on the catalog entry. The 2026.1 Cinder upgrade
+  deleted the old `cinderv3` service ([§3](#3-cinder)). Nova uses `catalog_info = block-storage::internalURL`
   (`ansible/roles/nova-cell/templates/nova.conf.j2:149`).
 - **Ceph**: one `[<backend name>]` section per entry of `glance_ceph_backends` (default `[rbd]`), with
   `rbd_store_user/pool` taken from the backend and `rbd_store_ceph_conf = /etc/ceph/<cluster>.conf`
@@ -266,8 +276,8 @@ reconfigure only adds registration, DB/user creation and the dev-mode clone (`de
   `defaults/main.yml:126-129`; `group_vars/all/s3.yml:4-7`).
 - **Barbican** (`glance-api.conf.j2:128-133`), **osprofiler** (`:120-126`), and
   `[cors] allowed_origin = {{ horizon_public_endpoint }}` (`:146-147`). **Removed in 2026.1:** the `[vmware]` section.
-- Cinder iSCSI flag toggles glance-api `/dev` and `iscsi_info`, and cinder iSCSI or `cinder_backend_ceph` toggles
-  `privileged` (`defaults/main.yml:10,185-186`). How glance uses these mounts is NOT AVAILABLE.
+- The Cinder iSCSI flag toggles glance-api's `iscsi_info`; **since 2026.2** `glance_api_privileged` (Cinder with the
+  iSCSI, Ceph or VAST backend) toggles both `privileged` and `/dev` (`defaults/main.yml:10,183-184,242-247`). How glance uses these mounts is NOT AVAILABLE.
 
 ### 1.8 Operational notes
 
@@ -505,7 +515,7 @@ defect: with `enable_cinder_backend_iscsi` but no LVM, compute hosts get no `isc
 | action | flow |
 |---|---|
 | deploy / reconfigure | `register.yml` → `config.yml` → `check-containers.yml` → (clone) → `bootstrap.yml` → flush (`ansible/roles/cinder/tasks/deploy.yml:1-19`) |
-| upgrade | `config.yml` **only on `groups['cinder-api'][0]`** (`ansible/roles/cinder/tasks/upgrade.yml:4-6`) → `bootstrap_service.yml` (db sync, new image, old services still running) (`:8-9`) → `config.yml` on all (`:11-12`) → `check-containers.yml` (`:14-15`) → flush, so **every cinder container that the check reports changed restarts in this flush**; with the new image that is every container on every host, cinder-volume and cinder-backup included; on upgrade a handler then pauses `cinder_rpc_version_startup_delay` (30 s) once (`:17-18`; `handlers/main.yml:71-81`; `defaults/main.yml:245`) → **`reload.yml`: `restart_container` of every enabled cinder container on the host again, "to remove RPC version pin"** (`upgrade.yml:20-21`; `ansible/roles/cinder/tasks/reload.yml:2-10`) → **since 2026.1: delete the `cinderv3` service (type `volumev3`) and its endpoints** through `service-ks-register` with `state: absent` (`upgrade.yml:23-35`, "Remove me in 2026.2") → `KOLLA_OSM` online migrations (`upgrade.yml:23-41`). No `register.yml`, so the `block-storage` service is not re-registered here; a cloud that never ran deploy or reconfigure under 2025.1 would have neither entry after the upgrade [CODE reasoning] ([§3.6](#36-bootstrap)). `upgrade` always runs with `kolla_serial=0` ([F19](../findings.md#f19)). |
+| upgrade | `config.yml` **only on `groups['cinder-api'][0]`** (`ansible/roles/cinder/tasks/upgrade.yml:4-6`) → `bootstrap_service.yml` (db sync, new image, old services still running) (`:8-9`) → `config.yml` on all (`:11-12`) → `check-containers.yml` (`:14-15`) → flush, so **every cinder container that the check reports changed restarts in this flush**; with the new image that is every container on every host, cinder-volume and cinder-backup included; on upgrade a handler then pauses `cinder_rpc_version_startup_delay` (30 s) once (`:17-18`; `handlers/main.yml:71-81`; `defaults/main.yml:245`) → **`reload.yml`: `restart_container` of every enabled cinder container on the host again, "to remove RPC version pin"** (`upgrade.yml:20-21`; `ansible/roles/cinder/tasks/reload.yml:2-10`) → `KOLLA_OSM` online migrations (`upgrade.yml:23-41`). The 2026.1 step that deleted the `cinderv3` service (type `volumev3`) between the two is gone in 2026.2, as its "Remove me in 2026.2" comment announced. No `register.yml`, so the `block-storage` service is not re-registered here; a cloud that never ran deploy or reconfigure under 2025.1 would have neither entry after the upgrade [CODE reasoning] ([§3.6](#36-bootstrap)). `upgrade` always runs with `kolla_serial=0` ([F19](../findings.md#f19)). |
 | deploy-containers | check-containers |
 | pull / stop | helpers |
 | precheck | groups; API port free; **at least one backend enabled** unless `skip_cinder_backend_check` (`ansible/roles/cinder/tasks/precheck.yml:30-45`); **`vgs cinder-volumes`** if LVM, **since 2026.1** on the hosts of `cinder-volume-multiple` or `cinder-volume-lvm` (`:47-57`); a coordination backend (valkey or etcd; **Redis removed in 2026.1**) is required when `cinder_backend_ceph` is on and the volume group (`cinder-volume-multiple` with LVM, else `cinder-volume`) has more than one host, unless `skip_cinder_backend_check` (`:59-67`); an assert on the four `cinder_backup_s3_*` variables when `cinder_backup_driver == "s3"` (`:69-79`); **since 2025.1:** an assert on the Lightbits variables (`:81-89`), and the two `cinder_cluster_name` checks: set with more than one `cinder-volume` host, empty with one, both skipped by `cinder_cluster_skip_precheck` (`:91-114`; `defaults/main.yml:346-347`). These two still count the plain `cinder-volume` group. |
@@ -554,7 +564,7 @@ and since 2025.1, no `kolla_action != "config"` guard.
 - Keystone: a `cinder` service of type `block-storage` with `/v3` endpoints (internal, public; since 2025.1); user `cinder` (admin
   in `service`); the `service` role granted to the cinder user in the `service` project
   (`defaults/main.yml:319-337`; `ansible/roles/cinder/tasks/register.yml:2-9`). **Since 2026.1:** `cinder_ks_services`
-  holds only the `block-storage` service, and the upgrade deletes `cinderv3` ([§3.3](#33-task-flow)). The role does not pass
+  holds only the `block-storage` service, and the 2026.1 upgrade deleted `cinderv3` (gone in 2026.2, [§3.3](#33-task-flow)). The role does not pass
   `service_ks_register_roles` (default `[]`, `ansible/roles/service-ks-register/defaults/main.yml:29`), so it does not
   create the `service` role itself; which component creates it before the grant is NOT AVAILABLE from these roles.
   Services and endpoints are registered on deploy/reconfigure, not on upgrade. Nova and, since 2026.1, Glance look the
@@ -644,8 +654,9 @@ and since 2025.1, no `kolla_action != "config"` guard.
 7. **Compute-host touchpoints:** the cinder role itself does not target computes. However, `iscsid` on computes (iscsi
    role) shares `iscsi_info`, nova-compute uses the cinder creds, and the RBD secret is shared with nova-libvirt.
    Enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to privileged with `/dev`, so **glance-api is
-   recreated** (`ansible/roles/glance/defaults/main.yml:10,185-186`). `cinder_backend_ceph` (with Cinder enabled) also
-   makes glance-api privileged, without `/dev` (`ansible/roles/glance/defaults/main.yml:10`).
+   recreated** (`ansible/roles/glance/defaults/main.yml:10,183-184`). **Since 2026.2** `cinder_backend_ceph` or the
+   VAST backend (with Cinder enabled) also makes glance-api privileged **with** `/dev`
+   (`ansible/roles/glance/defaults/main.yml:242-247`); 2026.1 gave Ceph the privilege without `/dev`.
 8. External Ceph: the guide still says cinder-volume and cinder-backup hosts belong in the `storage` group, otherwise "Cinder and related
    services relying on this group [will] fail" (`doc/source/reference/storage/external-ceph-guide.rst:179-188`). In the
    2026.1 sample inventory those groups inherit from `control` (§3.1), so this guide text matches only the `-lvm` and
@@ -653,7 +664,7 @@ and since 2025.1, no `kolla_action != "config"` guard.
 10. **Since 2026.1, LVM plus another backend:** the service runs on `cinder-volume-multiple`, but the Ceph and Huawei
    config tasks test the plain groups, so a `storage` host that is only in `cinder-volume-multiple` gets a
    `config.json` that lists a `ceph/` directory nobody wrote, and `kolla_set_configs` stops on the missing required
-   source ([F33](../findings.md#f33)). Not fixed in `stable/2026.1` at the time of the study; to be confirmed by the
+   source ([F33](../findings.md#f33)). Still holds in 23.0.0; to be confirmed by the
    community.
 11. **Since 2026.1, moving `cinder-volume`:** an inventory copied from the new sample puts `cinder_volume` and
    `cinder_backup` on the controllers; no task removes the containers left on the old storage hosts, and with three
@@ -759,7 +770,7 @@ code:
 
 - **Keystone**: `OPENSTACK_KEYSTONE_URL = "{{ horizon_keystone_url }}/v3"` (`_9998-kolla-settings.py.j2:90`), with
   `horizon_keystone_url` = `keystone_internal_url`, or `keystone_public_url` when `horizon_use_keystone_public_url`
-  (default False) (`defaults/main.yml:144,167`). `OPENSTACK_HOST = kolla_internal_fqdn` (`_9998-kolla-settings.py.j2:88`).
+  (default False) (`defaults/main.yml:143,166`). `OPENSTACK_HOST = kolla_internal_fqdn` (`_9998-kolla-settings.py.j2:88`).
   `OPENSTACK_ENDPOINT_TYPE = "internalURL"` (`_9998-kolla-settings.py.j2:160`), so Horizon talks to **every** service's internal endpoint from its
   own container.
 - **Sessions, since 2026.1:** with the DB backend, `SESSION_ENGINE = db` plus MariaDB
@@ -963,8 +974,8 @@ Glance's expand/migrate/contract runs only in the rolling path. A reconfigure wi
 cinder's `db sync` without its OSM step (kolla `kolla/docker/cinder/cinder-api/extend_start.sh:6-14`), while placement's
 bootstrap container runs both `db sync` and `db online_data_migrations` (kolla
 `kolla/docker/placement/placement-api/extend_start.sh:5-9`). A reconfigure also skips cinder's second "remove RPC version pin"
-restart, which only `ansible/roles/cinder/tasks/upgrade.yml:20-21` runs, and, since 2026.1, the deletion of the
-`cinderv3` service (`upgrade.yml:23-35`). In the other direction, a reconfigure registers the cinder `block-storage`
+restart, which only `ansible/roles/cinder/tasks/upgrade.yml:20-21` runs (in 2026.1 also the deletion of the
+`cinderv3` service, gone in 2026.2). In the other direction, a reconfigure registers the cinder `block-storage`
 service, which the upgrade skips. Whether a reconfigure with a new tag leaves cinder in a
 partially upgraded state is NOT AVAILABLE. See [Kolla images §4](../../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run).
 
@@ -994,7 +1005,7 @@ All the points below are to be confirmed by the community.
    longer arises from the CLI, since `upgrade` always runs with `kolla_serial=0` ([§1.8](#18-operational-notes) note 5;
    [F19](../findings.md#f19)).
 3. NOT AVAILABLE: Glance-api start time with a large NFS `glance_file_datadir_volume` (recursive chown,
-   `glance-api.json.j2:65-70`).
+   `glance-api.json.j2:83-87`).
 4. Answered from code in 2026.1: the glance cinder store looks up `block-storage::internalURL`, written in the new
    `[cinder]` section ([§1.7](#17-dependencies-from-templatesglance-apiconfj2)).
 5. NOT AVAILABLE: whether cinder-backup works with default `cinder_backup_driver=ceph` and `cinder_backend_ceph=false`

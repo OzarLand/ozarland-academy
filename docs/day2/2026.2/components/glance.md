@@ -16,6 +16,14 @@ the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all/
 §3](dependencies.md#3-control-plane-services)), and any restart is then a full Image API outage
 ([R20](../risk/risk-register.md#r20)).
 
+**Changed in 2026.2** [CODE]:
+
+- **Privileged with `/dev` for more backends:** `glance_api_privileged` is true with Cinder and the iSCSI, Ceph or
+  VAST backend, and now also mounts `/dev` (`roles/glance/defaults/main.yml:10`, `:184`, `:242-247`); with Ceph,
+  2026.1 gave the privilege without `/dev`, so such a cloud sees `glance_api` recreated.
+- **No `glance_tls_proxy` clean-up any more:** the removal at `upgrade` and `stop` is gone (below).
+- **Volumes and logs:** `/etc/localtime` is no longer mounted and `TZ` is passed ([F35](../reference/findings.md#f35)).
+
 **Since 2026.1** [CODE]:
 
 - **`glance-api` runs under uWSGI, and the TLS proxy container is gone.** The command is
@@ -23,13 +31,11 @@ the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all/
   `service-uwsgi-config` with a 64 MB chunked-input limit (`roles/glance/tasks/config.yml:49-70`). With
   `glance_enable_tls_backend`, uWSGI itself serves HTTPS on `api_interface_address:glance_api_listen_port`
   (`roles/service-uwsgi-config/templates/uwsgi.ini.j2:11-14`), where in 2025.1 a `glance_tls_proxy` HAProxy container
-  listened and `glance-api` bound to `127.0.0.1` (2025.1 `roles/glance/templates/glance-tls-proxy.cfg.j2:45`,
-  2025.1 `roles/glance/templates/glance-api.conf.j2:9-13`). The HAProxy frontends now point straight at `glance-api`,
+  listened and `glance-api` bound to `127.0.0.1`. The HAProxy frontends now point straight at `glance-api`,
   with `ssl verify` on the members when the TLS backend is on (`roles/glance/defaults/main.yml:60-65`).
-  `upgrade.yml` and `stop.yml` remove `glance_tls_proxy` (`roles/glance/tasks/upgrade.yml:2-9`,
-  `roles/glance/tasks/stop.yml:2-9`); `deploy` and `reconfigure` do not. [NOT AVAILABLE] What happens when a cloud
-  with the TLS backend runs the 2026.1 `deploy` before `upgrade`, with the old proxy still holding the port; to be
-  confirmed by the community.
+  In 2026.1 `upgrade.yml` and `stop.yml` removed `glance_tls_proxy`; **in 2026.2 both tasks are gone**
+  (`roles/glance/tasks/upgrade.yml:1-8`, `roles/glance/tasks/stop.yml:1-7`), so a proxy container that a cloud still
+  carries is no longer removed.
 - **Health checks:** the HAProxy backends check `GET /healthcheck` with an expected 200, and the container
   healthcheck calls `/healthcheck`, over HTTPS with the TLS backend (`roles/glance/defaults/main.yml:25-26`, `:39-40`,
   `:145-150`).
@@ -157,8 +163,10 @@ check around a run and what stays open; the service card follows them.
   host of `glance-api` (`group_vars/all/glance.yml:17`) [CODE].
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:
   enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to privileged with `/dev`, so glance-api is
-  recreated. In 2026.2 `cinder_backend_ceph` (with Cinder enabled) still makes glance-api privileged, without `/dev`
-  (`roles/glance/defaults/main.yml:10`, `roles/glance/defaults/main.yml:183-183`) [CODE].
+  recreated. **Changed in 2026.2:** one variable, `glance_api_privileged`, now sets both: with Cinder enabled and the
+  iSCSI, Ceph or the new VAST backend, glance-api is privileged **and** mounts `/dev`
+  (`roles/glance/defaults/main.yml:10`, `:184`, `:242-247`). A cloud with `cinder_backend_ceph` therefore sees
+  glance-api recreated with `/dev` at the first 2026.2 run (2026.1 made it privileged without `/dev`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `--skip-tags haproxy` when you don't
   intend to change frontends; a `-t glance` run renders the frontends without restarting HAProxy
   ([F18](../reference/findings.md#f18)).
@@ -225,7 +233,7 @@ check around a run and what stays open; the service card follows them.
 - **Upgrade paths** [CODE]: `upgrade.yml` runs `rolling_upgrade.yml` when `glance_enable_rolling_upgrade` (default
   `no`, `group_vars/all/glance.yml:14`), else `legacy_upgrade.yml` (`roles/glance/tasks/upgrade.yml:1-8`). The legacy path
   renders the config, checks the containers, runs the `db_sync` bootstrap, then flushes the handlers
-  (`roles/glance/tasks/legacy_upgrade.yml:1-12`), so every `glance_api` restarts at once; in 2026.1 `upgrade` always
+  (`roles/glance/tasks/legacy_upgrade.yml:1-12`), so every `glance_api` restarts at once; in 2026.2 `upgrade` always
   runs with `kolla_serial=0` ([F19](../reference/findings.md#f19)). The
   rolling path stops `glance_api` on `glance_api_hosts[0]` after rendering its config, runs the `expand` and `migrate`
   one-shots there (`KOLLA_UPGRADE` with `GLANCE_DB_EXPAND` or `GLANCE_DB_MIGRATE`), renders the config of the other
