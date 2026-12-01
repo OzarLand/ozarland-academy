@@ -24,7 +24,7 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 > - **Since 2025.1** [CODE] ([§3](#3-what-restarts-code)): a change restarts only the containers whose own files
 >   or definition changed (an `ml2_conf.ini` override restarts `neutron_server` alone); `reconfigure` cannot be batched,
 >   so use `deploy -t neutron -e kolla_serial=N` or `--limit` ([F19](../reference/findings.md#f19)); Linux Bridge is
->   gone; the first 2026.1 run recreates most neutron containers (agent wrappers on by default, uWSGI). What an agent restart does to existing connectivity
+>   gone, and since 2026.2 so are the legacy upgrade path, Infoblox and the OVN DHCP agent; the first 2026.2 run recreates every neutron container (no `/etc/localtime` mount, new `TZ`, [F35](../reference/findings.md#f35)). What an agent restart does to existing connectivity
 >   is [NOT AVAILABLE] ([§4](#4-impact-on-networking)).
 
 > [!WARNING]

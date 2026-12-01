@@ -42,7 +42,8 @@ them.
 >   lose `--db-nb-addr`/`--db-sb-addr` (`roles/ovn-db/defaults/main.yml:113-128`); the Debian-only relay command line is
 >   gone (`:111-112`); `ovn-northd` takes `ovn_northd_cmdline_extras` (`:145`); and the `setup-ovs` tasks run through
 >   `ansible-runner` in the 2026.1 `kolla_toolbox` image ([F23](../reference/findings.md#f23)). The first 2026.1 run
->   therefore recreates every OVN container, all DB members at once. Rocky 10 images carry OVN
+>   therefore recreated every OVN container, all DB members at once, and the first 2026.2 run does it again (no
+>   `/etc/localtime` mount, new `TZ`, [F35](../reference/findings.md#f35)). Rocky 10 images carry OVN
 >   26.03 in 2026.2 too, and Kolla 2026.2 no longer builds CentOS Stream images (kolla `kolla/docker/base/Dockerfile.j2:40-41`). What the DB cluster does when all members restart on a new OVN
 >   release: [NOT AVAILABLE], to be confirmed by the community.
 

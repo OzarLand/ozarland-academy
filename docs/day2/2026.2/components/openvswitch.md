@@ -38,8 +38,9 @@ dependencies and the evidence, what to check around a run and what stays open; t
 >   `roles/openvswitch/defaults/main.yml:24`, passed by the handler, `roles/openvswitch/handlers/main.yml:38`, and
 >   compared by the check, `roles/service-check-containers/tasks/main.yml:22`), added with the OpenStack network
 >   exporter for Prometheus (upstream commit `23e8a4ebf`); neither container mounts `/etc/timezone` any more. Both are
->   container-definition changes, so the first 2026.1 run recreates `openvswitch_vswitchd` on every `openvswitch` host
->   of the batch [CODE].
+>   container-definition changes, so the first 2026.1 run recreated `openvswitch_vswitchd` on every `openvswitch` host
+>   of the batch; the first 2026.2 run does it again, for the `/etc/localtime` mount and the `TZ` variable
+>   ([F35](../reference/findings.md#f35)) [CODE].
 
 ## Where to look
 

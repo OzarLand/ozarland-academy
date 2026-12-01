@@ -1,13 +1,13 @@
 ---
 title: Troubleshooting
-description: Index of the surprising behaviours of kolla-ansible 2026.1 runs that the study documents, by symptom, with the section that explains each one.
+description: Index of the surprising behaviours of kolla-ansible 2026.2 runs that the study documents, by symptom, with the section that explains each one.
 tags: [tags, handlers, serial, limit, check-mode, kolla-set-configs, one-shot, images, upgrade, pull, podman, haproxy, rabbitmq, ovn, bugs, unknowns, risk]
 ---
 
 # Troubleshooting
 
 Where to look when a `kolla-ansible` run did something unexpected, or did nothing. Each row of the [symptom
-index](#symptom-index) names what an operator sees, restates in one or two sentences what the study says the 2026.1
+index](#symptom-index) names what an operator sees, restates in one or two sentences what the study says the 2026.2
 code does, and links to the section that establishes it. The page also says where to look for one component, what is
 already known as a bug or as an open point, and which checks the study names.
 
@@ -15,12 +15,12 @@ already known as a bug or as an open point, and which checks the study names.
 
 > [!IMPORTANT]
 > The study rests only on reading source code: kolla-ansible `23.0.0`, the kolla image repository `23.0.0`,
-> ansible-collection-kolla `stable/2026.1` (commit `ab3f6c2`) and the ansible-core 2.21.7 source. Nothing was run against a host, there are
+> ansible-collection-kolla `stable/2026.2` (commit `ab3f6c2`) and the ansible-core 2.21.7 source. Nothing was run against a host, there are
 > no timings, and every statement about data-plane or VM impact is [NOT AVAILABLE] ([Limits of this
-> study](../reference/method-and-limits.md#limits-of-this-study)). All conclusions come from the 2026.1 implementation.
+> study](../reference/method-and-limits.md#limits-of-this-study)). All conclusions come from the 2026.2 implementation.
 > Where a row says "no longer" or "fixed", it keeps a symptom that an earlier release produced and says what the
-> 2026.1 code does instead; "since 2025.1" marks a symptom that 2025.1 introduced and 2026.1 keeps, and "new in
-> 2026.1" one that the 2025.1 code did not produce. Docker
+> 2026.2 code does instead; "since 2025.1" or "since 2026.1" marks a symptom that release introduced and 2026.2 keeps,
+> and "since 2026.2" one that the 2026.1 code did not produce. Docker
 > is the default engine; the Podman paths were read in the code only. What a lab run has not confirmed is left for the
 > community to confirm.
 >
@@ -57,7 +57,11 @@ carries none.
 | Fleet-wide restarts after an `enable_*` flag changed | A global flag is rendered into per-host files on every host that uses it ([F6](../reference/findings.md#f6)) [CODE]. | [Why a small change creates a large workload](../risk/small-change-large-workload.md); [R2](../risk/risk-register.md#r2) |
 | A container restarts on every `deploy`/`reconfigure` | **Since 2025.1** ([F21](../reference/findings.md#f21)) [CODE]: once an entry is dropped from a container's `config.json`, `kolla_set_configs --check` reports drift on every run, because nothing removes the recorded destination from the container's state; it stops only when the container is recreated. | [Known bugs and limitations](known-bugs-and-limitations.md) (rows `kolla images`); [Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes) |
 | A container restarted on a run where nothing was changed | A restart needs drift: a missing container, a compared parameter, a systemd unit text or a `kolla_set_configs --check` change ([Drift](../operations/index.md#drift)) [CODE]. [NOT AVAILABLE] Whether, on an unchanged cloud, every check reports ok. | [Repository architecture §4.3](../concepts/repository-architecture.md#43-the-config--check--handler-pattern); [What is not known, "Predicting a run"](what-is-not-known.md#predicting-a-run) |
-| The first `deploy` or `reconfigure` after the upgrade restarted containers whose config had not changed | **Holds again in 2026.2** [CODE], for other reasons than in 2025.1 ([F16](../reference/findings.md#f16)): on Debian and Ubuntu the `/etc/timezone` volume is gone from the container definitions, so every container that 2025.1 created is recreated; the messaging services render a new prefetch; overrides render with `lstrip_blocks` ([F27](../reference/findings.md#f27)). A service that `kolla-ansible upgrade` has not reached also moves to its 2026.1 image. | [Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261); [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20262-run-on-a-cloud-deployed-by-20261); [R26](../risk/risk-register.md#r26) |
+| The first `deploy` or `reconfigure` after the upgrade restarted containers whose config had not changed | **Holds again in 2026.2** [CODE], for other reasons than in 2025.1 ([F16](../reference/findings.md#f16)) and 2026.1: the `/etc/localtime` mount is gone from the container definitions and every container gets a `TZ` variable, so every container that 2026.1 created is recreated, on every OS family ([F35](../reference/findings.md#f35)). A service that `kolla-ansible upgrade` has not reached also moves to its 2026.2 image. | [Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261); [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20262-run-on-a-cloud-deployed-by-20261); [R26](../risk/risk-register.md#r26) |
+| Keystone did not answer during the upgrade | **Since 2026.2** ([F34](../reference/findings.md#f34)) [CODE]: `upgrade` removes the `keystone` container on every Keystone host at once, then starts `keystone_api`; how long the gap lasts is [NOT AVAILABLE] ([Q26](open-questions.md#q26)). | [Keystone](../components/keystone.md); [R36](../risk/risk-register.md#r36) |
+| A service fails to authenticate after a password rotation | **Since 2026.2** ([F36](../reference/findings.md#f36)) [CODE]: `update_keystone_service_user_passwords` defaults to `false`, so the new password reaches the service config but not the Keystone user; set it to `true` for the run that applies the rotation. | [Keystone](../components/keystone.md) |
+| Computes left their availability zone after a `deploy` or `reconfigure` | **Since 2026.2** ([F37](../reference/findings.md#f37)) [CODE]: once one compute has `nova_compute_availability_zone` in the inventory, every AZ aggregate is reconciled with `purge_hosts: true`. | [Nova](../components/nova.md); [R37](../risk/risk-register.md#r37) |
+| `prechecks` failed on `proxysql-ca.pem` | **Since 2026.2** ([F38](../reference/findings.md#f38)) [CODE]: with internal database TLS and ProxySQL, the file must be in `kolla_certificates_dir`. | [MariaDB/Galera](../components/mariadb.md); [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20262-run-on-a-cloud-deployed-by-20261) |
 | `ovn_controller` restarted on every chassis on the first run after the upgrade | **Since 2025.1** [CODE]: the Southbound relays are on by default, so on a cloud that had them off the chassis are pointed at the relays and their config changes. In 2026.2, on Debian and Ubuntu, the removed `/etc/timezone` volume also recreates the container ([R26](../risk/risk-register.md#r26)). | [R33](../risk/risk-register.md#r33); [OVN](../components/ovn.md) |
 | A container that was stopped, or that keeps exiting, was restarted by the run | With Docker, exit code 137 of the check or a client error is drift; with Podman a container that is not `running` is drift before any exec, and other codes fail the task [CODE]. | [Drift](../operations/index.md#drift); [Kolla images §3.3](../concepts/kolla-images.md#33-exit-codes) |
 | A config change written earlier by `genconfig`, or by hand, was applied by a later, unrelated run | Any later run that reaches those hosts and compares the containers applies the pending drift [CODE]. | [Controlled batches §2](../operations/controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern) (caveats) |
@@ -230,16 +234,16 @@ dependencies](../components/dependencies.md) and [Database operations](../operat
 ## Is it known?
 
 - [Known bugs and limitations](known-bugs-and-limitations.md) — the limitations and bugs found in `23.0.0`, by
-  area, with their status against 2025.1
-- [Findings](../reference/findings.md) — the headline findings [F1–F33](../reference/findings.md#f1); [F23 to
-  F33](../reference/findings.md#f23) are since 2026.1 or 22.2.0, [F18 to F22](../reference/findings.md#f18) are since
+  area, with their status against 2026.1 and 2025.1
+- [Findings](../reference/findings.md) — the headline findings [F1–F38](../reference/findings.md#f1); [F34 to
+  F38](../reference/findings.md#f34) are since 2026.2, [F23 to F33](../reference/findings.md#f23) since 2026.1 or 22.2.0, [F18 to F22](../reference/findings.md#f18) are since
   2025.1, and [F1](../reference/findings.md#f1) (loop-notify) no longer holds
-- [Open questions](open-questions.md) — [Q1–Q25](open-questions.md#q1), with their status in 2026.1
+- [Open questions](open-questions.md) — [Q1–Q27](open-questions.md#q1), with their status in 2026.2
 - [What is not known](what-is-not-known.md) — what the sources do not establish, grouped by topic
 - [Fact sheet corrections](../reference/factsheets/index.md#verification-and-errata) — the corrections to the Ussuri
   fact sheets
-- [Risk register](../risk/risk-register.md) — the risks [R1–R35](../risk/risk-register.md#r1), with their status in
-  2026.1
+- [Risk register](../risk/risk-register.md) — the risks [R1–R37](../risk/risk-register.md#r1), with their status in
+  2026.2
 
 ## Checks the corpus names
 
@@ -248,7 +252,7 @@ The checks that the study names before and after a run, as links. This page adds
 | Page | What it lists |
 |---|---|
 | [Pre-execution checklist](../operations/pre-execution-checklist.md) | Know the diff, health gates, workload gates, scope and rollback material, before every production run. |
-| [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20262-run-on-a-cloud-deployed-by-20261) | What to settle and check before the first 2026.1 run on a cloud deployed by 2025.1. |
+| [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20262-run-on-a-cloud-deployed-by-20261) | What to settle and check before the first 2026.2 run on a cloud deployed by 2026.1. |
 | [Predict and inspect a run](../operations/predict-a-run.md) | The commands that show what a run would target, render and restart. |
 | [Reconfigure a single service §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure) | Verification before and after a service run. |
 | [Reconfigure Nova §6](../operations/reconfigure-nova.md#6-operational-risks-and-verification) | Verification before and after a Nova run. |

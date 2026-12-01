@@ -5,7 +5,7 @@ tags: [nova, libvirt, dependencies, one-shot, upgrade, quorum-queues, uwsgi, unk
 remember:
   - "Loop-notify is gone: a change of nova-compute's own files restarts <code>nova_compute</code> only; <code>nova_libvirt</code> and <code>nova_ssh</code> restart only when their own files, image or unit change. <span class=\"ev ev-code\">CODE</span>"
   - "In 2026.2 the cell mappings are never updated: <code>nova_cell_settings | bool</code> is always false, so <code>create_cell</code> runs on every deploy and <code>update_cell</code> never runs (F32). <span class=\"ev ev-code\">CODE</span>"
-  - "The first 2026.1 run recreates the nova containers on every compute: new images, no <code>/etc/timezone</code> volume on Debian and Ubuntu, and <code>rabbit_qos_prefetch_count = 50</code> in every <code>nova.conf</code>. <span class=\"ev ev-code\">CODE</span>"
+  - "The first 2026.2 run recreates the nova containers on every compute: new images, no <code>/etc/localtime</code> mount and a new <code>TZ</code> variable, on every OS family (F35). <span class=\"ev ev-code\">CODE</span>"
   - "Whether running VMs survive a <code>nova_libvirt</code> restart is not established by these sources. <span class=\"ev ev-na\">NOT AVAILABLE</span>"
   - "<code>reconfigure</code> and <code>upgrade</code> cannot be batched in 2026.2; a batched Nova change is <code>deploy -e kolla_serial=N</code>, and a batched upgrade is not possible through the CLI. <span class=\"ev ev-code\">CODE</span>"
 scenarios:
@@ -78,9 +78,9 @@ same.
 >   test `nova_cell_settings | bool`, which ansible-core 2.21 always evaluates to false for a cell dict or `None`. So
 >   `create_cell` runs on every deploy and reconfigure, and `update_cell` never runs, even when a cell's transport or
 >   database URL changed [CODE] ([§4](#4-the-nova-plays-step-by-step-ansiblenovayml)).
-> - **Since 2026.1, on every compute:** new images, no `/etc/timezone` volume on Debian and Ubuntu, and
->   `rabbit_qos_prefetch_count = 50` in every `nova.conf`, so the first 2026.1 run recreates `nova_compute`,
->   `nova_libvirt` and `nova_ssh` on every compute [CODE] ([§2.4](#24-operational-dependencies-what-restarts-what)).
+> - **Since 2026.2, on every compute:** new images, no `/etc/localtime` mount and a new `TZ` variable
+>   ([F35](../reference/findings.md#f35)), so the first 2026.2 run recreates `nova_compute`, `nova_libvirt` and
+>   `nova_ssh` on every compute; in 2026.1 the causes were the `/etc/timezone` volume and the RabbitMQ prefetch [CODE] ([§2.4](#24-operational-dependencies-what-restarts-what)).
 > - **Since 2026.1, named cells** get their own database user `nova_<cell name>` [CODE]
 >   ([§2.1](#21-installation-deploy-time-dependencies)).
 > - **Since 2025.1, on every compute:** a `compute_id` file built from a Nova API answer

@@ -5,7 +5,7 @@ tags: [keystone, glance, placement, cinder, heat, haproxy, reconfigure, tags, on
 remember:
   - "Since 2025.1: a service tag no longer restarts HAProxy. <code>-t &lt;svc&gt;</code> rewrites <code>services.d/&lt;svc&gt;*.cfg</code>, but only a run with <code>-t haproxy</code> (or no tag) applies it, with a staged HAProxy restart. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: only the containers that drifted restart, not all the service's containers on the host; and <code>reconfigure</code> always runs every host at once (<code>kolla_serial=0</code>), so a change common to all hosts restarts the service on all its hosts together. <span class=\"ev ev-code\">CODE</span>"
-  - "A service that <code>kolla-ansible upgrade</code> has not reached drifts on every host on its first 2026.1 reconfigure: its image tag changes (and the reconfigure skips the role's upgrade tasks), and on Debian and Ubuntu hosts its containers lose the <code>/etc/timezone</code> volume. Upgrade it first. <span class=\"ev ev-code\">CODE</span>"
+  - "A service that <code>kolla-ansible upgrade</code> has not reached drifts on every host on its first 2026.2 reconfigure: its image tag changes (and the reconfigure skips the role's upgrade tasks), and its containers lose the <code>/etc/localtime</code> mount and gain a <code>TZ</code> variable. Upgrade it first. <span class=\"ev ev-code\">CODE</span>"
   - "The service API is unavailable while its containers restart, with up to <code>docker_graceful_timeout</code> (60 s by default) between SIGTERM and SIGKILL."
   - "To stage a service change host by host, use <code>deploy -e kolla_serial=1</code> or <code>--limit</code>: <code>reconfigure -e kolla_serial=1</code> is overridden. <span class=\"ev ev-code\">CODE</span>"
 impact: [restarts-on-drift]
@@ -25,15 +25,15 @@ scenarios:
         why: "This is the \"before\" verification of §3 (a copy of the frontend, genconfig, the check as root in each container, a diff). <code>deploy</code> runs the same tasks as <code>reconfigure</code> and honours <code>kolla_serial</code>, and the window avoids R24."
     see: "3-sequence-impact-risks-and-verification-of--t-svc-reconfigure"
   - title: "The first keystone reconfigure after moving the deploy host to 2026.1"
-    situation: "Your cloud was deployed with 2025.1 on Ubuntu hosts with Docker, and the deploy host now runs 2026.1; <code>kolla-ansible upgrade</code> has not been run yet. You want to change one keystone option and plan <code>kolla-ansible reconfigure -i multinode -t keystone</code>, expecting nothing else to change because no other keystone setting moved."
+    situation: "Your cloud was deployed with 2026.1 on Ubuntu hosts with Docker, and the deploy host now runs 2026.2; <code>kolla-ansible upgrade</code> has not been run yet. You want to change one keystone option and plan <code>kolla-ansible reconfigure -i multinode -t keystone</code>, expecting nothing else to change because no other keystone setting moved."
     ask: "What would you do?"
     choices:
       - text: "Run it at any time: with no other change, only the keystone container restarts."
         verdict: "avoid"
-        why: "The first 2026.1 check reports drift on every keystone container: its image (the 2026.1 tag), and, on Ubuntu, the <code>/etc/timezone</code> volume that 2026.1 no longer renders. Keystone would be recreated on all its hosts at once on the 2026.1 image, without its upgrade tasks <span class=\"ev ev-code\">CODE</span>."
+        why: "The first 2026.2 check reports drift on every keystone container: its image (the 2026.2 tag), the <code>/etc/localtime</code> mount that 2026.2 no longer renders and the missing <code>TZ</code> variable. The 2026.2 code would also start <code>keystone_api</code> beside the old <code>keystone</code> container, on the 2026.2 image and without the upgrade tasks, which alone remove <code>keystone</code> <span class=\"ev ev-code\">CODE</span>."
       - text: "Run <code>kolla-ansible upgrade</code> (keystone included) first, in its own window; then plan the reconfigure, check the <code>services.d/keystone.cfg</code> diff, and apply a frontend change with <code>-t haproxy</code> afterwards."
         verdict: "best"
-        why: "A <code>reconfigure</code> compares the image too, so it would move keystone to the 2026.1 image through the deploy path, without the database upgrade handlers of <code>roles/keystone/tasks/upgrade.yml</code> <span class=\"ev ev-code\">CODE</span>. The upgrade also recreates the containers with the 2026.1 volume list. A changed frontend is not applied by <code>-t keystone</code> in 2026.1, so it needs its own <code>-t haproxy</code> run (§3)."
+        why: "A <code>reconfigure</code> compares the image too, so it would move keystone to the 2026.2 image through the deploy path, without the database upgrade handlers of <code>roles/keystone/tasks/upgrade.yml</code> <span class=\"ev ev-code\">CODE</span>. The upgrade also replaces <code>keystone</code> with <code>keystone_api</code>, with Keystone down meanwhile (R36). A changed frontend is not applied by <code>-t keystone</code> in 2026.2, so it needs its own <code>-t haproxy</code> run (§3)."
       - text: "Add <code>--limit control01</code> to restart only one host."
         verdict: "risky"
         why: "<code>--limit</code> narrows every play to <code>control01</code>: the other keystone hosts keep the old configuration until a later run, and the loadbalancer hosts are not in the limit, so the frontend file waits too. It does not avoid the image change; it only splits the restarts over several runs."
@@ -80,9 +80,9 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 > - **HAProxy ([§3](#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure)):** since 2025.1, a service
 >   tag rewrites the frontend file but never restarts HAProxy; the new frontend is applied by the next run with
 >   `-t haproxy` (or no tag), backups first and the VIP holder last.
-> - **First 2026.1 run on a 2025.1 cloud:** a service that `kolla-ansible upgrade` has not reached drifts on every
->   host: its image tag changes, and the reconfigure skips the role's upgrade tasks; on Debian and Ubuntu hosts its
->   containers lose the `/etc/timezone` volume. Upgrade it first ([§3](#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure)).
+> - **First 2026.2 run on a 2026.1 cloud:** a service that `kolla-ansible upgrade` has not reached drifts on every
+>   host: its image tag changes, and the reconfigure skips the role's upgrade tasks; its containers lose the
+>   `/etc/localtime` mount and gain a `TZ` variable ([F35](../reference/findings.md#f35)). Upgrade it first ([§3](#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure)).
 > - **Keep the frontend file untouched:** `--skip-tags haproxy` ([§1.2](#12-avoid-touching-haproxy-during-a-service-run)).
 
 > [!WARNING]

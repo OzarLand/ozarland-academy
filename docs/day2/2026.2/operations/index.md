@@ -30,12 +30,11 @@ CLI is a Python program, and its options follow the sub-command (`kolla-ansible 
 >   apply in controlled batches §1.2](controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure)).
 >   Every play sets `max_fail_percentage`, default 100, which never stops a play early; lower it to stop a rolling run
 >   on failures ([§1.3](controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
-> - **First 2026.1 run on a cloud deployed by 2025.1:** expect restarts and recreations whose operator config did not
->   change: on Debian and Ubuntu hosts the `/etc/timezone` volume is gone, and the RabbitMQ prefetch, the Galera
->   options and the rendering of overrides changed ([F27](../reference/findings.md#f27),
->   [F30](../reference/findings.md#f30)). `prechecks` now fail on the default registry and on EL9 hosts
->   ([F26](../reference/findings.md#f26)), and `kolla_toolbox` must run its 2026.1 image before the other services
->   ([F23](../reference/findings.md#f23)). How to see them before the run: [Predict and inspect a run
+> - **First 2026.2 run on a cloud deployed by 2026.1:** expect every container to be recreated, whose operator config
+>   did not change: the `/etc/localtime` mount is gone and a `TZ` variable is added ([F35](../reference/findings.md#f35));
+>   `upgrade` takes Keystone down while it replaces `keystone` with `keystone_api` ([F34](../reference/findings.md#f34)).
+>   `prechecks` now fail on Debian bookworm and CentOS hosts, and without `proxysql-ca.pem` when internal database TLS is on
+>   ([F38](../reference/findings.md#f38)). How to see them before the run: [Predict and inspect a run
 >   §2](predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261); what to settle first: [Pre-execution
 >   checklist §2](pre-execution-checklist.md#2-first-20262-run-on-a-cloud-deployed-by-20261).
 > - **Recommended pattern:** `genconfig`, then `deploy-containers --limit` batch by batch, with its caveats [CODE]
@@ -121,8 +120,9 @@ Since 2025.1, the check also reports a command that differs from `/run_command` 
 ([F14](../reference/findings.md#f14), [F21](../reference/findings.md#f21)). **Since 2026.1:** every comparison
 runs, instead of stopping at the first difference, and the result lists each one in `comparison_failures`
 ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)).
-The unit template is unchanged since 2025.1; the volume comparison is what makes the first 2026.1 check report drift
-for a container that 2025.1 created on a Debian or Ubuntu host (the removed `/etc/timezone` volume).
+The unit template is unchanged since 2025.1; the volume and environment comparisons are what make the first 2026.2
+check report drift for a container that 2026.1 created (the removed `/etc/localtime` mount and the new `TZ` variable,
+[F35](../reference/findings.md#f35)).
 
 ## Code guarantees and environment dependence
 
@@ -161,9 +161,10 @@ that establishes it. The 2024.1 list had loop-notify as its second item; it has 
 ## Related
 
 - [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) (what each tag executes)
-- [Risk register](../risk/risk-register.md) (risks [R1–R33](../risk/risk-register.md#r1))
+- [Risk register](../risk/risk-register.md) (risks [R1–R37](../risk/risk-register.md#r1))
 - [Technical findings](../reference/findings.md) (the 2026.1 findings [F23](../reference/findings.md#f23) to
-  [F33](../reference/findings.md#f33), several of them behind the first 2026.1 run)
+  [F33](../reference/findings.md#f33), and the 2026.2 findings [F34](../reference/findings.md#f34) to
+  [F38](../reference/findings.md#f38), several of them behind the first 2026.2 run)
 - [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) (nova-libvirt restarts)
 - [Tag index](../risk/tag-index.md) and [What is not known](../troubleshooting/what-is-not-known.md) (tag index,
   everything marked [NOT AVAILABLE])

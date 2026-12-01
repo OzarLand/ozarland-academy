@@ -14,7 +14,7 @@ quiz:
     answer: 2
     explain: "<span class=\"ev ev-na\">NOT AVAILABLE</span> (Q1): the sources do not establish where libvirtd puts QEMU processes, whether QEMU survives the stop of the container, or whether libvirtd re-attaches to running domains when it starts."
     see: "running-vms-and-compute-hosts"
-  - q: "A 2025.1 cloud still has classic queues left. What does the study establish about its first 2026.1 run?"
+  - q: "A cloud still has classic queues left. What does the study establish about its first 2026.2 run?"
     options: ["Nothing: classic queues are still accepted", "Quorum queues are the only choice, so the classic queues must be migrated first; what oslo.messaging would do with them is not known", "oslo.messaging converts the classic queues to quorum queues during the restart"]
     answer: 1
     explain: "Quorum queues are the only choice since 2025.1 <span class=\"ev ev-code\">CODE</span> (F17). What oslo.messaging does with existing classic queues, and how long a manual migration takes, is <span class=\"ev ev-na\">NOT AVAILABLE</span> (Q16)."
@@ -34,10 +34,10 @@ quiz:
 # What is not known
 
 What the sources do not establish, grouped by topic. Each line restates the open point and links to the sections that
-mark it [NOT AVAILABLE]; nothing here is an answer. The open questions [Q1–Q25](open-questions.md#q1) are in [Open
-questions](open-questions.md). Every point was checked against the 2026.1 pages that mark it: points the 22.2.0 code
+mark it [NOT AVAILABLE]; nothing here is an answer. The open questions [Q1–Q27](open-questions.md#q1) are in [Open
+questions](open-questions.md). Every point was checked against the 2026.2 pages that mark it: points the 23.0.0 code
 settles, or that concern earlier code which no longer exists, were removed or narrowed, and the row says so. Points new
-in 2026.1 are marked "Since 2026.1", points since 2025.1 "Since 2025.1"; points first raised in 2024.1 keep "From
+in 2026.2 are marked "Since 2026.2", in 2026.1 "Since 2026.1", points since 2025.1 "Since 2025.1"; points first raised in 2024.1 keep "From
 2024.1". No point here was run on a
 lab: each is left for the community to confirm, and feedback is welcome through an issue on the repository.
 
@@ -113,7 +113,9 @@ lab: each is left for the community to confirm, and feedback is welcome through 
 | Whether `neutron-db-manage … upgrade head`, run by a tag change applied with `deploy`, applies contract migrations under live old-version servers, and what that does to them. | [Update container images §4](../operations/update-container-images.md#4-risks), [Risk register](../risk/risk-register.md#matrix) ([R12](../risk/risk-register.md#r12)) |
 | New since 2025.2, present in 2026.2: what `nova-manage cell_v2 create_cell` does when the cell tasks call it on every run with a URL that no cell has, now that `Update cell` never runs ([F32](../reference/findings.md#f32)). | [Findings](../reference/findings.md#headline-findings) ([F32](../reference/findings.md#f32)), [Nova deep dive §7](../components/nova-deep-dive.md#7-upgrade-path-specifics), [Risk register](../risk/risk-register.md#matrix) ([R3](../risk/risk-register.md#r3)) |
 | Whether `glance-manage db_load_metadefs`, without `--merge`, only adds namespaces that are not yet in the DB. | [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) (row `glance-api`) |
-| Re-asked for 2026.1, the first 2026.1 run on a cloud deployed by 2025.1 ([Q20](open-questions.md#q20)): on Debian and Ubuntu hosts the removed `/etc/timezone` volume, and everywhere the new prefetch and the other changed inputs, at its check, every container that no 2026.1 run has recreated or restarted yet [CODE, [R26](../risk/risk-register.md#r26)]; not established is what else drifts on a given cloud, which overrides render differently with `lstrip_blocks` ([Q25](open-questions.md#q25)), and what these restarts and recreations do to running VMs. | [Nova](../components/nova.md#known-limits-and-open-points), [iSCSI](../components/iscsi.md#known-limits-and-open-points), [Findings](../reference/findings.md#headline-findings) ([F27](../reference/findings.md#f27)), [Risk register](../risk/risk-register.md#matrix) ([R26](../risk/risk-register.md#r26)), [Kolla images §2.3](../concepts/kolla-images.md#23-kolla_set_configs-copy-and-permissions), [Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261), [Open questions](open-questions.md) |
+| Re-asked for 2026.2, the first 2026.2 run on a cloud deployed by 2026.1 ([Q20](open-questions.md#q20)): the code says every container that no 2026.2 run has recreated yet differs, for the removed `/etc/localtime` mount and the new `TZ` variable [CODE, [F35](../reference/findings.md#f35), [R26](../risk/risk-register.md#r26)]; not established is which containers a real upgrade leaves for that run, how long the recreation takes per host, and what it does to running VMs. | [Findings](../reference/findings.md#headline-findings) ([F35](../reference/findings.md#f35)), [Risk register](../risk/risk-register.md#matrix) ([R26](../risk/risk-register.md#r26)), [Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261), [Open questions](open-questions.md) |
+| Since 2026.2, the Keystone rename ([Q26](open-questions.md#q26)): how long no Keystone API answers while `upgrade` removes `keystone` on every host and starts `keystone_api`, and what a `deploy` does when the old container still holds the port. | [Findings](../reference/findings.md#f34) ([F34](../reference/findings.md#f34)), [Risk register](../risk/risk-register.md#r36) ([R36](../risk/risk-register.md#r36)), [Keystone](../components/keystone.md) |
+| Since 2026.2, Nova aggregates ([Q27](open-questions.md#q27)): which hosts a `deploy` or `reconfigure` removes from AZ aggregates made by hand or holding hosts of another cell, once one compute has an AZ in the inventory. | [Findings](../reference/findings.md#f37) ([F37](../reference/findings.md#f37)), [Risk register](../risk/risk-register.md#r37) ([R37](../risk/risk-register.md#r37)), [Nova](../components/nova.md) |
 
 ## Signals, the container runtime and image start behaviour
 

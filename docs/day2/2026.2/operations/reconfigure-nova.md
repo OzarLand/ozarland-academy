@@ -28,8 +28,9 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 > - **Since 2025.1: `reconfigure` cannot be batched.** It always runs with `kolla_serial=0`; use
 >   `deploy -t nova -e kolla_serial=N` ([§1.4](#14-a-batched-run-deploy-with-kolla_serial);
 >   [F19](../reference/findings.md#f19)).
-> - **First 2026.1 run after 2025.1:** expect every Nova container, computes included, to be recreated: new images, no
->   `/etc/timezone` volume on Debian and Ubuntu, and `rabbit_qos_prefetch_count = 50` in every `nova.conf`
+> - **First 2026.2 run after 2026.1:** expect every Nova container, computes included, to be recreated: new images, no
+>   `/etc/localtime` mount and a new `TZ` variable ([F35](../reference/findings.md#f35)); with an availability zone in
+>   the inventory, the aggregates are reconciled too ([F37](../reference/findings.md#f37))
 >   ([§3](#3-what-changes-per-type-of-change-code)).
 > - **Since 2026.1, cell mappings ([F32](../reference/findings.md#f32)):** every run starts the `create_cell` one-shot
 >   and never `update_cell`, so a changed RabbitMQ or database URL does not reach the cell mapping
