@@ -115,7 +115,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:596 |
+| Play | site.yml:598 |
 | Tags | keystone |
 | Play host patterns | keystone |
 | Node types in play (example inventory) | control |
@@ -126,7 +126,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 | Templates | `crontab.j2`, `fernet-node-sync.sh.j2`, `fernet-push.sh.j2`, `fernet-rotate.sh.j2`, `keystone-fernet.json.j2`, `keystone-ssh.json.j2`, `keystone-startup.sh.j2`, `keystone.conf.j2`, `keystone.json.j2`, `ssh_config.j2`, `sshd_config.j2`, `wsgi-keystone.conf.j2` |
 | Handlers (definition order) | Init keystone database upgrade; Restart keystone-ssh container; Restart keystone-fernet container; Restart keystone container; Finish keystone database upgrade |
 | Key variables | `enable_keystone`, `keystone_token_provider`, `fernet_token_expiry`, `fernet_key_rotation_interval` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 

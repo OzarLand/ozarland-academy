@@ -115,7 +115,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:657 |
+| Play | site.yml:659 |
 | Tags | glance |
 | Play host patterns | glance-api |
 | Node types in play (example inventory) | control |
@@ -126,7 +126,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 | Templates | `glance-api.conf.j2`, `glance-api.json.j2`, `glance-cache.conf.j2`, `glance-swift.conf.j2`, `glance-tls-proxy.cfg.j2`, `glance-tls-proxy.json.j2` |
 | Handlers (definition order) | Restart glance-api container; Restart glance-tls-proxy container |
 | Key variables | `enable_glance`, `glance_backend_*`, `glance_api_hosts`, `glance_enable_rolling_upgrade` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 

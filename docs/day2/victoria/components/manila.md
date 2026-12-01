@@ -82,7 +82,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:917 |
+| Play | site.yml:895 |
 | Tags | manila |
 | Play host patterns | manila-api, manila-data, manila-share, manila-scheduler |
 | Node types in play (example inventory) | control, network |
@@ -93,7 +93,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 | Templates | `manila-api.json.j2`, `manila-data.json.j2`, `manila-scheduler.json.j2`, `manila-share.conf.j2`, `manila-share.json.j2`, `manila.conf.j2` |
 | Handlers (definition order) | Restart manila-api container; Restart manila-data container; Restart manila-scheduler container; Restart manila-share container |
 | Key variables | `enable_manila`, `enable_manila_backend_*` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 

@@ -14,6 +14,10 @@ what the playbooks contain; nothing was executed against a host.
 | [list-tags-site.txt](list-tags-site.txt) | `ansible-playbook -i <inventory> ansible/site.yml --list-tags` |
 | [list-tasks-nova.txt](list-tasks-nova.txt) | `ansible-playbook -i <inventory> ansible/site.yml --list-tasks -t nova` |
 
+They were regenerated for this study with Ansible 2.9.27 from the `victoria-eol` tree. Compared with the Ussuri
+listings, the `Apply role common` play appears (play #6, tag `common`), and the `include_tasks` / `Registering common
+role has run` lines that the `common` meta dependency added to every nova play are gone.
+
 Limits of these listings, read from the playbooks ([Tags
 §2.6](../../risk/tags.md#26---list-tasks-is-not-usable-for-kolla-code)): every role is reached through a dynamic
 `include_tasks`, so the listings show the plays and the include tasks, not the tasks inside the included files, and tags

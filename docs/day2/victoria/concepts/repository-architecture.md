@@ -328,7 +328,7 @@ nova-cell and placement roles, `healthcheck`. The filter `service_enabled_and_ma
 - `host_in_groups` (a per-host boolean expression) wins over `group`.
 - `group: all` means every host.
 
-All 195 container definitions are listed in [Generated inventory
+All 194 container definitions are listed in [Generated inventory
 §2](../reference/generated-inventory.md#2-containers-defined-by-each-role-role_services-in-defaultsmainyml).
 
 ---

@@ -83,7 +83,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:734 |
+| Play | site.yml:736 |
 | Tags | ovn |
 | Play host patterns | ovn-controller, ovn-nb-db, ovn-northd, ovn-sb-db |
 | Node types in play (example inventory) | compute, control, network |
@@ -94,7 +94,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 | Templates | `ovn-controller.json.j2`, `ovn-nb-db.json.j2`, `ovn-northd.json.j2`, `ovn-sb-db.json.j2` |
 | Handlers (definition order) | Restart ovn-nb-db container; Restart ovn-sb-db container; Wait for ovn-nb-db; Wait for ovn-sb-db; Restart ovn-northd container; Restart ovn-controller container |
 | Key variables | `enable_ovn`, `neutron_plugin_agent: ovn`, `neutron_ovn_distributed_fip` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 

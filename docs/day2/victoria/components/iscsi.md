@@ -94,7 +94,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 | Templates | `iscsid.json.j2`, `tgtd.json.j2` |
 | Handlers (definition order) | Restart iscsid container; Restart tgtd container |
 | Key variables | `enable_iscsid`, `enable_cinder_backend_lvm` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 

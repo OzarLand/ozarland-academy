@@ -25,12 +25,12 @@ service card](#how-to-read-a-service-card)).
 | [Placement](placement.md) | role `placement`, tag `placement` | `placement_api` | control |
 | [Nova](nova.md), API level | role `nova`, tags `nova`, `nova-api(-*)` | `nova_api`, `nova_scheduler`, `nova_super_conductor` | control |
 | [Nova](nova.md), cell level | role `nova-cell`, tags `nova`, `nova-cell(-*)` | `nova_libvirt`, `nova_ssh`, `nova_novncproxy`, `nova_spicehtml5proxy`, `nova_serialproxy`, `nova_conductor`, `nova_compute`, `nova_compute_ironic` | compute, control |
-| [Neutron](neutron.md) | role `neutron`, tag `neutron` | `neutron_server`, `neutron_openvswitch_agent`, `neutron_openvswitch_agent_xenapi`, `neutron_linuxbridge_agent`, `neutron_dhcp_agent`, `neutron_l3_agent`, `neutron_sriov_agent`, `neutron_metadata_agent`, `neutron_ovn_metadata_agent`, `neutron_bgp_dragent`, `neutron_infoblox_ipam_agent`, `neutron_metering_agent`, `ironic_neutron_agent` | compute, control, network |
+| [Neutron](neutron.md) | role `neutron`, tag `neutron` | `neutron_server`, `neutron_openvswitch_agent`, `neutron_linuxbridge_agent`, `neutron_dhcp_agent`, `neutron_l3_agent`, `neutron_sriov_agent`, `neutron_mlnx_agent`, `neutron_eswitchd`, `neutron_metadata_agent`, `neutron_ovn_metadata_agent`, `neutron_bgp_dragent`, `neutron_infoblox_ipam_agent`, `neutron_metering_agent`, `ironic_neutron_agent`, `neutron_tls_proxy` | compute, control, network |
 | [Cinder](cinder.md) | role `cinder`, tag `cinder` | `cinder_api`, `cinder_scheduler`, `cinder_volume`, `cinder_backup` | control, storage |
 | [Horizon](horizon.md) | role `horizon`, tag `horizon` | `horizon` | control |
 | [Heat](heat.md) | role `heat`, tag `heat` | `heat_api`, `heat_api_cfn`, `heat_engine` | control |
 | [Barbican](barbican.md) | role `barbican`, tag `barbican` | `barbican_api`, `barbican_keystone_listener`, `barbican_worker` | control |
-| [Octavia](octavia.md) | role `octavia`, tag `octavia` | `octavia_api`, `octavia_health_manager`, `octavia_housekeeping`, `octavia_worker` | control |
+| [Octavia](octavia.md) | role `octavia`, tag `octavia` | `octavia_api`, `octavia_driver_agent`, `octavia_health_manager`, `octavia_housekeeping`, `octavia_worker` | control |
 | [Swift](swift.md) | role `swift`, tag `swift` | `swift_proxy_server`, `swift_rsyncd`, `swift_account_server`, `swift_account_auditor`, `swift_account_replication_server`, `swift_account_replicator`, `swift_account_reaper`, `swift_container_server`, `swift_container_auditor`, `swift_container_replication_server`, `swift_container_replicator`, `swift_container_updater`, `swift_object_server`, `swift_object_auditor`, `swift_object_replication_server`, `swift_object_replicator`, `swift_object_updater`, `swift_object_expirer` | control, storage |
 | [Manila](manila.md) | role `manila`, tag `manila` | `manila_api`, `manila_scheduler`, `manila_share`, `manila_data` | control, network |
 
@@ -41,8 +41,8 @@ service card](#how-to-read-a-service-card)).
 | [MariaDB/Galera](mariadb.md) | role `mariadb`, tag `mariadb` | `mariadb`, `mariadb_clustercheck` | control |
 | [RabbitMQ](rabbitmq.md) | role `rabbitmq`, tag `rabbitmq` | `rabbitmq`, `outward_rabbitmq` | control |
 | [Memcached](memcached.md) | role `memcached`, tags `memcache`, `memcached` | `memcached` | control |
-| [HAProxy + Keepalived](haproxy-keepalived.md) | role `haproxy`, tag `haproxy`; each of the 49 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag | `haproxy`, `keepalived` | network |
-| [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`; inherits the tag of the first play reaching the host (`-t common` alone is a no-op) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
+| [HAProxy + Keepalived](haproxy-keepalived.md) | role `haproxy`, tag `haproxy`; each of the 47 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag | `haproxy`, `keepalived` | network |
+| [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`, tag `common` (a play of its own; a service tag no longer runs it) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
 | [Open vSwitch](openvswitch.md) | role `openvswitch`, tag `openvswitch` | `openvswitch_db`, `openvswitch_vswitchd` | compute, network |
 | [OVN](ovn.md) | role `ovn`, tag `ovn` | `ovn_controller`, `ovn_northd`, `ovn_nb_db`, `ovn_sb_db` | compute, control, network |
 | [Chrony](chrony.md) | role `chrony`, tag `chrony` | `chrony` | compute, control, monitoring, network, storage |
@@ -58,7 +58,7 @@ service card](#how-to-read-a-service-card)).
 ## Roles without a component page
 
 Other roles: the roles that place containers on compute hosts (ceilometer, multipathd, collectd, telegraf, prometheus
-exporters, masakari, zun, kuryr, cyborg, skydive, monasca, nova-hyperv) are in [fact sheet D
+exporters, masakari, zun, kuryr, cyborg, skydive, monasca) are in [fact sheet D
 §5](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#50-summary-table-compute-side);
 `bootstrap-servers` and the operational playbooks are in [fact sheet
 E](../reference/factsheets/e-host-bootstrap-ops-playbooks.md); every play, container, role and handler is listed in

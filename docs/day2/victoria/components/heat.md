@@ -107,7 +107,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:793 |
+| Play | site.yml:782 |
 | Tags | heat |
 | Play host patterns | heat-api, heat-api-cfn, heat-engine |
 | Node types in play (example inventory) | control |
@@ -118,7 +118,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 | Templates | `heat-api-cfn.json.j2`, `heat-api.json.j2`, `heat-engine.json.j2`, `heat.conf.j2`, `wsgi-heat-api-cfn.conf.j2`, `wsgi-heat-api.conf.j2` |
 | Handlers (definition order) | Restart heat-api container; Restart heat-api-cfn container; Restart heat-engine container |
 | Key variables | `enable_heat`, `heat_*_external_fqdn` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 

@@ -89,7 +89,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:806 |
+| Play | site.yml:795 |
 | Tags | horizon |
 | Play host patterns | horizon |
 | Node types in play (example inventory) | control |
@@ -100,7 +100,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 | Templates | `custom_local_settings.j2`, `horizon.conf.j2`, `horizon.json.j2`, `local_settings.j2` |
 | Handlers (definition order) | Restart horizon container |
 | Key variables | `enable_horizon`, `enable_horizon_*`, `horizon_backend_database` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 

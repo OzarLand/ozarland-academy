@@ -102,8 +102,8 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:126 |
-| Tags | haproxy; each of the 49 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag |
+| Play | site.yml:136 |
+| Tags | haproxy; each of the 47 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag |
 | Play host patterns | haproxy |
 | Node types in play (example inventory) | network |
 | Node types running its containers | network |
@@ -111,9 +111,9 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 | deploy/reconfigure flow (`tasks/deploy.yml`) | config-host → config → check-containers |
 | Task files | check-containers.yml, check.yml, config-host.yml, config.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, main.yml, precheck.yml, pull.yml, reconfigure.yml, stop.yml, upgrade.yml |
 | Templates | `haproxy.json.j2`, `haproxy_main.cfg.j2`, `haproxy_run.sh.j2`, `keepalived.conf.j2`, `keepalived.json.j2` |
-| Handlers (definition order) | Restart haproxy container; Restart keepalived container; Waiting for haproxy to start; Waiting for virtual IP to appear |
+| Handlers (definition order) | Check IP addresses on the API interface; Group HA nodes by status; Stop backup keepalived container; Restart backup haproxy container; Wait for backup haproxy to start; Start backup keepalived container; Stop master haproxy container; Stop master keepalived container; Start master haproxy container; Wait for master haproxy to start; Start master keepalived container; Wait for virtual IP to appear |
 | Key variables | `enable_haproxy`, `enable_keepalived`, `kolla_internal_vip_address`, `kolla_external_vip_address`, `keepalived_virtual_router_id`, `kolla_enable_tls_*` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 

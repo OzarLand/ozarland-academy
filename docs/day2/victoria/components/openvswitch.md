@@ -93,7 +93,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:712 |
+| Play | site.yml:714 |
 | Tags | openvswitch |
 | Play host patterns | openvswitch |
 | Node types in play (example inventory) | compute, network |
@@ -104,7 +104,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 | Templates | `openvswitch-db-server.json.j2`, `openvswitch-vswitchd.json.j2`, `start-ovs.j2`, `start-ovsdb-server.j2` |
 | Handlers (definition order) | Restart openvswitch-db-server container; Waiting for openvswitch_db service to be ready; Restart openvswitch-vswitchd container |
 | Key variables | `enable_openvswitch`, `neutron_bridge_name`, `neutron_external_interface`, `computes_need_external_bridge` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 

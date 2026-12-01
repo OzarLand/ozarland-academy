@@ -118,7 +118,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 | Templates | `backup.my.cnf.j2`, `galera.cnf.j2`, `mariabackup.json.j2`, `mariadb-clustercheck.json.j2`, `mariadb.json.j2`, `wsrep-notify.sh.j2`, `xinetd-clustercheck.j2` |
 | Handlers (definition order) | Starting first MariaDB container; Wait for first MariaDB service port liveness; Wait for first MariaDB service to sync WSREP; Creating haproxy mysql user; Restart MariaDB on existing cluster members; Start MariaDB on new nodes; Ensure MariaDB is running normally on bootstrap host; Restart mariadb-clustercheck container |
 | Key variables | `enable_mariadb`, `mariadb_*`, `database_address`, `enable_external_mariadb_load_balancer` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 

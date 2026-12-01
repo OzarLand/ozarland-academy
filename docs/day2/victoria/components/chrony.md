@@ -85,7 +85,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:114 |
+| Play | site.yml:124 |
 | Tags | chrony |
 | Play host patterns | chrony-server, chrony |
 | Node types in play (example inventory) | compute, control, monitoring, network, storage |
@@ -96,7 +96,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 | Templates | `chrony.conf.j2`, `chrony.json.j2` |
 | Handlers (definition order) | Restart chrony container |
 | Key variables | `enable_chrony`, `external_ntp_servers` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 

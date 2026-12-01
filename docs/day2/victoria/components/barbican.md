@@ -87,7 +87,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:995 |
+| Play | site.yml:973 |
 | Tags | barbican |
 | Play host patterns | barbican-api, barbican-keystone-listener, barbican-worker |
 | Node types in play (example inventory) | control |
@@ -98,7 +98,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 | Templates | `barbican-api.ini.j2`, `barbican-api.json.j2`, `barbican-keystone-listener.json.j2`, `barbican-worker.json.j2`, `barbican.conf.j2` |
 | Handlers (definition order) | Restart barbican-api container; Restart barbican-keystone-listener container; Restart barbican-worker container |
 | Key variables | `enable_barbican`, `barbican_crypto_key (passwords.yml)` |
-| Role dependencies | `common` (meta) |
+| Role dependencies | none |
 
 <!-- END GENERATED -->
 
