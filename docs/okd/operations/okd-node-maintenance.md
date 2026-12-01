@@ -1,29 +1,27 @@
 ---
-title: "Impact of OKD maintenance on OpenStack"
-description: "In a Kolla-Ansible deployment, rebooting a controller is an OpenStack operation: you know which containers run there and HAProxy fails over."
+title: "OKD node maintenance"
+description: "What a reboot, a shutdown or a MachineConfig change of the OKD node does to OpenStack: the outage, the recovery order and what to restart."
+tags: [okd, reboot, machineconfig, shutdown, maintenance]
+impact: [recreates-containers, maintenance-window]
 ---
 
-# Impact of OKD maintenance on OpenStack
+# OKD node maintenance
 
-> Status: partially validated on the lab — the read-only commands, a planned node reboot (2026-11-11), a graceful shutdown and restart of the whole lab and a compute node reboot (2026-11-12) and a MachineConfig change applied then removed (2026-11-12, two rolls) were executed on OKD 4.22.0-okd-scos.10 with operators 18-stable; a start of the whole lab after a power-off that was not initiated from inside the nodes was observed with read-only commands on 2026-11-14, not provoked; not executed: a deliberate unclean stop, and a restart after a power-off long enough to need certificate approval
+On the lab: a planned node reboot on 2026-11-11 [LAB: 2026-11-11]; a graceful shutdown and restart of the whole lab, a compute node reboot and a MachineConfig change applied then removed (two rolls) on 2026-11-12 [LAB: 2026-11-12]. A start after a power-off not initiated from inside the nodes was observed with read-only commands on 2026-11-14 [LAB: 2026-11-14]. A deliberate unclean stop, and a restart after a power-off long enough to need certificate approval, were not run [NOT AVAILABLE].
 
-## In short
-
-- The lab has one OKD node: a reboot, a MachineConfig change or an OKD
-  upgrade is a full outage of the Kubernetes API and of every OpenStack
-  API.
-- Instances on the compute node keep running, with their network.
-- Everything comes back by itself, as the same pods restarted: about 6
-  minutes for a planned reboot on the lab.
-- One thing comes back late: the OVN agents of the compute node can
-  stay disconnected after the control plane is healthy (metadata agent
-  after four node restarts out of five, OVN controller after three or
-  four; tally in section 4). Left alone they reconnected after 15
-  minutes; a restart reconnects them in seconds. Check them after
-  every restart of the OKD node.
-- Always shut down cleanly, from inside the node. Leave a new cluster
-  running for a day before a long power-off (certificate window, section
-  7).
+> [!NOTE]
+> **Key answers**
+>
+> - The lab has one OKD node: a reboot, a MachineConfig change or an OKD upgrade is a full outage of the Kubernetes
+>   API and of every OpenStack API.
+> - Instances on the compute node keep running, with their network.
+> - Everything comes back by itself, as the same pods restarted: about 6 minutes for a planned reboot on the lab [LAB: 2026-11-11].
+> - One thing comes back late: the OVN agents of the compute node can stay disconnected after the control plane is
+>   healthy (metadata agent after four node restarts out of five, OVN controller after three or four; tally in
+>   section 4). Left alone they reconnected after 15 minutes; a restart reconnects them in seconds [LAB: 2026-11-12]. Check them
+>   after every restart of the OKD node.
+> - Always shut down cleanly, from inside the node. Leave a new cluster running for a day before a long power-off
+>   (certificate window, section 7).
 
 ## 1. Context
 
@@ -35,7 +33,7 @@ the "controller" is an OKD node, and OKD has its own reasons to reboot it:
   files, systemd units) — the Machine Config Operator drains and reboots
   the node;
 - an **OKD upgrade** — a new node OS image means a reboot
-  ([07-okd-upgrade.md](07-okd-upgrade.md));
+  ([07-okd-upgrade.md](okd-upgrade.md));
 - a **manual reboot or shutdown** — typical for a lab that is switched off
   between sessions.
 
@@ -153,11 +151,11 @@ and is restarted until the database answers.
 | Component | Behaviour after a full stop | What to check |
 |---|---|---|
 | etcd, Kubernetes API | Start from the node disk | `oc get clusteroperators` |
-| Galera (one replica per instance) | The operator detects that no node is running, reads the last recorded sequence number of each replica and bootstraps the cluster from the most advanced one. With a single replica this is automatic. | `oc get galera`; see [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md) |
+| Galera (one replica per instance) | The operator detects that no node is running, reads the last recorded sequence number of each replica and bootstraps the cluster from the most advanced one. With a single replica this is automatic. | `oc get galera`; see [Galera and RabbitMQ](../docs/troubleshooting/galera-and-rabbitmq.md) |
 | RabbitMQ | Restarts from its PVC; queues are re-declared by services | `oc get rabbitmq`; services reconnecting |
 | OVN NB/SB databases | Restart from their PVCs | `oc get ovndbcluster` |
 | OVN controllers on compute nodes | Lose the southbound connection during the outage. **Stayed disconnected** after the control plane was back on three of the five restarts of the OKD node (tally below): for 15 minutes when left alone, until a manual restart otherwise; reconnected at once after a compute reboot. Existing flows keep working, new ports are not wired | `sudo podman exec ovn_controller ovn-appctl connection-status` on the compute node; `sudo systemctl restart edpm_ovn_controller` |
-| OVN metadata agent on compute nodes | **Stayed disconnected** after the control plane was back on four of the five restarts of the OKD node (tally below), including each of the three reboots of the OKD node alone: for 16 minutes when left alone, until a manual restart otherwise; reconnected at once after a compute reboot. The agent list keeps showing it alive until the next change in OVN | [node and OKD troubleshooting](../troubleshooting/node-and-okd.md); `sudo systemctl restart edpm_ovn_metadata_agent` on the compute node |
+| OVN metadata agent on compute nodes | **Stayed disconnected** after the control plane was back on four of the five restarts of the OKD node (tally below), including each of the three reboots of the OKD node alone: for 16 minutes when left alone, until a manual restart otherwise; reconnected at once after a compute reboot. The agent list keeps showing it alive until the next change in OVN | [node and OKD troubleshooting](../docs/troubleshooting/node-and-okd.md); `sudo systemctl restart edpm_ovn_metadata_agent` on the compute node |
 | nova-compute on compute nodes | Loses RabbitMQ, retries; reported `down` until it reconnects | `openstack compute service list` |
 | MetalLB addresses | Announced again when the speaker pod is running | Services of type `LoadBalancer` have their address |
 | Certificates | Unchanged if within validity | cert-manager pods running |
@@ -200,7 +198,7 @@ controller logged its last error exactly 900 seconds after its start.
 The mechanism (the resolver library of the agents ignores a
 nameserver that timed out for 900 seconds) was shown the same day
 with a provoked DNS outage and a capture on the compute node; see the
-[open questions](../knowledge-base/open-questions.md).
+[open questions](../docs/knowledge-base/open-questions.md).
 
 An **unclean** stop (VM powered off or crashed) is different: databases have
 to recover, and an open OKD issue on recent releases reports nodes staying
@@ -241,13 +239,13 @@ multi-node cluster. On a single node there is nowhere to move pods to, so a
 drain only evicts them slightly earlier than the reboot would. A real drain
 was never executed on the lab; what it would evict was evaluated with a
 server-side dry run
-([knowledge base](../knowledge-base/okd-node-maintenance.md#what-would-a-drain-really-evict-here-and-which-poddisruptionbudgets-exist)).
+([knowledge base](../docs/knowledge-base/okd-node-maintenance.md#what-would-a-drain-really-evict-here-and-which-poddisruptionbudgets-exist)).
 
 ### 5.1b Compute node reboot
 
 Not an OKD operation, but the usual companion of a data plane update that
 installed a new kernel
-([01](01-openstack-version-and-minor-update.md)).
+([Update OpenStack](update-openstack.md)).
 
 **[CHANGE]** (stops the instances of that node) On the compute node:
 
@@ -281,7 +279,7 @@ Removing the MachineConfig is a second roll of the same length and brings
 the original rendered configuration back. After each roll both OVN
 services of the compute node were found disconnected and restarted
 (section 4;
-[diagnosis and fix](../knowledge-base/okd-node-maintenance.md#why-are-the-ovn-agents-of-the-compute-node-dead-after-a-reboot-of-the-okd-node-and-how-do-i-fix-them)
+[diagnosis and fix](../docs/knowledge-base/okd-node-maintenance.md#why-are-the-ovn-agents-of-the-compute-node-dead-after-a-reboot-of-the-okd-node-and-how-do-i-fix-them)
 in the knowledge base).
 
 To group several changes in one reboot, pause the pool
@@ -290,7 +288,7 @@ them, compare `spec.configuration.name` with `status.configuration.name`
 of the pool, then unpause. Do not leave the pool paused. The full
 mechanism, the timeline of both rolls and the commands are in the
 knowledge base:
-[OKD node maintenance](../knowledge-base/okd-node-maintenance.md).
+[OKD node maintenance](../docs/knowledge-base/okd-node-maintenance.md).
 
 **[READ-ONLY]** Follow it:
 
@@ -301,7 +299,7 @@ oc get machineconfigpool -w
 ### 5.3 Graceful shutdown of the lab
 
 1. Optional but recommended: backups
-   ([05-backup-and-restore.md](05-backup-and-restore.md)).
+   ([05-backup-and-restore.md](backup-and-restore.md)).
 2. Stop workloads you care about: instances keep running on the compute
    node only as long as that VM runs.
 3. **[CHANGE]** Shut the OKD node down from inside:
@@ -363,7 +361,7 @@ Expected: only the header line from the cluster operator filter, control
 plane `Ready`, compute services `up`, agents alive. Then
 `tests/smoke-test.sh`. If compute services stay `down` several minutes after
 the control plane is `Ready`, see
-[data plane troubleshooting](../troubleshooting/dataplane.md).
+[data plane troubleshooting](../docs/troubleshooting/dataplane.md).
 
 ## 7. Risks and precautions
 
@@ -408,6 +406,8 @@ the control plane is `Ready`, see
 - Shelving the VMs was not tried.
 - Galera bootstrapped by itself after both clean stops.
 
----
+## Related
 
-**Previous:** [Backup and restore](05-backup-and-restore.md) · **Up:** [Lifecycle management](index.md) · **Next:** [Upgrading OKD](07-okd-upgrade.md)
+- [OKD platform](../components/okd-platform.md) — the single node and its limits
+- [OKD node maintenance records](../docs/knowledge-base/okd-node-maintenance.md) — the lab records, step by step
+- [Node and OKD runbook](../docs/troubleshooting/node-and-okd.md) — when the node does not come back

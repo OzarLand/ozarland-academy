@@ -60,14 +60,14 @@ flowchart TD
    catalog is and subscribes to the package. The Subscription uses
    `installPlanApproval: Manual`; the script approves the first InstallPlan.
    Later ones (upgrades) are yours to approve:
-   [../lifecycle/02-operator-upgrade.md](../lifecycle/02-operator-upgrade.md).
+   [../lifecycle/02-operator-upgrade.md](../../operations/upgrade-the-operators.md).
 2. **The `OpenStack` initialization resource** asks that operator to roll
    out the per-service operators, their CRDs and their admission webhooks.
 
 The CSV itself installs a single Deployment,
 `openstack-operator-controller-init`; that controller reconciles the
 `OpenStack` resource and creates the others
-([details](../lifecycle/02-operator-upgrade.md#1-context)).
+([details](../../operations/upgrade-the-operators.md#1-context)).
 
 One extra object is installed when it is missing: the `BareMetalHost` CRD
 from the Metal3 project. The bare-metal provisioning operator is part of

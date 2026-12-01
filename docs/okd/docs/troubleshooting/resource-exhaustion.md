@@ -155,7 +155,7 @@ oc patch openstackcontrolplane openstack --type=merge -p '{"spec":{"keystone":{"
 ```
 
 Lower API worker counts through `customServiceConfig` (see the
-[configuration guide](../operations/04-change-service-configuration.md)).
+[configuration guide](../../operations/reconfigure-a-service.md)).
 
 Clean up finished pods (they hold no memory, but clear the view):
 

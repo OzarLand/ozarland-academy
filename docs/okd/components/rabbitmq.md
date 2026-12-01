@@ -37,7 +37,7 @@ What to know before touching it [CODE]:
 
 - **Inspect:** `oc get rabbitmq,transporturl -n openstack`; `rabbitmqctl cluster_status` and
   `rabbitmqctl list_queues name messages consumers` in `rabbitmq-server-0`
-  ([Inspect service status](../docs/operations/01-inspect-service-status.md)).
+  ([Inspect service status](../operations/inspect-service-status.md)).
 - **Restart:** delete the pod. On the lab `rabbitmq-server-0` was ready again after about 60 seconds, the services
   reconnected by themselves, and the control plane went back to `True` unaided [LAB: 2026-11-11].
 - **Pause this controller:** the label `rabbitmq.openstack.org/pauseReconciliation=true` on a `RabbitMq` resource
@@ -104,6 +104,6 @@ What to know before touching it [CODE]:
 
 - [Galera](galera.md) — the other stateful infrastructure component
 - [Component dependencies](dependencies.md) — who talks to RabbitMQ
-- [Minor update](../docs/lifecycle/01-openstack-version-and-minor-update.md) — where a version change happens
+- [Minor update](../operations/update-openstack.md) — where a version change happens
 - [RabbitMQ (Kolla-Ansible 2026.1)](../../day2/2026.1/components/rabbitmq/) — the same component deployed by
   Kolla-Ansible

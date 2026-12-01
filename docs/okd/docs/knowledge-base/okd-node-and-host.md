@@ -175,7 +175,7 @@ operator patches; here the host is part of the product.
   answers "not installed").
 
 **See also**: [OKD in brief](../../concepts/okd-in-brief.md),
-[OKD upgrade](../lifecycle/07-okd-upgrade.md)
+[OKD upgrade](../../operations/okd-upgrade.md)
 
 ### What does a MachineConfig contain, and what would changing one do?
 
@@ -255,7 +255,7 @@ the reboot is automatic.
   [OKD node maintenance](okd-node-maintenance.md).
 
 **See also**:
-[OKD maintenance impact](../lifecycle/06-okd-maintenance-impact.md),
+[OKD maintenance impact](../../operations/okd-node-maintenance.md),
 [Operating system entry](#what-is-the-host-operating-system-and-why-can-i-not-install-a-package)
 
 ### How is kubelet configured, and where are its logs?
@@ -353,7 +353,7 @@ unless-stopped` policy; kubelet is what restarts containers here.
   restarts every probe timer. Not tested on 2026-11-12 (forbidden before
   the certificate rotation).
 
-**See also**: [Logs](../operations/02-logs.md),
+**See also**: [Logs](../../operations/logs.md),
 [Pod pending or CrashLoop](../troubleshooting/pod-pending-or-crashloop.md)
 
 ### How much is reserved for the system, and when would kubelet evict pods?
@@ -544,7 +544,7 @@ equivalent: `docker ps`, `docker logs`, `docker inspect`, `docker stats`.
 - Restarting CRI-O (`systemctl restart crio`) is survivable (containers
   keep running under conmon) but was not tested on 2026-11-12.
 
-**See also**: [Logs](../operations/02-logs.md),
+**See also**: [Logs](../../operations/logs.md),
 [Control plane static pods](okd-cluster-health-and-etcd.md#where-does-the-control-plane-itself-run-and-what-are-revisions)
 
 ### Where does the disk space go on the node?
@@ -820,7 +820,7 @@ optionally the central logging stack.
 - Events are kept three hours (`event-ttl`): `oc get events` after a
   night shows nothing of the evening.
 
-**See also**: [Logs](../operations/02-logs.md),
+**See also**: [Logs](../../operations/logs.md),
 [Access and security](okd-access-and-security.md)
 
 ### What do cordon, uncordon and drain mean when there is only one node?
@@ -895,5 +895,5 @@ Kolla-Ansible equivalent: none on a single controller; on several,
   add nothing to it.
 
 **See also**:
-[OKD maintenance impact](../lifecycle/06-okd-maintenance-impact.md),
+[OKD maintenance impact](../../operations/okd-node-maintenance.md),
 [Workloads and resources](okd-workloads-and-resources.md)

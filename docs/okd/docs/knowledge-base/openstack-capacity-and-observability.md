@@ -86,7 +86,7 @@ each controller.
   normal.
 
 **See also**: [Resource exhaustion](../troubleshooting/resource-exhaustion.md),
-[Scale a service](../operations/06-scale-a-service.md),
+[Scale a service](../../operations/scale-a-service.md),
 [Architecture](../architecture.md)
 
 ### Do the OpenStack pods have requests and limits, and what protects the node?
@@ -232,7 +232,7 @@ equivalent; the closest is the Docker daemon journal.
   `openstack-operators`, node problems in `default`.
 - Sort explicitly; the default order is not chronological.
 
-**See also**: [Inspect service status](../operations/01-inspect-service-status.md),
+**See also**: [Inspect service status](../../operations/inspect-service-status.md),
 [Pod pending or CrashLoopBackOff](../troubleshooting/pod-pending-or-crashloop.md)
 
 ### What metrics can I query without deploying telemetry?
@@ -295,7 +295,7 @@ at once.
 
 **See also**: [Storage troubleshooting](../troubleshooting/storage.md),
 [Resource exhaustion](../troubleshooting/resource-exhaustion.md),
-[Enable a service](../operations/05-enable-a-service.md)
+[Enable a service](../../operations/enable-a-service.md)
 
 ### Which exporters already exist in the OpenStack pods?
 
@@ -349,7 +349,7 @@ containers enabled with Prometheus.
 - The data plane has a `telemetry` service too (node exporter on the
   compute node); it is not in the NodeSet service list of the lab.
 
-**See also**: [Enable a service](../operations/05-enable-a-service.md),
+**See also**: [Enable a service](../../operations/enable-a-service.md),
 [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md)
 
 ### Where are the logs and how do I follow one request across services?
@@ -416,7 +416,7 @@ logs after a pod is deleted. Kolla-Ansible equivalent:
   exercises; always bound with `--since`. Debug can be turned off per
   service (see [service administration](openstack-service-administration.md)).
 
-**See also**: [Logs](../operations/02-logs.md),
+**See also**: [Logs](../../operations/logs.md),
 [Data plane troubleshooting](../troubleshooting/dataplane.md),
 [compute operations](openstack-compute.md)
 
@@ -477,7 +477,7 @@ in `openstack-operators`. Kolla-Ansible equivalent:
 - The loop took 25 seconds here; narrow it with `-l service=<name>` when
   you know where to look.
 
-**See also**: [Logs](../operations/02-logs.md),
+**See also**: [Logs](../../operations/logs.md),
 [Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md),
 [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md)
 
@@ -533,4 +533,4 @@ reservation for the image cache. Kolla-Ansible equivalent: same commands.
 
 **See also**: [compute operations](openstack-compute.md),
 [Resource exhaustion](../troubleshooting/resource-exhaustion.md),
-[Data plane changes](../operations/08-dataplane-changes.md)
+[Data plane changes](../../operations/dataplane-changes.md)

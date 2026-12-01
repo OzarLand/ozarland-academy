@@ -195,7 +195,7 @@ account with or without sudo on the controllers.
   `.work/` are plain text: hand them over and delete them.
 
 **See also**:
-[Passwords and secrets](../operations/07-passwords-and-secrets.md)
+[Passwords and secrets](../../operations/passwords-and-secrets.md)
 
 ### What can a read-only user really see?
 
@@ -406,7 +406,7 @@ removal of the SSH key.
   session.
 
 **See also**:
-[Safe change checklist](../operations/09-safe-change-checklist.md)
+[Safe change checklist](../../operations/pre-execution-checklist.md)
 
 ### Which permissions do the OpenStack operators hold, and who can edit the OpenStackControlPlane?
 
@@ -641,4 +641,4 @@ configuration repository; nothing at API level.
 
 **See also**:
 [How long are host logs kept](okd-node-and-host.md#how-long-are-host-logs-kept-journal-container-logs-audit),
-[Logs](../operations/02-logs.md)
+[Logs](../../operations/logs.md)

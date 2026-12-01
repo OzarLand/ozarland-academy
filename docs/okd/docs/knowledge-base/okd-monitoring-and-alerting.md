@@ -332,7 +332,7 @@ same `amtool` against the Kolla Alertmanager.
 - Never silence `Watchdog`.
 
 **See also**:
-[Safe change checklist](../operations/09-safe-change-checklist.md)
+[Safe change checklist](../../operations/pre-execution-checklist.md)
 
 ### How far back do Kubernetes events go, and how do I use them?
 
@@ -391,7 +391,7 @@ audit log has the API calls (about 10 hours). Kolla-Ansible equivalent:
 
 **See also**:
 [How long are host logs kept](okd-node-and-host.md#how-long-are-host-logs-kept-journal-container-logs-audit),
-[Logs](../operations/02-logs.md)
+[Logs](../../operations/logs.md)
 
 ### How do I reach the web console (and other `*.apps` pages) through an SSH tunnel?
 
@@ -547,4 +547,4 @@ here it is one operator plus an additional monitoring stack.
 
 **See also**:
 [Capacity and observability](openstack-capacity-and-observability.md),
-[Enable a service](../operations/05-enable-a-service.md)
+[Enable a service](../../operations/enable-a-service.md)

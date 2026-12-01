@@ -34,7 +34,7 @@ Three behaviours set it apart from the `mariadb` role of Kolla-Ansible [CODE]:
 ### Operate
 
 - **Inspect:** `oc get galera -n openstack`, then the pod logs of container `galera`
-  ([Inspect service status](../docs/operations/01-inspect-service-status.md)).
+  ([Inspect service status](../operations/inspect-service-status.md)).
 - **Restart:** delete the pod; every API that uses the instance fails while it is away. On the lab the single replica
   bootstrapped by itself in about 20 seconds after a pod deletion, a `kill -9` of `mysqld` and a node reboot
   [LAB: 2026-11-11].
@@ -43,7 +43,7 @@ Three behaviours set it apart from the `mariadb` role of Kolla-Ansible [CODE]:
   `mariadb-operator/internal/mariadb/backup/cronjob.go:15-27`) [CODE]. The script joins the cluster as a Galera
   arbitrator, has a member send a full state transfer to the backup pod, then runs `mysqldump --single-transaction`
   on that local copy (`mariadb-operator/templates/galerabackup/bin/backup_galera:57-110,223-260`) [CODE]. Procedure:
-  [Backup and restore §5.2](../docs/lifecycle/05-backup-and-restore.md#52-database-backup-with-galerabackup).
+  [Backup and restore §5.2](../operations/backup-and-restore.md#52-database-backup-with-galerabackup).
 - **Restore:** a `GaleraRestore` has a single field, `backupSource`
   (`mariadb-operator/api/v1beta1/galerarestore_types.go:24-28`), and only starts a pod built from the backup CronJob's
   template (`mariadb-operator/internal/controller/galerarestore_controller.go:219-256`) [CODE]. You run
@@ -64,7 +64,7 @@ Three behaviours set it apart from the `mariadb` role of Kolla-Ansible [CODE]:
   (`mariadb-operator/internal/controller/mariadbdatabase_controller.go:123-139`) [CODE]. Disabling a service therefore
   leaves its schema in Galera.
 - **Node drain:** without a PodDisruptionBudget, a drain of the OKD node evicts the pod at once; on the single-node lab
-  everything stops anyway ([OKD maintenance impact](../docs/lifecycle/06-okd-maintenance-impact.md)).
+  everything stops anyway ([OKD maintenance impact](../operations/okd-node-maintenance.md)).
 
 ### Dependencies
 
@@ -88,7 +88,7 @@ Three behaviours set it apart from the `mariadb` role of Kolla-Ansible [CODE]:
 ### Before and after a change
 
 - Before any change of the `galera` section, an image update or an OKD node operation, take a backup and copy it off
-  the cluster ([Backup and restore](../docs/lifecycle/05-backup-and-restore.md)).
+  the cluster ([Backup and restore](../operations/backup-and-restore.md)).
 - After: `oc get galera -n openstack` shows `Ready`, and the Service of each instance selects a running pod:
   `oc get svc openstack -n openstack -o jsonpath='{.spec.selector}'`.
 
@@ -131,6 +131,6 @@ Three behaviours set it apart from the `mariadb` role of Kolla-Ansible [CODE]:
 - [RabbitMQ](rabbitmq.md) — the other stateful infrastructure component
 - [Configuration, secrets and data](../concepts/configuration-secrets-and-data.md#databases-and-database-accounts) — the
   accounts and their Secrets
-- [Backup and restore](../docs/lifecycle/05-backup-and-restore.md) — the procedures
+- [Backup and restore](../operations/backup-and-restore.md) — the procedures
 - [Galera (Kolla-Ansible 2026.1)](../../day2/2026.1/components/mariadb/) — the same component deployed by
   Kolla-Ansible

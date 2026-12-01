@@ -1,29 +1,31 @@
 ---
 title: "Passwords and secrets"
-description: "passwords.yml becomes a Kubernetes Secret named osp-secret."
+description: "osp-secret as the passwords.yml of the lab: reading credentials, what rotating a service password takes, and what was not rotated."
+tags: [osp-secret, passwords, secrets, rotation, fernet]
+impact: [restarts-on-drift]
 ---
 
 # Passwords and secrets
-
-> Status: partially validated on the lab — validated on 2026-11-11 (OKD 4.22.0-okd-scos.10, operators 18-stable) except the rotation of database passwords (`DbRootPassword`, `DatabasePassword`, `MariaDBAccount`), not executed because a failure would leave the lab unrecoverable
 
 `passwords.yml` becomes a Kubernetes Secret named `osp-secret`. Services do
 not read it directly: each operator copies the keys it needs into the
 configuration it renders. This document shows where credentials live and
 what was observed when changing one.
 
-## In short
+This page was run on the lab on 2026-11-11 [LAB: 2026-11-11], except the rotation of the database passwords (`DbRootPassword`, `DatabasePassword`, `MariaDBAccount`), not executed because a failure would leave the lab unrecoverable [NOT AVAILABLE].
 
-- `osp-secret` is the `passwords.yml` of the lab. It is generated in the
-  cluster and exists nowhere else.
-- For daily work use `oc rsh openstackclient`: no password to copy.
-- Rotating a service password is two changes that must carry the same
-  value: the Keystone user and the Secret. The operator does only the
-  second half.
-- After a password change every condition can say `True` while the API
-  answers 503: verify by calling the API.
-- Database passwords and `AdminPassword` were not rotated on this lab.
-- Fernet keys are rotated by the keystone operator, without action.
+> [!NOTE]
+> **Key answers**
+>
+> - `osp-secret` is the `passwords.yml` of the lab. It is generated in the cluster and exists nowhere else
+>   [LAB: 2026-11-11].
+> - For daily work use `oc rsh openstackclient`: no password to copy.
+> - Rotating a service password is two changes that must carry the same value: the Keystone user and the Secret.
+>   The operator does only the second half.
+> - After a password change every condition can say `True` while the API answers 503: verify by calling the API.
+> - Database passwords and `AdminPassword` were not rotated on the lab [NOT AVAILABLE].
+> - Fernet keys are rotated by the keystone operator, without action and without a pod restart
+>   ([Keystone](../components/keystone.md)) [CODE].
 
 ## 1. Initial symptoms
 
@@ -118,7 +120,7 @@ Four families of credentials, each with its own owner:
 
 Because rendered configuration contains passwords, generated configuration
 is stored in Secrets, not ConfigMaps. The hash mechanism of
-[04](04-change-service-configuration.md) covers them: when an input Secret
+[Reconfigure a service](reconfigure-a-service.md) covers them: when an input Secret
 changes, the operator re-renders and rolls the pods.
 
 Keystone Fernet and credential keys are a separate case. They live in the
@@ -128,9 +130,9 @@ container as with Kolla-Ansible. A rotation was observed on the lab on
 2026-11-12: the key files in the pod were replaced without a restart of
 Keystone. Token validation across that rotation was not recorded. See the
 knowledge base:
-[who rotates the Fernet keys](../knowledge-base/openstack-service-administration.md#who-rotates-the-keystone-fernet-keys)
+[who rotates the Fernet keys](../docs/knowledge-base/openstack-service-administration.md#who-rotates-the-keystone-fernet-keys)
 and
-[watching a rotation](../knowledge-base/openstack-service-administration.md#how-do-i-watch-a-fernet-rotation-and-check-that-issued-tokens-survive-it).
+[watching a rotation](../docs/knowledge-base/openstack-service-administration.md#how-do-i-watch-a-fernet-rotation-and-check-that-issued-tokens-survive-it).
 
 ## 5. Resolution
 
@@ -230,8 +232,9 @@ service whose password you changed.
   `cert-*`): they are rewritten.
 - Compute nodes receive credentials through Ansible. A change that affects
   `nova-compute` or the OVN agents needs a new data plane deployment
-  ([08](08-dataplane-changes.md)).
+  ([Data plane changes](dataplane-changes.md)).
 
----
+## Related
 
-**Previous:** [Scale a service](06-scale-a-service.md) · **Up:** [Operations guide](index.md) · **Next:** [Data plane changes](08-dataplane-changes.md)
+- [Configuration, secrets and data](../concepts/configuration-secrets-and-data.md) — where each secret is used
+- [Keystone](../components/keystone.md) — the Fernet keys the operator rotates

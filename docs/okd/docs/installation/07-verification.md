@@ -72,12 +72,11 @@ and are reachable from the bastion and from the lab networks only.
 ## Where to go next
 
 1. [../concepts/](../../concepts/index.md) — if you skipped it.
-2. [../operations/](../operations/index.md) — the Day-2 guide; start with
-   `01-inspect-service-status.md`.
+2. [Operations](../../operations/index.md) — the Day-2 guide and the lifecycle; start with
+   [Inspect service status](../../operations/inspect-service-status.md).
 3. [../troubleshooting/](../troubleshooting/index.md) — runbooks, several
    with a "reproduce it in the lab" section.
-4. [../lifecycle/](../lifecycle/index.md) — updates, upgrades, backup.
 
 ---
 
-**Previous:** [Step 6 — OpenStack data plane](06-openstack-data-plane.md) · **Up:** [Installation guide](index.md) · **Next:** [Operating OpenStack on OKD (Day 2)](../operations/index.md)
+**Previous:** [Step 6 — OpenStack data plane](06-openstack-data-plane.md) · **Up:** [Installation guide](index.md) · **Next:** [Operating OpenStack on OKD (Day 2)](../../operations/index.md)

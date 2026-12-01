@@ -24,7 +24,7 @@ listed in [open questions](open-questions.md), not guessed.
 
 - **You have a task**: find it in [find by task](#find-by-task), or in
   the [index](#index) of all 149 entries with their one-line answers.
-- **You only need the command**: open the [cheat sheet](cheat-sheet.md).
+- **You only need the command**: open the [cheat sheet](../../operations/command-quick-lookup.md).
 - **Something is broken**: go to the
   [troubleshooting runbooks](../troubleshooting/index.md); this
   knowledge base explains normal operation, the runbooks start from a
@@ -56,7 +56,7 @@ first, it says what the page covers and what is worth remembering.
 | [backup-and-restore-drills.md](backup-and-restore-drills.md) | 12 | Database restore drills on both Galera instances, repairs afterwards, manual restore, etcd restore |
 | [dataplane-scale-out-and-migration.md](dataplane-scale-out-and-migration.md) | 13 | Second compute node, host discovery, scheduling, live and cold migration, evacuation, gateway failover, clean removal of a node |
 | [lab-state.md](lab-state.md) | 1 | What the campaigns left on the lab, with the commands to list and remove each item |
-| [cheat-sheet.md](cheat-sheet.md) | - | One-liners grouped by task |
+| [cheat-sheet.md](../../operations/command-quick-lookup.md) | - | One-liners grouped by task |
 | [open-questions.md](open-questions.md) | - | What is not explained, not decided or not tested yet, and what has been settled since |
 
 ## Find by task
@@ -156,7 +156,7 @@ question, followed by the same six parts:
   users, one network, one router). It is left in place without any
   running instance so that the commands can be replayed.
 - Before a **[CHANGE]** on a service, read the
-  [safe change checklist](../operations/09-safe-change-checklist.md) and
+  [safe change checklist](../../operations/pre-execution-checklist.md) and
   finish with `tests/smoke-test.sh`.
 
 ## Index

@@ -31,7 +31,7 @@ It follows the common pattern of a service operator: it owns its database and ac
   re-rendered the configuration and restarted the pod, but the Keystone user `placement` kept its old password, and
   Placement answered 503 while every condition was `True` [LAB: 2026-11-11]. The cause is in lib-common: an existing
   user is reused as it is (`lib-common/modules/openstack/user.go:58-61`) [CODE]. See
-  [Passwords and secrets](../docs/operations/07-passwords-and-secrets.md).
+  [Passwords and secrets](../operations/passwords-and-secrets.md).
 - **A database restore** leaves allocations that no longer match Nova
   ([What is inconsistent after a cell database restore?](../docs/knowledge-base/backup-and-restore-drills.md#what-is-inconsistent-after-a-cell-database-restore-and-how-do-i-repair-it))
   [LAB: 2026-11-12].

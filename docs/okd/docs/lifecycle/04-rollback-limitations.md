@@ -14,7 +14,7 @@ description: "With Kolla-Ansible a common reflex after a bad upgrade is \"redepl
 - No downgrade is supported for the OpenStack services, the operators or
   OKD.
 - Recovery is prepared **before** the change: keep the previous resource,
-  take the backups of [05](05-backup-and-restore.md).
+  take the backups of [Backup and restore](../../operations/backup-and-restore.md).
 - On the lab, the only real "undo" of a version change is a set of volume
   snapshots of the VMs taken while the cluster is shut down. Taking them
   was validated; restoring them was not.
@@ -26,7 +26,7 @@ With Kolla-Ansible a common reflex after a bad upgrade is "redeploy the
 previous tag". It works more often than it should, because the deployment
 tool is stateless and containers are replaced wholesale. In an
 operator-managed platform, three of the four version axes
-([README](index.md)) have **no downgrade path**. Knowing this before a
+([The four version axes](../../operations/index.md#the-four-version-axes)) have **no downgrade path**. Knowing this before a
 change is what makes the change safe.
 
 ## 2. Read-only investigation
@@ -104,7 +104,7 @@ the change.
    ```
 
 2. **Version changes (any axis)** — take the backups described in
-   [05-backup-and-restore.md](05-backup-and-restore.md): exported resources
+   [05-backup-and-restore.md](../../operations/backup-and-restore.md): exported resources
    and secrets, a database backup, an etcd backup. A database restore and
    an etcd restore were executed on the lab from such backups; what each
    one brings back, and what it leaves inconsistent, is in section 5.5 of
@@ -118,8 +118,8 @@ the change.
    upgrade, an operator upgrade or a service update. Taking them was
    validated on the lab; restoring them was not. The procedure and its
    constraints (shutdown first, certificate validity) are in
-   [05](05-backup-and-restore.md) and
-   [06](06-okd-maintenance-impact.md).
+   [Backup and restore](../../operations/backup-and-restore.md) and
+   [OKD node maintenance](../../operations/okd-node-maintenance.md).
 
 4. **Change one axis at a time.** After a combined change you cannot tell
    which axis broke the platform, and no partial rollback exists.
@@ -154,7 +154,7 @@ recreated.
   etcd and Galera may need recovery after restore. Shut down cleanly first.
 - A snapshot older than the cluster certificate validity cannot simply be
   booted and used; see the certificate notes in
-  [06](06-okd-maintenance-impact.md). This matters most for a snapshot
+  [OKD node maintenance](../../operations/okd-node-maintenance.md). This matters most for a snapshot
   taken during the first day of the cluster, when the certificates on disk
   are the initial ones valid for 24 hours.
 - Restoring only the OKD node while the compute node keeps newer state (or
@@ -172,9 +172,9 @@ recreated.
   control plane resource and a real service downgrade are derived from
   upstream source and documentation, not exercised.
 - Configuration reversal and the effect of disabling a service are covered
-  by the [operations](../operations/index.md) pages, with their own status
+  by the [operations](../../operations/index.md) pages, with their own status
   lines.
 
 ---
 
-**Previous:** [Investigating a failed or stalled upgrade](03-failed-upgrade.md) · **Up:** [Lifecycle management](index.md) · **Next:** [Backup and restore](05-backup-and-restore.md)
+**Previous:** [Investigating a failed or stalled upgrade](03-failed-upgrade.md) · **Up:** [Operations](../../operations/index.md) · **Next:** [Backup and restore](../../operations/backup-and-restore.md)

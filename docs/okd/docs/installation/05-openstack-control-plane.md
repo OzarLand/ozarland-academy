@@ -83,7 +83,7 @@ oc -n openstack get openstackcontrolplane openstack \
   configuration snippets. The operator merges them into the generated
   configuration; changing them later triggers a controlled restart. This is
   practised in
-  [../operations/04-change-service-configuration.md](../operations/04-change-service-configuration.md).
+  [../operations/04-change-service-configuration.md](../../operations/reconfigure-a-service.md).
 - **Passwords live in the cluster only.** To use the admin account from the
   `openstackclient` pod you need nothing; to read a password:
 

@@ -32,7 +32,7 @@ On the node [CODE]:
 ### Operate
 
 - **Run a change:** a new `OpenStackDataPlaneDeployment`, optionally with `servicesOverride`
-  ([Data plane changes](../docs/operations/08-dataplane-changes.md)).
+  ([Data plane changes](../operations/dataplane-changes.md)).
 - **Add or remove a node:**
   [How do I add a second compute node?](../docs/knowledge-base/dataplane-scale-out-and-migration.md#how-do-i-add-a-second-compute-node)
   [LAB: 2026-11-12], and the scale-in steps below.

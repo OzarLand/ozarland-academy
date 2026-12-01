@@ -31,7 +31,7 @@ The lab's platform [LAB: 2026-11-12]:
 - **Cluster health first:** `oc get nodes`, `oc get clusteroperators`
   ([What are the 34 cluster operators for?](../docs/knowledge-base/okd-cluster-health-and-etcd.md#what-are-the-34-cluster-operators-for-and-which-ones-matter-to-openstack)).
 - **etcd:** [How do I check etcd?](../docs/knowledge-base/okd-cluster-health-and-etcd.md#how-do-i-check-etcd-members-health-size-alarms-and-latency)
-  and its backup ([Backup and restore §5.3](../docs/lifecycle/05-backup-and-restore.md#53-etcd-backup-okd)).
+  and its backup ([Backup and restore §5.3](../operations/backup-and-restore.md#53-etcd-backup-okd)).
 - **Node changes:** [How do I apply a MachineConfig on the single node?](../docs/knowledge-base/okd-node-maintenance.md#how-do-i-apply-a-machineconfig-on-the-single-node-and-what-happens-step-by-step)
   [LAB: 2026-11-12].
 - **Storage:** [How is persistent storage provided?](../docs/knowledge-base/okd-storage.md#how-is-persistent-storage-provided-and-how-does-a-claim-find-its-volume).
@@ -40,7 +40,7 @@ The lab's platform [LAB: 2026-11-12]:
 
 - **A MachineConfig change is a reboot:** about six minutes of control plane outage per roll on the lab, then the OVN
   agents of the compute node may need a restart [LAB: 2026-11-12]
-  ([OKD node maintenance](../docs/lifecycle/06-okd-maintenance-impact.md)).
+  ([OKD node maintenance](../operations/okd-node-maintenance.md)).
 - **Do not drain the single node** as a routine step: there is nowhere for the pods to go, and Galera and RabbitMQ
   have no disruption budget with one replica ([Galera](galera.md)) [CODE].
 - **One disk for everything:** a full disk stops etcd and the databases together
@@ -58,7 +58,7 @@ The lab's platform [LAB: 2026-11-12]:
 - **"No updates available" on 4.22.** A cluster installed with 4.22 keeps the release controller as update source and
   the channel `stable-scos-4`; with those settings `oc adm upgrade` reports no update, while the OKD update service
   offers 5.0 builds on its own channels [LAB: 2026-11-13]. Moving to 5.0 means changing the update source and the
-  channel first, and checking that the OpenStack operators support the target ([OKD upgrade](../docs/lifecycle/07-okd-upgrade.md)).
+  channel first, and checking that the OpenStack operators support the target ([OKD upgrade](../operations/okd-upgrade.md)).
 - An unclean stop of the node, a real drain and a 4.22 to 5.0 update were not run [NOT AVAILABLE].
 
 ## Service card

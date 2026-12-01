@@ -230,7 +230,7 @@ yourself; nothing detects drift or reboots for you.
   belongs to the `master` pool only.
 
 **See also**:
-[OKD maintenance impact](../lifecycle/06-okd-maintenance-impact.md),
+[OKD maintenance impact](../../operations/okd-node-maintenance.md),
 [Node and OKD troubleshooting](../troubleshooting/node-and-okd.md),
 [OKD node and host](okd-node-and-host.md)
 
@@ -310,7 +310,7 @@ Kolla-Ansible equivalent: `kolla-ansible genconfig` then a diff of
 
 **See also**:
 [OKD node and host](okd-node-and-host.md),
-[OKD maintenance impact](../lifecycle/06-okd-maintenance-impact.md)
+[OKD maintenance impact](../../operations/okd-node-maintenance.md)
 
 ### What would a drain really evict here, and which PodDisruptionBudgets exist?
 
@@ -462,7 +462,7 @@ metadata, or `openstack network agent list` shows the compute node
 agents down. Reproduced on both MachineConfig rolls of 2026-11-12 and
 observed again, read-only, on the start of the whole lab of 2026-11-14
 (dated tally of every restart in
-[Impact of OKD maintenance](../lifecycle/06-okd-maintenance-impact.md#4-explanation-what-recovers-by-itself-and-in-which-order)).
+[Impact of OKD maintenance](../../operations/okd-node-maintenance.md#4-explanation-what-recovers-by-itself-and-in-which-order)).
 
 **How**:
 

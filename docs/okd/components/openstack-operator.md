@@ -74,7 +74,7 @@ It has two halves [CODE]:
   `rabbitmqclusters` (`adc61ed`) and the removal of legacy OLM references (`9cce3fa`). They are named, not studied
   ([Method and limits](../reference/method-and-limits.md)).
 - No newer bundle was offered during the lab, so a real operator upgrade was not observed [LAB: 2026-11-12]
-  ([Operator upgrade](../docs/lifecycle/02-operator-upgrade.md)).
+  ([Operator upgrade](../operations/upgrade-the-operators.md)).
 
 ## Service card
 

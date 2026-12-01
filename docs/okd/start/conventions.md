@@ -126,11 +126,24 @@ names are the ones of the whole academy; their meaning here is the operator mode
 - **Commands** are written for the `oc` client of OKD, in the namespace `openstack` unless the command says
   otherwise. `oc` is `kubectl` with OKD additions: every `oc get`, `oc describe` or `oc delete` of this module works with
   `kubectl`.
-- **Operation pages:** the commands come first, in section 1 or directly under the introduction. The impact classes
-  are shown under the title. Risks are cited by number and link to the risk register. Risks and verification steps,
-  when a page has them, are in its last numbered sections.
+- **Operation pages:** the impact classes are shown under the title, and the lab evidence of the page is stated under
+  its introduction. Most pages follow seven numbered sections: initial symptoms (usually a need), read-only
+  investigation, expected observations, root cause (the mechanism), resolution, verification, risks and precautions.
+  Risks are cited by number and link to the risk register.
 - **Lab pages:** the [Installation](../docs/installation/index.md) runs the scripts of the lab; its pages say what each
   script does, with `lab/` citations.
+
+## Command labels
+
+Every command block of the operation, troubleshooting and installation pages carries one label:
+
+| Label | Meaning |
+|---|---|
+| **[READ-ONLY]** | Reads state. Safe at any time, including during an incident. A read-only block may write a file on the bastion or start a short-lived helper pod (`oc debug node/...`, a privileged pod that lives for the command only); it never changes a lab resource. |
+| **[CHANGE]** | Changes the platform in a way that can be reverted. Read the risks of the page first. |
+| **[DESTRUCTIVE]** | Deletes data or state that reverting the command does not bring back. |
+
+A label describes the block, not the page: the impact classes of the page sum up its strongest commands.
 
 ## Related
 

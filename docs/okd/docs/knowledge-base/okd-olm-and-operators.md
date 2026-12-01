@@ -265,7 +265,7 @@ equivalent: nothing reconciles; drift stays until the next
   previous container: `oc logs --previous`). The reboot of the night
   erased everything before 01:06.
 
-**See also**: [Logs](../operations/02-logs.md),
+**See also**: [Logs](../../operations/logs.md),
 [Manual changes reverted](../troubleshooting/manual-changes-reverted.md),
 [Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md)
 
@@ -407,7 +407,7 @@ switches.
 
 **See also**:
 [How do I read the node's requests and limits accounting](okd-workloads-and-resources.md#how-do-i-read-the-nodes-requests-and-limits-accounting),
-[Enable a service](../operations/05-enable-a-service.md)
+[Enable a service](../../operations/enable-a-service.md)
 
 ### Which resource types do the operators own, and which exist on this lab?
 
@@ -565,4 +565,4 @@ oc delete job -n openstack <manual-job>
   not zero.
 
 **See also**: [Data plane troubleshooting](../troubleshooting/dataplane.md),
-[Backup and restore](../lifecycle/05-backup-and-restore.md)
+[Backup and restore](../../operations/backup-and-restore.md)

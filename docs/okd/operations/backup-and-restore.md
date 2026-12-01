@@ -1,27 +1,27 @@
 ---
 title: "Backup and restore"
-description: "A Kolla-Ansible backup is usually \"mariadb_backup plus /etc/kolla plus the Glance store\"."
+description: "The state of the lab and how to save it: GaleraBackup, GaleraRestore, etcd, OVN, secrets and volumes, with the restore order and the drills run."
+tags: [backup, restore, galera, etcd, ovn, secrets]
+impact: [recovery]
 ---
 
 # Backup and restore
 
-> Status: validated on the lab — the inventory and every backup procedure (5.1 to 5.4) were executed on 2026-11-12 (OKD 4.22.0-okd-scos.10, operators 18-stable), and the `GaleraRestore` of 5.5 was executed the same day on both database instances with markers proving the result; the manual import of a logical dump was validated on a scratch server only; the etcd restore was executed once on 2026-11-13, on a snapshot one minute old; the volume snapshot rollback was deliberately not run on the only lab
+The inventory and every backup procedure (5.1 to 5.4) were run on the lab on 2026-11-12, and the `GaleraRestore` of 5.5 the same day on both database instances, with markers proving the result [LAB: 2026-11-12]. The manual import of a logical dump was run on a scratch server only. The etcd restore was run once, on 2026-11-13, on a snapshot one minute old [LAB: 2026-11-13]. The volume snapshot rollback was deliberately not run on the only lab [NOT AVAILABLE].
 
-## In short
-
-- State lives in several places: database volumes, Secrets generated in
-  the cluster, custom resources, etcd, and the compute node disk. No single
-  backup covers them all, except volume snapshots of the stopped VMs.
-- Four backups to take: export of resources and Secrets (5.1),
-  `GaleraBackup` (5.2), etcd backup (5.3), volume snapshots (5.4).
-- On the lab every volume and etcd share one disk: copy backups off the
-  node.
-- `osp-secret` exists nowhere else. On a rebuild, restore the Secrets
-  **before** the control plane resource.
-- A database restore puts tables back, not consistency: Nova, Placement,
-  Neutron, OVN and Glance must be repaired afterwards (5.5).
-- Executed on the lab: every backup, `GaleraRestore` on both instances, one
-  etcd restore. Not executed: a rollback to the volume snapshots.
+> [!NOTE]
+> **Key answers**
+>
+> - State lives in several places: database volumes, Secrets generated in the cluster, custom resources, etcd, and
+>   the compute node disk. No single backup covers them all, except volume snapshots of the stopped VMs.
+> - Four backups to take: export of resources and Secrets (5.1), `GaleraBackup` (5.2), etcd backup (5.3), volume
+>   snapshots (5.4).
+> - On the lab every volume and etcd share one disk: copy backups off the node.
+> - `osp-secret` exists nowhere else. On a rebuild, restore the Secrets **before** the control plane resource.
+> - A database restore puts tables back, not consistency: Nova, Placement, Neutron, OVN and Glance must be repaired
+>   afterwards (5.5).
+> - Executed on the lab: every backup and `GaleraRestore` on both instances [LAB: 2026-11-12], one etcd restore
+>   [LAB: 2026-11-13]. Not executed: a rollback to the volume snapshots [NOT AVAILABLE].
 
 ## 1. Context
 
@@ -248,7 +248,7 @@ snapshot, about 90 MB on the lab) and
 on the node. `oc debug` prints a PodSecurity warning that can be ignored.
 
 Nothing schedules this backup: the lab has no automatic etcd backup
-([knowledge base](../knowledge-base/okd-cluster-health-and-etcd.md#are-there-automatic-etcd-backups-and-where-is-the-backup-script)).
+([knowledge base](../docs/knowledge-base/okd-cluster-health-and-etcd.md#are-there-automatic-etcd-backups-and-where-is-the-backup-script)).
 
 Copy them off the node — a backup on the disk it protects is not a backup.
 The files belong to root with mode `0600`, so a plain `scp core@<node>:...`
@@ -264,7 +264,7 @@ chmod 600 "${backup_dir}/etcd-backup.tar"
 ### 5.4 Full-lab backup: volume snapshots in the host cloud
 
 1. Shut the cluster down cleanly
-   ([06-okd-maintenance-impact.md](06-okd-maintenance-impact.md), section
+   ([06-okd-maintenance-impact.md](okd-node-maintenance.md), section
    5.3), and stop the compute VM.
 2. **[CHANGE]** From the workstation, snapshot the root volumes of the OKD
    node and of the compute node with the host cloud client:
@@ -281,7 +281,7 @@ chmod 600 "${backup_dir}/etcd-backup.tar"
    few seconds for a 150 GB and a 60 GB volume, but it depends entirely on
    the storage backend of the host cloud.
 3. Start the VMs again and follow the restart checks of
-   [06](06-okd-maintenance-impact.md).
+   [OKD node maintenance](okd-node-maintenance.md).
 
 Snapshots are host-cloud resources outside Terraform state: list and delete
 them yourself. They count against the snapshot and gigabyte quotas of the
@@ -346,7 +346,7 @@ Executed on the lab on 2026-11-12, first on `openstack-cell1`
 | `openstack` | 407 | 25 s | 0 |
 
 What the drills showed
-([details and repairs](../knowledge-base/backup-and-restore-drills.md)):
+([details and repairs](../docs/knowledge-base/backup-and-restore-drills.md)):
 
 - The data file recreates each table (`DROP TABLE IF EXISTS`, `CREATE
   TABLE`, rows); it never drops a database. Objects created after the
@@ -390,7 +390,7 @@ oc -n openstack exec "${np}" -c neutron-api -- neutron-ovn-db-sync-util \
   a record.
 
 **Fallback without the operator**: a `mysqldump --all-databases` taken as
-in the [drills](../knowledge-base/backup-and-restore-drills.md) can be
+in the [drills](../docs/knowledge-base/backup-and-restore-drills.md) can be
 loaded with `mysql` in the Galera pod after removing the Service endpoint
 by hand. The import was validated on a scratch server only (1.5 s for the
 main instance); it also replaces the accounts and the root password with
@@ -423,7 +423,7 @@ Executed once on the lab, on 2026-11-13, on a snapshot one minute old:
   removed by hand.
 
 Details and timeline are in the
-[drill](../knowledge-base/backup-and-restore-drills.md#how-do-i-restore-etcd-on-the-single-node-and-what-really-happens).
+[drill](../docs/knowledge-base/backup-and-restore-drills.md#how-do-i-restore-etcd-on-the-single-node-and-what-really-happens).
 A restore from an older snapshot leaves the custom resources and the
 databases out of step and remains untested: on the lab, prefer volume
 snapshots for that case.
@@ -468,7 +468,7 @@ assumption: this one has been restored once, on an idle lab.
 - Each `GaleraBackup` consumes one of the static volumes (two of the five
   free ones on the lab, leaving three); with `Retain`, deleting the PVC
   later leaves a `Released` volume to clean by hand
-  ([storage troubleshooting](../troubleshooting/storage.md)).
+  ([storage troubleshooting](../docs/troubleshooting/storage.md)).
 - The backup volume receives a full copy of the database at each run, and
   nothing prunes old dumps (5.2). On the lab all volumes share the node
   disk.
@@ -476,7 +476,7 @@ assumption: this one has been restored once, on an idle lab.
 - A snapshot contains the cluster certificates as they were. One taken
   during the first 24 hours of the cluster holds the short-lived initial
   certificates and cannot simply be booted days later
-  ([06](06-okd-maintenance-impact.md)).
+  ([OKD node maintenance](okd-node-maintenance.md)).
 
 ### Not tested, and limits of this document
 
@@ -503,6 +503,8 @@ assumption: this one has been restored once, on an idle lab.
   by upstream documentation in the 18-stable branch and is not used here.
 - No backup of the OVN databases other than volume snapshots is described.
 
----
+## Related
 
-**Previous:** [Rollback: what can and cannot be undone](04-rollback-limitations.md) · **Up:** [Lifecycle management](index.md) · **Next:** [Impact of OKD maintenance on OpenStack](06-okd-maintenance-impact.md)
+- [Galera](../components/galera.md) — the backup scripts and their known bugs
+- [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md) — the lab records, step by step
+- [Rollback limitations](../docs/lifecycle/04-rollback-limitations.md) — what a restore does not undo

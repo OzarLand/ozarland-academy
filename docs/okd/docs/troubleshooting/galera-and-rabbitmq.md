@@ -174,12 +174,12 @@ If the data directory is damaged beyond what MariaDB recovers by itself, the
 remaining options are a restore from backup or a rebuild of the database
 (which for the lab means redeploying the control plane on clean volumes).
 Both are described in
-[backup and restore](../lifecycle/05-backup-and-restore.md); neither should
+[backup and restore](../../operations/backup-and-restore.md); neither should
 be improvised.
 
 Once Galera is `1/1`, services reconnect by themselves. If one keeps failing
 with stale connections, restart that service
-([guide](../operations/03-restart-a-service.md)).
+([guide](../../operations/restart-a-service.md)).
 
 ### 6. Verification
 

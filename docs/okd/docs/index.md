@@ -49,9 +49,8 @@ flowchart LR
 | [Concepts](../concepts/index.md) | How does the operator model work, in OpenStack terms? | 7 pages, read in order | 2 to 3 h |
 | [Prerequisites](prerequisites.md) | What does the host cloud project need? | Checklist | 15 min |
 | [Installation](installation/index.md) | How is each layer deployed and verified? | 7 steps, one per script | Half a day with the lab |
-| [Operations](operations/index.md) | How do I inspect, restart, reconfigure, scale? | 9 task pages | 1 day with the lab |
+| [Operations](../operations/index.md) | How do I inspect, restart, reconfigure, scale? | 16 task pages, lifecycle included | 1 day with the lab |
 | [Troubleshooting](troubleshooting/index.md) | Something is broken: where do I look? | Runbooks by symptom | On demand |
-| [Lifecycle](lifecycle/index.md) | How do updates, backups, restores and maintenance work? | 7 pages | 1 day with the lab |
 | [Knowledge base](knowledge-base/index.md) | How exactly did the lab behave when we did X? | Tested question-and-answer entries | On demand |
 | [Versions and status](versions.md) | Which versions, what is tested, what is not? | Tables | 10 min |
 
@@ -69,13 +68,13 @@ flowchart LR
 ### One day: operate the lab
 
 1. [Architecture](architecture.md), then concepts 1 to 3.
-2. [Operations](operations/index.md), pages 1 to 4: status, logs,
+2. [Operations](../operations/index.md), pages 1 to 4: status, logs,
    restart, configuration change.
 3. [Control plane and data plane](../concepts/control-plane-and-data-plane.md),
-   then [data plane changes](operations/08-dataplane-changes.md).
+   then [data plane changes](../operations/dataplane-changes.md).
 4. One runbook end to end, for example
    [reconciliation not progressing](troubleshooting/reconciliation-not-progressing.md).
-5. The [cheat sheet](knowledge-base/cheat-sheet.md), to keep open.
+5. The [cheat sheet](../operations/command-quick-lookup.md), to keep open.
 
 ### One week: the whole learning path
 
@@ -93,14 +92,14 @@ flowchart LR
 | I want to... | Go to |
 |---|---|
 | Know whether something was really tested | [Versions and status](versions.md#validation-status), then the status line of the page |
-| Find a command quickly | [Cheat sheet](knowledge-base/cheat-sheet.md) |
+| Find a command quickly | [Cheat sheet](../operations/command-quick-lookup.md) |
 | Translate a Kolla-Ansible habit | [Translation table](../concepts/from-kolla-to-operators.md#translation-table) |
 | Understand why my manual edit disappeared | [Manual changes reverted](troubleshooting/manual-changes-reverted.md) |
-| Change an OpenStack option | [Change service configuration](operations/04-change-service-configuration.md) |
+| Change an OpenStack option | [Change service configuration](../operations/reconfigure-a-service.md) |
 | Know what a service is made of | [Service lifecycle reference](../concepts/service-lifecycle-reference.md) |
 | Add or remove a compute node | [Data plane scale-out and migration](knowledge-base/dataplane-scale-out-and-migration.md) |
-| Back up or restore | [Backup and restore](lifecycle/05-backup-and-restore.md), then the [drills](knowledge-base/backup-and-restore-drills.md) |
-| Reboot or patch the OKD node | [Maintenance impact](lifecycle/06-okd-maintenance-impact.md), [node maintenance drills](knowledge-base/okd-node-maintenance.md) |
+| Back up or restore | [Backup and restore](../operations/backup-and-restore.md), then the [drills](knowledge-base/backup-and-restore-drills.md) |
+| Reboot or patch the OKD node | [Maintenance impact](../operations/okd-node-maintenance.md), [node maintenance drills](knowledge-base/okd-node-maintenance.md) |
 | See what is still unexplained | [Open questions](knowledge-base/open-questions.md) |
 | Know the current state of the lab | [Lab state](knowledge-base/lab-state.md) |
 

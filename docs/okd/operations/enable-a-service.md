@@ -1,11 +1,11 @@
 ---
 title: "Enable a service"
-description: "The lab starts with a minimal set of services."
+description: "Enable or disable an OpenStack service with its enabled field: what the operator builds or deletes, what stays, and the side effects seen."
+tags: [enable, disable, horizon, openstackcontrolplane]
+impact: [restarts-on-drift]
 ---
 
 # Enable a service
-
-> Status: validated on the lab (OKD 4.22.0-okd-scos.10, operators 18-stable) on 2026-11-11
 
 The lab starts with a minimal set of services. Adding one is the equivalent
 of setting `enable_horizon: "yes"` in `globals.yml` and running a deploy,
@@ -13,16 +13,19 @@ except that there is nothing to run: flipping `enabled` makes the operator
 build the whole service. Horizon is the example because it is stateless and
 harmless to remove again.
 
-## In short
+Horizon was enabled and disabled on the lab on 2026-11-11 [LAB: 2026-11-11]; what disabling does in the sources is in [Services not deployed](../components/not-deployed.md).
 
-- Setting `enabled: true` in the control plane resource makes the operator
-  build the whole service: no command to run.
-- Horizon was `True` about 50 seconds after the patch on the lab, and uses
-  about 400 MiB.
-- Side effect seen on the lab: the Glance pod is rolled once, when Horizon
-  is enabled and when it is disabled.
-- Disabling removes the service objects but leaves two TLS Secrets behind.
-- Disabling a service that has a database was not executed on this lab.
+> [!NOTE]
+> **Key answers**
+>
+> - Setting `enabled: true` in the control plane resource makes the operator build the whole service: no command to
+>   run.
+> - Horizon was `True` about 50 seconds after the patch on the lab, and uses about 400 MiB [LAB: 2026-11-11].
+> - Side effect seen on the lab: the Glance pod is rolled once, when Horizon is enabled and when it is disabled
+>   [LAB: 2026-11-11].
+> - Disabling removes the service objects but leaves two TLS Secrets behind.
+> - Disabling a service that has a database was not run on the lab [NOT AVAILABLE]; in the sources it keeps the
+>   database ([Services not deployed](../components/not-deployed.md)) [CODE].
 
 ## 1. Initial symptoms
 
@@ -141,7 +144,7 @@ The `curl` prints `301` (redirect to the login page); add `-L` to follow it
 and get `200`.
 
 Log in with user `admin`, domain `Default`, and the admin password
-(see [passwords](07-passwords-and-secrets.md)). The dashboard name only
+(see [passwords](passwords-and-secrets.md)). The dashboard name only
 resolves through the lab DNS on the bastion; from a workstation use an SSH
 tunnel or a SOCKS proxy through the bastion.
 
@@ -154,7 +157,7 @@ Secrets described above; delete them by hand if you want a clean namespace.
 - Each enabled service costs memory on a 32 GB node (about 400 MiB for
   Horizon, measured). Check `oc adm top node`
   before and after; see
-  [resource exhaustion](../troubleshooting/resource-exhaustion.md).
+  [resource exhaustion](../docs/troubleshooting/resource-exhaustion.md).
 - Do not enable `telemetry` on OKD without an image override: one of its
   images comes from a registry that requires a Red Hat account, and the pod
   stays in `ImagePullBackOff`.
@@ -164,6 +167,7 @@ Secrets described above; delete them by hand if you want a clean namespace.
 - Keep the template in the repository in step with what you enable, or the
   next run of the deployment script will disable it again.
 
----
+## Related
 
-**Previous:** [Change service configuration](04-change-service-configuration.md) · **Up:** [Operations guide](index.md) · **Next:** [Scale a service](06-scale-a-service.md)
+- [Services not deployed](../components/not-deployed.md) — the eleven sections the lab disables, and what the switch does
+- [Reconfigure a service](reconfigure-a-service.md) — the same trigger: saving `OpenStackControlPlane`

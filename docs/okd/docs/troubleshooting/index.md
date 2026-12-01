@@ -14,7 +14,7 @@ OpenStack: none of them is contrived. Each one follows the same seven
 sections (initial symptoms, read-only investigation, expected observations,
 root cause, resolution, verification, risks and precautions) and labels
 every command block **[READ-ONLY]**, **[CHANGE]** or **[DESTRUCTIVE]** as
-defined in the [operations guide](../operations/index.md#conventions).
+defined in [Command labels](../../start/conventions.md#command-labels).
 Where useful, a "Reproduce it in the lab" section shows how to create the
 fault on purpose.
 
@@ -173,6 +173,6 @@ What a healthy lab answers:
 2. Save evidence that a fix would destroy: `oc logs <pod> --previous`,
    `oc describe pod <pod>`, `oc get events --sort-by=.lastTimestamp`.
 3. Prefer the fix at the highest level (the `OpenStackControlPlane`
-   resource), and apply the [safe change checklist](../operations/09-safe-change-checklist.md).
+   resource), and apply the [safe change checklist](../../operations/pre-execution-checklist.md).
 4. Never start with a **[DESTRUCTIVE]** command. In every runbook they are
    the last resort and say what is lost.

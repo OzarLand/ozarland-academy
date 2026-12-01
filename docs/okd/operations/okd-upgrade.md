@@ -1,29 +1,25 @@
 ---
-title: "Upgrading OKD"
-description: "This is Phase 4 material: it concerns the platform under OpenStack."
+title: "OKD upgrade"
+description: "Upgrade OKD under OpenStack: channel, update source, health gates, API deprecations and operator support; read-only on the lab, not executed."
+tags: [okd, upgrade, clusterversion, channel]
+impact: [recreates-containers, maintenance-window]
 ---
 
-# Upgrading OKD
+# OKD upgrade
 
-> Status: partially validated on the lab — only the read-only parts were run on 2026-11-12 (OKD 4.22.0-okd-scos.10, operators 18-stable): current state, channel, offered updates, health gates and API deprecation queries. The upgrade itself was deliberately not executed and remains an exercise; no upgrade edge was offered to the lab at that date
+Only the read-only parts were run on the lab, on 2026-11-12 [LAB: 2026-11-12]: current state, channel, offered updates, health gates and API deprecation queries. The upgrade itself was deliberately not run, and no upgrade edge was offered to the lab at that date [NOT AVAILABLE].
 
-## In short
-
-- An OKD release is one payload: Kubernetes, the cluster operators and the
-  node OS. Upgrading it restarts OpenStack but does not upgrade it.
-- On the single-node lab an OKD upgrade includes at least one full control
-  plane outage, and there is no downgrade: take volume snapshots first.
-- Observed on the lab: with the settings left by the 4.22 installer,
-  `oc adm upgrade` answers "No updates available".
-- Read upstream, **not tested on the lab**: a newer OKD update service may
-  offer updates from this version (note in section 3).
-- The upgrade itself was not executed. The OpenStack operators are not
-  validated on the next Kubernetes version.
-
-This is Phase 4 material: it concerns the platform under OpenStack. Read
-[06-okd-maintenance-impact.md](06-okd-maintenance-impact.md) first — on the
-single-node lab an OKD upgrade includes at least one full control plane
-outage.
+> [!NOTE]
+> **Key answers**
+>
+> - An OKD release is one payload: Kubernetes, the cluster operators and the node OS. Upgrading it restarts
+>   OpenStack but does not upgrade it.
+> - On the single-node lab an OKD upgrade includes at least one full control plane outage, and there is no
+>   downgrade: take volume snapshots first.
+> - Observed on the lab: with the settings left by the 4.22 installer, `oc adm upgrade` answers "No updates
+>   available" [LAB: 2026-11-12].
+> - Read upstream, **not tested on the lab**: a newer OKD update service may offer updates from this version (note in section 3) [NOT AVAILABLE].
+> - The upgrade itself was not executed. The OpenStack operators are not validated on the next Kubernetes version [NOT AVAILABLE]. Read [OKD node maintenance](okd-node-maintenance.md) first.
 
 ## 1. Context
 
@@ -43,7 +39,7 @@ installed release, which was not the case when this page was validated
 (section 3).
 
 What the OKD upgrade does **not** touch: the OpenStack operators and the
-OpenStack service images ([README](index.md)). They are restarted, not
+OpenStack service images ([The four version axes](index.md#the-four-version-axes)). They are restarted, not
 upgraded.
 
 ## 2. Read-only investigation
@@ -174,7 +170,7 @@ Order of an upgrade and what you see:
 3. OLM is upgraded as part of this; installed operators keep running.
 4. The Machine Config Operator applies the new OS image: drain (nothing to
    drain to), **reboot**. Everything stops; see
-   [06](06-okd-maintenance-impact.md).
+   [OKD node maintenance](okd-node-maintenance.md).
 5. After the reboot the remaining operators settle and `ClusterVersion`
    reports the new version as `Completed`.
 
@@ -194,7 +190,7 @@ Pre-checks, in order:
    issues) — or you accept this as an experiment.
 4. Backups: etcd, exported resources, and, because there is no downgrade,
    **volume snapshots of the lab VMs**
-   ([05](05-backup-and-restore.md), [04](04-rollback-limitations.md)).
+   ([Backup and restore](backup-and-restore.md), [Rollback limitations](../docs/lifecycle/04-rollback-limitations.md)).
 5. Read the known issues of the target release (the OKD project tracks them
    in its issue tracker); several affect single-node clusters.
 
@@ -243,7 +239,7 @@ oc get machineconfigpool master -o json | jq -r '.status.conditions[] | "\(.type
 
 The `ClusterVersion` message names the operator it is waiting for; that
 operator's conditions name the reason. See also
-[node and OKD troubleshooting](../troubleshooting/node-and-okd.md).
+[node and OKD troubleshooting](../docs/troubleshooting/node-and-okd.md).
 
 ## 6. Verification
 
@@ -263,7 +259,7 @@ oc -n openstack get openstackcontrolplane openstack
 Expected: history shows the new version `Completed`; the node reports the
 new Kubernetes and OS versions; the CSV is still `Succeeded`; the control
 plane is `Ready`. Then the checks of
-[06](06-okd-maintenance-impact.md) section 6 and `tests/smoke-test.sh`.
+[OKD node maintenance](okd-node-maintenance.md) section 6 and `tests/smoke-test.sh`.
 Also confirm that MetalLB still announces its addresses and that
 cert-manager is running — they are the pieces installed outside OKD.
 
@@ -309,6 +305,8 @@ it survived a node reboot and a full restart of the lab.
   `oc adm upgrade` then offers, was not tested. The upstream reading is
   summarised in the note of section 3.
 
----
+## Related
 
-**Previous:** [Impact of OKD maintenance on OpenStack](06-okd-maintenance-impact.md) · **Up:** [Lifecycle management](index.md)
+- [OKD platform](../components/okd-platform.md#known-limits-and-open-points) — "no updates available" on 4.22
+- [OKD node maintenance](okd-node-maintenance.md) — the reboot an upgrade implies
+- [Upgrade the operators](upgrade-the-operators.md) — check the operators support the target first

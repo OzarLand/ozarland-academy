@@ -79,7 +79,7 @@ API; see
 | `docker ps` / `podman ps` | `oc get pods -n openstack` | |
 | `docker logs nova_api` | `oc logs -n openstack nova-api-0 -c nova-api-api` | `nova-api-0` has two containers, `nova-api-api` and `nova-api-log`; list them with `oc get pod <pod> -o jsonpath='{.spec.containers[*].name}'` |
 | `docker exec -it nova_api bash` | `oc rsh -n openstack nova-api-0` | |
-| `docker restart nova_api` | `oc delete pod` (the Deployment or StatefulSet recreates it) | Not `oc rollout restart`: the annotation it adds is in the pod template, which the operator writes back (`lib-common/modules/common/deployment/deployment.go:59-68`) [CODE]. See [Restart a service](../docs/operations/03-restart-a-service.md) |
+| `docker restart nova_api` | `oc delete pod` (the Deployment or StatefulSet recreates it) | Not `oc rollout restart`: the annotation it adds is in the pod template, which the operator writes back (`lib-common/modules/common/deployment/deployment.go:59-68`) [CODE]. See [Restart a service](../operations/restart-a-service.md) |
 | `kolla-ansible genconfig` | The service operator renders configuration into the Secret `<service>-config-data` | Automatic, on every reconcile (`keystone-operator/internal/controller/keystoneapi_controller.go:1623-1645`, `keystone-operator/internal/keystone/volumes.go:59-63`) [CODE] |
 | `kolla-ansible reconfigure` | Reconciliation | Automatic and continuous; the pods roll only when the hash of the inputs changes ([`restarts-on-drift`](../start/conventions.md#operation-impact-classes)) [CODE] |
 | `kolla-ansible deploy --tags nova` | Not needed; each service operator reconciles its own CR | |
@@ -87,10 +87,10 @@ API; see
 | HAProxy + keepalived VIP | Kubernetes `Service` (load balancing to pods), OKD `Route` (public HTTPS entry), MetalLB (the internal VIP on the internalapi network) | No HAProxy container to manage |
 | MariaDB container + `mariadb_recovery` | `Galera` CR managed by `mariadb-operator` | After a full stop the operator picks the node to bootstrap from the reported sequence numbers (`mariadb-operator/internal/controller/galera_controller.go:130-200`) [CODE] |
 | `kolla_toolbox`, admin `openrc` | The `openstackclient` pod | `oc rsh -n openstack openstackclient` |
-| `kolla-ansible upgrade` | `OpenStackVersion` CR (`spec.targetVersion`) | Operator upgrade and service image update are two separate steps; the update runs in a fixed order (`openstack-operator/internal/controller/core/openstackversion_controller.go:262-471`) [CODE]; see [lifecycle](../docs/lifecycle/index.md) |
+| `kolla-ansible upgrade` | `OpenStackVersion` CR (`spec.targetVersion`) | Operator upgrade and service image update are two separate steps; the update runs in a fixed order (`openstack-operator/internal/controller/core/openstackversion_controller.go:262-471`) [CODE]; see [Update OpenStack](../operations/update-openstack.md) |
 | `kolla-ansible pull` / `openstack_release` + registry | Image references held by the `OpenStackVersion` CR | Individual images can be overridden with `customContainerImages` |
-| `kolla-ansible deploy --limit compute01` | `OpenStackDataPlaneDeployment` CR (optionally with `ansibleLimit` or `servicesOverride`) | This part of the model is still Ansible over SSH; see [data plane changes](../docs/operations/08-dataplane-changes.md) |
-| `/var/log/kolla/<service>/` | Container standard output, read with `oc logs` | On compute nodes: journald and podman; see [Logs](../docs/operations/02-logs.md) |
+| `kolla-ansible deploy --limit compute01` | `OpenStackDataPlaneDeployment` CR (optionally with `ansibleLimit` or `servicesOverride`) | This part of the model is still Ansible over SSH; see [data plane changes](../operations/dataplane-changes.md) |
+| `/var/log/kolla/<service>/` | Container standard output, read with `oc logs` | On compute nodes: journald and podman; see [Logs](../operations/logs.md) |
 | `kolla-ansible mariadb-backup` | `GaleraBackup` CR | Defined by mariadb-operator (`mariadb-operator/api/v1beta1/galerabackup_types.go:1-30`) [CODE] |
 
 ## What stays exactly the same
@@ -149,7 +149,7 @@ spec:
 ```
 
 The complete, validated procedure (including how to revert) is
-[Change service configuration](../docs/operations/04-change-service-configuration.md).
+[Change service configuration](../operations/reconfigure-a-service.md).
 
 ### The platform repairs itself, including against you
 
@@ -197,7 +197,7 @@ The two views can disagree:
 - A pod can be `Running` while the OpenStack service is `down` (for example,
   RabbitMQ unreachable).
 - Conditions can all be `True` while an API answers 503 (seen on the lab after a password change [LAB: 2026-11-11], see
-  [Passwords and secrets](../docs/operations/07-passwords-and-secrets.md)).
+  [Passwords and secrets](../operations/passwords-and-secrets.md)).
 
 Check Kubernetes first, then OpenStack.
 

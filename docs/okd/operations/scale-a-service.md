@@ -1,11 +1,11 @@
 ---
 title: "Scale a service"
-description: "In Kolla-Ansible the number of API instances is the number of hosts in an inventory group. Here it is a replicas field."
+description: "Change the replicas of an OpenStack service in OpenStackControlPlane, what the Service does with the new pod, and which services to leave at one."
+tags: [replicas, scale, keystone, galera, rabbitmq]
+impact: [recreates-containers]
 ---
 
 # Scale a service
-
-> Status: validated on the lab (OKD 4.22.0-okd-scos.10, operators 18-stable) on 2026-11-11
 
 In Kolla-Ansible the number of API instances is the number of hosts in an
 inventory group. Here it is a `replicas` field. On a single-node lab scaling
@@ -13,15 +13,17 @@ brings no resilience (all replicas die with the node), but it is the cheapest
 way to see how Services spread traffic and how rolling updates stop being
 outages.
 
-## In short
+Keystone was scaled up and down on the lab on 2026-11-11 [LAB: 2026-11-11].
 
-- The number of API pods is the `replicas` field of the service in the
-  control plane resource. Scaling the Deployment directly is reverted.
-- Nothing else has to be reconfigured: the Service adds the new pod as an
-  endpoint once it is ready.
-- With two Keystone replicas, 12 token requests out of 12 succeeded on the
-  lab while one pod was replaced.
-- Leave Galera, RabbitMQ and the OVN databases at 1 on the lab.
+> [!NOTE]
+> **Key answers**
+>
+> - The number of API pods is the `replicas` field of the service in the control plane resource. Scaling the
+>   Deployment directly is reverted.
+> - Nothing else has to be reconfigured: the Service adds the new pod as an endpoint once it is ready.
+> - With two Keystone replicas, 12 token requests out of 12 succeeded on the lab while one pod was replaced
+>   [LAB: 2026-11-11].
+> - Leave Galera, RabbitMQ and the OVN databases at 1 on the lab [LAB: 2026-11-11].
 
 ## 1. Initial symptoms
 
@@ -114,7 +116,7 @@ oc get openstackcontrolplane openstack            # True
 for i in 1 2 3 4; do oc rsh openstackclient openstack token issue -f value -c expires; done
 ```
 
-With two replicas, repeat a restart from [03](03-restart-a-service.md) on one
+With two replicas, repeat a restart from [Restart a service](restart-a-service.md) on one
 pod while issuing tokens in a loop: there should be no failed request.
 Observed on the lab: 12 token requests out of 12 succeeded while one of the
 two pods was deleted and replaced.
@@ -130,6 +132,8 @@ two pods was deleted and replaced.
 - Replica counts set by hand are lost when the deployment script re-applies
   the template; put lasting values in the template.
 
----
+## Related
 
-**Previous:** [Enable a service](05-enable-a-service.md) · **Up:** [Operations guide](index.md) · **Next:** [Passwords and secrets](07-passwords-and-secrets.md)
+- [Galera](../components/galera.md) — replicas 0 to 3, and the disruption budget above one
+- [RabbitMQ](../components/rabbitmq.md) — scale-down is refused
+- [Restart a service](restart-a-service.md) — the outage with one replica

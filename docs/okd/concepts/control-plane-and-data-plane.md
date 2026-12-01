@@ -231,7 +231,7 @@ oc get osdpns openstack-edpm -n openstack \
 Different values mean "declared but not yet deployed", and the NodeSet is `False` until a deployment runs
 (`openstack-operator/internal/controller/dataplane/openstackdataplanenodeset_controller.go:237-245`) [CODE]. Two
 limits, observed on the lab [LAB: 2026-11-12] and explained by the code
-([Data plane changes](../docs/operations/08-dataplane-changes.md)):
+([Data plane changes](../operations/dataplane-changes.md)):
 
 - A run limited with `servicesOverride` also sets `deployedConfigHash` and turns the NodeSet `True`: the hash is copied
   from any finished deployment, whatever its service list
@@ -432,6 +432,6 @@ oc rsh -n openstack openstackclient openstack network agent list
 ## Related
 
 - [Configuration, secrets and data](configuration-secrets-and-data.md#compute-nodes) — what a compute change needs
-- [Data plane changes](../docs/operations/08-dataplane-changes.md) — the procedure, with its limits
+- [Data plane changes](../operations/dataplane-changes.md) — the procedure, with its limits
 - [Data plane runbook](../docs/troubleshooting/dataplane.md) — failed Jobs and unreachable nodes
 - [Architecture](../docs/architecture.md#networks) — the address plan of the lab

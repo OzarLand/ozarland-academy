@@ -1,11 +1,11 @@
 ---
 title: "Inspect service status"
-description: "With Kolla-Ansible you check health by looking at containers on each controller (docker ps, HAProxy stats) and at the OpenStack APIs."
+description: "Read the health of OpenStack on OKD top-down, from OpenStackControlPlane to the API, and stop at the first level that is not healthy."
+tags: [status, conditions, pods, health]
+impact: [read-only]
 ---
 
 # Inspect service status
-
-> Status: validated on the lab (OKD 4.22.0-okd-scos.10, operators 18-stable) on 2026-11-11
 
 With Kolla-Ansible you check health by looking at containers on each
 controller (`docker ps`, HAProxy stats) and at the OpenStack APIs. Here there
@@ -13,16 +13,18 @@ is one more layer above the containers: each operator publishes what it
 thinks of its service as **conditions** on a custom resource. Reading
 conditions first saves most of the digging.
 
-## In short
+Every command of this page was run on the lab on 2026-11-11 [LAB: 2026-11-11]. Nothing on it changes the platform.
 
-- Health is read top-down through five levels: control plane resource,
-  service resources, workloads, pods, then the OpenStack APIs.
-- Stop at the first level that is not healthy and open the matching
-  runbook.
-- Healthy is one line: `openstack   True   Setup complete`.
-- Conditions cover the control plane only. They do not prove that the
-  compute nodes work or that an API answers: always finish with level 5.
-- Everything on this page is read-only.
+> [!NOTE]
+> **Key answers**
+>
+> - Health is read top-down through five levels: control plane resource, service resources, workloads, pods, then
+>   the OpenStack APIs.
+> - Stop at the first level that is not healthy and open the matching runbook.
+> - Healthy is one line: `openstack   True   Setup complete`.
+> - Conditions cover the control plane only. They do not prove that the compute nodes work or that an API answers:
+>   always finish with level 5.
+> - Everything on this page is read-only.
 
 ## 1. Initial symptoms
 
@@ -33,7 +35,7 @@ conditions first saves most of the digging.
 ## 2. Read-only investigation
 
 Go top-down through five levels. Stop at the first level that is not healthy
-and switch to the matching [runbook](../troubleshooting/index.md).
+and switch to the matching [runbook](../docs/troubleshooting/index.md).
 
 The order of the investigation; each level explains the one above it.
 
@@ -236,12 +238,12 @@ the first unhealthy level:
 
 | First unhealthy level | Go to |
 |-----------------------|-------|
-| 1 or 2: a condition is `False` and stays so | [Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md) |
-| 3 or 4: a pod is Pending, crash-looping or cannot pull its image | [Pod Pending or CrashLoopBackOff](../troubleshooting/pod-pending-or-crashloop.md) |
-| 4: Galera or RabbitMQ pod not ready | [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md) |
-| 5: API errors while pods look fine | [Network](../troubleshooting/network.md), [DNS and routing](../troubleshooting/dns-and-routing.md) |
-| Data plane | [Data plane](../troubleshooting/dataplane.md) |
-| `oc` itself fails | [Node and OKD](../troubleshooting/node-and-okd.md) |
+| 1 or 2: a condition is `False` and stays so | [Reconciliation not progressing](../docs/troubleshooting/reconciliation-not-progressing.md) |
+| 3 or 4: a pod is Pending, crash-looping or cannot pull its image | [Pod Pending or CrashLoopBackOff](../docs/troubleshooting/pod-pending-or-crashloop.md) |
+| 4: Galera or RabbitMQ pod not ready | [Galera and RabbitMQ](../docs/troubleshooting/galera-and-rabbitmq.md) |
+| 5: API errors while pods look fine | [Network](../docs/troubleshooting/network.md), [DNS and routing](../docs/troubleshooting/dns-and-routing.md) |
+| Data plane | [Data plane](../docs/troubleshooting/dataplane.md) |
+| `oc` itself fails | [Node and OKD](../docs/troubleshooting/node-and-okd.md) |
 
 ## 6. Verification
 
@@ -268,6 +270,8 @@ oc get openstackcontrolplane openstack
 - `oc rsh openstackclient` runs as OpenStack admin. Read-only commands are
   safe; anything else changes the cloud.
 
----
+## Related
 
-**Up:** [Operations guide](index.md) · **Next:** [Logs](02-logs.md)
+- [Reconciliation flow](../concepts/reconciliation-flow.md) — the order in which the conditions turn `True`
+- [Logs](logs.md) — the next step when a level is not healthy
+- [Troubleshooting](../docs/troubleshooting/index.md) — the runbooks by symptom

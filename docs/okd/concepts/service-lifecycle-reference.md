@@ -49,12 +49,12 @@ differ only in details.
 
 | Operation | General method | Procedure |
 |---|---|---|
-| Inspect | `oc get <cr-kind> -n openstack`, then its conditions, then pods and logs | [Inspect service status](../docs/operations/01-inspect-service-status.md), [Logs](../docs/operations/02-logs.md) |
-| Configure | Edit `spec.<service>.template` of the `OpenStackControlPlane` CR; the operator rolls the pods whose input hash changed | [Change service configuration](../docs/operations/04-change-service-configuration.md) |
-| Restart | Delete the pod; its Deployment or StatefulSet recreates it | [Restart a service](../docs/operations/03-restart-a-service.md) |
-| Scale | Change `replicas` in the `OpenStackControlPlane` CR | [Scale a service](../docs/operations/06-scale-a-service.md) |
-| Disable / enable | `spec.<service>.enabled` in the `OpenStackControlPlane` CR | [Enable a service](../docs/operations/05-enable-a-service.md) |
-| Update images | `spec.targetVersion` of the `OpenStackVersion` CR (all services, in a fixed order) | [Minor update](../docs/lifecycle/01-openstack-version-and-minor-update.md) |
+| Inspect | `oc get <cr-kind> -n openstack`, then its conditions, then pods and logs | [Inspect service status](../operations/inspect-service-status.md), [Logs](../operations/logs.md) |
+| Configure | Edit `spec.<service>.template` of the `OpenStackControlPlane` CR; the operator rolls the pods whose input hash changed | [Change service configuration](../operations/reconfigure-a-service.md) |
+| Restart | Delete the pod; its Deployment or StatefulSet recreates it | [Restart a service](../operations/restart-a-service.md) |
+| Scale | Change `replicas` in the `OpenStackControlPlane` CR | [Scale a service](../operations/scale-a-service.md) |
+| Disable / enable | `spec.<service>.enabled` in the `OpenStackControlPlane` CR | [Enable a service](../operations/enable-a-service.md) |
+| Update images | `spec.targetVersion` of the `OpenStackVersion` CR (all services, in a fixed order) | [Minor update](../operations/update-openstack.md) |
 
 Shared facts:
 
@@ -105,7 +105,7 @@ cert-manager CA ─▶ Galera, RabbitMQ, Memcached ─▶ Keystone ─▶ Placem
   `oc exec -n openstack openstack-galera-0 -c galera -- mysql -uroot -e 'SHOW DATABASES;'`.
 - **Restart.** Delete the pod. Every API fails for the duration.
 - **Backup.** A `GaleraBackup` CR schedules logical dumps to a dedicated PVC; executed on the lab [LAB: 2026-11-12], see
-  [Backup and restore](../docs/lifecycle/05-backup-and-restore.md).
+  [Backup and restore](../operations/backup-and-restore.md).
 - **Never delete its PVC.** See the
   [Galera and RabbitMQ runbook](../docs/troubleshooting/galera-and-rabbitmq.md).
 
@@ -181,7 +181,7 @@ rest to the bastion. See
   [Kubernetes resource versus OpenStack resource](operators-crds-and-reconciliation.md#kubernetes-resource-versus-openstack-resource)).
 - **Service passwords** are not pushed to Keystone when `osp-secret` changes
   (`lib-common/modules/openstack/user.go:58-61`) [CODE];
-  see [Passwords and secrets](../docs/operations/07-passwords-and-secrets.md).
+  see [Passwords and secrets](../operations/passwords-and-secrets.md).
 - **Restart.** Delete the pod (ready again after about 35 seconds on the lab [LAB: 2026-11-11]).
 
 ## Placement
@@ -289,7 +289,7 @@ installed all the same, so each can be enabled by a change of the control
 plane CR.
 
 - **Horizon** is the worked example:
-  [Enable a service](../docs/operations/05-enable-a-service.md) turns it on
+  [Enable a service](../operations/enable-a-service.md) turns it on
   (a `Horizon` CR, a Deployment and a Route named `horizon` appeared within about a minute on the lab
   [LAB: 2026-11-11]) and off again. Disabling deletes the service resource
   (`openstack-operator/internal/openstack/keystone.go:32-39` shows the same step for Keystone) [CODE].
@@ -336,5 +336,5 @@ The workload types and volumes are those of the lab [LAB: 2026-11-12].
 
 - [Operators, CRDs and reconciliation](operators-crds-and-reconciliation.md) — the reconcile behind every card
 - [Configuration, secrets and data](configuration-secrets-and-data.md) — what each service reads and keeps
-- [Inspect service status](../docs/operations/01-inspect-service-status.md) — the conditions, service by service
-- [Restart a service](../docs/operations/03-restart-a-service.md) — why deleting the pod is the restart
+- [Inspect service status](../operations/inspect-service-status.md) — the conditions, service by service
+- [Restart a service](../operations/restart-a-service.md) — why deleting the pod is the restart

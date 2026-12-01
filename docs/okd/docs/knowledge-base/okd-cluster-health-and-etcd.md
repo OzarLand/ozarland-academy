@@ -91,7 +91,7 @@ Kolla image tag, except that here the platform is one versioned unit.
   customisation.
 
 **See also**: [OKD in brief](../../concepts/okd-in-brief.md),
-[OKD upgrade](../lifecycle/07-okd-upgrade.md)
+[OKD upgrade](../../operations/okd-upgrade.md)
 
 ### What are the 34 cluster operators for, and which ones matter to OpenStack?
 
@@ -385,7 +385,7 @@ MariaDB of Kubernetes.
 - A single member has no quorum to lose and no redundancy: the etcd
   backup is the only way back.
 
-**See also**: [Backup and restore](../lifecycle/05-backup-and-restore.md),
+**See also**: [Backup and restore](../../operations/backup-and-restore.md),
 [Resource exhaustion](../troubleshooting/resource-exhaustion.md),
 [OKD monitoring](okd-monitoring-and-alerting.md)
 
@@ -500,7 +500,7 @@ for the platform state.
 
 **See also**: [the etcd restore executed on 2026-11-13](backup-and-restore-drills.md#how-do-i-restore-etcd-on-the-single-node-and-what-really-happens)
 (what `cluster-restore.sh` really does on this single member),
-[Backup and restore](../lifecycle/05-backup-and-restore.md),
+[Backup and restore](../../operations/backup-and-restore.md),
 [Rollback limitations](../lifecycle/04-rollback-limitations.md)
 
 ### Where are the logs of the API server, controller manager and scheduler, and what is normal in them?
@@ -565,7 +565,7 @@ counts their restarts.
   bootstrap (no holder, renewed at installation time). The live one is
   in `openshift-kube-scheduler`.
 
-**See also**: [Logs](../operations/02-logs.md),
+**See also**: [Logs](../../operations/logs.md),
 [OKD access and security](okd-access-and-security.md) for the audit log
 
 ### Is the API healthy and fast right now?
@@ -706,7 +706,7 @@ off across an expiry.
   the cert-manager certificates; the three sources must be read
   separately.
 
-**See also**: [OKD maintenance impact](../lifecycle/06-okd-maintenance-impact.md),
+**See also**: [OKD maintenance impact](../../operations/okd-node-maintenance.md),
 [Where is the TLS certificate authority](openstack-identity-and-tenants.md#where-is-the-tls-certificate-authority-and-how-do-i-export-it),
 [OKD access and security](okd-access-and-security.md)
 
@@ -778,5 +778,5 @@ equivalent: none; certificates there do not rotate by themselves.
 - A snapshot taken before the 23rd hour holds certificates that are only
   valid until the 24th.
 
-**See also**: [OKD maintenance impact](../lifecycle/06-okd-maintenance-impact.md),
+**See also**: [OKD maintenance impact](../../operations/okd-node-maintenance.md),
 [Where does the control plane itself run, and what are revisions?](#where-does-the-control-plane-itself-run-and-what-are-revisions)

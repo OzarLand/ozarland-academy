@@ -132,12 +132,12 @@ Make the change where it is declared:
 
 | You wanted to change | Declare it in |
 |----------------------|---------------|
-| A configuration option | `customServiceConfig` of the service in the `OpenStackControlPlane` ([guide](../operations/04-change-service-configuration.md)) |
-| Replica count | `replicas` of the service template ([guide](../operations/06-scale-a-service.md)) |
+| A configuration option | `customServiceConfig` of the service in the `OpenStackControlPlane` ([guide](../../operations/reconfigure-a-service.md)) |
+| Replica count | `replicas` of the service template ([guide](../../operations/scale-a-service.md)) |
 | Container image | `OpenStackVersion` `spec.customContainerImages` |
 | Service exposure, load balancer IP | `override.service` of the service template |
 | Resources of an operator pod | `operatorOverrides` in the `OpenStack` initialization resource |
-| Anything on a compute node | The NodeSet, then a new deployment ([guide](../operations/08-dataplane-changes.md)) |
+| Anything on a compute node | The NodeSet, then a new deployment ([guide](../../operations/dataplane-changes.md)) |
 
 If a manual change was made and you are unsure what remains, re-apply the
 repository state and compare:

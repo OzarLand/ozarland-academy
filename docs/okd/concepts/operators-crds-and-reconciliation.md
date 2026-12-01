@@ -129,7 +129,7 @@ listed in `keystone-operator/internal/controller/keystoneapi_controller.go:400-4
 
 The set of conditions differs per service; read them from the CR rather than
 from memory. The full list seen on the lab is in
-[Inspect service status](../docs/operations/01-inspect-service-status.md).
+[Inspect service status](../operations/inspect-service-status.md).
 
 Two properties follow, and they explain most of the behaviour you will observe:
 
@@ -232,7 +232,7 @@ One reconcile of `OpenStackControlPlane` runs these steps in this order
 2. Find or create the `OpenStackVersion` and wait until it is initialized, so that every image is known (`:234-288`).
 3. Create the `OpenStackBackupConfig` of the control plane (`:290-301`).
 4. If no minor update is in progress, run the normal reconcile (`:303-315`); otherwise run the update sequence of
-   [OpenStack version and minor update](../docs/lifecycle/01-openstack-version-and-minor-update.md) (`:317-408`).
+   [OpenStack version and minor update](../operations/update-openstack.md) (`:317-408`).
 
 The normal reconcile (`:470-760`) handles the infrastructure first: CAs, DNS, RabbitMQ, Galera, Memcached and the OVN
 databases (`:520-562`). It then sets the condition `OpenStackControlPlaneInfrastructureReady` (`:564-598`). With the
@@ -246,7 +246,7 @@ mirrors the condition of the service resource and returns (`openstack-operator/i
 order of creation, not a chain of waits.
 
 A disabled section is a step too: its service resource is deleted (`openstack-operator/internal/openstack/keystone.go:32-39`)
-[CODE]. See [Enable a service](../docs/operations/05-enable-a-service.md).
+[CODE]. See [Enable a service](../operations/enable-a-service.md).
 
 ## How a change propagates
 
@@ -460,11 +460,11 @@ consequences:
 - Changing a service password in `osp-secret` re-renders the configuration but does not change the Keystone user:
   `CreateUser` finds the existing user and keeps it as it is (`lib-common/modules/openstack/user.go:58-61`, "TODO
   support PWD change") [CODE]
-  ([Passwords and secrets](../docs/operations/07-passwords-and-secrets.md)).
+  ([Passwords and secrets](../operations/passwords-and-secrets.md)).
 
 ## Related
 
 - [Configuration, secrets and data](configuration-secrets-and-data.md) — what the inputs of a service are
 - [Control plane and data plane](control-plane-and-data-plane.md) — the half that is not reconciled continuously
 - [Manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md) — the experiments behind the table above
-- [Inspect service status](../docs/operations/01-inspect-service-status.md) — the conditions, service by service
+- [Inspect service status](../operations/inspect-service-status.md) — the conditions, service by service

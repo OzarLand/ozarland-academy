@@ -164,7 +164,7 @@ flowchart TD
 
 Phases 2 and 8 do not happen by themselves: the update waits until you create the data plane deployments. Phase 2
 needs a deployment that runs the `ovn` service; phase 8 needs a deployment of every NodeSet. The procedure is in
-[Minor update](../docs/lifecycle/01-openstack-version-and-minor-update.md). Whether the sequence can be resumed
+[Minor update](../operations/update-openstack.md). Whether the sequence can be resumed
 cleanly after a failure in the middle is [NOT AVAILABLE].
 
 ## 5. The data plane run
@@ -213,6 +213,6 @@ run actually restarts on a node depends on the edpm-ansible roles; it is read in
 - [Operators, CRDs and reconciliation](operators-crds-and-reconciliation.md) — what an operator is, and why manual
   edits do not last
 - [Control plane and data plane](control-plane-and-data-plane.md) — the two halves this flow runs on
-- [Minor update](../docs/lifecycle/01-openstack-version-and-minor-update.md) — the procedure behind §4
+- [Minor update](../operations/update-openstack.md) — the procedure behind §4
 - [Deployment execution flow (Kolla-Ansible 2026.1)](../../day2/2026.1/concepts/deployment-execution-flow/) — the
   same questions for Kolla-Ansible

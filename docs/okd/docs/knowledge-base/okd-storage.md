@@ -205,7 +205,7 @@ equivalent: `du -sh /var/lib/docker/volumes/*`.
 - A file-level copy of a Galera directory while `mysqld` runs is not a
   backup; use the GaleraBackup resources or a dump (backup guide).
 
-**See also**: [Backup and restore](../lifecycle/05-backup-and-restore.md),
+**See also**: [Backup and restore](../../operations/backup-and-restore.md),
 [Node and host](okd-node-and-host.md)
 
 ### What happens to the data when a claim is deleted, and how do I reuse the volume?

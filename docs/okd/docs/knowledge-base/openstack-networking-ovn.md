@@ -304,7 +304,7 @@ controller.
   logical objects that Neutron will not recreate by itself.
 
 **See also**: [Network troubleshooting](../troubleshooting/network.md),
-[Inspect service status](../operations/01-inspect-service-status.md),
+[Inspect service status](../../operations/inspect-service-status.md),
 [Control plane and data plane](../../concepts/control-plane-and-data-plane.md)
 
 ### What do the OVN northbound and southbound databases show for a project network?
@@ -568,7 +568,7 @@ floating IPs).
 
 **See also**: [failover measured with two and three chassis](dataplane-scale-out-and-migration.md#what-happens-to-routers-and-floating-ips-when-the-node-hosting-the-gateway-goes-down)
 (two chassis did not fail over, three did),
-[Data plane changes](../operations/08-dataplane-changes.md),
+[Data plane changes](../../operations/dataplane-changes.md),
 [Data plane troubleshooting](../troubleshooting/dataplane.md),
 [Control plane and data plane](../../concepts/control-plane-and-data-plane.md)
 
@@ -679,4 +679,4 @@ process inside the agent container instead of a separate container.
   agent with a failing `nova-metadata` pod gives HTTP 500 to the instance.
 
 **See also**: [Data plane troubleshooting](../troubleshooting/dataplane.md),
-[Logs](../operations/02-logs.md)
+[Logs](../../operations/logs.md)

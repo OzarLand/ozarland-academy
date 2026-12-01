@@ -159,7 +159,7 @@ MinorUpdateRabbitMQ         Unknown  Init       not started
 | CSV `Pending`, reason mentioning requirements | Missing prerequisite: Kubernetes version, a CRD, or an unapproved InstallPlan |
 | CSV `Installing` forever, an operator pod crash-looping | The new operator cannot start: read its log; a classic cause is a missing webhook certificate (cert-manager not healthy) |
 | Data plane deployment False, an Ansible pod in `Error` | A task failed on a node; the pod log ends with the Ansible error |
-| `patch` of `targetVersion` rejected by the webhook with "must be in the list of current or previous available versions" | Target not in the known versions (observed). A second refusal exists when `customContainerImages` is set and left unchanged across a version change ([01](01-openstack-version-and-minor-update.md)) |
+| `patch` of `targetVersion` rejected by the webhook with "must be in the list of current or previous available versions" | Target not in the known versions (observed). A second refusal exists when `customContainerImages` is set and left unchanged across a version change ([Update OpenStack](../../operations/update-openstack.md)) |
 
 ## 4. Root cause explanation
 
@@ -195,7 +195,7 @@ oc -n openstack patch openstackversion openstack --type=json \
 
 **[CHANGE]** Pod stuck on an old failure after the cause is fixed — delete
 it; its controller recreates it (see
-[restarting a service](../operations/03-restart-a-service.md) for what this
+[restarting a service](../../operations/restart-a-service.md) for what this
 means for each workload type):
 
 ```bash
@@ -223,7 +223,7 @@ YAML
 ```
 
 **[CHANGE]** Unapproved InstallPlan — approve it
-([02](02-operator-upgrade.md)).
+([Upgrade the operators](../../operations/upgrade-the-operators.md)).
 
 When you cannot fix forward, collect evidence before anything else:
 
@@ -247,8 +247,8 @@ before the change.
 ## 6. Verification
 
 Same as the verification of the operation that was in progress
-([01](01-openstack-version-and-minor-update.md) section 6 or
-[02](02-operator-upgrade.md) section 6), plus:
+([Update OpenStack](../../operations/update-openstack.md) section 6 or
+[Upgrade the operators](../../operations/upgrade-the-operators.md) section 6), plus:
 
 **[READ-ONLY]**
 
@@ -285,11 +285,11 @@ Both should print nothing.
   source, with reason and message strings that were not observed.
 - The resolutions of section 5 were not executed, except the removal of an
   image override (done on a healthy platform in
-  [01](01-openstack-version-and-minor-update.md)).
+  [Update OpenStack](../../operations/update-openstack.md)).
 - Confirmed on the lab: the Ansible pod label `app=openstackansibleee`, the
   condition names, reasons and messages of a healthy update, the webhook
   message, and the must-gather image on OKD.
 
 ---
 
-**Previous:** [Upgrading the OpenStack operators](02-operator-upgrade.md) · **Up:** [Lifecycle management](index.md) · **Next:** [Rollback: what can and cannot be undone](04-rollback-limitations.md)
+**Previous:** [Upgrading the OpenStack operators](../../operations/upgrade-the-operators.md) · **Up:** [Operations](../../operations/index.md) · **Next:** [Rollback: what can and cannot be undone](04-rollback-limitations.md)

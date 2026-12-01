@@ -1,11 +1,11 @@
 ---
 title: "Logs"
-description: "With Kolla-Ansible, service logs are files under /var/log/kolla/<service>/ on each host."
+description: "Where the logs of a service, an operator, a Job and a compute node are on OKD, how long they live and how to save them before a restart."
+tags: [logs, must-gather, operators, journal]
+impact: [read-only]
 ---
 
 # Logs
-
-> Status: validated on the lab (OKD 4.22.0-okd-scos.10, operators 18-stable) on 2026-11-11
 
 With Kolla-Ansible, service logs are files under `/var/log/kolla/<service>/`
 on each host. Here control plane services write to the container's standard
@@ -13,16 +13,18 @@ output, and Kubernetes keeps that stream per container. There is one more
 log to know about that has no Kolla equivalent: the **operator** log, which
 tells you why a service was (or was not) deployed or reconfigured.
 
-## In short
+Every command of this page was run on the lab on 2026-11-11 [LAB: 2026-11-11].
 
-- Control plane services log to the container output: read them with
-  `oc logs`. There are no log files to look for.
-- Many pods have two containers; if one is quiet, look at the other.
-- "Why is my option not applied" is answered by the **operator** log, in
-  the `openstack-operators` namespace, not by the service log.
-- Logs die with the pod: save them before a restart. Jobs that succeeded
-  are deleted with their log.
-- Compute node logs are on the node itself, in the journal.
+> [!NOTE]
+> **Key answers**
+>
+> - Control plane services log to the container output: read them with `oc logs`. There are no log files to look
+>   for.
+> - Many pods have two containers; if one is quiet, look at the other.
+> - "Why is my option not applied" is answered by the **operator** log, in the `openstack-operators` namespace, not
+>   by the service log.
+> - Logs die with the pod: save them before a restart. Jobs that succeeded are deleted with their log.
+> - Compute node logs are on the node itself, in the journal.
 
 ## 1. Initial symptoms
 
@@ -250,14 +252,14 @@ Why the layout differs from Kolla:
 Reading logs resolves nothing by itself. Typical next steps:
 
 - Traceback mentioning a refused or timed-out connection to the database or
-  RabbitMQ: [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md).
+  RabbitMQ: [Galera and RabbitMQ](../docs/troubleshooting/galera-and-rabbitmq.md).
 - Configuration parse error at start-up:
-  [Pod Pending or CrashLoopBackOff](../troubleshooting/pod-pending-or-crashloop.md).
+  [Pod Pending or CrashLoopBackOff](../docs/troubleshooting/pod-pending-or-crashloop.md).
 - Operator log with repeated errors on the same resource:
-  [Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md).
+  [Reconciliation not progressing](../docs/troubleshooting/reconciliation-not-progressing.md).
 
 To get more detail, raise the log level through the control plane resource:
-see [Change service configuration](04-change-service-configuration.md).
+see [Change service configuration](reconfigure-a-service.md).
 
 ## 6. Verification
 
@@ -281,6 +283,8 @@ oc get pod <pod> -o jsonpath='{.status.startTime}{"\n"}'
 - Debug logging is verbose and logs request details; enable it for a
   limited time.
 
----
+## Related
 
-**Previous:** [Inspect service status](01-inspect-service-status.md) · **Up:** [Operations guide](index.md) · **Next:** [Restart a service](03-restart-a-service.md)
+- [Inspect service status](inspect-service-status.md) — what to look at before the logs
+- [Restart a service](restart-a-service.md) — save the logs first
+- [openstack-operator](../components/openstack-operator.md) — the operators whose logs explain a configuration

@@ -1,43 +1,23 @@
 ---
-title: "Cheat sheet"
-description: "One-liners taken from the entries of this knowledge base, all run on the lab on 2026-11-12."
+title: "Command quick lookup"
+description: "One-liners for the daily work on the lab, by topic, each one linked to the knowledge base entry that explains its output and pitfalls."
+tags: [commands, cheat-sheet, oc, openstack]
 ---
 
-# Cheat sheet
+# Command quick lookup
 
 One-liners taken from the entries of this knowledge base, all run on the
 lab on 2026-11-12. Every block carries its label: **[READ-ONLY]**,
 **[CHANGE]** or **[DESTRUCTIVE]**. Run on the bastion after
 `oc project openstack`.
 
-## In short
-
-- One section per knowledge base file; the entry
-  behind each line explains the output and the pitfalls.
-- Define the helpers of the two "helpers" sections first: most lines
-  use `os`, `$o`, `compute`, `node`, `nb`, `sb` or `q`.
-- Placeholders in angle brackets (`<instance-id>`, `<pv>`) must be
-  replaced before running a line.
-
-| Section | Details in |
-| --- | --- |
-| [Identity and tenants](#identity-and-tenants) | [openstack-identity-and-tenants.md](openstack-identity-and-tenants.md) |
-| [Networking](#networking) | [openstack-networking-ovn.md](openstack-networking-ovn.md) |
-| [Compute](#compute) | [openstack-compute.md](openstack-compute.md) |
-| [Service administration](#service-administration) | [openstack-service-administration.md](openstack-service-administration.md) |
-| [Several compute nodes](#several-compute-nodes) | [dataplane-scale-out-and-migration.md](dataplane-scale-out-and-migration.md) |
-| [Backup and restore](#backup-and-restore) | [backup-and-restore-drills.md](backup-and-restore-drills.md) |
-| [Capacity and observability](#capacity-and-observability) | [openstack-capacity-and-observability.md](openstack-capacity-and-observability.md) |
-| [OKD cluster health and etcd](#okd-cluster-health-and-etcd) | [okd-cluster-health-and-etcd.md](okd-cluster-health-and-etcd.md) |
-| [OKD node and host](#okd-node-and-host) | [okd-node-and-host.md](okd-node-and-host.md) |
-| [OKD node maintenance](#okd-node-maintenance) | [okd-node-maintenance.md](okd-node-maintenance.md) |
-| [Leftovers and cleanup](#leftovers-and-cleanup) | [lab-state.md](lab-state.md) |
-| [OKD workloads and resources](#okd-workloads-and-resources) | [okd-workloads-and-resources.md](okd-workloads-and-resources.md) |
-| [OKD networking](#okd-networking) | [okd-networking.md](okd-networking.md) |
-| [OKD storage](#okd-storage) | [okd-storage.md](okd-storage.md) |
-| [OKD access and security](#okd-access-and-security) | [okd-access-and-security.md](okd-access-and-security.md) |
-| [OKD monitoring and alerting](#okd-monitoring-and-alerting) | [okd-monitoring-and-alerting.md](okd-monitoring-and-alerting.md) |
-| [OLM and the OpenStack operators](#olm-and-the-openstack-operators) | [okd-olm-and-operators.md](okd-olm-and-operators.md) |
+> [!NOTE]
+> **Key answers**
+>
+> - One section per knowledge base file; the entry behind each line explains the output and the pitfalls.
+> - Define the helpers of the two "helpers" sections first: most lines use `os`, `$o`, `compute`, `node`, `nb`,
+>   `sb` or `q`.
+> - Placeholders in angle brackets (`<instance-id>`, `<pv>`) must be replaced before running a line.
 
 ## Helpers
 
@@ -178,7 +158,7 @@ oc -n openstack create job --from=cronjob/backup-openstack kb1-backup-openstack
 
 ## Several compute nodes
 
-Details in [Data plane scale-out, migration and scale-in](dataplane-scale-out-and-migration.md).
+Details in [Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md).
 `osa` is `os --os-compute-api-version 2.79`; `$id` is an instance ID.
 
 **[READ-ONLY]**
@@ -211,7 +191,7 @@ oc patch openstackdataplanenodeset openstack-edpm --type=json -p '[{"op":"remove
 
 ## Backup and restore
 
-Details in [Backup and restore drills](backup-and-restore-drills.md).
+Details in [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md).
 
 **[READ-ONLY]**
 
@@ -532,3 +512,8 @@ oc patch openstack -n openstack-operators openstack --type=merge \
   -p '{"spec":{"operatorOverrides":[{"name":"watcher","replicas":0}]}}'
 oc patch openstack -n openstack-operators openstack --type=json -p '[{"op":"remove","path":"/spec/operatorOverrides"}]'
 ```
+
+## Related
+
+- [Knowledge base](../docs/knowledge-base/index.md) — the entries behind each line
+- [Inspect service status](inspect-service-status.md) — the health chain, in order

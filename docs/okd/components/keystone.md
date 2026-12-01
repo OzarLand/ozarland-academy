@@ -40,7 +40,7 @@ What sets it apart [CODE]:
 - **Inspect:** `oc get keystoneapi,keystoneservice,keystoneendpoint -n openstack`;
   `oc logs -n openstack deployment/keystone`.
 - **Change its configuration:** `customServiceConfig` in `spec.keystone.template`
-  ([Change service configuration](../docs/operations/04-change-service-configuration.md)).
+  ([Change service configuration](../operations/reconfigure-a-service.md)).
 - **Restart:** delete the pod; it was ready again after about 35 seconds on the lab [LAB: 2026-11-11].
 - **Credentials and endpoints from the client pod:**
   [Where is the admin client and which credentials does it use?](../docs/knowledge-base/openstack-identity-and-tenants.md#where-is-the-admin-client-and-which-credentials-does-it-use).
@@ -49,7 +49,7 @@ What sets it apart [CODE]:
 
 - **A password change is a two-step change:** change the Secret, then set the same password on the Keystone user with
   the client; in between the service fails its calls to Keystone. On the lab Placement answered 503 while every condition was
-  `True` [LAB: 2026-11-11] ([Passwords and secrets](../docs/operations/07-passwords-and-secrets.md)).
+  `True` [LAB: 2026-11-11] ([Passwords and secrets](../operations/passwords-and-secrets.md)).
 - **The admin password** is the key named by `passwordSelectors.admin`, `AdminPassword` by default
   (`keystone-operator/api/v1beta1/keystoneapi_types.go:143-147`) [CODE].
 - **Replicas:** 1 by default, 0 to 32 (`keystone-operator/api/v1beta1/keystoneapi_types.go:100-105`) [CODE]. With one
@@ -93,6 +93,6 @@ What sets it apart [CODE]:
 
 - [Reconciliation flow](../concepts/reconciliation-flow.md) — its reconcile, step by step
 - [Memcached](memcached.md) — its token cache
-- [Passwords and secrets](../docs/operations/07-passwords-and-secrets.md) — the two-step change
+- [Passwords and secrets](../operations/passwords-and-secrets.md) — the two-step change
 - [Keystone (Kolla-Ansible 2026.1)](../../day2/2026.1/components/keystone/) — the same service deployed by
   Kolla-Ansible

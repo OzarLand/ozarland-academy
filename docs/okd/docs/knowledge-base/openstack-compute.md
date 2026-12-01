@@ -87,7 +87,7 @@ the controllers.
 - Members do not see the `OS-EXT-SRV-ATTR` fields; use the admin client.
 
 **See also**: [Verification](../installation/07-verification.md),
-[Logs](../operations/02-logs.md),
+[Logs](../../operations/logs.md),
 [Data plane troubleshooting](../troubleshooting/dataplane.md)
 
 ### How do I get the console log or a graphical console?
@@ -196,7 +196,7 @@ Kolla-Ansible equivalent: identical.
   that state.
 
 **See also**: [Storage troubleshooting](../troubleshooting/storage.md),
-[Backup and restore](../lifecycle/05-backup-and-restore.md)
+[Backup and restore](../../operations/backup-and-restore.md)
 
 ### Can I resize an instance when there is only one compute node?
 
@@ -252,8 +252,8 @@ reconfigure.
   later with a second node (31 s to `VERIFY_RESIZE`), see
   [how long an instance is unreachable](dataplane-scale-out-and-migration.md#how-long-is-an-instance-unreachable-when-it-changes-node).
 
-**See also**: [Data plane changes](../operations/08-dataplane-changes.md),
-[Change service configuration](../operations/04-change-service-configuration.md)
+**See also**: [Data plane changes](../../operations/dataplane-changes.md),
+[Change service configuration](../../operations/reconfigure-a-service.md)
 
 ### Where are instance files, libvirt and the Nova containers on the compute node?
 
@@ -318,7 +318,7 @@ logs in `/var/log/kolla/nova/`.
   next `nova` deployment.
 
 **See also**: [Data plane troubleshooting](../troubleshooting/dataplane.md),
-[Logs](../operations/02-logs.md),
+[Logs](../../operations/logs.md),
 [Resource exhaustion](../troubleshooting/resource-exhaustion.md)
 
 ### How do I run nova-manage and nova-status?
@@ -391,7 +391,7 @@ Kolla-Ansible equivalent: `docker exec nova_api nova-manage ...` and
 - Do not run schema commands (`db sync`, `archive_deleted_rows`) by hand:
   the operator runs them as jobs.
 
-**See also**: [Inspect service status](../operations/01-inspect-service-status.md),
+**See also**: [Inspect service status](../../operations/inspect-service-status.md),
 [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md)
 
 ### How do I read capacity and allocations in Placement?
@@ -535,9 +535,9 @@ removing the override and reconfiguring.
   this ConfigMap: use `customServiceConfig` in the control plane resource
   for them.
 
-**See also**: [Data plane changes](../operations/08-dataplane-changes.md),
-[Change service configuration](../operations/04-change-service-configuration.md),
-[Safe change checklist](../operations/09-safe-change-checklist.md)
+**See also**: [Data plane changes](../../operations/dataplane-changes.md),
+[Change service configuration](../../operations/reconfigure-a-service.md),
+[Safe change checklist](../../operations/pre-execution-checklist.md)
 
 ### How do I take a compute node out of scheduling and what does a restart of nova_compute do?
 
@@ -596,9 +596,9 @@ container is a systemd unit, so `systemctl` is the right tool, not
   service (started with `--timeout 120`) and restarting `edpm_nova_compute`
   does not touch it.
 
-**See also**: [Restart a service](../operations/03-restart-a-service.md),
+**See also**: [Restart a service](../../operations/restart-a-service.md),
 [Data plane troubleshooting](../troubleshooting/dataplane.md),
-[Scale a service](../operations/06-scale-a-service.md)
+[Scale a service](../../operations/scale-a-service.md)
 
 ### How do I create a host aggregate and an availability zone?
 
@@ -661,7 +661,7 @@ upstream default unless overridden.
 - `internal` is the zone of the control services; it is not selectable by
   users.
 
-**See also**: [Inspect service status](../operations/01-inspect-service-status.md)
+**See also**: [Inspect service status](../../operations/inspect-service-status.md)
 
 ### What does a user see when a quota or the scheduler refuses a boot?
 
@@ -732,7 +732,7 @@ identical behaviour; the line is in
   `server event list` to get it (see
   [capacity and observability](openstack-capacity-and-observability.md)).
 
-**See also**: [Logs](../operations/02-logs.md),
+**See also**: [Logs](../../operations/logs.md),
 [identity and tenants](openstack-identity-and-tenants.md),
 [Resource exhaustion](../troubleshooting/resource-exhaustion.md)
 
@@ -849,5 +849,5 @@ to migration. Kolla-Ansible equivalent: identical.
   tested with one node. They were tested with a temporary second node:
   see [Data plane scale-out, migration and scale-in](dataplane-scale-out-and-migration.md).
 
-**See also**: [Data plane changes](../operations/08-dataplane-changes.md),
+**See also**: [Data plane changes](../../operations/dataplane-changes.md),
 [Data plane troubleshooting](../troubleshooting/dataplane.md)

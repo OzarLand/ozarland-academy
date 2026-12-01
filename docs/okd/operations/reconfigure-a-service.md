@@ -1,11 +1,11 @@
 ---
-title: "Change service configuration"
-description: "In Kolla-Ansible you drop an override in /etc/kolla/config/<service>/ and run kolla-ansible reconfigure."
+title: "Reconfigure a service"
+description: "Change a service option through customServiceConfig in OpenStackControlPlane: what the operators render, what rolls, and what is not validated."
+tags: [customserviceconfig, reconfigure, configuration, rollout]
+impact: [restarts-on-drift]
 ---
 
-# Change service configuration
-
-> Status: validated on the lab (OKD 4.22.0-okd-scos.10, operators 18-stable) on 2026-11-11
+# Reconfigure a service
 
 In Kolla-Ansible you drop an override in `/etc/kolla/config/<service>/` and
 run `kolla-ansible reconfigure`. Here the override lives in the
@@ -13,18 +13,20 @@ run `kolla-ansible reconfigure`. Here the override lives in the
 "reconfigure" command: saving the resource **is** the trigger. The example
 enables debug logging in Keystone.
 
-## In short
+The change of this page was run on the lab on 2026-11-11 [LAB: 2026-11-11]; the mechanism is described with its sources in [Configuration, secrets and data](../concepts/configuration-secrets-and-data.md).
 
-- Put the option in `customServiceConfig` of the service, in the
-  `OpenStackControlPlane` resource. Saving the resource is the trigger.
-- The operator re-renders the configuration, its hash changes, and the
-  pods roll by themselves: about 35 seconds for Keystone on the lab.
-- The content is not validated. A wrong section is silently ignored; an
-  unparsable value keeps the new pod from starting.
-- `--type=merge` replaces the whole `customServiceConfig` string: include
-  what is already there (Glance, Neutron).
-- Put lasting changes in the repository template too, or the next run of
-  the deployment script removes them.
+> [!NOTE]
+> **Key answers**
+>
+> - Put the option in `customServiceConfig` of the service, in the `OpenStackControlPlane` resource. Saving the
+>   resource is the trigger.
+> - The operator re-renders the configuration, its hash changes, and the pods roll by themselves: about 35 seconds
+>   for Keystone on the lab [LAB: 2026-11-11].
+> - The content is not validated. A wrong section is silently ignored; an unparsable value keeps the new pod from
+>   starting.
+> - `--type=merge` replaces the whole `customServiceConfig` string: include what is already there (Glance,
+>   Neutron).
+> - Put lasting changes in the repository template too, or the next run of the deployment script removes them.
 
 ## 1. Initial symptoms
 
@@ -120,12 +122,12 @@ of your edit. Nothing restarts if the rendered configuration is identical.
 The operator does **not** validate the content: it is pasted into the file
 as is. An option in the wrong section is silently ignored by the service; a
 value the service cannot parse makes the new pod crash
-(see [CrashLoopBackOff](../troubleshooting/pod-pending-or-crashloop.md)).
+(see [CrashLoopBackOff](../docs/troubleshooting/pod-pending-or-crashloop.md)).
 
 Why hand edits do not stick: the Secret and the `KeystoneAPI` resource are
 outputs. The operator rewrites them from the level above on every
 reconciliation (see
-[manual changes reverted](../troubleshooting/manual-changes-reverted.md)).
+[manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md)).
 
 For Nova the generated override file is named `02-nova-override.conf`
 instead of `custom.conf` (mounted as
@@ -235,8 +237,10 @@ oc get openstackcontrolplane openstack
   `debug = true` changes nothing visible there. Keystone is the example
   because the difference is obvious.
 - Changes for `nova-compute` on compute nodes do not go through this path:
-  see [data plane changes](08-dataplane-changes.md).
+  see [data plane changes](dataplane-changes.md).
 
----
+## Related
 
-**Previous:** [Restart a service](03-restart-a-service.md) · **Up:** [Operations guide](index.md) · **Next:** [Enable a service](05-enable-a-service.md)
+- [Predict a change](predict-a-change.md) — what a field change triggers before you save it
+- [Configuration, secrets and data](../concepts/configuration-secrets-and-data.md) — how the configuration is rendered
+- [Manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md) — why editing below the control plane fails

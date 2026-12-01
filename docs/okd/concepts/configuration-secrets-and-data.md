@@ -100,7 +100,7 @@ restarts the pod, but does not change the Keystone user's password, so Placement
 `True`. The code says why: the service user is created once and then reused as it is
 (`lib-common/modules/openstack/user.go:58-61`) [CODE].
 Rotation is a two-step change, described in
-[Passwords and secrets](../docs/operations/07-passwords-and-secrets.md); database
+[Passwords and secrets](../operations/passwords-and-secrets.md); database
 password rotation was not exercised on the lab.
 
 ## Service configuration
@@ -213,7 +213,7 @@ configuration hash, which rolls the pods of that service. The sequence and the
 commands to follow it are in
 [How a change propagates](operators-crds-and-reconciliation.md#how-a-change-propagates);
 the validated procedure is
-[Change service configuration](../docs/operations/04-change-service-configuration.md).
+[Change service configuration](../operations/reconfigure-a-service.md).
 
 Always verify at three levels:
 
@@ -249,7 +249,7 @@ Unlike the control plane, a change there is **not** applied automatically:
   ([Detecting undeployed changes](control-plane-and-data-plane.md#detecting-undeployed-changes)).
 
 The validated procedure is
-[Data plane changes](../docs/operations/08-dataplane-changes.md).
+[Data plane changes](../operations/dataplane-changes.md).
 
 ## Databases and database accounts
 
@@ -386,14 +386,14 @@ Practical consequences:
 | Certificates and CA Secrets | So that data plane nodes keep trusting the control plane after a rebuild | Export of the Secrets, stored securely |
 
 The procedures are in
-[Backup and restore](../docs/lifecycle/05-backup-and-restore.md). Every backup was run on the lab, and so were a
+[Backup and restore](../operations/backup-and-restore.md). Every backup was run on the lab, and so were a
 `GaleraRestore` of both database instances and one etcd restore [LAB: 2026-11-12]; the other restores were not.
 
 ## Related
 
 - [Operators, CRDs and reconciliation](operators-crds-and-reconciliation.md#how-a-change-propagates) — how a change of
   an input becomes a rolling restart
-- [Change service configuration](../docs/operations/04-change-service-configuration.md) — the procedure, with its
+- [Change service configuration](../operations/reconfigure-a-service.md) — the procedure, with its
   verification
-- [Passwords and secrets](../docs/operations/07-passwords-and-secrets.md) — why a password change is a two-step change
-- [Backup and restore](../docs/lifecycle/05-backup-and-restore.md) — what to keep, and the restores run on the lab
+- [Passwords and secrets](../operations/passwords-and-secrets.md) — why a password change is a two-step change
+- [Backup and restore](../operations/backup-and-restore.md) — what to keep, and the restores run on the lab

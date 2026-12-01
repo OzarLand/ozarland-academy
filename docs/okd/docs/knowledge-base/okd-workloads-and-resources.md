@@ -293,7 +293,7 @@ keystone`.
 
 **See also**:
 [How do I give a service CPU and memory requests and limits](openstack-service-administration.md#how-do-i-give-a-service-cpu-and-memory-requests-and-limits),
-[Safe change checklist](../operations/09-safe-change-checklist.md)
+[Safe change checklist](../../operations/pre-execution-checklist.md)
 
 ### What does an out-of-memory kill look like, and how do I find it afterwards?
 

@@ -31,7 +31,7 @@ What the sources say about the switch [CODE]:
 
 - **Enable a service:** Horizon is the worked example. On the lab a `Horizon` resource, a Deployment and a Route named
   `horizon` appeared within about a minute, and it was disabled again [LAB: 2026-11-11]
-  ([Enable a service](../docs/operations/05-enable-a-service.md)).
+  ([Enable a service](../operations/enable-a-service.md)).
 - **Telemetry without the vendor image:** override that image in `OpenStackVersion`
   (`spec.customContainerImages`, `openstack-operator/api/core/v1beta1/openstackversion_types.go:47`) [CODE]; not tried.
 
@@ -63,5 +63,5 @@ What the sources say about the switch [CODE]:
 
 ## Related
 
-- [Enable a service](../docs/operations/05-enable-a-service.md) — the procedure
+- [Enable a service](../operations/enable-a-service.md) — the procedure
 - [Architecture](../docs/architecture.md#software-layers) — the choices of the lab

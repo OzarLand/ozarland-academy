@@ -1,27 +1,27 @@
 ---
-title: "OpenStackVersion and the minor update of OpenStack services"
-description: "Procedure for a minor update of OpenStack services by editing the OpenStackVersion target, with the eight stages, two data plane gates and image overrides."
+title: "Update OpenStack"
+description: "The minor update of the OpenStack services through OpenStackVersion: the eight stages, the two data plane gates, image overrides and timings."
+tags: [openstackversion, targetversion, update, images, dataplane]
+impact: [recreates-containers, maintenance-window]
 ---
 
-# OpenStackVersion and the minor update of OpenStack services
+# Update OpenStack
 
-> Status: validated on the lab (OKD 4.22.0-okd-scos.10, operators 18-stable) on 2026-11-12, with a simulated newer version: the update mechanics ran for real, but no newer OpenStack code was available to install
+This page was run on the lab on 2026-11-12 [LAB: 2026-11-12] with a simulated newer version: the update mechanics ran for real, but no newer OpenStack code was available to install. The sequence in the sources is in [Reconciliation flow §4](../concepts/reconciliation-flow.md#4-the-minor-update-sequence).
 
-## In short
-
-- Service images are not set in the control plane resource but in
-  `OpenStackVersion`. You normally edit one field: `spec.targetVersion`.
-- A minor update runs in eight stages. The operator does six of them; it
-  waits for **you** at stage 2 (OVN on the compute nodes) and stage 8 (the
-  rest of the compute nodes).
-- On the lab: about 10 minutes from the patch to `deployedVersion`, every
-  service restarted once.
-- The `update` service also runs a full `dnf update` of the compute node,
-  kernel included, and does not reboot it.
-- One image can be overridden alone (`customContainerImages`): about one
-  minute for Keystone.
-- Setting `targetVersion` back is accepted by the API; it is not a
-  downgrade procedure.
+> [!NOTE]
+> **Key answers**
+>
+> - Service images are not set in the control plane resource but in `OpenStackVersion`. You normally edit one
+>   field: `spec.targetVersion`.
+> - A minor update runs in eight stages
+>   ([Reconciliation flow §4](../concepts/reconciliation-flow.md#4-the-minor-update-sequence)) [CODE]. The operator does six of them; it waits for **you** at stage 2 (OVN on the
+>   compute nodes) and stage 8 (the rest of the compute nodes).
+> - On the lab: about 10 minutes from the patch to `deployedVersion`, every service restarted once [LAB: 2026-11-12].
+> - The `update` service also runs a full `dnf update` of the compute node, kernel included, and does not reboot
+>   it.
+> - One image can be overridden alone (`customContainerImages`): about one minute for Keystone [LAB: 2026-11-12].
+> - Setting `targetVersion` back is accepted by the API; it is not a downgrade procedure.
 
 ## 1. Context
 
@@ -140,7 +140,7 @@ oc get openstackdataplanenodeset openstack-edpm -o jsonpath='{.status.deployedVe
   `status.deployedVersion` is **empty after the initial deployment**; it is
   only filled in by the first data plane update.
 - After an operator upgrade that ships new images
-  ([02](02-operator-upgrade.md)): `availableVersion` is newer than
+  ([Upgrade the operators](upgrade-the-operators.md)): `availableVersion` is newer than
   `deployedVersion`, `MinorUpdateAvailable` is `True`, a second key appears
   in `containerImageVersionDefaults`, and **nothing else has changed** — pods
   still run the old images.
@@ -159,7 +159,7 @@ the operator records them under its own release version in
 `availableVersion`. `targetVersion` selects which recorded set is copied to
 `status.containerImages`; the `OpenStackControlPlane` controller then passes
 those images to each service resource, and the usual rollout happens
-(see [operators and reconciliation](../../concepts/operators-crds-and-reconciliation.md)).
+(see [operators and reconciliation](../concepts/operators-crds-and-reconciliation.md)).
 
 An admission webhook (`vopenstackversion-v1beta1.kb.io`) rejects a
 `targetVersion` that is neither the available version nor one of the
@@ -188,8 +188,8 @@ and drops it.
 ### 5.1 Minor update of all services
 
 Prerequisites: `MinorUpdateAvailable` is `True`; the control plane and the
-NodeSet are `Ready`; a backup exists ([05](05-backup-and-restore.md)); the
-checklist in [operations](../operations/09-safe-change-checklist.md) is done.
+NodeSet are `Ready`; a backup exists ([Backup and restore](backup-and-restore.md)); the
+checklist in [operations](pre-execution-checklist.md) is done.
 
 **[CHANGE]** Start the update by targeting the available version:
 
@@ -300,9 +300,9 @@ A real update needs a newer operator bundle. Two ways to get one:
 
 - Follow the catalog: the `18-stable-latest` catalog tag moves when upstream
   merges changes. Upgrading the operator
-  ([02](02-operator-upgrade.md)) then publishes a new `availableVersion`.
+  ([Upgrade the operators](upgrade-the-operators.md)) then publishes a new `availableVersion`.
   On 18-stable this may never show up as an OLM upgrade; see
-  [02](02-operator-upgrade.md).
+  [Upgrade the operators](upgrade-the-operators.md).
 - Simulate it: upstream ships `hack/fake_minor_update.sh` in the
   openstack-operator repository. It edits the installed ClusterServiceVersion
   to bump the operator release version and to replace digest-pinned image
@@ -349,7 +349,7 @@ On the lab the original version was then set as target, and the same
 sequence (new deployment names) brought everything back to the
 digest-pinned images in about 7 minutes. This worked only because both
 image sets carry the same software versions; it is not a downgrade
-procedure ([04](04-rollback-limitations.md)).
+procedure ([Rollback limitations](../docs/lifecycle/04-rollback-limitations.md)).
 
 ### 5.3 Hotfix: override one image
 
@@ -416,7 +416,7 @@ is `Ready`.
   instances keep running; API calls fail during the stage.
 - Database schema migrations run during the update (db-sync Jobs). They are
   not reversed by setting `targetVersion` back
-  ([04](04-rollback-limitations.md)).
+  ([Rollback limitations](../docs/lifecycle/04-rollback-limitations.md)).
 - The update waits indefinitely at stage 2 and stage 8 for your data plane
   deployments. A control plane left half-way is a supported but fragile
   state: finish the sequence.
@@ -424,7 +424,7 @@ is `Ready`.
   different times can give different code. Prefer digests when you need
   reproducibility.
 - A wrong `customContainerImages` value is accepted by the API and fails
-  later as `ImagePullBackOff`; see [03](03-failed-upgrade.md).
+  later as `ImagePullBackOff`; see [Failed update](../docs/lifecycle/03-failed-upgrade.md).
 - The webhook accepts a previously known version as target. That makes
   "going back" *possible to request*, not safe: nothing reverses schema
   migrations or package updates.
@@ -444,6 +444,8 @@ is `Ready`.
 - The behaviour with no NodeSet deployed, and a failure in the middle of a
   stage, were not exercised.
 
----
+## Related
 
-**Up:** [Lifecycle management](index.md) · **Next:** [Upgrading the OpenStack operators](02-operator-upgrade.md)
+- [Reconciliation flow §4](../concepts/reconciliation-flow.md#4-the-minor-update-sequence) — the sequence in the version controller
+- [Upgrade the operators](upgrade-the-operators.md) — the step that publishes a newer version
+- [Failed update](../docs/lifecycle/03-failed-upgrade.md) — when the update stalls

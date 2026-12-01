@@ -113,7 +113,7 @@ The full table of connections and their symptoms is in
 | `nova-extra-config` | Nothing | Yes, `nova`; the NodeSet hash does not show it (`openstack-operator/internal/controller/dataplane/openstackdataplanenodeset_controller.go:966-972`) [CODE] |
 
 Which of the data plane rows the lab actually ran is in
-[Data plane changes](../docs/operations/08-dataplane-changes.md); the rows without a lab run are reasoned from the
+[Data plane changes](../operations/dataplane-changes.md); the rows without a lab run are reasoned from the
 code above.
 
 ## Related

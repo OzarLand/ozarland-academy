@@ -1,11 +1,11 @@
 ---
 title: "Data plane changes"
-description: "The control plane reconciles continuously."
+description: "Apply a change to the compute nodes with a new OpenStackDataPlaneDeployment, servicesOverride, and what the NodeSet status does not show."
+tags: [dataplane, nodeset, deployment, servicesoverride, ansible]
+impact: [writes-config, recreates-containers]
 ---
 
 # Data plane changes
-
-> Status: validated on the lab (OKD 4.22.0-okd-scos.10, operators 18-stable) on 2026-11-11
 
 The control plane reconciles continuously. The data plane does not: compute
 nodes are changed only when an Ansible run is started, exactly like
@@ -13,21 +13,21 @@ nodes are changed only when an Ansible run is started, exactly like
 `OpenStackDataPlaneDeployment` resource, and each new run is a **new**
 resource.
 
-## In short
+The runs of this page were made on the lab from 2026-11-11 [LAB: 2026-11-11], and the scale-out and scale-in runs on
+2026-11-12 and 2026-11-13 [LAB: 2026-11-13]; the durations are those of the lab's compute nodes.
 
-- Nothing changes on a compute node until you create a new
-  `OpenStackDataPlaneDeployment`. Each run is a new resource with a new
-  name.
-- An edited NodeSet shows `False` until a deployment finishes. A changed
-  ConfigMap (`nova-extra-config`) shows nothing at all: you have to know
-  that a run is needed.
-- Use `servicesOverride` to run the smallest set of services: about two
-  and a half minutes for `nova` alone, against about 14 minutes for a full
-  run.
-- The lab script re-applies the repository templates first: start a run
-  with `oc apply` when the change is only a test patch.
-- `True` after a partial run does not prove that every service was
-  applied.
+> [!NOTE]
+> **Key answers**
+>
+> - Nothing changes on a compute node until you create a new `OpenStackDataPlaneDeployment`. Each run is a new
+>   resource with a new name.
+> - An edited NodeSet shows `False` until a deployment finishes. A changed ConfigMap (`nova-extra-config`) shows
+>   nothing at all: you have to know that a run is needed.
+> - Use `servicesOverride` to run the smallest set of services: about two and a half minutes for `nova` alone,
+>   against about 14 minutes for a full run [LAB: 2026-11-12].
+> - The lab script re-applies the repository templates first: start a run with `oc apply` when the change is only a
+>   test patch.
+> - `True` after a partial run does not prove that every service was applied.
 
 ## 1. Initial symptoms
 
@@ -150,7 +150,7 @@ Adding and removing nodes were executed on the lab: one to two nodes and
 back on 2026-11-12, then up to three nodes and back to one on 2026-11-13.
 The procedure, what the operator does in each case, and the live migration
 between nodes are in
-[Data plane scale-out, migration and scale-in](../knowledge-base/dataplane-scale-out-and-migration.md).
+[Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md).
 
 ## 5. Resolution
 
@@ -315,9 +315,11 @@ alphabetical order, so a name starting with `25-` overrides them.
   one is deleted directly.
 - If the run fails halfway the node is in an intermediate state, as with any
   Ansible run. Fix the cause and create another deployment; see
-  [data plane troubleshooting](../troubleshooting/dataplane.md).
+  [data plane troubleshooting](../docs/troubleshooting/dataplane.md).
 - Never edit configuration on the node by hand: the next run overwrites it.
 
----
+## Related
 
-**Previous:** [Passwords and secrets](07-passwords-and-secrets.md) · **Up:** [Operations guide](index.md) · **Next:** [Safe change checklist](09-safe-change-checklist.md)
+- [Data plane](../components/dataplane.md) — the services of the NodeSet and the known limits
+- [Reconciliation flow §5](../concepts/reconciliation-flow.md#5-the-data-plane-run) — how a run is executed
+- [Data plane runbook](../docs/troubleshooting/dataplane.md) — when a run fails

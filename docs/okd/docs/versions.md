@@ -58,7 +58,7 @@ oc -n openstack-operators get pods -l olm.catalogSource=openstack-operator-index
   the more conservative starting point, with the OKD upgrade to 5.0 as a
   later exercise. On 2026-11-12 the update service offered no upgrade edge
   to the installed release on its default channel (`stable-scos-4`):
-  see [the OKD upgrade page](lifecycle/07-okd-upgrade.md). The 4.22 stream
+  see [the OKD upgrade page](../operations/okd-upgrade.md). The 4.22 stream
   no longer receives new builds.
 - **Not every combination works.** Do not assume a newer OKD, a newer
   operator branch or a different node OS can be swapped in. In particular
@@ -151,7 +151,7 @@ Legend:
   five, and the OVN controller at least three times out of five (three
   reboots of the node alone and two starts of the whole lab, 2026-11-11
   to 2026-11-14; dated
-  [tally](lifecycle/06-okd-maintenance-impact.md#4-explanation-what-recovers-by-itself-and-in-which-order)),
+  [tally](../operations/okd-node-maintenance.md#4-explanation-what-recovers-by-itself-and-in-which-order)),
   while both were still reported alive until the next change in OVN; new
   instances then get no network or no metadata. It happened after one of
   the two starts of the whole lab and not after a compute reboot. The
@@ -170,7 +170,7 @@ Legend:
   does not change the password of the Keystone user: the service fails
   (HTTP 503) with every condition `True` until the Keystone user is set to
   the same value
-  ([passwords and secrets](operations/07-passwords-and-secrets.md)).
+  ([passwords and secrets](../operations/passwords-and-secrets.md)).
   Rotation of the database passwords was not executed.
 - **The data plane update also updates the host.** The `update` service
   runs a full package update of the compute node, kernel included, and
@@ -181,7 +181,7 @@ Legend:
 - **Short-lived certificates during the first day.** A cluster stopped, or
   a volume snapshot taken, during the first 24 hours and started after
   that delay comes back with expired node certificates
-  ([maintenance impact](lifecycle/06-okd-maintenance-impact.md)).
+  ([maintenance impact](../operations/okd-node-maintenance.md)).
 - **The database restore was exercised on an idle lab only** (both
   instances, one Galera replica) and the etcd restore on a snapshot one
   minute old; the volume snapshot rollback has never been executed, and

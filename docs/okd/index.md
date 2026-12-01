@@ -122,9 +122,8 @@ check when it fails — in the [installation guide](docs/installation/index.md).
 | [Versions and status](docs/versions.md) | Selected versions, compatibility reasoning, what is tested, limitations |
 | [Installation](docs/installation/index.md) | Seven explained steps from empty project to running cloud |
 | [Concepts](concepts/index.md) | Kubernetes, OKD and operators explained to OpenStack operators |
-| [Operations](docs/operations/index.md) | Day-2 guide: status, logs, restarts, configuration changes |
+| [Operations](operations/index.md) | Day-2 guide and lifecycle: status, logs, restarts, configuration changes, updates, backup, OKD maintenance |
 | [Troubleshooting](docs/troubleshooting/index.md) | Runbooks by symptom, with fault reproduction |
-| [Lifecycle](docs/lifecycle/index.md) | Updates, operator upgrades, backup and restore, OKD maintenance |
 | [Knowledge base](docs/knowledge-base/index.md) | Tested answers to day-to-day OpenStack and OKD administration questions, cheat sheet, open questions |
 
 ## Learning roadmap
@@ -134,9 +133,9 @@ check when it fails — in the [installation guide](docs/installation/index.md).
 | Phase | Goal | Material |
 |---|---|---|
 | 1. Understand the architecture | How OKD hosts OpenStack; operators, CRDs, reconciliation | [Architecture](docs/architecture.md), [Concepts](concepts/index.md), installation steps 3–6 |
-| 2. Operate OpenStack | Inspect, read logs, restart, reconfigure, troubleshoot | [Operations](docs/operations/index.md), [Troubleshooting](docs/troubleshooting/index.md) |
-| 3. Manage the lifecycle | Updates, operator upgrades, backup, rollback limits | [Lifecycle](docs/lifecycle/index.md) |
-| 4. Deepen OKD skills | Cluster networking, storage, scheduling, upgrades | [OKD in brief](concepts/okd-in-brief.md), [OKD upgrade](docs/lifecycle/07-okd-upgrade.md), [node and OKD runbook](docs/troubleshooting/node-and-okd.md) |
+| 2. Operate OpenStack | Inspect, read logs, restart, reconfigure, troubleshoot | [Operations](operations/index.md), [Troubleshooting](docs/troubleshooting/index.md) |
+| 3. Manage the lifecycle | Updates, operator upgrades, backup, rollback limits | [Operations](operations/index.md#the-four-version-axes) |
+| 4. Deepen OKD skills | Cluster networking, storage, scheduling, upgrades | [OKD in brief](concepts/okd-in-brief.md), [OKD upgrade](operations/okd-upgrade.md), [node and OKD runbook](docs/troubleshooting/node-and-okd.md) |
 
 The order is deliberate: the lab keeps the OKD layer minimal so that the
 first weeks are spent on OpenStack operations.
@@ -188,13 +187,13 @@ what it does not:
   ([rollback limitations](docs/lifecycle/04-rollback-limitations.md)).
 - **One node, one replica.** With one replica, a restart is an outage of that
   service of 20 to 60 seconds on the lab
-  ([restart a service](docs/operations/03-restart-a-service.md)). Nothing
+  ([restart a service](operations/restart-a-service.md)). Nothing
   here measures behaviour with several nodes or replicas under load
   ([known limitations](docs/versions.md#known-limitations)).
 - **Not exercised.** An operator upgrade through OLM, the OKD upgrade, and the
   volume snapshot rollback were not executed; the minor update used a
   simulated newer version ([validation status](docs/versions.md#validation-status),
-  [minor update](docs/lifecycle/01-openstack-version-and-minor-update.md)).
+  [minor update](operations/update-openstack.md)).
 - **Release and network back end.** The services are 2023.1 "Antelope" images
   with OVN, deployed by `18-stable` operators
   ([versions](docs/versions.md#selected-versions)). The other modules of the

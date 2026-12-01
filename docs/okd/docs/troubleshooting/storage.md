@@ -240,7 +240,7 @@ oc debug node/${node} --quiet -- chroot /host ls -A /var/lib/openstack-lab-pv/pv
 - The wipe is the only command in this lab that destroys OpenStack data
   directly. Run it only on `Released` volumes, one at a time.
 - If the goal is to keep a database, back it up before deleting anything
-  (see [backup and restore](../lifecycle/05-backup-and-restore.md)).
+  (see [backup and restore](../../operations/backup-and-restore.md)).
 
 ## Scenario C: node disk full
 

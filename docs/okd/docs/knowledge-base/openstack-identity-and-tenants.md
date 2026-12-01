@@ -75,8 +75,8 @@ also trusts the lab certificate authorities. Kolla-Ansible equivalent:
 - `oc rsh openstackclient` gives an interactive shell; in scripts prefer
   `oc exec openstackclient -c openstackclient -- openstack ...`.
 
-**See also**: [Inspect service status](../operations/01-inspect-service-status.md),
-[Passwords and secrets](../operations/07-passwords-and-secrets.md),
+**See also**: [Inspect service status](../../operations/inspect-service-status.md),
+[Passwords and secrets](../../operations/passwords-and-secrets.md),
 [Configuration, secrets and data](../../concepts/configuration-secrets-and-data.md)
 
 ### Which endpoint do I use from where: public Route or internal service?
@@ -178,7 +178,7 @@ bundle. Kolla-Ansible equivalent: `kolla-ansible certificates` and
   root: a client inside the cluster needs the bundle, not only the public
   root.
 
-**See also**: [Passwords and secrets](../operations/07-passwords-and-secrets.md),
+**See also**: [Passwords and secrets](../../operations/passwords-and-secrets.md),
 [Platform services](../installation/03-platform-services.md)
 
 ### How do I create a domain, a project and users for a new team?
@@ -237,8 +237,8 @@ after `source admin-openrc.sh`.
 - The domain name must be repeated in almost every command
   (`--user-domain`, `--project-domain`) as soon as you leave `Default`.
 
-**See also**: [Backup and restore](../lifecycle/05-backup-and-restore.md),
-[Passwords and secrets](../operations/07-passwords-and-secrets.md)
+**See also**: [Backup and restore](../../operations/backup-and-restore.md),
+[Passwords and secrets](../../operations/passwords-and-secrets.md)
 
 ### How do I set and check the quotas of a project?
 
@@ -461,5 +461,5 @@ Kolla-Ansible equivalent: `/var/lib/glance/images` on the controller
   of the database backup.
 
 **See also**: [Storage](../troubleshooting/storage.md),
-[Backup and restore](../lifecycle/05-backup-and-restore.md),
+[Backup and restore](../../operations/backup-and-restore.md),
 [Resource exhaustion](../troubleshooting/resource-exhaustion.md)

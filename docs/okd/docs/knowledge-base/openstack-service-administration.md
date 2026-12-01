@@ -98,7 +98,7 @@ you write in `customServiceConfig` lands in the last file of the
   `customServiceConfigSecrets` instead.
 
 **See also**: [Configuration, secrets and data](../../concepts/configuration-secrets-and-data.md),
-[Change service configuration](../operations/04-change-service-configuration.md),
+[Change service configuration](../../operations/reconfigure-a-service.md),
 [Manual changes reverted](../troubleshooting/manual-changes-reverted.md)
 
 ### How do I override one policy rule of a service?
@@ -161,8 +161,8 @@ to `/etc/<service>/policy.yaml`. Kolla-Ansible equivalent:
   `member`, `admin`; old rules based on `is_admin` or `owner` do not match
   what the service evaluates.
 
-**See also**: [Change service configuration](../operations/04-change-service-configuration.md),
-[Safe change checklist](../operations/09-safe-change-checklist.md),
+**See also**: [Change service configuration](../../operations/reconfigure-a-service.md),
+[Safe change checklist](../../operations/pre-execution-checklist.md),
 [identity and tenants](openstack-identity-and-tenants.md)
 
 ### How do I turn on debug logging for one service and turn it off again?
@@ -224,9 +224,9 @@ override, then `kolla-ansible reconfigure -t keystone`.
 - Under `set -o pipefail`, `oc logs ... | head` aborts a script before
   the revert step. Use `sed -n '1,5p'`.
 
-**See also**: [Logs](../operations/02-logs.md),
-[Change service configuration](../operations/04-change-service-configuration.md),
-[Restart a service](../operations/03-restart-a-service.md)
+**See also**: [Logs](../../operations/logs.md),
+[Change service configuration](../../operations/reconfigure-a-service.md),
+[Restart a service](../../operations/restart-a-service.md)
 
 ### Who rotates the Keystone Fernet keys?
 
@@ -280,8 +280,8 @@ cron and rsync, period from `fernet_token_expiry`.
   the annotation or the Secret to provoke one is not a documented
   interface and was not tried.
 
-**See also**: [Passwords and secrets](../operations/07-passwords-and-secrets.md),
-[Backup and restore](../lifecycle/05-backup-and-restore.md)
+**See also**: [Passwords and secrets](../../operations/passwords-and-secrets.md),
+[Backup and restore](../../operations/backup-and-restore.md)
 
 ### How do I watch a Fernet rotation and check that issued tokens survive it?
 
@@ -372,7 +372,7 @@ equivalent: `keystone-manage fernet_rotate` from cron in the
 - The rotation does not happen at a fixed time of day: it waits for a
   reconciliation after the period has elapsed, here 36 minutes late.
 
-**See also**: [Passwords and secrets](../operations/07-passwords-and-secrets.md),
+**See also**: [Passwords and secrets](../../operations/passwords-and-secrets.md),
 [open questions](open-questions.md)
 
 ### Who creates the catalog endpoints and what happens if one is deleted?
@@ -513,7 +513,7 @@ equivalent: `docker exec rabbitmq rabbitmqctl ...`; one broker, user
   follow guides that edit one.
 
 **See also**: [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md),
-[Inspect service status](../operations/01-inspect-service-status.md)
+[Inspect service status](../../operations/inspect-service-status.md)
 
 ### How do I look inside Galera: databases, sizes, connections, slow queries?
 
@@ -576,8 +576,8 @@ one cluster, users named after the service.
   them in scripts.
 
 **See also**: [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md),
-[Backup and restore](../lifecycle/05-backup-and-restore.md),
-[Passwords and secrets](../operations/07-passwords-and-secrets.md)
+[Backup and restore](../../operations/backup-and-restore.md),
+[Passwords and secrets](../../operations/passwords-and-secrets.md)
 
 ### How do I take a database backup before a risky change?
 
@@ -634,8 +634,8 @@ immediately. Kolla-Ansible equivalent:
 - The restore was executed on both instances:
   [Backup and restore drills](backup-and-restore-drills.md).
 
-**See also**: [Backup and restore](../lifecycle/05-backup-and-restore.md),
-[Safe change checklist](../operations/09-safe-change-checklist.md)
+**See also**: [Backup and restore](../../operations/backup-and-restore.md),
+[Safe change checklist](../../operations/pre-execution-checklist.md)
 
 ### How do I check memcached?
 
@@ -690,7 +690,7 @@ by default.
 - memcached holds no durable data, but emptying it sends the next token
   validations of every service back to Keystone at once.
 
-**See also**: [Inspect service status](../operations/01-inspect-service-status.md),
+**See also**: [Inspect service status](../../operations/inspect-service-status.md),
 [Resource exhaustion](../troubleshooting/resource-exhaustion.md)
 
 ### How do I change the configuration of one Nova service only (for example turn off its debug logging)?
@@ -755,8 +755,8 @@ equivalent: `/etc/kolla/config/nova/nova-api.conf` and
 - The log container starts empty after a rollout: the lines from before
   the change are gone.
 
-**See also**: [Change service configuration](../operations/04-change-service-configuration.md),
-[Logs](../operations/02-logs.md),
+**See also**: [Change service configuration](../../operations/reconfigure-a-service.md),
+[Logs](../../operations/logs.md),
 [Operators, CRDs and reconciliation](../../concepts/operators-crds-and-reconciliation.md)
 
 ### How do I give a service CPU and memory requests and limits?
@@ -821,7 +821,7 @@ and `kolla-ansible reconfigure`.
   behaviour was not checked.
 
 **See also**: [Resource exhaustion](../troubleshooting/resource-exhaustion.md),
-[Scale a service](../operations/06-scale-a-service.md),
+[Scale a service](../../operations/scale-a-service.md),
 [Pod pending or CrashLoopBackOff](../troubleshooting/pod-pending-or-crashloop.md)
 
 ### Why do the API pods log "AMQP server is unreachable" every few minutes?
@@ -884,4 +884,4 @@ the same messages appear in `nova-api.log` when the API runs under
   second and in **all** services.
 
 **See also**: [Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md),
-[Logs](../operations/02-logs.md)
+[Logs](../../operations/logs.md)

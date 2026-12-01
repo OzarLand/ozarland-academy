@@ -1,26 +1,25 @@
 ---
-title: "Upgrading the OpenStack operators"
-description: "You want newer operators: bug fixes in the controllers, new fields in the custom resources, or a newer set of service images to become available."
+title: "Upgrade the operators"
+description: "Upgrade the OpenStack operators through OLM: catalog, Subscription, manual InstallPlan, CSV, what changes for the services and what was not run."
+tags: [olm, operators, installplan, subscription, csv]
+impact: [restarts-on-drift, maintenance-window]
 ---
 
-# Upgrading the OpenStack operators
+# Upgrade the operators
 
-> Status: partially validated on the lab — read-only commands and the catalog refresh were run on 2026-11-12 (OKD 4.22.0-okd-scos.10, operators 18-stable); the catalog offered no newer bundle, so no InstallPlan could be approved and the replacement of the operators by OLM (section 5, steps 2 to 4) was not executed
+Only the read-only commands and the catalog refresh were run on the lab, on 2026-11-12 [LAB: 2026-11-12]. The catalog offered no newer bundle, so no InstallPlan could be approved and the replacement of the operators by OLM (section 5, steps 2 to 4) was not executed [NOT AVAILABLE].
 
-## In short
-
-- The operators are upgraded by OLM, as one bundle: catalog, Subscription,
-  InstallPlan, ClusterServiceVersion.
-- Approval is manual on the lab: a newer bundle in the catalog changes
-  nothing until you approve its InstallPlan.
-- An operator upgrade does not change the service images. It only
-  publishes a newer `availableVersion`; but new controllers can still roll
-  services.
-- Choosing the catalog image (digest) is choosing the version. There is no
-  downgrade.
-- Not observed on the lab: an InstallPlan to approve. The catalog offered
-  no newer bundle, and on 18-stable a rebuilt catalog may never show up as
-  an OLM upgrade (section 3).
+> [!NOTE]
+> **Key answers**
+>
+> - The operators are upgraded by OLM, as one bundle: catalog, Subscription, InstallPlan, ClusterServiceVersion.
+> - Approval is manual on the lab: a newer bundle in the catalog changes nothing until you approve its InstallPlan
+>   (`lab/deployment/openstack/operators/operators.yaml.tmpl:36-41`) [CODE].
+> - An operator upgrade does not change the service images. It only publishes a newer `availableVersion`; but new
+>   controllers can still roll services.
+> - Choosing the catalog image (digest) is choosing the version. There is no downgrade.
+> - Not observed on the lab: an InstallPlan to approve. The catalog offered no newer bundle, and on 18-stable a
+>   rebuilt catalog may never show up as an OLM upgrade (section 3) [NOT AVAILABLE].
 
 ## 1. Context
 
@@ -104,7 +103,7 @@ alpha     Manual     openstack-operator.v0.8.0   openstack-operator.v0.8.0   AtL
   InstallPlans have `APPROVED true` (one plan, the installation).
 - The catalog pod `imageID` is the digest really installed
   (`...openstack-operator-index@sha256:27748cea...` at validation time,
-  recorded in full in [versions](../versions.md)).
+  recorded in full in [versions](../docs/versions.md)).
 - The CSV declares `minKubeVersion: 0.0.1`; `oc version` reports the
   Kubernetes version of the cluster (v1.35).
 - Upgrade available: `CURRENT` names a newer CSV than `INSTALLED`, `STATE` is
@@ -117,7 +116,7 @@ alpha     Manual     openstack-operator.v0.8.0   openstack-operator.v0.8.0   AtL
   `Always` with a tag, so the catalog can change without anyone touching
   OLM. Moving a running lab from the tag to the digest it already runs is
   described in the
-  [knowledge base](../knowledge-base/okd-olm-and-operators.md#is-the-catalog-pinned-to-a-digest-and-how-do-i-move-a-running-lab-from-a-tag-to-a-digest).
+  [knowledge base](../docs/knowledge-base/okd-olm-and-operators.md#is-the-catalog-pinned-to-a-digest-and-how-do-i-move-a-running-lab-from-a-tag-to-a-digest).
 - If the catalog is pinned by digest, nothing ever changes until you edit
   the digest.
 
@@ -162,7 +161,7 @@ What an operator upgrade changes:
 What it does not change:
 
 - `spec.targetVersion`, therefore the service images
-  ([01](01-openstack-version-and-minor-update.md)).
+  ([Update OpenStack](update-openstack.md)).
 - Your custom resources. But new controllers reconcile existing resources
   with new code: a changed default or template can still cause a rollout of
   a service with the *same* image. Treat an operator upgrade as a change to
@@ -172,7 +171,7 @@ What it does not change:
 
 Prerequisites: everything `Ready` (section 2); no service update in
 progress (target, available and deployed versions equal); CRs and secrets
-exported ([05](05-backup-and-restore.md)).
+exported ([Backup and restore](backup-and-restore.md)).
 
 **[CHANGE]** Step 1 — make the newer catalog visible. Pinned by digest
 (recommended): point the CatalogSource to the new digest.
@@ -231,7 +230,7 @@ status line).
 
 What was observed is the second half, when the content of the installed
 CSV changes (done by hand for the exercise of
-[01](01-openstack-version-and-minor-update.md), section 5.2):
+[Update OpenStack](update-openstack.md), section 5.2):
 
 - the CSV went `Installing` then `Succeeded` in about 20 seconds;
 - `openstack-operator-controller-init` was replaced, then
@@ -271,7 +270,7 @@ shows which service pods were restarted by the new controllers. Then run
 ## 7. Risks and precautions
 
 - **No downgrade.** OLM does not install an older CSV over a newer one, and
-  CRD changes are not reverted ([04](04-rollback-limitations.md)).
+  CRD changes are not reverted ([Rollback limitations](../docs/lifecycle/04-rollback-limitations.md)).
 - The catalog only offers the head of its channel. You cannot pick an
   intermediate version from a given catalog image; choosing the catalog
   image (digest) *is* choosing the version.
@@ -283,7 +282,7 @@ shows which service pods were restarted by the new controllers. Then run
 - A moving catalog tag makes the lab non-reproducible: record the digest.
 - If the new operator requires a newer Kubernetes than the cluster runs, the
   CSV stays in `Pending` with a requirement message; upgrade OKD first
-  ([07](07-okd-upgrade.md)).
+  ([OKD upgrade](okd-upgrade.md)).
 
 ### Not tested, and limits of this validation
 
@@ -294,6 +293,8 @@ shows which service pods were restarted by the new controllers. Then run
   the state string `AtLatestKnown` are confirmed; `UpgradePending` was not
   seen.
 
----
+## Related
 
-**Previous:** [OpenStackVersion and the minor update](01-openstack-version-and-minor-update.md) · **Up:** [Lifecycle management](index.md) · **Next:** [Investigating a failed or stalled upgrade](03-failed-upgrade.md)
+- [openstack-operator](../components/openstack-operator.md) — what OLM installs
+- [OKD in brief](../concepts/okd-in-brief.md#operator-lifecycle-manager) — OLM in short
+- [Update OpenStack](update-openstack.md) — the next step, once a newer version is available

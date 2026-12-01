@@ -109,7 +109,7 @@ OpenStack operations. Everything the learning path needs — operators,
 reconciliation, configuration changes, failures, upgrades — behaves the same
 on one node. The price is that there is no high availability: rebooting the
 node is an outage of the OpenStack APIs. That trade-off is itself a useful
-subject, covered in [lifecycle/06-okd-maintenance-impact.md](lifecycle/06-okd-maintenance-impact.md).
+subject, covered in [lifecycle/06-okd-maintenance-impact.md](../operations/okd-node-maintenance.md).
 
 ### Why a bastion
 
@@ -260,7 +260,7 @@ Heat, Telemetry, Octavia, Designate, Manila, Ironic. Reasons: memory budget
 of a 32 GB node, no storage backend in the lab, and for Telemetry an image
 dependency on a registry that requires a vendor account. Enabling Horizon is
 used as an exercise in
-[operations/05-enable-a-service.md](operations/05-enable-a-service.md).
+[operations/05-enable-a-service.md](../operations/enable-a-service.md).
 
 The exact versions are listed in [versions.md](versions.md).
 

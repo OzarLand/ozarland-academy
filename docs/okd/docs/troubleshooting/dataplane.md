@@ -386,7 +386,7 @@ sudo systemctl restart edpm_nova_compute
 
 Configuration problem: fix it in the NodeSet or in `nova-extra-config` and
 run the `nova` service again
-([guide](../operations/08-dataplane-changes.md)). Do not edit files under
+([guide](../../operations/dataplane-changes.md)). Do not edit files under
 `/var/lib/openstack/` on the node.
 
 Host not registered:

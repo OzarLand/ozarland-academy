@@ -28,7 +28,7 @@ of one compute node. On 2026-11-13 two more nodes were added for a few
 hours to test the gateway with three chassis, then removed the same way.
 The procedure pages are
 [OpenStack data plane](../installation/06-openstack-data-plane.md) and
-[Data plane changes](../operations/08-dataplane-changes.md); this file
+[Data plane changes](../../operations/dataplane-changes.md); this file
 records what happened and what had to be fixed.
 
 Conventions and helpers are those of the [README](index.md). More
@@ -146,7 +146,7 @@ equivalent: add the host to the inventory, `kolla-ansible bootstrap-servers
   see the next entry.
 
 **See also**: [OpenStack data plane](../installation/06-openstack-data-plane.md),
-[Data plane changes](../operations/08-dataplane-changes.md).
+[Data plane changes](../../operations/dataplane-changes.md).
 
 ### Who maps a new compute node to the cell?
 
@@ -432,7 +432,7 @@ address.
   compute node changes. It has to be right before the first deployment.
 
 **See also**: [Data plane troubleshooting](../troubleshooting/dataplane.md),
-[Data plane changes](../operations/08-dataplane-changes.md).
+[Data plane changes](../../operations/dataplane-changes.md).
 
 ### How long is an instance unreachable when it changes node?
 
@@ -871,7 +871,7 @@ deletions, then the host removed from the inventory.
   anyway: the service, the provider, the agents and the chassis stay
   forever, and the dead chassis keeps its gateway priority.
 
-**See also**: [Data plane changes](../operations/08-dataplane-changes.md).
+**See also**: [Data plane changes](../../operations/dataplane-changes.md).
 
 ### What does the operator do when a node leaves the NodeSet?
 

@@ -37,7 +37,7 @@ What sets it apart [CODE]:
   `novacell` print only an `AGE` column [LAB: 2026-11-12]: read their conditions with a `jsonpath` query.
 - **Restart one component:** `oc delete pod -n openstack nova-scheduler-0`.
 - **Configuration:** `customServiceConfig` exists at the top and on each component template; use the narrowest
-  ([Change service configuration](../docs/operations/04-change-service-configuration.md)). For the computes, use
+  ([Change service configuration](../operations/reconfigure-a-service.md)). For the computes, use
   `nova-extra-config` and a data plane run ([Data plane](dataplane.md)).
 - The lab records on compute: [OpenStack compute](../docs/knowledge-base/openstack-compute.md) and
   [Data plane scale-out and migration](../docs/knowledge-base/dataplane-scale-out-and-migration.md).

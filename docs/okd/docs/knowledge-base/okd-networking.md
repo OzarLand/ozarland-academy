@@ -455,7 +455,7 @@ MetalLB plays keepalived.
   the source the router and OVN use.
 
 **See also**:
-[Inspect service status](../operations/01-inspect-service-status.md),
+[Inspect service status](../../operations/inspect-service-status.md),
 [DNS and routing troubleshooting](../troubleshooting/dns-and-routing.md)
 
 ### What does the ingress router do with a route, and where does TLS end?
@@ -545,7 +545,7 @@ are. Kolla-Ansible equivalent: the `haproxy` container with
 
 **See also**:
 [Certificates inventory](okd-cluster-health-and-etcd.md#which-certificates-does-the-platform-use-when-do-they-expire-and-which-rotate-by-themselves),
-[Change service configuration](../operations/04-change-service-configuration.md)
+[Change service configuration](../../operations/reconfigure-a-service.md)
 
 ### How does name resolution work, from a pod to the bastion?
 
@@ -804,7 +804,7 @@ there are the hosts'.
 
 **See also**:
 [Pod pending or CrashLoop](../troubleshooting/pod-pending-or-crashloop.md),
-[Data plane changes](../operations/08-dataplane-changes.md)
+[Data plane changes](../../operations/dataplane-changes.md)
 
 ### Which virtual IPs does MetalLB announce, on which interface, and how do I verify from the compute node?
 

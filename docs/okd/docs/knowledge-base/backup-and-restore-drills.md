@@ -23,7 +23,7 @@ description: "Records real Galera and etcd restore drills with timings, markers 
 Database restores executed for real on the lab on 2026-11-12, on both
 Galera instances, with markers created before and after each backup so
 that the result can be proven. The procedure itself is in
-[Backup and restore](../lifecycle/05-backup-and-restore.md); this file
+[Backup and restore](../../operations/backup-and-restore.md); this file
 records what happened, how long it took and what had to be repaired
 afterwards. The last entry is the etcd restore executed on 2026-11-13.
 
@@ -96,7 +96,7 @@ done
 
 **[READ-ONLY]** The custom resources, the Secrets and the database
 accounts, then the etcd snapshot
-([lifecycle 5.1 and 5.3](../lifecycle/05-backup-and-restore.md)).
+([lifecycle 5.1 and 5.3](../../operations/backup-and-restore.md)).
 
 ```bash
 oc get mariadbaccount,mariadbdatabase -o yaml > $bd/mariadb-accounts.yaml
@@ -139,7 +139,7 @@ passwords come back with it. Kolla-Ansible equivalent:
 - `secrets.yaml` and the `--all-databases` dumps contain every password.
   Directory mode 700, files 600, never in Git.
 
-**See also**: [Backup and restore](../lifecycle/05-backup-and-restore.md),
+**See also**: [Backup and restore](../../operations/backup-and-restore.md),
 [How do I take a database backup before a risky change?](openstack-service-administration.md#how-do-i-take-a-database-backup-before-a-risky-change)
 
 ### What does GaleraRestore really do?
@@ -218,7 +218,7 @@ running and the restore is logical.
   the dump names: five dumps per instance had accumulated in 14 hours of
   manual runs.
 
-**See also**: [Backup and restore](../lifecycle/05-backup-and-restore.md),
+**See also**: [Backup and restore](../../operations/backup-and-restore.md),
 [How do I look inside Galera?](openstack-service-administration.md#how-do-i-look-inside-galera-databases-sizes-connections-slow-queries)
 
 ### How do I restore the cell database, and what is the result?
@@ -307,7 +307,7 @@ separately and then disagree.
   the `GaleraRestore` first, as above.
 
 **See also**: [next entry](#what-is-inconsistent-after-a-cell-database-restore-and-how-do-i-repair-it),
-[Backup and restore](../lifecycle/05-backup-and-restore.md)
+[Backup and restore](../../operations/backup-and-restore.md)
 
 ### What is inconsistent after a cell database restore, and how do I repair it?
 
@@ -555,7 +555,7 @@ options.
   Neutron pod if they do not.
 
 **See also**: [OVN databases](openstack-networking-ovn.md),
-[Backup and restore](../lifecycle/05-backup-and-restore.md)
+[Backup and restore](../../operations/backup-and-restore.md)
 
 ### How do I get rid of an instance that the API no longer finds?
 
@@ -788,7 +788,7 @@ container.
 - The same caveats as the operator's restore apply afterwards
   (instances, Neutron and OVN, image files).
 
-**See also**: [Backup and restore](../lifecycle/05-backup-and-restore.md),
+**See also**: [Backup and restore](../../operations/backup-and-restore.md),
 [safety net](#what-do-i-put-aside-before-touching-the-databases)
 
 ### What can I verify about an etcd restore without doing it?
@@ -852,7 +852,7 @@ rotation was also due the same evening, and a snapshot taken before it
 would bring back certificates about to expire. The restore was run the
 day after, once the rotation was over, with the volume snapshots of the
 stopped virtual machines
-([lifecycle 5.4](../lifecycle/05-backup-and-restore.md)) as the last
+([lifecycle 5.4](../../operations/backup-and-restore.md)) as the last
 way back.
 
 **Pitfalls**:
@@ -866,7 +866,7 @@ way back.
   both from the same moment.
 
 **See also**: [etcd backups](okd-cluster-health-and-etcd.md#are-there-automatic-etcd-backups-and-where-is-the-backup-script),
-[OKD maintenance impact](../lifecycle/06-okd-maintenance-impact.md)
+[OKD maintenance impact](../../operations/okd-node-maintenance.md)
 
 ### How do I restore etcd on the single node, and what really happens?
 
@@ -1009,4 +1009,4 @@ putting `/etc/kolla` and the inventory back from a backup.
 
 **See also**: [facts gathered before the drill](#what-can-i-verify-about-an-etcd-restore-without-doing-it),
 [static pods and revisions](okd-cluster-health-and-etcd.md#where-does-the-control-plane-itself-run-and-what-are-revisions),
-[Backup and restore](../lifecycle/05-backup-and-restore.md)
+[Backup and restore](../../operations/backup-and-restore.md)

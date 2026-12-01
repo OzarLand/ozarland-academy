@@ -165,7 +165,7 @@ sudo systemctl restart crio kubelet
 A node that stays `NotReady` after an unclean shutdown with CNI errors in
 the kubelet log is a known problem on some OKD releases; the workaround is
 release-specific, see
-[OKD maintenance impact](../lifecycle/06-okd-maintenance-impact.md). It did
+[OKD maintenance impact](../../operations/okd-node-maintenance.md). It did
 not occur on the lab with a clean reboot.
 
 Then wait. After the clean reboot of scenario B everything was back in
@@ -200,7 +200,7 @@ tests/smoke-test.sh
 - Do not hard-reboot the VM as a first reaction: each unclean stop is a new
   risk for etcd, Galera and RabbitMQ.
 - Take an etcd backup before experiments on the node
-  ([backup and restore](../lifecycle/05-backup-and-restore.md)).
+  ([backup and restore](../../operations/backup-and-restore.md)).
 
 ## Scenario B: planned node reboot
 
@@ -276,7 +276,7 @@ oc rsh openstackclient openstack server list --all-projects -c Name -c Status
   2026-11-12 (three reboots of the OKD node alone out of three), and
   again for both agents on the start of the whole lab of 2026-11-14
   (dated tally in
-  [Impact of OKD maintenance](../lifecycle/06-okd-maintenance-impact.md#4-explanation-what-recovers-by-itself-and-in-which-order)).
+  [Impact of OKD maintenance](../../operations/okd-node-maintenance.md#4-explanation-what-recovers-by-itself-and-in-which-order)).
   That last time nobody restarted them and both reconnected by
   themselves, 15 and 16 minutes after their start; "did not
   reconnect" above therefore means "not within the 8 to 15 minutes
@@ -382,9 +382,9 @@ oc adm uncordon ${node}
 ```
 
 For a longer stop (shutting the lab down for days), follow
-[OKD maintenance impact](../lifecycle/06-okd-maintenance-impact.md) and
+[OKD maintenance impact](../../operations/okd-node-maintenance.md) and
 take a backup first
-([backup and restore](../lifecycle/05-backup-and-restore.md)): a long stop
+([backup and restore](../../operations/backup-and-restore.md)): a long stop
 adds the certificate considerations.
 
 ### 6. Verification

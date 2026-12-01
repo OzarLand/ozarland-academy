@@ -139,7 +139,7 @@ revision); you see it in `ownerReferences` but rarely act on it.
 
 The lab has four Deployments in the `openstack` namespace: `keystone`, `placement`, `neutron` and `dnsmasq-dns`
 [LAB: 2026-11-12]. Horizon would be a fifth when
-enabled ([Enable a service](../docs/operations/05-enable-a-service.md)).
+enabled ([Enable a service](../operations/enable-a-service.md)).
 
 ## StatefulSet
 

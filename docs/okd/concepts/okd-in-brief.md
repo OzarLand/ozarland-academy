@@ -62,7 +62,7 @@ from. Compared with plain Kubernetes it adds, already integrated:
 
 The lab is a **single-node** cluster: one machine is at the same time the
 Kubernetes control plane and the only worker. There is no redundancy; a node
-reboot is a full outage of the OpenStack control plane (about six minutes on the lab [LAB: 2026-11-11], see [OKD maintenance impact](../docs/lifecycle/06-okd-maintenance-impact.md)).
+reboot is a full outage of the OpenStack control plane (about six minutes on the lab [LAB: 2026-11-11], see [OKD maintenance impact](../operations/okd-node-maintenance.md)).
 
 ## `oc` and `kubectl`
 
@@ -210,8 +210,8 @@ Remember the two-step model: approving an InstallPlan upgrades the
 (`openstack-operator/internal/controller/core/openstackversion_controller.go:262-471`) [CODE].
 
 What the lab observed (no newer bundle was offered, so no real operator upgrade took place [LAB: 2026-11-12]) is in
-[Operator upgrade](../docs/lifecycle/02-operator-upgrade.md) and
-[Minor update](../docs/lifecycle/01-openstack-version-and-minor-update.md).
+[Operator upgrade](../operations/upgrade-the-operators.md) and
+[Minor update](../operations/update-openstack.md).
 
 ## Routes and DNS
 
@@ -289,7 +289,7 @@ A cluster is not a set of containers you can freeze at will:
   exercises of the lab.
 
 The procedure and its measurements are in
-[OKD maintenance impact](../docs/lifecycle/06-okd-maintenance-impact.md).
+[OKD maintenance impact](../operations/okd-node-maintenance.md).
 
 ## Collecting diagnostics
 
@@ -302,7 +302,7 @@ oc adm must-gather --image=quay.io/openstack-k8s-operators/openstack-must-gather
 ```
 
 On the lab the collection took about two and a half minutes and produced about 70 MB [LAB: 2026-11-12]. The archive contains configuration and may contain sensitive
-data: review before sharing. See [Logs](../docs/operations/02-logs.md).
+data: review before sharing. See [Logs](../operations/logs.md).
 
 ## Where to go next
 
@@ -312,11 +312,11 @@ data: review before sharing. See [Logs](../docs/operations/02-logs.md).
 | Storage | CSI drivers, StorageClasses, volume binding modes, reclaim policies |
 | Scheduling and resources | Requests and limits, QoS classes, eviction, taints and tolerations, `nodeSelector` |
 | Monitoring | The built-in Prometheus stack, alerts, `oc adm top`, events |
-| Lifecycle | `oc adm upgrade`, cluster operator upgrade order, MachineConfig rollouts, etcd backup and restore, certificate rotation; start with [OKD upgrade](../docs/lifecycle/07-okd-upgrade.md) |
+| Lifecycle | `oc adm upgrade`, cluster operator upgrade order, MachineConfig rollouts, etcd backup and restore, certificate rotation; start with [OKD upgrade](../operations/okd-upgrade.md) |
 
 ## Related
 
 - [Control plane and data plane](control-plane-and-data-plane.md) — what runs on OKD and what does not
-- [OKD node maintenance](../docs/lifecycle/06-okd-maintenance-impact.md) — the reboot and the cold start, measured
-- [Operator upgrade](../docs/lifecycle/02-operator-upgrade.md) — the InstallPlan approval
+- [OKD node maintenance](../operations/okd-node-maintenance.md) — the reboot and the cold start, measured
+- [Operator upgrade](../operations/upgrade-the-operators.md) — the InstallPlan approval
 - [Node and OKD runbook](../docs/troubleshooting/node-and-okd.md) — when the layer underneath fails

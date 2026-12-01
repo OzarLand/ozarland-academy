@@ -1,27 +1,29 @@
 ---
-title: "Safe change checklist"
-description: "Operators make changes easy to apply. They do not make them safe: a wrong value is rolled out as diligently as a right one."
+title: "Pre-execution checklist"
+description: "What to check before, during and after a change of OpenStack on OKD: health, saved state, server dry run, watch, stop condition, way back."
+tags: [checklist, dry-run, change, rollback]
+impact: [read-only]
 ---
 
-# Safe change checklist
-
-> Status: validated on the lab (OKD 4.22.0-okd-scos.10, operators 18-stable) on 2026-11-11
+# Pre-execution checklist
 
 Operators make changes easy to apply. They do not make them safe: a wrong
 value is rolled out as diligently as a right one. This checklist is the
 discipline to keep around every change to the control plane resource, the
 NodeSet, or anything in the `openstack` namespace.
 
-## In short
+The checks of this page were run on the lab on 2026-11-11 [LAB: 2026-11-11].
 
-- Before: the platform is healthy, the starting point is saved, and the
-  change was previewed with `--dry-run=server`.
-- During: one change at a time, on the highest-level resource, watched in
-  a second terminal, with a stop condition decided in advance.
-- After: the control plane is `True`, only the expected pods were
-  replaced, and the smoke test passes.
-- Rolling back is applying the previous declaration. It does not undo
-  schema migrations, written data, or what was applied on compute nodes.
+> [!NOTE]
+> **Key answers**
+>
+> - Before: the platform is healthy, the starting point is saved, and the change was previewed with
+>   `--dry-run=server`.
+> - During: one change at a time, on the highest-level resource, watched in a second terminal, with a stop
+>   condition decided in advance.
+> - After: the control plane is `True`, only the expected pods were replaced, and the smoke test passes.
+> - Rolling back is applying the previous declaration. It does not undo schema migrations, written data, or what
+>   was applied on compute nodes.
 
 ## 1. Initial symptoms
 
@@ -200,15 +202,17 @@ last.
   rule: no change without a reason, never two at once, and never while
   another change is still rolling.
 - Do not combine an OpenStack change with OKD maintenance (node reboot,
-  cluster upgrade). See [node and OKD](../troubleshooting/node-and-okd.md)
+  cluster upgrade). See [node and OKD](../docs/troubleshooting/node-and-okd.md)
   and
-  [impact of OKD maintenance on OpenStack](../lifecycle/06-okd-maintenance-impact.md).
+  [impact of OKD maintenance on OpenStack](okd-node-maintenance.md).
 - Stop and investigate rather than stacking a second change on a failing
   first one. Use
-  [reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md).
+  [reconciliation not progressing](../docs/troubleshooting/reconciliation-not-progressing.md).
 - If in doubt on a lab: take notes, then try. If in doubt in production:
   do not.
 
----
+## Related
 
-**Previous:** [Data plane changes](08-dataplane-changes.md) · **Up:** [Operations guide](index.md) · **Next:** [Lifecycle management](../lifecycle/index.md)
+- [Predict a change](predict-a-change.md) — what the change will trigger
+- [Rollback limitations](../docs/lifecycle/04-rollback-limitations.md) — what the way back cannot undo
+- [Backup and restore](backup-and-restore.md) — the state to save first

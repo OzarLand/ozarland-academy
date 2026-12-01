@@ -80,7 +80,7 @@ being able to explain, and what they could not test.
   minutes after the DNS service and the database were back; the
   earlier "never reconnect" rested on observations cut short by a
   manual restart after 8 to 15 minutes
-  ([tally](../lifecycle/06-okd-maintenance-impact.md#4-explanation-what-recovers-by-itself-and-in-which-order)).
+  ([tally](../../operations/okd-node-maintenance.md#4-explanation-what-recovers-by-itself-and-in-which-order)).
   Established by reading the code on 2026-11-14: the error text only
   means "the name did not resolve", and the OVS library asks its
   resolver library again at every attempt. **Established on

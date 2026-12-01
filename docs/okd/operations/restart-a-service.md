@@ -1,28 +1,29 @@
 ---
 title: "Restart a service"
-description: "The Kolla reflex is docker restart nova_api on each controller."
+description: "Restart an OpenStack service on OKD by deleting its pod: what the owning workload does, the outage with one replica and the cases to avoid."
+tags: [restart, pods, deployment, statefulset, galera, rabbitmq]
+impact: [recreates-containers]
 ---
 
 # Restart a service
-
-> Status: validated on the lab (OKD 4.22.0-okd-scos.10, operators 18-stable) on 2026-11-11
 
 The Kolla reflex is `docker restart nova_api` on each controller. The
 equivalent here is to **delete the pod**: the Deployment or StatefulSet that
 owns it immediately starts a replacement with the same configuration. You
 never "start" or "stop" a pod; you let the controller recreate it.
 
-## In short
+The restarts of this page were run on the lab on 2026-11-11 [LAB: 2026-11-11]; the durations are those of the lab, with one replica.
 
-- To restart a service, delete its pod: `oc delete pod -l service=<name>`.
-- Do not use `oc rollout restart` or `oc scale`: the operator owns the
-  workload and the result depends on its kind.
-- With one replica, every restart is a short outage of that service: 20 to
-  60 seconds on the lab.
-- RabbitMQ and Galera: only with a reason, one pod at a time, never with
-  `--force`.
-- A restart does not apply configuration and destroys the logs of the pod:
-  save them first.
+> [!NOTE]
+> **Key answers**
+>
+> - To restart a service, delete its pod: `oc delete pod -l service=<name>`.
+> - Do not use `oc rollout restart` or `oc scale`: the operator owns the workload and the result depends on its
+>   kind.
+> - With one replica, every restart is a short outage of that service: 20 to 60 seconds on the lab
+>   [LAB: 2026-11-11].
+> - RabbitMQ and Galera: only with a reason, one pod at a time, never with `--force`.
+> - A restart does not apply configuration and destroys the logs of the pod: save them first.
 
 ## 1. Initial symptoms
 
@@ -33,7 +34,7 @@ never "start" or "stop" a pod; you let the controller recreate it.
 
 A restart is **not** how configuration is applied: a configuration change
 made through the control plane resource rolls the pods by itself
-(see [04](04-change-service-configuration.md)).
+(see [Reconfigure a service](reconfigure-a-service.md)).
 
 ## 2. Read-only investigation
 
@@ -141,7 +142,7 @@ oc get pod openstack-galera-0 -w
 ```
 
 If the Galera pod does not come back to `1/1`, do not delete it again: read
-[Galera and RabbitMQ](../troubleshooting/galera-and-rabbitmq.md).
+[Galera and RabbitMQ](../docs/troubleshooting/galera-and-rabbitmq.md).
 
 ### nova-compute on a compute node
 
@@ -186,7 +187,7 @@ oc rsh openstackclient openstack compute service list
   the OVN databases: it skips clean shutdown and can leave the data
   directory in a state that needs manual recovery.
 - Never delete the PVC to "really" restart a stateful service: that is data
-  loss, not a restart (see [storage](../troubleshooting/storage.md)).
+  loss, not a restart (see [storage](../docs/troubleshooting/storage.md)).
 - Do not delete the Deployment or StatefulSet itself to restart. The operator
   recreates it, but for a StatefulSet this is a needlessly risky way to get
   the same result.
@@ -199,6 +200,8 @@ oc rsh openstackclient openstack compute service list
   the operator then reconciles everything it owns once, which removes any
   manual drift it finds.
 
----
+## Related
 
-**Previous:** [Logs](02-logs.md) · **Up:** [Operations guide](index.md) · **Next:** [Change service configuration](04-change-service-configuration.md)
+- [Reconfigure a service](reconfigure-a-service.md) — a configuration change rolls the pods by itself
+- [Galera](../components/galera.md) and [RabbitMQ](../components/rabbitmq.md) — the stateful services to restart with care
+- [Reconciliation flow §3](../concepts/reconciliation-flow.md#3-what-rolls-a-pod-and-what-runs-a-job-again) — what rolls a pod

@@ -77,5 +77,5 @@ What sets it apart [CODE]:
 ## Related
 
 - [Configuration, secrets and data](../concepts/configuration-secrets-and-data.md#persistent-data) — what survives
-- [Backup and restore](../docs/lifecycle/05-backup-and-restore.md) — the images are not in the database backup
+- [Backup and restore](../operations/backup-and-restore.md) — the images are not in the database backup
 - [Glance (Kolla-Ansible 2026.1)](../../day2/2026.1/components/glance/) — the same service deployed by Kolla-Ansible
