@@ -251,7 +251,7 @@ oc rsh openstackclient openstack server list --all-projects -c Name -c Status
   recovery, and no certificate request had to be approved.
 - The two reboots of 2026-11-12 gave the same timeline; it is drawn as a
   sequence diagram in
-  [OKD node maintenance](../docs/knowledge-base/okd-node-maintenance.md#how-do-i-apply-a-machineconfig-on-the-single-node-and-what-happens-step-by-step).
+  [OKD node maintenance](../reference/knowledge-base/okd-node-maintenance.md#how-do-i-apply-a-machineconfig-on-the-single-node-and-what-happens-step-by-step).
 - The pods are not replaced: the same pods come back with their restart
   counter increased by one (`nova-scheduler-0` by four). Galera was stopped
   cleanly and bootstrapped by itself ("Bootstrapping a new cluster", then
@@ -410,7 +410,7 @@ has changed something in OVN.
 - Never combine a node reboot with a pending OpenStack change.
 - A `MachineConfig` change or an OKD upgrade reboots the node on its own
   schedule (10 to 15 seconds after the change, measured; see
-  [OKD node maintenance](../docs/knowledge-base/okd-node-maintenance.md)). On a single node that is an unannounced OpenStack outage: check
+  [OKD node maintenance](../reference/knowledge-base/okd-node-maintenance.md)). On a single node that is an unannounced OpenStack outage: check
   `oc get machineconfigpool` and plan it.
 - Forgetting `uncordon` is the classic cause of "everything is Pending after
   the reboot".

@@ -69,7 +69,7 @@ as [LAB] with their date.
 | 7 | Operations (with Lifecycle and the cheat sheet), predict-a-change, command labels in the conventions | done 2026-12-01 |
 | 8 | Risk and impact: risk register R1–R24, field impact, small change large workload, rollback limitations | done 2026-12-01 |
 | 9 | Troubleshooting and Installation, known bugs and limitations, open questions (Q1–Q52), what is not known | done 2026-12-01 |
-| 10 | Home, Start, Reference, navigation, checks, pull request |  |
+| 10 | Home, Start, Reference, navigation, checks, pull request | done 2026-12-01; the old addresses are not redirected |
 
 ## 3. Facts of the former contribution topics
 

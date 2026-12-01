@@ -21,23 +21,23 @@ lab on 2026-11-12. Every block carries its label: **[READ-ONLY]**,
 
 | Section | Details in |
 | --- | --- |
-| [Identity and tenants](#identity-and-tenants) | [OpenStack identity and tenants](../docs/knowledge-base/openstack-identity-and-tenants.md) |
-| [Networking](#networking) | [OpenStack networking with OVN](../docs/knowledge-base/openstack-networking-ovn.md) |
-| [Compute](#compute) | [OpenStack compute operations](../docs/knowledge-base/openstack-compute.md) |
-| [Service administration](#service-administration) | [OpenStack service administration through operators](../docs/knowledge-base/openstack-service-administration.md) |
-| [Several compute nodes](#several-compute-nodes) | [Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md) |
-| [Backup and restore](#backup-and-restore) | [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md) |
-| [Capacity and observability](#capacity-and-observability) | [Capacity and observability](../docs/knowledge-base/openstack-capacity-and-observability.md) |
-| [OKD cluster health and etcd](#okd-cluster-health-and-etcd) | [OKD cluster health and etcd](../docs/knowledge-base/okd-cluster-health-and-etcd.md) |
-| [OKD node and host](#okd-node-and-host) | [OKD node and host operating system](../docs/knowledge-base/okd-node-and-host.md) |
-| [OKD node maintenance](#okd-node-maintenance) | [OKD node maintenance: MachineConfig rolls, drain and recovery](../docs/knowledge-base/okd-node-maintenance.md) |
-| [Leftovers and cleanup](#leftovers-and-cleanup) | [State of the lab after the knowledge base campaigns](../docs/knowledge-base/lab-state.md) |
-| [OKD workloads and resources](#okd-workloads-and-resources) | [OKD workloads and resources](../docs/knowledge-base/okd-workloads-and-resources.md) |
-| [OKD networking](#okd-networking) | [OKD cluster networking](../docs/knowledge-base/okd-networking.md) |
-| [OKD storage](#okd-storage) | [OKD storage](../docs/knowledge-base/okd-storage.md) |
-| [OKD access and security](#okd-access-and-security) | [OKD access, users and security](../docs/knowledge-base/okd-access-and-security.md) |
-| [OKD monitoring and alerting](#okd-monitoring-and-alerting) | [OKD monitoring and alerting](../docs/knowledge-base/okd-monitoring-and-alerting.md) |
-| [OLM and the OpenStack operators](#olm-and-the-openstack-operators) | [OLM and the OpenStack operators](../docs/knowledge-base/okd-olm-and-operators.md) |
+| [Identity and tenants](#identity-and-tenants) | [OpenStack identity and tenants](../reference/knowledge-base/openstack-identity-and-tenants.md) |
+| [Networking](#networking) | [OpenStack networking with OVN](../reference/knowledge-base/openstack-networking-ovn.md) |
+| [Compute](#compute) | [OpenStack compute operations](../reference/knowledge-base/openstack-compute.md) |
+| [Service administration](#service-administration) | [OpenStack service administration through operators](../reference/knowledge-base/openstack-service-administration.md) |
+| [Several compute nodes](#several-compute-nodes) | [Data plane scale-out, migration and scale-in](../reference/knowledge-base/dataplane-scale-out-and-migration.md) |
+| [Backup and restore](#backup-and-restore) | [Backup and restore drills](../reference/knowledge-base/backup-and-restore-drills.md) |
+| [Capacity and observability](#capacity-and-observability) | [Capacity and observability](../reference/knowledge-base/openstack-capacity-and-observability.md) |
+| [OKD cluster health and etcd](#okd-cluster-health-and-etcd) | [OKD cluster health and etcd](../reference/knowledge-base/okd-cluster-health-and-etcd.md) |
+| [OKD node and host](#okd-node-and-host) | [OKD node and host operating system](../reference/knowledge-base/okd-node-and-host.md) |
+| [OKD node maintenance](#okd-node-maintenance) | [OKD node maintenance: MachineConfig rolls, drain and recovery](../reference/knowledge-base/okd-node-maintenance.md) |
+| [Leftovers and cleanup](#leftovers-and-cleanup) | [State of the lab after the knowledge base campaigns](../reference/knowledge-base/lab-state.md) |
+| [OKD workloads and resources](#okd-workloads-and-resources) | [OKD workloads and resources](../reference/knowledge-base/okd-workloads-and-resources.md) |
+| [OKD networking](#okd-networking) | [OKD cluster networking](../reference/knowledge-base/okd-networking.md) |
+| [OKD storage](#okd-storage) | [OKD storage](../reference/knowledge-base/okd-storage.md) |
+| [OKD access and security](#okd-access-and-security) | [OKD access, users and security](../reference/knowledge-base/okd-access-and-security.md) |
+| [OKD monitoring and alerting](#okd-monitoring-and-alerting) | [OKD monitoring and alerting](../reference/knowledge-base/okd-monitoring-and-alerting.md) |
+| [OLM and the OpenStack operators](#olm-and-the-openstack-operators) | [OLM and the OpenStack operators](../reference/knowledge-base/okd-olm-and-operators.md) |
 
 ## Helpers
 
@@ -178,7 +178,7 @@ oc -n openstack create job --from=cronjob/backup-openstack kb1-backup-openstack
 
 ## Several compute nodes
 
-Details in [Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md).
+Details in [Data plane scale-out, migration and scale-in](../reference/knowledge-base/dataplane-scale-out-and-migration.md).
 `osa` is `os --os-compute-api-version 2.79`; `$id` is an instance ID.
 
 **[READ-ONLY]**
@@ -211,7 +211,7 @@ oc patch openstackdataplanenodeset openstack-edpm --type=json -p '[{"op":"remove
 
 ## Backup and restore
 
-Details in [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md).
+Details in [Backup and restore drills](../reference/knowledge-base/backup-and-restore-drills.md).
 
 **[READ-ONLY]**
 
@@ -535,5 +535,5 @@ oc patch openstack -n openstack-operators openstack --type=json -p '[{"op":"remo
 
 ## Related
 
-- [Knowledge base](../docs/knowledge-base/index.md) — the entries behind each line
+- [Knowledge base](../reference/knowledge-base/index.md) — the entries behind each line
 - [Inspect service status](inspect-service-status.md) — the health chain, in order

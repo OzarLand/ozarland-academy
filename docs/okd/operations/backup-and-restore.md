@@ -248,7 +248,7 @@ snapshot, about 90 MB on the lab) and
 on the node. `oc debug` prints a PodSecurity warning that can be ignored.
 
 Nothing schedules this backup: the lab has no automatic etcd backup
-([knowledge base](../docs/knowledge-base/okd-cluster-health-and-etcd.md#are-there-automatic-etcd-backups-and-where-is-the-backup-script)).
+([knowledge base](../reference/knowledge-base/okd-cluster-health-and-etcd.md#are-there-automatic-etcd-backups-and-where-is-the-backup-script)).
 
 Copy them off the node — a backup on the disk it protects is not a backup.
 The files belong to root with mode `0600`, so a plain `scp core@<node>:...`
@@ -346,7 +346,7 @@ Executed on the lab on 2026-11-12, first on `openstack-cell1`
 | `openstack` | 407 | 25 s | 0 |
 
 What the drills showed
-([details and repairs](../docs/knowledge-base/backup-and-restore-drills.md)):
+([details and repairs](../reference/knowledge-base/backup-and-restore-drills.md)):
 
 - The data file recreates each table (`DROP TABLE IF EXISTS`, `CREATE
   TABLE`, rows); it never drops a database. Objects created after the
@@ -390,7 +390,7 @@ oc -n openstack exec "${np}" -c neutron-api -- neutron-ovn-db-sync-util \
   a record.
 
 **Fallback without the operator**: a `mysqldump --all-databases` taken as
-in the [drills](../docs/knowledge-base/backup-and-restore-drills.md) can be
+in the [drills](../reference/knowledge-base/backup-and-restore-drills.md) can be
 loaded with `mysql` in the Galera pod after removing the Service endpoint
 by hand. The import was validated on a scratch server only (1.5 s for the
 main instance); it also replaces the accounts and the root password with
@@ -423,7 +423,7 @@ Executed once on the lab, on 2026-11-13, on a snapshot one minute old:
   removed by hand.
 
 Details and timeline are in the
-[drill](../docs/knowledge-base/backup-and-restore-drills.md#how-do-i-restore-etcd-on-the-single-node-and-what-really-happens).
+[drill](../reference/knowledge-base/backup-and-restore-drills.md#how-do-i-restore-etcd-on-the-single-node-and-what-really-happens).
 A restore from an older snapshot leaves the custom resources and the
 databases out of step and remains untested: on the lab, prefer volume
 snapshots for that case.
@@ -506,5 +506,5 @@ assumption: this one has been restored once, on an idle lab.
 ## Related
 
 - [Galera](../components/galera.md) — the backup scripts and their known bugs
-- [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md) — the lab records, step by step
+- [Backup and restore drills](../reference/knowledge-base/backup-and-restore-drills.md) — the lab records, step by step
 - [Rollback limitations](../risk/rollback-limitations.md) — what a restore does not undo

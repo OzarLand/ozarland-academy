@@ -49,7 +49,7 @@ says what was not provoked.
 - **Before any fix**: read
   [before you change anything](#before-you-change-anything).
 - **You want to understand normal behaviour first**: the
-  [operations knowledge base](../docs/knowledge-base/index.md) records what a
+  [operations knowledge base](../reference/knowledge-base/index.md) records what a
   healthy lab answers, task by task.
 
 ## Runbooks
@@ -153,7 +153,7 @@ What a healthy lab answers:
 - The cluster operator filter prints only its header line.
 - Twelve PersistentVolumes, seven of them `Bound` (nine once the two
   backup claims of the backup guide exist, see
-  [OKD storage](../docs/knowledge-base/okd-storage.md)); three cert-manager
+  [OKD storage](../reference/knowledge-base/okd-storage.md)); three cert-manager
   pods; one MetalLB `controller` and one `speaker` pod.
 - One ClusterServiceVersion, `openstack-operator`, in phase `Succeeded`. The
   operator pod filter shows the header and one `Completed` pod with a long
@@ -189,8 +189,8 @@ What a healthy lab answers:
 | Data plane deployment failed, `nova-compute` down, instances fail to boot | Data plane | [Data plane](dataplane.md) |
 | Everything broke after a node reboot | Node, then Galera | [Node and OKD](node-and-okd.md), [Galera and RabbitMQ](galera-and-rabbitmq.md) |
 | New instances get no network or no metadata after a restart of the OKD node | OVN agents of the compute node | [Node and OKD](node-and-okd.md), scenario B |
-| A compute node is `up` but gets no instance, live migration fails, a router gateway is not taken over | Several compute nodes | [Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md) |
-| A restore left instances, ports or images inconsistent | Databases versus OVN, Placement and Glance | [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md) |
+| A compute node is `up` but gets no instance, live migration fails, a router gateway is not taken over | Several compute nodes | [Data plane scale-out, migration and scale-in](../reference/knowledge-base/dataplane-scale-out-and-migration.md) |
+| A restore left instances, ports or images inconsistent | Databases versus OVN, Placement and Glance | [Backup and restore drills](../reference/knowledge-base/backup-and-restore-drills.md) |
 | A minor update or an operator upgrade does not finish | `OpenStackVersion`, OLM | [Failed update](failed-update.md) |
 | A backup volume fills up, a restore exits 0 with a failed file | Galera backup scripts | [Known bugs and limitations](known-bugs-and-limitations.md) |
 
@@ -209,4 +209,4 @@ What a healthy lab answers:
 
 - [Operations](../operations/index.md) — when something is to be changed rather than repaired
 - [Risk register](../risk/risk-register.md) — the rated risks behind several faults
-- [Knowledge base](../docs/knowledge-base/index.md) — what a healthy lab answers, task by task
+- [Knowledge base](../reference/knowledge-base/index.md) — what a healthy lab answers, task by task

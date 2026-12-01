@@ -130,9 +130,9 @@ container as with Kolla-Ansible. A rotation was observed on the lab on
 2026-11-12: the key files in the pod were replaced without a restart of
 Keystone. Token validation across that rotation was not recorded. See the
 knowledge base:
-[who rotates the Fernet keys](../docs/knowledge-base/openstack-service-administration.md#who-rotates-the-keystone-fernet-keys)
+[who rotates the Fernet keys](../reference/knowledge-base/openstack-service-administration.md#who-rotates-the-keystone-fernet-keys)
 and
-[watching a rotation](../docs/knowledge-base/openstack-service-administration.md#how-do-i-watch-a-fernet-rotation-and-check-that-issued-tokens-survive-it).
+[watching a rotation](../reference/knowledge-base/openstack-service-administration.md#how-do-i-watch-a-fernet-rotation-and-check-that-issued-tokens-survive-it).
 
 ## 5. Resolution
 

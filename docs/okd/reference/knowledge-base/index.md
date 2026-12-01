@@ -24,7 +24,7 @@ listed in [open questions](../../troubleshooting/open-questions.md), not guessed
 
 - **You have a task**: find it in [find by task](#find-by-task), or in
   the [index](#index) of all 149 entries with their one-line answers.
-- **You only need the command**: open the [cheat sheet](../../operations/command-quick-lookup.md).
+- **You only need the command**: open the [Command quick lookup](../../operations/command-quick-lookup.md).
 - **Something is broken**: go to the
   [troubleshooting runbooks](../../troubleshooting/index.md); this
   knowledge base explains normal operation, the runbooks start from a

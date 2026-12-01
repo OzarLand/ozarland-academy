@@ -103,7 +103,7 @@ alpha     Manual     openstack-operator.v0.8.0   openstack-operator.v0.8.0   AtL
   InstallPlans have `APPROVED true` (one plan, the installation).
 - The catalog pod `imageID` is the digest really installed
   (`...openstack-operator-index@sha256:27748cea...` at validation time,
-  recorded in full in [versions](../docs/versions.md)).
+  recorded in full in [versions](../reference/versions-and-validation.md)).
 - The CSV declares `minKubeVersion: 0.0.1`; `oc version` reports the
   Kubernetes version of the cluster (v1.35).
 - Upgrade available: `CURRENT` names a newer CSV than `INSTALLED`, `STATE` is
@@ -116,7 +116,7 @@ alpha     Manual     openstack-operator.v0.8.0   openstack-operator.v0.8.0   AtL
   `Always` with a tag, so the catalog can change without anyone touching
   OLM. Moving a running lab from the tag to the digest it already runs is
   described in the
-  [knowledge base](../docs/knowledge-base/okd-olm-and-operators.md#is-the-catalog-pinned-to-a-digest-and-how-do-i-move-a-running-lab-from-a-tag-to-a-digest).
+  [knowledge base](../reference/knowledge-base/okd-olm-and-operators.md#is-the-catalog-pinned-to-a-digest-and-how-do-i-move-a-running-lab-from-a-tag-to-a-digest).
 - If the catalog is pinned by digest, nothing ever changes until you edit
   the digest.
 
@@ -226,7 +226,7 @@ oc -n openstack-operators get openstack openstack -o json \
 
 The old CSV goes to `Replacing` then disappears; the new one goes through
 `Pending`, `Installing`, `Succeeded` (not observed on the lab, see the
-status line).
+lab evidence line).
 
 What was observed is the second half, when the content of the installed
 CSV changes (done by hand for the exercise of

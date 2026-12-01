@@ -87,7 +87,7 @@ every reconciliation. A reconciliation runs when the owner changes, when the
 owned object changes (operators watch what they create), when a dependency
 changes, and when the operator restarts. No periodic pass was seen on the
 lab: over 11 hours, idle operators logged nothing (see
-[when operators reconcile](../docs/knowledge-base/okd-olm-and-operators.md#how-do-i-read-an-operators-logs-and-when-do-operators-actually-reconcile)).
+[when operators reconcile](../reference/knowledge-base/okd-olm-and-operators.md#how-do-i-read-an-operators-logs-and-when-do-operators-actually-reconcile)).
 What happens to your manual change depends on the kind of object:
 
 | You change... | What happens |

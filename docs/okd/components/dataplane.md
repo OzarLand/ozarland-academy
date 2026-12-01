@@ -34,7 +34,7 @@ On the node [CODE]:
 - **Run a change:** a new `OpenStackDataPlaneDeployment`, optionally with `servicesOverride`
   ([Data plane changes](../operations/dataplane-changes.md)).
 - **Add or remove a node:**
-  [How do I add a second compute node?](../docs/knowledge-base/dataplane-scale-out-and-migration.md#how-do-i-add-a-second-compute-node)
+  [How do I add a second compute node?](../reference/knowledge-base/dataplane-scale-out-and-migration.md#how-do-i-add-a-second-compute-node)
   [LAB: 2026-11-12], and the scale-in steps below.
 - **Delete a running deployment:** the webhook refuses it unless the deployment carries the annotation
   `dataplane.openstack.org/confirm-delete=true`, and warns that the nodes may be left inconsistent
@@ -57,7 +57,7 @@ The operator does nothing on a node that leaves the NodeSet. After removing it f
 deploy loop targets it, `openstack-operator/internal/dataplane/deployment.go:62-140`]:
 
 1. Disable and empty the node in Nova first
-   ([How do I empty a node for maintenance?](../docs/knowledge-base/dataplane-scale-out-and-migration.md#how-do-i-empty-a-node-for-maintenance)).
+   ([How do I empty a node for maintenance?](../reference/knowledge-base/dataplane-scale-out-and-migration.md#how-do-i-empty-a-node-for-maintenance)).
 2. Delete its compute service **and both** of its network agents, the OVN controller agent and the OVN metadata agent;
    the second one otherwise stays dead in the list [LAB: 2026-11-12].
 3. Run a deployment of the remaining nodes: the others keep the removed host in `/etc/ssh/ssh_known_hosts` until

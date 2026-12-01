@@ -21,7 +21,7 @@ manifests="${REPO_ROOT}/deployment/openstack/operators"
 
 # Approve the install plan of the first installation only. Once an operator
 # version is installed, a pending plan is an upgrade: that stays a deliberate
-# operation (docs/lifecycle/02-operator-upgrade.md), even when this script
+# operation (operations/upgrade-the-operators.md), even when this script
 # is run again.
 approve_initial_install_plan() {
   local subscription plan

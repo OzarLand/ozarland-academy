@@ -1,13 +1,30 @@
 ---
 title: "Versions and validation status"
-description: "This page is the single place that states which versions the lab uses, why they were selected, and what has actually been tested."
+description: "The versions the OKD lab runs and why, the digest of the validated operator catalog, and what was run on the lab in November 2026 and what was not."
+tags: [versions, validation, okd, catalog, olm, limitations, evidence]
+remember:
+  - "The lab runs OKD <code>4.22.0-okd-scos.10</code>, the <code>18-stable</code> operators and Antelope service images; the catalog is pinned by digest. <span class=\"ev ev-lab\">LAB</span>"
+  - "The tag <code>18-stable-latest</code> moves: a lab installed later from the tag is not the lab this study describes. <span class=\"ev ev-lab\">LAB</span>"
+  - "Never run on the lab: an operator upgrade through OLM, the OKD upgrade, a volume snapshot rollback, the QEMU path. <span class=\"ev ev-na\">NOT AVAILABLE</span>"
 ---
 
 # Versions and validation status
 
-This page is the single place that states which versions the lab uses, why
-they were selected, and what has actually been tested. Update it whenever a
-version in `config/lab.env.example` changes.
+The single place that states which versions the lab uses, why they were selected, and what was run on the lab between
+2026-11-11 and 2026-11-14. Update it whenever a version in `config/lab.env.example` changes.
+
+> [!NOTE]
+> **Key answers**
+>
+> - **Versions:** OKD `4.22.0-okd-scos.10` (Kubernetes 1.35), operators `18-stable` (`openstack-operator.v0.8.0`),
+>   OpenStack 2023.1 "Antelope" images, CentOS Stream 9 compute nodes ([Selected versions](#selected-versions)) [LAB].
+> - **Reproduce the lab with the digest, not the tag:** the catalog digest validated on 2026-11-11 is pinned in
+>   `config/lab.env.example` ([Operator catalog actually validated](#operator-catalog-actually-validated)) [LAB].
+> - **Run on the lab:** the whole installation, the day-2 operations that do not risk the lab, a staged minor update
+>   with a simulated newer version, backups, a database and an etcd restore, scale-out to three compute nodes and back
+>   ([Validation status](#validation-status)) [LAB: 2026-11-11 to 2026-11-14].
+> - **Not run:** an operator upgrade through OLM, the OKD upgrade, a volume snapshot rollback, the rotation of the
+>   database passwords, the QEMU path ([What is not known](../troubleshooting/what-is-not-known.md)) [NOT AVAILABLE].
 
 ## Selected versions
 
@@ -102,8 +119,8 @@ Legend:
 | OVN gateway failover | Tested | With two chassis the survivor does not take over the router gateway. With three (2026-11-13) the next chassis took over in 3.3 s and the returning node took the gateway back (15.8 s without answer). Floating IPs are distributed and never lost a ping |
 | Planned move of the OVN gateway | Tested, cuts source NAT | 2026-11-13. The port moves within a second but the router address stayed unreachable for up to 3 minutes because of the chassis address mapping set by the data plane deployment; workaround documented, proper fix open |
 | Smoke and functional tests | Tested | `tests/smoke-test.sh --functional` boots an instance |
-| Operations guide scenarios | Partially tested | Every page was run against the lab on 2026-11-11; each page carries its own status line. Not executed: rotation of the database passwords |
-| Troubleshooting runbooks | Partially tested | Read-only commands and the safe reproductions were run on 2026-11-11; each page states in its status line what was not provoked (faults that would risk an unrecoverable lab, host cloud faults, QEMU emulation) |
+| Operations guide scenarios | Partially tested | Every operation page was run against the lab on 2026-11-11; each page names what was run in its lab evidence line. Not executed: rotation of the database passwords |
+| Troubleshooting runbooks | Partially tested | Read-only commands and the safe reproductions were run on 2026-11-11; each page states in its lab evidence line what was not provoked (faults that would risk an unrecoverable lab, host cloud faults, QEMU emulation) |
 | Lifecycle: `OpenStackVersion`, single-image override, staged minor update of both planes | Tested | 2026-11-12. The newer version was simulated with the upstream helper (`0.8.0-1794211973` to `0.8.1-1794211973` and back): real replacement of every image and a package update of the compute node, but the same OpenStack package versions on both sides |
 | Lifecycle: operator upgrade through OLM | Partially tested | Inspection and catalog refresh run; the catalog offered no newer bundle, so no InstallPlan was approved. On `18-stable` the bundle name does not change between builds, see the page |
 | Lifecycle: failed upgrade, rollback limits | Partially tested | Read-only commands, webhook refusals, healthy-update signatures. No failure provoked, no downgrade |
@@ -186,3 +203,10 @@ Legend:
   instances, one Galera replica) and the etcd restore on a snapshot one
   minute old; the volume snapshot rollback has never been executed, and
   the OKD upgrade has not been attempted.
+
+## Related
+
+- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md) — the bugs and lab limitations by area
+- [What is not known](../troubleshooting/what-is-not-known.md) — what was never run and what no source establishes
+- [Method and limits of the study](method-and-limits.md) — what a study of one build on one lab can say
+- [OKD upgrade](../operations/okd-upgrade.md) — why the 4.22 cluster reports no update

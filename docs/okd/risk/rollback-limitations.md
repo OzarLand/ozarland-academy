@@ -64,7 +64,7 @@ oc -n openstack-operators get pods -l olm.catalogSource=openstack-operator-index
 Since 2026-11-12 the running lab is pinned: its CatalogSource was moved
 from the tag to the digest it was already running, so the catalog command
 prints a digest there
-([knowledge base](../docs/knowledge-base/okd-olm-and-operators.md#is-the-catalog-pinned-to-a-digest-and-how-do-i-move-a-running-lab-from-a-tag-to-a-digest)).
+([knowledge base](../reference/knowledge-base/okd-olm-and-operators.md#is-the-catalog-pinned-to-a-digest-and-how-do-i-move-a-running-lab-from-a-tag-to-a-digest)).
 
 `containerImageVersionDefaults` lists every version the operator
 installation has known, including versions no longer deployed. The control

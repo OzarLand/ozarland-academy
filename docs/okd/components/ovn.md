@@ -34,7 +34,7 @@ What sets it apart from the `ovn-db` and `ovn-controller` roles of Kolla-Ansible
   ([Control plane and data plane](../concepts/control-plane-and-data-plane.md#what-runs-on-a-compute-node)).
 - **Restart the agents of a compute node:** `systemctl restart edpm_ovn_controller edpm_ovn_metadata_agent` on the
   node.
-- The lab records on OVN and Neutron: [OpenStack networking with OVN](../docs/knowledge-base/openstack-networking-ovn.md).
+- The lab records on OVN and Neutron: [OpenStack networking with OVN](../reference/knowledge-base/openstack-networking-ovn.md).
 
 ### Impact and risk
 
@@ -60,7 +60,7 @@ What sets it apart from the `ovn-db` and `ovn-controller` roles of Kolla-Ansible
 - The reboot case where the metadata agent did not reconnect:
   [Node and OKD runbook](../troubleshooting/node-and-okd.md) [LAB: 2026-11-11].
 - Repairing Neutron and OVN after a database restore:
-  [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md#how-do-i-detect-and-repair-neutron-and-ovn-after-a-restore)
+  [Backup and restore drills](../reference/knowledge-base/backup-and-restore-drills.md#how-do-i-detect-and-repair-neutron-and-ovn-after-a-restore)
   [LAB: 2026-11-12].
 
 ### Known limits and open points

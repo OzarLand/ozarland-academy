@@ -31,7 +31,7 @@ Problems that only exist with two compute nodes (a node that is `up` but
 not mapped to the cell, a live migration that fails with "address
 resolution failed", a router gateway that is not taken over) were
 provoked on 2026-11-12 and are described in
-[Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md).
+[Data plane scale-out, migration and scale-in](../reference/knowledge-base/dataplane-scale-out-and-migration.md).
 
 ## Scenario A: a data plane deployment failed
 
@@ -419,7 +419,7 @@ both agents were left alone and reconnected by themselves 15 and 16
 minutes after their start; the restart saves that wait.
 Check it with `sudo podman exec ovn_controller ovn-appctl
 connection-status` and restart both units if it is `not connected`: see
-[why the OVN agents are dead after a reboot](../docs/knowledge-base/okd-node-maintenance.md#why-are-the-ovn-agents-of-the-compute-node-dead-after-a-reboot-of-the-okd-node-and-how-do-i-fix-them).
+[why the OVN agents are dead after a reboot](../reference/knowledge-base/okd-node-maintenance.md#why-are-the-ovn-agents-of-the-compute-node-dead-after-a-reboot-of-the-okd-node-and-how-do-i-fix-them).
 
 ### 6. Verification
 

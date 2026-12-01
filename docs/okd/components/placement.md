@@ -33,7 +33,7 @@ It follows the common pattern of a service operator: it owns its database and ac
   user is reused as it is (`lib-common/modules/openstack/user.go:58-61`) [CODE]. See
   [Passwords and secrets](../operations/passwords-and-secrets.md).
 - **A database restore** leaves allocations that no longer match Nova
-  ([What is inconsistent after a cell database restore?](../docs/knowledge-base/backup-and-restore-drills.md#what-is-inconsistent-after-a-cell-database-restore-and-how-do-i-repair-it))
+  ([What is inconsistent after a cell database restore?](../reference/knowledge-base/backup-and-restore-drills.md#what-is-inconsistent-after-a-cell-database-restore-and-how-do-i-repair-it))
   [LAB: 2026-11-12].
 
 ### Dependencies

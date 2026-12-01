@@ -9,7 +9,7 @@ tags: [okd, olm, metallb, cert-manager, storage, etcd, upgrade, bugs]
 This page is the starting point for the cluster under OpenStack. OKD itself was not read in source for this study:
 its facts are lab observations or general platform behaviour, and the scripts of the lab are cited where they decide
 something. The general introduction is [OKD in brief](../concepts/okd-in-brief.md); the lab's records are the
-`okd-*` pages of the [knowledge base](../docs/knowledge-base/index.md).
+`okd-*` pages of the [knowledge base](../reference/knowledge-base/index.md).
 
 The lab's platform [LAB: 2026-11-12]:
 
@@ -29,12 +29,12 @@ The lab's platform [LAB: 2026-11-12]:
 ### Operate
 
 - **Cluster health first:** `oc get nodes`, `oc get clusteroperators`
-  ([What are the 34 cluster operators for?](../docs/knowledge-base/okd-cluster-health-and-etcd.md#what-are-the-34-cluster-operators-for-and-which-ones-matter-to-openstack)).
-- **etcd:** [How do I check etcd?](../docs/knowledge-base/okd-cluster-health-and-etcd.md#how-do-i-check-etcd-members-health-size-alarms-and-latency)
+  ([What are the 34 cluster operators for?](../reference/knowledge-base/okd-cluster-health-and-etcd.md#what-are-the-34-cluster-operators-for-and-which-ones-matter-to-openstack)).
+- **etcd:** [How do I check etcd?](../reference/knowledge-base/okd-cluster-health-and-etcd.md#how-do-i-check-etcd-members-health-size-alarms-and-latency)
   and its backup ([Backup and restore §5.3](../operations/backup-and-restore.md#53-etcd-backup-okd)).
-- **Node changes:** [How do I apply a MachineConfig on the single node?](../docs/knowledge-base/okd-node-maintenance.md#how-do-i-apply-a-machineconfig-on-the-single-node-and-what-happens-step-by-step)
+- **Node changes:** [How do I apply a MachineConfig on the single node?](../reference/knowledge-base/okd-node-maintenance.md#how-do-i-apply-a-machineconfig-on-the-single-node-and-what-happens-step-by-step)
   [LAB: 2026-11-12].
-- **Storage:** [How is persistent storage provided?](../docs/knowledge-base/okd-storage.md#how-is-persistent-storage-provided-and-how-does-a-claim-find-its-volume).
+- **Storage:** [How is persistent storage provided?](../reference/knowledge-base/okd-storage.md#how-is-persistent-storage-provided-and-how-does-a-claim-find-its-volume).
 
 ### Impact and risk
 
@@ -44,7 +44,7 @@ The lab's platform [LAB: 2026-11-12]:
 - **Do not drain the single node** as a routine step: there is nowhere for the pods to go, and Galera and RabbitMQ
   have no disruption budget with one replica ([Galera](galera.md)) [CODE].
 - **One disk for everything:** a full disk stops etcd and the databases together
-  ([etcd, images, logs and volumes share one disk](../docs/knowledge-base/okd-storage.md#etcd-images-logs-and-volumes-share-one-disk-what-are-the-risks-and-how-do-i-watch-it)).
+  ([etcd, images, logs and volumes share one disk](../reference/knowledge-base/okd-storage.md#etcd-images-logs-and-volumes-share-one-disk-what-are-the-risks-and-how-do-i-watch-it)).
 
 ### Known limits and open points
 

@@ -65,7 +65,7 @@ the open points are in [What is not known](what-is-not-known.md) and [Open quest
 | Gateway failover | With two compute nodes, the loss of the gateway node cuts outbound traffic of instances without a floating IP; three nodes fail over by themselves | [LAB: 2026-11-13]; [Open questions](open-questions.md) |
 | Planned gateway move | With more than one compute node, moving the router gateway leaves the router address unreachable until the chassis address mapping is removed on the new gateway node | [LAB: 2026-11-12]; [Open questions](open-questions.md) |
 | No public connectivity for instances | Floating IPs are reachable inside the lab only | [Architecture](../installation/architecture.md) |
-| Moving package repositories | The catalog is pinned by digest, but the compute node packages (`current-podified`, `antelope`) depend on the day of the deployment | [Versions](../docs/versions.md) |
+| Moving package repositories | The catalog is pinned by digest, but the compute node packages (`current-podified`, `antelope`) depend on the day of the deployment | [Versions](../reference/versions-and-validation.md) |
 | EOL platform stream | OKD 4.22 receives no further builds | [OKD upgrade](../operations/okd-upgrade.md) |
 | Password rotation is two steps | A new value in `osp-secret` rolls the service; the Keystone user keeps the old one until it is changed too | [R1](../risk/risk-register.md#r1) |
 | The `update` service updates the host | A full package update of the compute node, kernel included, without a reboot | [R11](../risk/risk-register.md#r11) |

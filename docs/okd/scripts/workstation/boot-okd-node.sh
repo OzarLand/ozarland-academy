@@ -21,7 +21,7 @@ iso_prefix="${name_prefix}-agent-iso-"
 
 if [[ "$("${TERRAFORM}" -chdir="${TF_DIR}" output -raw okd_node_created)" == "true" ]]; then
   info "The OKD node already exists; nothing to do."
-  info "To reinstall the cluster, destroy the node first (see docs/installation/02-okd.md)."
+  info "To reinstall the cluster, destroy the node first (see installation/02-okd.md)."
   exit 0
 fi
 

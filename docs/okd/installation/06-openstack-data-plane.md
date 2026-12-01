@@ -65,7 +65,7 @@ Adding a second node later (`compute_count = 2`, then the script with a
 new deployment name) took the same 21 minutes and did not disturb the
 instances of the first node. Going to three nodes and back to one was also
 done on the lab. Both are recorded in
-[Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md).
+[Data plane scale-out, migration and scale-in](../reference/knowledge-base/dataplane-scale-out-and-migration.md).
 
 Running the script again with the same deployment name only waits for that
 deployment and changes nothing on the nodes.

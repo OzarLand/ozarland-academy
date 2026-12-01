@@ -247,7 +247,7 @@ pods of the affected network one at a time so that allocations are released
 properly. Cleaning a leaked allocation by hand was not executed during the
 validation of this page; it was done on 2026-11-12 on a simulated leak,
 with a JSON patch that tests the offset first: see
-[how do I clean a leaked address](../docs/knowledge-base/okd-networking.md#which-pod-holds-which-address-on-the-openstack-networks-and-how-do-i-clean-a-leaked-one).
+[how do I clean a leaked address](../reference/knowledge-base/okd-networking.md#which-pod-holds-which-address-on-the-openstack-networks-and-how-do-i-clean-a-leaked-one).
 
 ### 6. Verification
 

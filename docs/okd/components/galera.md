@@ -50,7 +50,7 @@ Three behaviours set it apart from the `mariadb` role of Kolla-Ansible [CODE]:
   `restore_galera` in it with the files to load; the script removes the Service endpoint during the load and puts it
   back after (`mariadb-operator/templates/galerabackup/bin/restore_galera:140-189`) [CODE]. Both instances were
   restored this way on the lab [LAB: 2026-11-12]:
-  [What does GaleraRestore really do?](../docs/knowledge-base/backup-and-restore-drills.md#what-does-galerarestore-really-do).
+  [What does GaleraRestore really do?](../reference/knowledge-base/backup-and-restore-drills.md#what-does-galerarestore-really-do).
 
 ### Impact and risk
 
@@ -82,7 +82,7 @@ Three behaviours set it apart from the `mariadb` role of Kolla-Ansible [CODE]:
 ### Evidence
 
 - The restores of both instances, the inconsistencies they leave in Nova, Neutron and OVN, and their repair:
-  [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md) [LAB: 2026-11-12].
+  [Backup and restore drills](../reference/knowledge-base/backup-and-restore-drills.md) [LAB: 2026-11-12].
 - The unclean-stop scenario: [Galera and RabbitMQ runbook, scenario A](../troubleshooting/galera-and-rabbitmq.md#scenario-a-galera-pod-not-ready-after-an-unclean-stop).
 
 ### Before and after a change
@@ -103,7 +103,7 @@ Three behaviours set it apart from the `mariadb` role of Kolla-Ansible [CODE]:
   `mariadb-operator/templates/galerabackup/bin/restore_galera:3,125`,
   `mariadb-operator/templates/galera/bin/mysql_root_auth.sh:2`) [CODE]. A file that fails to load is reported
   `FAILED` and the restore still exits 0; this was reproduced on the lab [LAB: 2026-11-12]
-  ([What happens when a restore file fails to load?](../docs/knowledge-base/backup-and-restore-drills.md#what-happens-when-a-restore-file-fails-to-load)).
+  ([What happens when a restore file fails to load?](../reference/knowledge-base/backup-and-restore-drills.md#what-happens-when-a-restore-file-fails-to-load)).
   Read the output of a restore, not its exit code.
 - **The exit handler of the restore is malformed.** It sets the selector to `{$target_pod}`, braces misplaced
   (`mariadb-operator/templates/galerabackup/bin/restore_galera:58`) [CODE]; if the script dies before its end, the

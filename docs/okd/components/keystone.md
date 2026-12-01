@@ -43,7 +43,7 @@ What sets it apart [CODE]:
   ([Change service configuration](../operations/reconfigure-a-service.md)).
 - **Restart:** delete the pod; it was ready again after about 35 seconds on the lab [LAB: 2026-11-11].
 - **Credentials and endpoints from the client pod:**
-  [Where is the admin client and which credentials does it use?](../docs/knowledge-base/openstack-identity-and-tenants.md#where-is-the-admin-client-and-which-credentials-does-it-use).
+  [Where is the admin client and which credentials does it use?](../reference/knowledge-base/openstack-identity-and-tenants.md#where-is-the-admin-client-and-which-credentials-does-it-use).
 
 ### Impact and risk
 

@@ -37,7 +37,7 @@ Consumers in the lab: two Galera servers, two RabbitMQ servers, two OVN
 databases and Glance: seven volumes out of the twelve created by default.
 The two backup claims of the backup guide take two more: on 2026-11-12 the
 lab had nine volumes `Bound` and three `Available` (see
-[OKD storage](../docs/knowledge-base/okd-storage.md)).
+[OKD storage](../reference/knowledge-base/okd-storage.md)).
 
 Life of a volume, and the two ways out of `Released` (scenario B):
 
@@ -330,6 +330,6 @@ oc get openstackcontrolplane openstack
 
 ## Related
 
-- [OKD storage](../docs/knowledge-base/okd-storage.md) — the lab records on the volumes
+- [OKD storage](../reference/knowledge-base/okd-storage.md) — the lab records on the volumes
 - [Risk register R15](../risk/risk-register.md#r15) — one disk for everything
 - [OKD platform](../components/okd-platform.md) — the storage of the node

@@ -34,7 +34,7 @@ What sets it apart [CODE]:
 
 - **Inspect:** `oc get glance,glanceapi -n openstack`; `oc get pods -n openstack -l service=glance`.
 - **Where an uploaded image lands on the node:**
-  [Where does Glance store an uploaded image on the node?](../docs/knowledge-base/openstack-identity-and-tenants.md#where-does-glance-store-an-uploaded-image-on-the-node)
+  [Where does Glance store an uploaded image on the node?](../reference/knowledge-base/openstack-identity-and-tenants.md#where-does-glance-store-an-uploaded-image-on-the-node)
   [LAB: 2026-11-12].
 - **Restart:** delete `glance-default-single-0`; uploads in progress fail.
 
@@ -44,7 +44,7 @@ What sets it apart [CODE]:
   hand [CODE: the webhook above]. Choose the layout once.
 - **Deleting the claim deletes every image** of a file store. A database restore does not bring image files back,
   and leaves files that no image references
-  ([Which image files are left in the Glance store after a restore?](../docs/knowledge-base/backup-and-restore-drills.md#which-image-files-are-left-in-the-glance-store-after-a-restore))
+  ([Which image files are left in the Glance store after a restore?](../reference/knowledge-base/backup-and-restore-drills.md#which-image-files-are-left-in-the-glance-store-after-a-restore))
   [LAB: 2026-11-12].
 - Enabling or disabling Horizon rolled the Glance pod once on the lab [LAB: 2026-11-11]; the cause was not read
   [NOT AVAILABLE].

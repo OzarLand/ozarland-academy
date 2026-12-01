@@ -37,8 +37,8 @@ Sources](../start/conventions.md#sources): openstack-operator `fdd663b`, the ser
 (keystone, glance, nova with placement, neutron, ovn, mariadb, infra), `lib-common` and `edpm-ansible`. The lab itself
 (Terraform, scripts, manifests) is part of this repository, under `docs/okd/`, and is cited with the prefix `lab/`.
 
-The lab records are the status lines of the pages, [Versions and validation status](../docs/versions.md) and the
-entries of the [Knowledge base](../docs/knowledge-base/index.md), written while the lab ran.
+The lab records are the lab evidence lines of the pages, [Versions and validation status](versions-and-validation.md) and the
+entries of the [Knowledge base](knowledge-base/index.md), written while the lab ran.
 
 ## Method
 
@@ -59,10 +59,6 @@ The module was rewritten in the shape of Kolla-Ansible Academy, from the pages o
    the lines must be inside it. The site checks of the academy (`make docs-check docs-build STRICT=1`) run on every page.
 6. **No lab run.** No new run was made for this study, and none is planned. A point that needs one is left for the
    community, through an issue on the repository.
-
-The former module also had an upstream contribution workspace (candidate bug reports and documentation fixes for the
-operators and OKD). It was removed; the technical facts of its topics are kept as known bugs and open questions, with
-their evidence.
 
 ## Limits of this study
 
@@ -91,5 +87,5 @@ their evidence.
 ## Related
 
 - [Conventions and evidence labels](../start/conventions.md) — the three labels and the pinned sources
-- [Versions and validation status](../docs/versions.md) — what the lab ran, item by item
+- [Versions and validation status](versions-and-validation.md) — what the lab ran, item by item
 - [Open questions](../troubleshooting/open-questions.md) — what is still open, for the community to confirm

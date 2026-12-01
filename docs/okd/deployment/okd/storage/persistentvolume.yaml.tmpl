@@ -16,7 +16,7 @@ spec:
     - ReadOnlyMany
   # Retain: when a claim is deleted the data stays on disk and the volume
   # becomes "Released". Reusing it is a deliberate, manual operation
-  # (see docs/troubleshooting/storage.md).
+  # (see troubleshooting/storage.md).
   persistentVolumeReclaimPolicy: Retain
   volumeMode: Filesystem
   local:

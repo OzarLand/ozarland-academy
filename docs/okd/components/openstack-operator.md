@@ -30,11 +30,11 @@ It has two halves [CODE]:
 
 - **Inspect the chain:** `oc get subscription,installplan,csv -n openstack-operators`, then
   `oc get openstack -n openstack-operators`, then `oc get deploy -n openstack-operators`
-  ([How are the OpenStack operators installed?](../docs/knowledge-base/okd-olm-and-operators.md#how-are-the-openstack-operators-installed-and-how-do-i-check-every-link-of-the-chain)).
+  ([How are the OpenStack operators installed?](../reference/knowledge-base/okd-olm-and-operators.md#how-are-the-openstack-operators-installed-and-how-do-i-check-every-link-of-the-chain)).
 - **Stop or resize one operator:** `operatorOverrides` in the `OpenStack` resource, with a name, `replicas`,
   resources and tolerations (`openstack-operator/api/operator/v1beta1/openstack_types.go:179-212`) [CODE]. Scaling the
   Deployment by hand does not hold: the init controller writes it back [LAB: 2026-11-11]
-  ([How do I switch off or resize individual operators?](../docs/knowledge-base/okd-olm-and-operators.md#how-do-i-switch-off-or-resize-individual-operators-operatoroverrides)).
+  ([How do I switch off or resize individual operators?](../reference/knowledge-base/okd-olm-and-operators.md#how-do-i-switch-off-or-resize-individual-operators-operatoroverrides)).
 - **Read its logs:** `oc logs -n openstack-operators deploy/openstack-operator-controller-manager`.
 
 ### Impact and risk
@@ -65,7 +65,7 @@ It has two halves [CODE]:
 ### Evidence
 
 - The install chain, the logs and the garbage left behind:
-  [OLM and operators](../docs/knowledge-base/okd-olm-and-operators.md) [LAB: 2026-11-12].
+  [OLM and operators](../reference/knowledge-base/okd-olm-and-operators.md) [LAB: 2026-11-12].
 - Manual edits reverted: [Manual changes reverted](../troubleshooting/manual-changes-reverted.md) [LAB: 2026-11-11].
 
 ### Known limits and open points

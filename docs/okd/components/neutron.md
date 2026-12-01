@@ -32,7 +32,7 @@ What sets it apart [CODE]:
 
 - **Inspect:** `oc get neutronapi -n openstack`; `openstack network agent list` shows an `OVN Controller Gateway
   agent` and an `OVN Metadata agent` per compute node [LAB: 2026-11-12].
-- The lab records on networking: [OpenStack networking with OVN](../docs/knowledge-base/openstack-networking-ovn.md).
+- The lab records on networking: [OpenStack networking with OVN](../reference/knowledge-base/openstack-networking-ovn.md).
 - **MTU:** `global_physnet_mtu` and `path_mtu` are set from the lab's tenant MTU; the chain is explained in the
   [architecture](../installation/architecture.md#mtu).
 
@@ -41,7 +41,7 @@ What sets it apart [CODE]:
 - **A configuration change of the agents is two steps:** the operator re-renders the Secret at once, the nodes get it
   at the next run of `neutron-metadata`.
 - **A database restore** leaves Neutron and the OVN NB database out of step
-  ([How do I detect and repair Neutron and OVN after a restore?](../docs/knowledge-base/backup-and-restore-drills.md#how-do-i-detect-and-repair-neutron-and-ovn-after-a-restore))
+  ([How do I detect and repair Neutron and OVN after a restore?](../reference/knowledge-base/backup-and-restore-drills.md#how-do-i-detect-and-repair-neutron-and-ovn-after-a-restore))
   [LAB: 2026-11-12].
 
 ### Dependencies

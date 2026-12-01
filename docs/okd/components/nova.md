@@ -39,15 +39,15 @@ What sets it apart [CODE]:
 - **Configuration:** `customServiceConfig` exists at the top and on each component template; use the narrowest
   ([Change service configuration](../operations/reconfigure-a-service.md)). For the computes, use
   `nova-extra-config` and a data plane run ([Data plane](dataplane.md)).
-- The lab records on compute: [OpenStack compute](../docs/knowledge-base/openstack-compute.md) and
-  [Data plane scale-out and migration](../docs/knowledge-base/dataplane-scale-out-and-migration.md).
+- The lab records on compute: [OpenStack compute](../reference/knowledge-base/openstack-compute.md) and
+  [Data plane scale-out and migration](../reference/knowledge-base/dataplane-scale-out-and-migration.md).
 
 ### Impact and risk
 
 - **A bad value crash-loops the scheduler.** On the lab a bad `customServiceConfig` put `nova-scheduler` in
   `CrashLoopBackOff`, while the API pods failed without crash-looping [LAB: 2026-11-11].
 - **A cell database restore leaves Nova inconsistent** with Placement and Neutron
-  ([What is inconsistent after a cell database restore?](../docs/knowledge-base/backup-and-restore-drills.md#what-is-inconsistent-after-a-cell-database-restore-and-how-do-i-repair-it))
+  ([What is inconsistent after a cell database restore?](../reference/knowledge-base/backup-and-restore-drills.md#what-is-inconsistent-after-a-cell-database-restore-and-how-do-i-repair-it))
   [LAB: 2026-11-12].
 - **The compute configuration is shared:** a change of the cell's inputs (transport URL, passwords) changes
   `<cell>-compute-config`, and every compute of the cell needs a data plane run.
@@ -62,7 +62,7 @@ What sets it apart [CODE]:
 ### Known limits and open points
 
 - Migration and evacuation between two compute nodes were run on the lab; the records are in
-  [Data plane scale-out and migration](../docs/knowledge-base/dataplane-scale-out-and-migration.md) [LAB: 2026-11-12].
+  [Data plane scale-out and migration](../reference/knowledge-base/dataplane-scale-out-and-migration.md) [LAB: 2026-11-12].
 - Whether the archive CronJob of a large cell finishes within a day was not measured [NOT AVAILABLE].
 
 ## Service card

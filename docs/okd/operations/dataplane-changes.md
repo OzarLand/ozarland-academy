@@ -150,7 +150,7 @@ Adding and removing nodes were executed on the lab: one to two nodes and
 back on 2026-11-12, then up to three nodes and back to one on 2026-11-13.
 The procedure, what the operator does in each case, and the live migration
 between nodes are in
-[Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md).
+[Data plane scale-out, migration and scale-in](../reference/knowledge-base/dataplane-scale-out-and-migration.md).
 
 ## 5. Resolution
 

@@ -1,58 +1,148 @@
 ---
-title: "OKD OpenStack lab"
-description: "A reproducible lab to learn how OpenStack is deployed, operated and maintained when Kubernetes operators manage its lifecycle on OKD."
+template: home.html
+title: "OpenStack on OKD"
+description: "Study of OpenStack run by Kubernetes operators on OKD: one pinned 18-stable build, read in the operator sources and run on a reproducible lab."
+tags: [operators, okd, reconciliation, risk, evidence, unknowns]
 ---
 
-# OKD OpenStack lab
-
-A reproducible laboratory for learning how OpenStack is deployed, operated
-and maintained when its lifecycle is managed by Kubernetes operators
-([openstack-k8s-operators](https://github.com/openstack-k8s-operators)) on
-[OKD](https://okd.io), the community distribution of Kubernetes that powers
-OpenShift.
+# OpenStack on OKD
 
 <img src="assets/images/S6-opening.webp" width="1536" height="1024" alt="LUMO and Kest, a bearded keeper in a navy coat resting a hand on a brass lever, stand at the gate of a seaside citadel where brass arms move identical crates along rails.">
 
-It is written by and for OpenStack operators who know deployment tools such
-as Kolla-Ansible and want to understand the operator-based model: what a
-`KeystoneAPI` resource is, why editing a ConfigMap by hand does nothing,
-how a configuration change becomes a rolling restart, what an upgrade looks
-like, and where to look when something is stuck.
+## Start from what you need
 
-> **Project status: validated end to end on one environment.** In November
-> 2026 the lab was deployed from this repository on one host cloud, from
-> the Terraform apply to an instance booted on the compute node. The
-> operations, troubleshooting and lifecycle guides were then run against
-> it, including database and etcd restores and a temporary scale-out to
-> three compute nodes. Not exercised: an operator upgrade through OLM (no
-> newer bundle was offered), the OKD upgrade, the emulation path. Every
-> page carries a status line, and [Versions and validation status](docs/versions.md)
-> states precisely what has been tested and what has not.
+<div class="grid cards" markdown>
 
-**New here?** Start with the [reading guide](docs/index.md): it gives a
-map of the documentation and three reading paths (one hour, one day, one
-week).
+- **[I am about to change the cloud](operations/index.md)**
+
+    ---
+
+    Operations: one page per day-2 operation, with its commands, its impact classes, what was measured on the lab and
+    the risks it names.
+
+- **[Something is stuck or failed](troubleshooting/index.md)**
+
+    ---
+
+    Troubleshooting: runbooks by symptom, the known bugs and limitations, the open questions, and what is not known.
+
+- **[I need the facts about one component](components/index.md)**
+
+    ---
+
+    Components: one page per operator and service, from `openstack-operator` and Galera to the data plane and the OKD
+    platform.
+
+- **[I need to judge the risk of a change](risk/index.md)**
+
+    ---
+
+    Risk and impact: the 24 rated risks, what a field of `OpenStackControlPlane` really touches, and why a small change
+    creates a large workload.
+
+- **[I want to understand the operator model](concepts/index.md)**
+
+    ---
+
+    Concepts: from Kolla-Ansible to operators, the Kubernetes building blocks, reconciliation, configuration and data,
+    the control plane and the data plane.
+
+- **[I want to build the lab](installation/index.md)**
+
+    ---
+
+    Installation: the architecture, the prerequisites and seven explained steps from an empty project to an instance
+    booted on a compute node.
+
+- **[I need the detailed evidence](reference/index.md)**
+
+    ---
+
+    Reference: findings, glossary, generated inventory, knowledge base, versions and validation, and the method and
+    limits of the study.
+
+</div>
+
+Operator situations, from a change that does not apply to a failed data plane run, are mapped to the pages to open
+first in [Start from a situation](start/find-it-fast.md#start-from-a-situation).
 
 > [!NOTE]
-> The lab lives in `docs/okd/` of
-> ozarland-academy, with its scripts, manifests and Terraform. Clone the repository and run every command of
-> these pages from that folder: `git clone https://github.com/OzarLand/ozarland-academy && cd ozarland-academy/docs/okd`.
+> The lab lives in `docs/okd/` of ozarland-academy, with its scripts, manifests and Terraform. Clone the repository and
+> run every command of these pages from that folder:
+> `git clone https://github.com/OzarLand/ozarland-academy && cd ozarland-academy/docs/okd`.
 
-## What you get
+## What changes when you come from Kolla-Ansible
 
-- A **small infrastructure** — three virtual machines in any OpenStack
-  cloud project, created with Terraform, using only regular tenant
-  permissions.
-- A **single-node OKD cluster** installed with the agent-based installer.
-- The **OpenStack operators** and a **minimal OpenStack control plane**
-  (Keystone, Glance, Placement, Neutron/OVN, Nova, with Galera, RabbitMQ and
-  Memcached) running as pods.
-- An optional **compute node** configured by the data plane operator, able
-  to boot instances (with KVM when nested virtualization is available, with
-  emulation otherwise).
-- **Documentation that explains** each step, each Kubernetes concept through
-  an OpenStack example, and a set of **operational scenarios and runbooks**
-  to practise on the running lab.
+Each point gives the section that holds the evidence.
+
+- **You edit one resource, the operators do the rest.** A section of `OpenStackControlPlane` becomes a service
+  resource, and only the services whose rendered inputs changed roll ([F1](reference/findings.md#f1),
+  [What a field really touches](risk/field-impact.md)).
+- **A manual edit does not last.** The operators reconcile the desired state, so a ConfigMap edited by hand is
+  reverted ([Manual changes reverted](troubleshooting/manual-changes-reverted.md)).
+- **Shared inputs fan out.** A key of `osp-secret` or the Memcached server list rolls every service that reads it
+  ([F2](reference/findings.md#f2), [Why a small change creates a large workload](risk/small-change-large-workload.md)).
+- **The compute nodes wait for a run.** Nova, Neutron and OVN changes reach the nodes only through a new
+  `OpenStackDataPlaneDeployment` ([F5](reference/findings.md#f5), [Data plane changes](operations/dataplane-changes.md)).
+- **Versions move in two steps, and nothing has a downgrade.** An operator upgrade and a service update are separate,
+  and "redeploy the previous tag" has no equivalent for three of the four version axes ([F3](reference/findings.md#f3),
+  [Rollback limitations](risk/rollback-limitations.md)).
+- **One node, one replica.** On the lab every restart is an outage of that service, 20 to 60 seconds
+  ([Restart a service](operations/restart-a-service.md)); nothing here measures several replicas under load
+  ([What is not known](troubleshooting/what-is-not-known.md#4-replicas-and-high-availability)).
+
+## Frequently used procedures
+
+The operation pages that [Find it fast](start/find-it-fast.md) and [Ten things to know before changing the
+lab](start/ten-things-to-know.md) point to most often:
+
+- [Reconfigure a service](operations/reconfigure-a-service.md) — change a section of `OpenStackControlPlane` and
+  follow the roll
+- [Restart a service](operations/restart-a-service.md) — what a restart means when the operators own the pods
+- [Passwords and secrets](operations/passwords-and-secrets.md) — the two steps of a password rotation
+- [Data plane changes](operations/dataplane-changes.md) — a new deployment, limited with `servicesOverride`
+- [Update OpenStack](operations/update-openstack.md) — the staged minor update of both planes
+- [Backup and restore](operations/backup-and-restore.md) — resources, Galera, etcd and volume snapshots
+
+Every operation page is in the [Operations catalogue](operations/index.md), and the [Command quick
+lookup](operations/command-quick-lookup.md) has one row per command.
+
+## Before any change
+
+- [Pre-execution checklist](operations/pre-execution-checklist.md) — the checks to make before every change
+- [Predict a change](operations/predict-a-change.md) — the commands that show what a change would roll before you save
+  it
+- [Ten things to know before changing the lab](start/ten-things-to-know.md) — ten points, each with the section that
+  gives the evidence
+
+## Recently updated
+
+<div data-portal-recent="8" markdown>
+
+Every change is in the
+[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/okd).
+
+</div>
+
+## How to read this portal
+
+<img src="assets/images/S6-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds a book and a full-size brass lantern, with a small brass key hanging from the belt.">
+
+Every statement carries one of three evidence labels, defined in [Evidence labels](start/conventions.md#evidence-labels):
+
+- [CODE] shown by the pinned operator sources, with a `path:line` citation nearby.
+- [LAB] seen on the lab between 2026-11-11 and 2026-11-14, often with its date.
+- [NOT AVAILABLE] neither the sources nor the lab establish it; these points are listed in [What is not
+  known](troubleshooting/what-is-not-known.md).
+
+An operation page shows its impact classes under its title. A class says that at least one command of the page has that
+impact, not that all do. The classes are defined in [Operation impact classes](start/conventions.md#operation-impact-classes).
+
+[Find it fast](start/find-it-fast.md) lists typical operator questions and the section that answers each one, and the
+[Learning journey](start/learning-journey.md) gives reading paths. There are more ways into the study: by service
+([Components](components/index.md)), by term ([Glossary](reference/glossary.md)) and by what is not known ([What is not
+known](troubleshooting/what-is-not-known.md)). This page adds no finding of its own: every entry restates what the
+linked section says, and the linked section is the reference.
 
 ## Architecture at a glance
 
@@ -76,133 +166,28 @@ flowchart TB
 Details, sizing rationale and the constraints of running a cloud inside a
 cloud: [Architecture](installation/architecture.md).
 
-## Prerequisites
+## Scope
 
-- A project in an OpenStack cloud with about 26 vCPU, 52 GB RAM and about 255 GB
-  of volume storage, a CentOS Stream 9 image, and the right to create
-  networks with port security disabled.
-- A workstation with Terraform, the OpenStack client, SSH and Python 3.
-
-Full list and pre-flight checks: [Prerequisites](installation/prerequisites.md).
-
-## Deployment
-
-```bash
-# workstation
-cp config/lab.env.example lab.env
-cp deployment/infrastructure/terraform.tfvars.example deployment/infrastructure/terraform.tfvars
-# edit both files, then:
-scripts/workstation/create-dataplane-key.sh
-terraform -chdir=deployment/infrastructure init
-terraform -chdir=deployment/infrastructure apply
-scripts/workstation/sync-to-bastion.sh
-scripts/workstation/ssh-bastion.sh scripts/bastion/01-setup-bastion.sh
-scripts/workstation/ssh-bastion.sh scripts/bastion/02-create-agent-iso.sh
-scripts/workstation/boot-okd-node.sh
-
-# bastion (scripts/workstation/ssh-bastion.sh)
-scripts/bastion/03-wait-for-okd.sh
-scripts/bastion/04-platform-services.sh
-scripts/bastion/05-openstack-operators.sh
-scripts/bastion/06-openstack-controlplane.sh
-scripts/bastion/07-openstack-dataplane.sh
-tests/smoke-test.sh --functional
-```
-
-Each command is explained — what it deploys, why, how to verify it, what to
-check when it fails — in the [installation guide](installation/index.md).
-
-## Documentation
-
-| Section | Content |
-|---|---|
-| [Reading guide](docs/index.md) | Map of the documentation, reading paths, where to find what |
-| [Architecture](installation/architecture.md) | Design, sizing, networks, nested-cloud constraints, alternatives |
-| [Prerequisites](installation/prerequisites.md) | Quota, features and pre-flight checks |
-| [Versions and status](docs/versions.md) | Selected versions, compatibility reasoning, what is tested, limitations |
-| [Installation](installation/index.md) | Seven explained steps from empty project to running cloud |
-| [Concepts](concepts/index.md) | Kubernetes, OKD and operators explained to OpenStack operators |
-| [Operations](operations/index.md) | Day-2 guide and lifecycle: status, logs, restarts, configuration changes, updates, backup, OKD maintenance |
-| [Troubleshooting](troubleshooting/index.md) | Runbooks by symptom, with fault reproduction |
-| [Knowledge base](docs/knowledge-base/index.md) | Tested answers to day-to-day OpenStack and OKD administration questions, cheat sheet, open questions |
-
-## Learning roadmap
-
-<img src="assets/images/S6-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds a book and a full-size brass lantern, with a small brass key hanging from the belt.">
-
-| Phase | Goal | Material |
-|---|---|---|
-| 1. Understand the architecture | How OKD hosts OpenStack; operators, CRDs, reconciliation | [Architecture](installation/architecture.md), [Concepts](concepts/index.md), installation steps 3–6 |
-| 2. Operate OpenStack | Inspect, read logs, restart, reconfigure, troubleshoot | [Operations](operations/index.md), [Troubleshooting](troubleshooting/index.md) |
-| 3. Manage the lifecycle | Updates, operator upgrades, backup, rollback limits | [Operations](operations/index.md#the-four-version-axes) |
-| 4. Deepen OKD skills | Cluster networking, storage, scheduling, upgrades | [OKD in brief](concepts/okd-in-brief.md), [OKD upgrade](operations/okd-upgrade.md), [node and OKD runbook](troubleshooting/node-and-okd.md) |
-
-The order is deliberate: the lab keeps the OKD layer minimal so that the
-first weeks are spent on OpenStack operations.
-
-## Tested versions and limitations
+The study covers one build of the operators, pinned by digest, on one lab.
 
 | Component | Version |
 |---|---|
-| OKD | 4.22.0-okd-scos.10 (Kubernetes 1.35) |
-| OpenStack operators | `18-stable` |
-| OpenStack services | 2023.1 Antelope |
+| OKD | `4.22.0-okd-scos.10` (Kubernetes 1.35) |
+| OpenStack operators | branch `18-stable`, `openstack-operator.v0.8.0`, catalog pinned by digest |
+| OpenStack services | 2023.1 "Antelope" images (`current-podified`) |
 | Compute node OS | CentOS Stream 9 |
 
-Validated on one deployment (KVM compute node, behind an HTTPS proxy):
+- **Sources at pinned commits.** The operators are read at the commits of [Conventions §
+  Sources](start/conventions.md#sources); the OpenStack code of the services is not read.
+- **One lab, one replica.** Every [LAB] statement comes from one deployment on one host cloud, with KVM and behind an
+  HTTPS proxy, run from 2026-11-11 to 2026-11-14; no new run was made for this study.
+- **Not run.** An operator upgrade through OLM, the OKD upgrade, a volume snapshot rollback and the QEMU path; these
+  points are left for the community to confirm.
 
-- **Executed successfully:** infrastructure, bastion, OKD installation,
-  platform services, operators, control plane, data plane, smoke and
-  functional tests; the day-2 operations that do not risk the lab (see the
-  status line of each page); a staged minor update of the control
-  plane and the data plane (with a simulated newer version); all backup
-  procedures; a database restore and an etcd restore; node reboot and
-  full shutdown/restart of the lab; scale-out to two and three compute
-  nodes and back, with migration and gateway failover.
-- **Not executed:** a volume-snapshot rollback, an operator upgrade
-  through OLM, the OKD upgrade to 5.0, rotation of the database
-  passwords, faults that could leave the lab unrecoverable, the QEMU
-  emulation path and the deployment without floating IPs.
-
-The operator catalog is pinned to the digest that was validated; that
-digest, the status of every part of the lab and the list of
-known limitations are maintained in [Versions and validation status](docs/versions.md).
-In short: single node (no high availability), no Cinder/Swift, instances
-reachable from inside the lab only.
-
-## What to take away if you run Kolla-Ansible
-
-This module describes one model and what was observed on one lab. It makes no
-recommendation for or against either approach. What it does establish, and
-what it does not:
-
-- **The model, mapped to what you know.** Most Kolla-Ansible actions have a
-  counterpart (configuration, restart, backup, upgrade): see the
-  [translation table](concepts/from-kolla-to-operators.md). The
-  biggest difference is that the operators keep reconciling the desired state,
-  so a manual edit of a ConfigMap is reverted
-  ([manual changes reverted](troubleshooting/manual-changes-reverted.md)).
-- **Rollback is different.** "Redeploy the previous tag" has no equivalent
-  for three of the four version axes; the lab could not test a downgrade
-  ([rollback limitations](risk/rollback-limitations.md)).
-- **One node, one replica.** With one replica, a restart is an outage of that
-  service of 20 to 60 seconds on the lab
-  ([restart a service](operations/restart-a-service.md)). Nothing
-  here measures behaviour with several nodes or replicas under load
-  ([known limitations](docs/versions.md#known-limitations)).
-- **Not exercised.** An operator upgrade through OLM, the OKD upgrade, and the
-  volume snapshot rollback were not executed; the minor update used a
-  simulated newer version ([validation status](docs/versions.md#validation-status),
-  [minor update](operations/update-openstack.md)).
-- **Release and network back end.** The services are 2023.1 "Antelope" images
-  with OVN, deployed by `18-stable` operators
-  ([versions](docs/versions.md#selected-versions)). The other modules of the
-  Academy were observed on 2026.1, mostly with ML2/OVS
-  ([VM runbooks](../runbooks/)). The module does not say which of its findings
-  hold on a newer release: treat the operator model and its mechanics as the
-  lesson, and re-test the numbers on the release you run.
-- **One environment.** Everything was validated on one deployment, on one host
-  cloud ([known limitations](docs/versions.md#known-limitations)).
+The versions, the validated digest and the status of each part of the lab are in [Versions and validation
+status](reference/versions-and-validation.md); the other limits are in [Method and limits of the
+study](reference/method-and-limits.md). The Kolla-Ansible studies of the Academy are on 2026.1 ([Day-2
+study](../day2/)).
 
 ## Acknowledgements
 

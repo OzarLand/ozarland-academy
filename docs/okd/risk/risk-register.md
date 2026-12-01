@@ -298,7 +298,7 @@ likelihood, a severity, the precautions and the evidence.
 | **Likelihood** | Certain |
 | **Severity** | Critical |
 | **Precautions** | Do not drain the single node; let the MachineConfig roll reboot it; a dry run (`--dry-run=server`) lists what would be evicted |
-| **Evidence** | `mariadb-operator/internal/controller/galera_controller.go:727-750` [CODE]; [OKD platform](../components/okd-platform.md); [OKD node maintenance records](../docs/knowledge-base/okd-node-maintenance.md) [LAB: 2026-11-12] |
+| **Evidence** | `mariadb-operator/internal/controller/galera_controller.go:727-750` [CODE]; [OKD platform](../components/okd-platform.md); [OKD node maintenance records](../reference/knowledge-base/okd-node-maintenance.md) [LAB: 2026-11-12] |
 
 <a id="r15"></a>
 
@@ -314,7 +314,7 @@ likelihood, a severity, the precautions and the evidence.
 | **Likelihood** | Low |
 | **Severity** | Critical |
 | **Precautions** | Watch the disk; copy backups off the node |
-| **Evidence** | `lab/deployment/okd/storage/persistentvolume.yaml.tmpl:1-20` [CODE]; [etcd, images, logs and volumes share one disk](../docs/knowledge-base/okd-storage.md#etcd-images-logs-and-volumes-share-one-disk-what-are-the-risks-and-how-do-i-watch-it) [LAB: 2026-11-12] |
+| **Evidence** | `lab/deployment/okd/storage/persistentvolume.yaml.tmpl:1-20` [CODE]; [etcd, images, logs and volumes share one disk](../reference/knowledge-base/okd-storage.md#etcd-images-logs-and-volumes-share-one-disk-what-are-the-risks-and-how-do-i-watch-it) [LAB: 2026-11-12] |
 
 <a id="r16"></a>
 
@@ -330,7 +330,7 @@ likelihood, a severity, the precautions and the evidence.
 | **Likelihood** | Certain |
 | **Severity** | High |
 | **Precautions** | Follow the restore order; repair Neutron and OVN after it |
-| **Evidence** | `mariadb-operator/internal/controller/galerarestore_controller.go:219-256` [CODE]; [Backup and restore](../operations/backup-and-restore.md) [LAB: 2026-11-12]; [How do I detect and repair Neutron and OVN after a restore?](../docs/knowledge-base/backup-and-restore-drills.md#how-do-i-detect-and-repair-neutron-and-ovn-after-a-restore) |
+| **Evidence** | `mariadb-operator/internal/controller/galerarestore_controller.go:219-256` [CODE]; [Backup and restore](../operations/backup-and-restore.md) [LAB: 2026-11-12]; [How do I detect and repair Neutron and OVN after a restore?](../reference/knowledge-base/backup-and-restore-drills.md#how-do-i-detect-and-repair-neutron-and-ovn-after-a-restore) |
 
 <a id="r17"></a>
 

@@ -43,7 +43,7 @@ being able to explain, and what they could not test. Each question has a number,
   network keeps delivering to the previous node, and source NAT is cut
   for minutes. Removing the mapping on the gateway node repairs it at
   once. See
-  [why the router address stops answering](../docs/knowledge-base/dataplane-scale-out-and-migration.md#why-does-the-router-address-stop-answering-after-a-planned-gateway-move).
+  [why the router address stops answering](../reference/knowledge-base/dataplane-scale-out-and-migration.md#why-does-the-router-address-stop-answering-after-a-planned-gateway-move).
   Not established: whether the mapping can be left out through the
   NodeSet variables, what removing it costs (it exists for distributed
   routing on VLAN networks, the lab uses a flat one), and whether a
@@ -162,7 +162,7 @@ being able to explain, and what they could not test. Each question has a number,
   production platform would list internal sources only.
 - **Q28. `shutdownGracePeriod` is 0** on the node: pods are not stopped in
   order at node shutdown. Measured on two planned reboots
-  ([entry](../docs/knowledge-base/okd-node-maintenance.md#how-do-i-apply-a-machineconfig-on-the-single-node-and-what-happens-step-by-step)):
+  ([entry](../reference/knowledge-base/okd-node-maintenance.md#how-do-i-apply-a-machineconfig-on-the-single-node-and-what-happens-step-by-step)):
   RabbitMQ is killed in the first second, the shutdown still takes
   2 min 30 because systemd waits for container scopes, and Galera and
   RabbitMQ recovered alone both times. Whether to set a grace period
@@ -182,7 +182,7 @@ being able to explain, and what they could not test. Each question has a number,
 
 - **Q32. Token validation across a Fernet rotation.** The rotation itself
   was observed on 2026-11-12 at 21:01 UTC (see the
-  [entry](../docs/knowledge-base/openstack-service-administration.md#how-do-i-watch-a-fernet-rotation-and-check-that-issued-tokens-survive-it)),
+  [entry](../reference/knowledge-base/openstack-service-administration.md#how-do-i-watch-a-fernet-rotation-and-check-that-issued-tokens-survive-it)),
   but the watcher that validated two tokens every 2 minutes had stopped
   11 minutes earlier. The previous primary key is kept as a secondary
   key, so tokens are expected to survive; it was not measured. The
@@ -202,7 +202,7 @@ being able to explain, and what they could not test. Each question has a number,
   is open.
 - **Q39. A real node drain**: never executed (a drain of the only node is an
   outage); evaluated with a server-side dry run
-  ([entry](../docs/knowledge-base/okd-node-maintenance.md#what-would-a-drain-really-evict-here-and-which-poddisruptionbudgets-exist)).
+  ([entry](../reference/knowledge-base/okd-node-maintenance.md#what-would-a-drain-really-evict-here-and-which-poddisruptionbudgets-exist)).
 - **Q40. The whereabouts reconciler**: no CronJob or controller cleaning
   leaked addresses was found; a leak was cleaned by hand. Whether the
   node-level reconciler ever runs here was not observed.
@@ -229,26 +229,26 @@ still unknown.
   operators reconcile on events only, four of them logged nothing at all
   after their start, and the hourly `KeystoneAPI` reconcile is triggered
   by the `keystone-cron` Job, not by a timer (see
-  [when operators reconcile](../docs/knowledge-base/okd-olm-and-operators.md#how-do-i-read-an-operators-logs-and-when-do-operators-actually-reconcile)).
+  [when operators reconcile](../reference/knowledge-base/okd-olm-and-operators.md#how-do-i-read-an-operators-logs-and-when-do-operators-actually-reconcile)).
   A restart of the operator is a full pass. What remains open: whether a
   resynchronisation longer than 11 hours exists.
 - **Q46. Host discovery: settled.** The operator did not run discovery after
   a deployment that added a node; the mapping comes from the
   `discover_hosts` call at the end of the lab script. See
-  [who maps a new compute node](../docs/knowledge-base/dataplane-scale-out-and-migration.md#who-maps-a-new-compute-node-to-the-cell).
+  [who maps a new compute node](../reference/knowledge-base/dataplane-scale-out-and-migration.md#who-maps-a-new-compute-node-to-the-cell).
   What remains open: which change of the NodeSet or of Nova makes the
   operator create its own discovery Job again.
 - **Q47. Hypervisor hostname versus service host: settled.** The difference
   breaks live migration without shared storage, because the disk copy
   targets the node's own host name; fixed with
   `live_migration_inbound_addr`. See
-  [why live migration failed](../docs/knowledge-base/dataplane-scale-out-and-migration.md#why-does-live-migration-fail-with-address-resolution-failed).
+  [why live migration failed](../reference/knowledge-base/dataplane-scale-out-and-migration.md#why-does-live-migration-fail-with-address-resolution-failed).
   What remains open: deploying nodes whose operating-system host name is
   already the control-plane FQDN, which would remove the difference, was
   not tried.
 - **Q48. Live migration, evacuation, resize to another host**: executed on
   2026-11-12 with a temporary second node, see
-  [Data plane scale-out, migration and scale-in](../docs/knowledge-base/dataplane-scale-out-and-migration.md).
+  [Data plane scale-out, migration and scale-in](../reference/knowledge-base/dataplane-scale-out-and-migration.md).
   Not covered: live migration under memory pressure (auto-converge,
   post-copy), instances with several disks or a config drive, a node
   lost without a clean shutdown, a larger disk than 1 GB.
@@ -261,7 +261,7 @@ still unknown.
   workload.
 - **Q50. Database restore under real conditions**: the restore was executed
   on both instances
-  ([drills](../docs/knowledge-base/backup-and-restore-drills.md)), but on an idle lab with one
+  ([drills](../reference/knowledge-base/backup-and-restore-drills.md)), but on an idle lab with one
   Galera replica. Not known: the effect of API writes arriving during the
   restore (the services stay connected), the behaviour with three
   replicas, a restore after a database password rotation (the grants
@@ -269,13 +269,13 @@ still unknown.
   after a restore that follows a replacement of the Neutron pod.
 - **Q51. MachineConfig roll**: executed twice on 2026-11-12 (apply and
   removal of one file), see
-  [OKD node maintenance](../docs/knowledge-base/okd-node-maintenance.md). Not covered: a
+  [OKD node maintenance](../reference/knowledge-base/okd-node-maintenance.md). Not covered: a
   change of kernel arguments or of the kubelet configuration
   (`KubeletConfig`), a change that the node disruption policies apply
   without reboot, a roll that fails half-way (pool `Degraded`), a
   restart of kubelet or CRI-O alone, and an unclean stop of the node.
 - **Q52. etcd restore**: executed once on a snapshot one minute old
-  ([entry](../docs/knowledge-base/backup-and-restore-drills.md#how-do-i-restore-etcd-on-the-single-node-and-what-really-happens)).
+  ([entry](../reference/knowledge-base/backup-and-restore-drills.md#how-do-i-restore-etcd-on-the-single-node-and-what-really-happens)).
   Open: why kubelet needs five minutes to take the restore pod after the
   script ends (repeated timeouts deleting the mirror pod), whether the
   etcd operator would have replaced the restore pod by itself with more
@@ -294,4 +294,4 @@ the "settled" list with a link to the entry and the remaining unknowns.
 
 - [Known bugs and limitations](known-bugs-and-limitations.md) — what the sources explain
 - [What is not known](what-is-not-known.md) — every [NOT AVAILABLE] of the study, by topic
-- [Knowledge base](../docs/knowledge-base/index.md) — the lab records behind each question
+- [Knowledge base](../reference/knowledge-base/index.md) — the lab records behind each question

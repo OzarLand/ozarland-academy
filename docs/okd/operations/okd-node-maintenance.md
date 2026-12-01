@@ -239,7 +239,7 @@ multi-node cluster. On a single node there is nowhere to move pods to, so a
 drain only evicts them slightly earlier than the reboot would. A real drain
 was never executed on the lab; what it would evict was evaluated with a
 server-side dry run
-([knowledge base](../docs/knowledge-base/okd-node-maintenance.md#what-would-a-drain-really-evict-here-and-which-poddisruptionbudgets-exist)).
+([knowledge base](../reference/knowledge-base/okd-node-maintenance.md#what-would-a-drain-really-evict-here-and-which-poddisruptionbudgets-exist)).
 
 ### 5.1b Compute node reboot
 
@@ -279,7 +279,7 @@ Removing the MachineConfig is a second roll of the same length and brings
 the original rendered configuration back. After each roll both OVN
 services of the compute node were found disconnected and restarted
 (section 4;
-[diagnosis and fix](../docs/knowledge-base/okd-node-maintenance.md#why-are-the-ovn-agents-of-the-compute-node-dead-after-a-reboot-of-the-okd-node-and-how-do-i-fix-them)
+[diagnosis and fix](../reference/knowledge-base/okd-node-maintenance.md#why-are-the-ovn-agents-of-the-compute-node-dead-after-a-reboot-of-the-okd-node-and-how-do-i-fix-them)
 in the knowledge base).
 
 To group several changes in one reboot, pause the pool
@@ -288,7 +288,7 @@ them, compare `spec.configuration.name` with `status.configuration.name`
 of the pool, then unpause. Do not leave the pool paused. The full
 mechanism, the timeline of both rolls and the commands are in the
 knowledge base:
-[OKD node maintenance](../docs/knowledge-base/okd-node-maintenance.md).
+[OKD node maintenance](../reference/knowledge-base/okd-node-maintenance.md).
 
 **[READ-ONLY]** Follow it:
 
@@ -409,5 +409,5 @@ the control plane is `Ready`, see
 ## Related
 
 - [OKD platform](../components/okd-platform.md) — the single node and its limits
-- [OKD node maintenance records](../docs/knowledge-base/okd-node-maintenance.md) — the lab records, step by step
+- [OKD node maintenance records](../reference/knowledge-base/okd-node-maintenance.md) — the lab records, step by step
 - [Node and OKD runbook](../troubleshooting/node-and-okd.md) — when the node does not come back

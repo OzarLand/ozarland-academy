@@ -148,7 +148,7 @@ For this lab it means:
   outage of the OpenStack control plane. Running instances on the compute node
   keep running, but no API is available meanwhile. On the lab a MachineConfig was applied and removed: two full rolls,
   each a reboot and a control plane outage of about six minutes [LAB: 2026-11-12]
-  ([OKD node maintenance](../docs/knowledge-base/okd-node-maintenance.md)).
+  ([OKD node maintenance](../reference/knowledge-base/okd-node-maintenance.md)).
 
 Access to a node for diagnosis. The command starts a temporary privileged pod
 on the node; what you do inside decides whether it stays read-only:
@@ -183,7 +183,7 @@ oc get subscription,installplan,csv -n openstack-operators
 
 The chain for the OpenStack operators, from the catalog to the operator pods
 (the objects observed on the lab are listed in
-[OLM and operators](../docs/knowledge-base/okd-olm-and-operators.md)):
+[OLM and operators](../reference/knowledge-base/okd-olm-and-operators.md)):
 
 ```mermaid
 flowchart TD
@@ -262,7 +262,7 @@ manifests written for plain Kubernetes: the lab grants `privileged` to the Metal
 | Pull secret | No Red Hat subscription; a placeholder pull secret is enough to install | Images hosted on `registry.redhat.io` cannot be pulled |
 | Operator catalogs | Community catalog only; Red Hat's certified operator catalog is not usable | cert-manager and MetalLB are installed from their upstream release manifests; node interfaces are configured at installation time, without the NMState operator |
 | Storage operator | No packaged LVM Storage operator | The lab uses pre-created local volumes and the StorageClass `local-storage` |
-| OpenStack operator | Upstream `openstack-k8s-operators` builds | Upstream is developed and tested against OpenShift, not OKD. What worked and what had to be adapted is in [versions and validation status](../docs/versions.md) |
+| OpenStack operator | Upstream `openstack-k8s-operators` builds | Upstream is developed and tested against OpenShift, not OKD. What worked and what had to be adapted is in [versions and validation status](../reference/versions-and-validation.md) |
 | Support and documentation | Community | OpenShift documentation is largely applicable, and so is the downstream documentation of the same OpenStack operators, with the caveats above |
 
 One concrete example of the registry difference: Telemetry needs an image hosted on a registry that requires a vendor

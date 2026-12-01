@@ -262,7 +262,7 @@ dependency on a registry that requires a vendor account. Enabling Horizon is
 used as an exercise in
 [Enable a service](../operations/enable-a-service.md).
 
-The exact versions are listed in [Versions and validation status](../docs/versions.md).
+The exact versions are listed in [Versions and validation status](../reference/versions-and-validation.md).
 
 ## Constraints of a nested lab
 

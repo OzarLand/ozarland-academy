@@ -55,7 +55,7 @@ The same three labels are used everywhere, and this is their single definition.
 - **[LAB]** recorded on the lab of this module: one deployment on one host cloud, run between 2026-11-11 and
   2026-11-14, behind an HTTPS proxy, with one OKD node and one compute node (up to three for a few hours). When the date
   matters it is written in the label: [LAB: 2026-11-12]. A duration, a count or a timing always has this label: the
-  code gives none. The records are kept in the [Knowledge base](../docs/knowledge-base/index.md); no new run was made
+  code gives none. The records are kept in the [Knowledge base](../reference/knowledge-base/index.md); no new run was made
   for this study, and none is planned.
 - **[NOT AVAILABLE]** neither the sources nor a recorded run establish it. Everything with this label is listed by
   topic in [What is not known](../troubleshooting/what-is-not-known.md), for the community to confirm.
@@ -150,4 +150,4 @@ A label describes the block, not the page: the impact classes of the page sum up
 - [Method and limits of the study](../reference/method-and-limits.md) — how the sources were read, and what a study of
   one build on one lab cannot say
 - [Glossary](../reference/glossary.md) — the terms of the operator model, with the place where each is defined
-- [Versions and validation status](../docs/versions.md) — what the lab ran, and when
+- [Versions and validation status](../reference/versions-and-validation.md) — what the lab ran, and when

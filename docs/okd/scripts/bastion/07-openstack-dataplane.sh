@@ -174,7 +174,7 @@ wait_until "data plane deployment to finish" 5400 deployment_finished
 if ! oc -n "${ns}" wait openstackdataplanedeployment "${DATAPLANE_DEPLOYMENT_NAME}" --for=condition=Ready --timeout=5s >/dev/null 2>&1; then
   oc -n "${ns}" get openstackdataplanedeployment "${DATAPLANE_DEPLOYMENT_NAME}" -o json |
     jq -r '.status.conditions[] | select(.status != "True") | "  \(.type): \(.reason) - \(.message)"' >&2
-  die "Data plane deployment failed. See docs/troubleshooting/dataplane.md"
+  die "Data plane deployment failed. See troubleshooting/dataplane.md"
 fi
 
 info "Registering the compute hosts in nova (cell discovery)"
