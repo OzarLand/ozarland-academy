@@ -259,14 +259,14 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | mariadb.yml (`import_playbook` at site.yml:443; 5 plays) |
+| Play | mariadb.yml (`import_playbook` at site.yml:145; 5 plays) |
 | Tags | mariadb |
 | Play host patterns | mariadb, mariadb_restart, mariadb_start, mariadb_bootstrap_restart |
 | Node types in play (example inventory) | control |
 | Node types running its containers | – |
 | Containers | `mariadb` |
 | deploy/reconfigure flow (`tasks/deploy.yml`) | task: Configure mariadb → task: Check mariadb containers → task: Import tasks from recover_cluster.yml (if) → task: Bootstrap mariadb service |
-| Task files | backup.yml, bootstrap.yml, bootstrap_cluster.yml, check-containers.yml, check.yml, config.yml, config_validate.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, loadbalancer.yml, lookup_cluster.yml, main.yml, post-deploy.yml, post-upgrade.yml, precheck.yml, pull.yml, reconfigure.yml, recover_cluster.yml, register.yml, restart_services.yml, stop.yml, upgrade.yml |
+| Task files | backup.yml, bootstrap.yml, bootstrap_cluster.yml, check-containers.yml, check.yml, config.yml, config_validate.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, loadbalancer.yml, lookup_cluster.yml, main.yml, post-deploy.yml, post-upgrade.yml, precheck.yml, pull.yml, reconfigure.yml, recover_cluster.yml, recover_cluster_slave.yml, register.yml, restart_services.yml, stop.yml, upgrade.yml |
 | Templates | `backup.my.cnf.j2`, `galera.cnf.j2`, `healthcheck.cnf.j2`, `hostname.j2`, `mariabackup.json.j2`, `mariadb.json.j2` |
 | Handlers (definition order) | Starting first MariaDB container; Wait for first MariaDB service port liveness; Wait for first MariaDB service to sync WSREP; Ensure MariaDB is running normally on bootstrap host; Restart MariaDB on existing cluster members; Start MariaDB on new nodes |
 | Key variables | `enable_mariadb`, `mariadb_*`, `database_address`, `enable_external_mariadb_load_balancer` |

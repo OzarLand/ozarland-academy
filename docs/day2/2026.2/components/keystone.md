@@ -219,11 +219,11 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 | Play host patterns | keystone |
 | Node types in play (example inventory) | control |
 | Node types running its containers | control |
-| Containers | `keystone`, `keystone_fernet`, `keystone_httpd`, `keystone_ssh` |
+| Containers | `keystone_api`, `keystone_fernet`, `keystone_httpd`, `keystone_ssh` |
 | deploy/reconfigure flow (`tasks/deploy.yml`) | task: Configure keystone → task: Check keystone containers → task: Clone keystone repository (if) → task: Bootstrap keystone service → task: Flush handlers → task: Include tasks from distribute_fernet.yml → task: Register keystone in Keystone → task: Include tasks from register_identity_providers.yml (if) |
 | Task files | bootstrap.yml, bootstrap_service.yml, check-containers.yml, check.yml, clone.yml, config-federation-oidc.yml, config.yml, config_validate.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, distribute_fernet.yml, loadbalancer.yml, main.yml, precheck.yml, pull.yml, reconfigure.yml, register.yml, register_identity_providers.yml, stop.yml, upgrade.yml |
-| Templates | `crontab.j2`, `fernet-healthcheck.sh.j2`, `fernet-node-sync.sh.j2`, `fernet-push.sh.j2`, `fernet-rotate.sh.j2`, `httpd-keystone.conf.j2`, `keystone-fernet.json.j2`, `keystone-httpd.json.j2`, `keystone-ssh.json.j2`, `keystone-startup.sh.j2`, `keystone.conf.j2`, `keystone.json.j2`, `modoidc-error-page.html.j2`, `ssh_config.j2`, `sshd_config.j2` |
-| Handlers (definition order) | Init keystone database upgrade; Restart keystone-ssh container; Restart keystone-fernet container; Restart keystone container; Restart keystone-httpd container; Finish keystone database upgrade |
+| Templates | `crontab.j2`, `fernet-healthcheck.sh.j2`, `fernet-node-sync.sh.j2`, `fernet-push.sh.j2`, `fernet-rotate.sh.j2`, `httpd-keystone.conf.j2`, `keystone-api.json.j2`, `keystone-fernet.json.j2`, `keystone-httpd.json.j2`, `keystone-ssh.json.j2`, `keystone-startup.sh.j2`, `keystone.conf.j2`, `modoidc-error-page.html.j2`, `ssh_config.j2`, `sshd_config.j2` |
+| Handlers (definition order) | Init keystone database upgrade; Restart keystone-ssh container; Restart keystone-fernet container; Restart keystone-api container; Restart keystone-httpd container; Finish keystone database upgrade |
 | Key variables | `enable_keystone`, `keystone_token_provider`, `fernet_token_expiry`, `fernet_key_rotation_interval` |
 | Role dependencies | none |
 
