@@ -21,40 +21,52 @@ the tag `rabbitmq`: apply the role (no `serial`), restart the hosts the handler 
   `rabbit_quorum_queue = true` and `rabbit_transient_quorum_queue = true`, and `rabbit_stream_fanout = true` while
   `om_enable_rabbitmq_stream_fanout` keeps its default `true` (`group_vars/all/common.yml:298`;
   `roles/nova/templates/nova.conf.j2:142-156`) ([F17](../reference/findings.md#f17)).
-- **Version:** the default image moved from RabbitMQ 3.13 to 4.0 (kolla,
-  2025.1 `kolla/docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`), and there is no `kolla-ansible rabbitmq-upgrade`
-  command any more.
+- **Version:** the default image moved from RabbitMQ 3.13 to 4.0 (kolla 2025.1), and there is no
+  `kolla-ansible rabbitmq-upgrade` command any more.
 - **Restarts:** no config task notifies; the shared `service-check-containers` role compares the container and
   notifies `Restart rabbitmq container` (`roles/rabbitmq/tasks/check-containers.yml:2-4`); `check.yml` runs the
   `service-check` role of `kolla-ansible check` (`roles/rabbitmq/tasks/check.yml:2-4`).
 
 **Since 2026.1** [CODE]:
-- **Version:** kolla builds a single `rabbitmq` image with **RabbitMQ 4.2** and Erlang 27 (kolla
-  `kolla/docker/rabbitmq/Dockerfile.j2:27-30`, `kolla/docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-7`); the 2025.1
-  `rabbitmq-4-1` image is gone. The version check now reads its allowed jumps from `rabbitmq_allowed_upgrades`
-  (`roles/rabbitmq/defaults/main.yml:131-138`): 4.0 → 4.2 and 4.1 → 4.2 both pass (below).
+- **Version:** kolla builds a single `rabbitmq` image with RabbitMQ 4.2 and Erlang 27; the 2025.1 `rabbitmq-4-1`
+  image is gone. The version check reads its allowed jumps from `rabbitmq_allowed_upgrades`
+  (`roles/rabbitmq/defaults/main.yml:131-138`).
 - **Monitoring user:** `rabbitmq_monitoring_user` defaults to `openstack-monitoring` (`group_vars/all/rabbitmq.yml:8`;
-  2025.1 `""`, 2025.1 `group_vars/all.yml:1044`). `definitions.json` now declares that user, with the `monitoring`
+  2025.1 `""`). `definitions.json` now declares that user, with the `monitoring`
   tag and read-only permissions (`roles/rabbitmq/templates/definitions.json.j2:6-13`), and the HAProxy backend of the
   management API checks `GET /api/overview` with its credentials (`roles/rabbitmq/defaults/main.yml:20-30`). Its
-  password, `rabbitmq_monitoring_password`, was already in the 2025.1 `passwords.yml` (2025.1
-  `etc/kolla/passwords.yml:199`; now `etc/kolla/passwords.yml:180`).
+  password, `rabbitmq_monitoring_password`, was already in the 2025.1 `passwords.yml` (now
+  `etc/kolla/passwords.yml:180`).
 - **Stream retention policy:** while `om_enable_rabbitmq_stream_fanout` keeps its default `true`,
   `definitions.json` renders a `stream-retention-policy` for streams (`roles/rabbitmq/templates/definitions.json.j2:14-30`,
   sizes at `roles/rabbitmq/defaults/main.yml:91-102`), and the precheck validates the two values
   (`roles/rabbitmq/tasks/precheck.yml:167-186`).
 - **Prefetch:** `om_rabbitmq_qos_prefetch_count` moves from `1` to `50` (`group_vars/all/common.yml:296`;
-  2025.1 `group_vars/all.yml:290`; commit `4232989db`). It is rendered inside the stream fanout block of the
+  commit `4232989db`). It is rendered inside the stream fanout block of the
   `[oslo_messaging_rabbit]` sections (`roles/nova/templates/nova.conf.j2:153-156`), in the same 24 templates of 23
   roles as the quorum options (grep of `roles/*/templates`).
 - **TLS:** with `rabbitmq_enable_tls`, the management listener also uses TLS (`roles/rabbitmq/templates/rabbitmq.conf.j2:13-17`)
-  and HAProxy talks TLS to it (`roles/rabbitmq/defaults/main.yml:25`); the precheck no longer accepts
-  `kolla_tls_backend_cert`/`kolla_tls_backend_key` as the RabbitMQ certificate (`roles/rabbitmq/tasks/precheck.yml:81-109`;
-  2025.1 `roles/rabbitmq/tasks/precheck.yml:90`).
+  and HAProxy talks TLS to it (`roles/rabbitmq/defaults/main.yml:25`); the 2026.1 precheck no longer
+  accepted `kolla_tls_backend_cert`/`kolla_tls_backend_key` as the RabbitMQ certificate; 2026.2 accepts them again
+  (below).
 - **Image and volumes:** the image name is built from `docker_image_url` (`roles/rabbitmq/defaults/main.yml:35`), and
-  the volume list no longer mounts `/etc/timezone` on Debian and Ubuntu (`roles/rabbitmq/defaults/main.yml:53-56`).
+  the volume list no longer mounts `/etc/timezone` on Debian and Ubuntu.
 - **Reset:** `rabbitmq-reset-state` falls back to `rabbitmqctl reset` when `force_reset` fails, which the code comment
   ties to Khepri (`roles/rabbitmq/tasks/reset-state.yml:7-15`).
+
+**Changed in 2026.2** [CODE]:
+- **Version:** kolla installs **RabbitMQ 4.3** with Erlang 27 (kolla `kolla/docker/rabbitmq/Dockerfile.j2:27-30`,
+  `kolla/docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-7`). 4.2 → 4.3 is a standard minor step and passes the
+  version check (`roles/rabbitmq/tasks/version-check.yml:66-95`); `rabbitmq_allowed_upgrades` was not extended, so a
+  cloud still on 4.0 or 4.1 is refused (`roles/rabbitmq/defaults/main.yml:131-138`).
+- **TLS certificate:** the precheck accepts `kolla_tls_backend_cert`/`kolla_tls_backend_key` again as the last
+  candidates for the RabbitMQ certificate (`roles/rabbitmq/tasks/precheck.yml:81-110`).
+- **Restart:** "Waiting for rabbitmq to start" retries `rabbitmqctl wait` up to 10 times, 5 s apart
+  (`roles/rabbitmq/tasks/restart_services.yml:44-55`).
+- **Volumes and logs:** `/etc/localtime` is no longer mounted (`roles/rabbitmq/defaults/main.yml:53-55`) and `TZ` is
+  passed instead, so the first 2026.2 run recreates the container on every node
+  ([F35](../reference/findings.md#f35)); `config.json` creates `/var/log/kolla/rabbitmq` (`rabbitmq:kolla`, `2775`)
+  and sets `0664` on its `*.log` (`roles/rabbitmq/templates/rabbitmq.json.j2:59-76`).
 
 The service card below summarises these plays. The lists below say where the study covers how to operate it, its
 impact, its dependencies and the evidence, what to check around a run and what stays open; the service card follows
@@ -73,10 +85,10 @@ them.
   playbook `rabbitmq-upgrade.yml` is still in the 2026.2 tree: it imports `rabbitmq.yml` with `kolla_action: upgrade`
   and the image `rabbitmq-<rabbitmq_version_suffix with dots replaced by hyphens>` (`rabbitmq-upgrade.yml:19-23`;
   `rabbitmq_version_suffix` defaults to `""`, `roles/rabbitmq/defaults/main.yml:118`). **Since 2026.1:** kolla
-  builds one RabbitMQ image only, `rabbitmq` with RabbitMQ 4.2 (kolla `kolla/docker/rabbitmq/Dockerfile.j2:27-30`), so no
-  suffixed image exists for that playbook to use. The normal `upgrade` (or `deploy`) of the `rabbitmq` image is the
-  version step: from the 2025.1 default image (4.0) or from the 2025.1 `rabbitmq-4-1` image (4.1), the version check
-  lets the step to 4.2 pass (below). [NOT AVAILABLE] Whether the cliff CLI can run `rabbitmq-upgrade.yml` some other
+  builds one RabbitMQ image only, `rabbitmq`, with RabbitMQ 4.3 in 2026.2 (kolla
+  `kolla/docker/rabbitmq/Dockerfile.j2:27-30`), so no suffixed image exists for that playbook to use. The normal
+  `upgrade` (or `deploy`) of the `rabbitmq` image is the version step: from the 2026.1 image (4.2) the version check
+  lets the step to 4.3 pass (below). [NOT AVAILABLE] Whether the cliff CLI can run `rabbitmq-upgrade.yml` some other
   way; the commands of `kolla_ansible/cli/commands.py` each name their playbook.
 - **Reset the state:** `kolla-ansible rabbitmq-reset-state` runs `stop_app`, `force_reset` (or `reset` when
   `force_reset` fails, since 2026.1), `start_app` and `await_online_nodes` on every rabbitmq host at once
@@ -152,7 +164,7 @@ them.
   for agent and compute services reported down. Still holds in 2026.2: `upgrade` does not stop every broker; the role
   renders the config, enables all stable feature flags on the running brokers, then checks the containers
   (`roles/rabbitmq/tasks/upgrade.yml:1-15`, `feature-flags.yml:2-5`), and the restart play drains, recreates and waits
-  for each node in `serial: "33%"` batches (`rabbitmq.yml:31-51`, `roles/rabbitmq/tasks/restart_services.yml:10-51`)
+  for each node in `serial: "33%"` batches (`rabbitmq.yml:31-51`, `roles/rabbitmq/tasks/restart_services.yml:10-55`)
   [CODE].
 - **The version check** [CODE]: `deploy.yml` and `upgrade.yml` import `version-check.yml` first
   (`roles/rabbitmq/tasks/deploy.yml:2-3`, `upgrade.yml:2-3`), and so does `reconfigure` (`reconfigure.yml:2-3`). When a
@@ -165,18 +177,17 @@ them.
   the 2025.1 message that named the missing `rabbitmq-upgrade` command is gone. The downgrade assert follows
   (`:97-102`). The whole block carries the tag `rabbitmq-version-check` (`:5`), so `--skip-tags rabbitmq-version-check`
   skips it.
-- **Consequence for an upgrade from 2025.1** [CODE, from the image pins]: the 2025.1 `rabbitmq` image pinned RabbitMQ
-  4.0 (kolla, 2025.1 `kolla/docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), the optional 2025.1 `rabbitmq-4-1`
-  image 4.1 (kolla, 2025.1 `kolla/docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:3`), and the 2026.1 image pins 4.2
-  (kolla `kolla/docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`). 4.1 → 4.2 is a standard minor step and 4.0 → 4.2 is in
-  `rabbitmq_allowed_upgrades`, so both pass. A cloud that set `rabbitmq_image` to the 2025.1 `rabbitmq-4-1` image must
-  remove that override: no `rabbitmq-4-1` image is built for 2026.1. [NOT AVAILABLE] Which RabbitMQ version a given cloud
-  runs, and whether the brokers of a 4.0 cluster go to 4.2 in one rolling step without trouble; to be confirmed by the
-  community.
-- **First 2026.1 run after an upgrade from 2025.1** [CODE]: `definitions.json` changes (the monitoring user and, with
-  stream fanout on, the retention policy; `roles/rabbitmq/templates/definitions.json.j2:6-30`), the image changes, and on
-  Debian and Ubuntu the volume list loses `/etc/timezone`, so every broker goes through the drained restart play in
-  `serial: "33%"` batches. RabbitMQ reads `definitions.json` through `management.load_definitions`
+- **Consequence for an upgrade from 2026.1** [CODE, from the image pins]: the 2026.1 image pinned RabbitMQ 4.2 and the
+  2026.2 image pins 4.3 (kolla `kolla/docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`); 4.2 → 4.3 is a standard
+  minor step and passes. The list still allows only 3.13 → 4.0, 4.1 or 4.2 and 4.0 → 4.1 or 4.2, so a cloud that
+  skipped 2026.1 and still runs 4.0 or 4.1 is refused and must go through 4.2 first. [NOT AVAILABLE] Which RabbitMQ
+  version a given cloud runs, and whether the brokers go from 4.2 to 4.3 in one rolling step without trouble; to be
+  confirmed by the community.
+- **First 2026.2 run after an upgrade from 2026.1** [CODE]: the image changes and the volume list loses
+  `/etc/localtime` while `TZ` is added, so every broker goes through the drained restart play in `serial: "33%"`
+  batches ([F35](../reference/findings.md#f35)). In 2026.1, the first run also changed `definitions.json` (the
+  monitoring user and, with stream fanout on, the retention policy;
+  `roles/rabbitmq/templates/definitions.json.j2:6-30`). RabbitMQ reads `definitions.json` through `management.load_definitions`
   (`roles/rabbitmq/templates/rabbitmq.conf.j2:18`); whether the restarted brokers import the new user and policy into
   the existing cluster is [NOT AVAILABLE: RabbitMQ semantics]. If the user is missing, HAProxy's `GET /api/overview`
   check of the management backends fails (`roles/rabbitmq/defaults/main.yml:28-30`) and the management API behind the

@@ -15,21 +15,47 @@ selected by the tag `mariadb`. The role is not applied by a play of `site.yml` i
 [CODE]. Each play sets `max_fail_percentage` (`mariadb.yml:8-11`, `:26-29`, `:45-48`, `:62-65`, `:79-82`), which changes
 nothing unless the operator sets it ([Known limits and open points](#known-limits-and-open-points)).
 
+**Changed in 2026.2** [CODE]:
+- **Play order:** `mariadb.yml` is imported right after the `fluentd` play and before the `loadbalancer` play
+  (`site.yml:127-148`); in 2026.1 it came after the loadbalancer play. The `mariadb` include of the loadbalancer
+  play still configures ProxySQL through `loadbalancer-config` (`site.yml:283-288`,
+  `roles/mariadb/tasks/loadbalancer.yml:1-7`), but the 2026.1 task there that created the monitor user on each shard
+  before ProxySQL started, with `failed_when: false`, is gone; the monitor user is created by `register.yml` on the first node of each shard
+  (`roles/mariadb/tasks/register.yml:20-36`). On a fresh deploy, ProxySQL and keepalived therefore start after the
+  database cluster is up [CODE reasoning]. What the new order changes for a cloud switching from HAProxy to ProxySQL
+  (the case the removed task's comment named) is [NOT AVAILABLE].
+- **Check:** `kolla-ansible check -t mariadb` no longer goes through the VIP; it queries `wsrep_cluster_status`,
+  `wsrep_local_state_comment`, `wsrep_ready` and `wsrep_connected` on each node's own address, retries for 60 s, and
+  asserts `Primary`, `Synced`, `ON`, `ON` (`roles/mariadb/tasks/check.yml:6-47`).
+- **Health check grace:** `mariadb_healthcheck_start_period` is `120` instead of the common default
+  (`roles/mariadb/defaults/main.yml:57`).
+- **Recovery:** `mariadb-recovery` restarts the other nodes one at a time from the bootstrap host, each followed by a
+  port wait and a wait for `Synced` (`roles/mariadb/tasks/recover_cluster.yml:187-198`,
+  `roles/mariadb/tasks/recover_cluster_slave.yml:1-44`); 2026.1 started them all at once and then waited.
+- **Upgrade:** the 2026.1 task that removed any leftover `mariadb_clustercheck` container is gone
+  (`roles/mariadb/tasks/upgrade.yml:1-26`).
+- **Backup with TLS:** with `database_enable_tls_backend`, the CA directory is copied for `mariabackup` and
+  `backup.my.cnf` sets `ssl_ca` (`roles/mariadb/tasks/copy-certs.yml:2-10`,
+  `roles/mariadb/templates/backup.my.cnf.j2:7-9`). The kolla image no longer ships `backup_replica.sh`.
+- **Volumes and logs:** `/etc/localtime` is no longer mounted (`roles/mariadb/defaults/main.yml:47-50`) and `TZ` is
+  passed instead, so the first 2026.2 run recreates the container on every node through the restart plays
+  ([F35](../reference/findings.md#f35)); `config.json` creates `/var/log/kolla/mariadb` (`mysql:kolla`, `2775`) and
+  sets `0664` on its `*.log`.
+
 **Since 2026.1** [CODE]:
 - **ProxySQL only, no clustercheck** (commit `7beb0c8d8`): `enable_proxysql` follows `enable_mariadb`
-  (`group_vars/all/proxysql.yml:2`; 2025.1 `group_vars/all.yml:958`, `"yes"`), the `mariadb_clustercheck` container
+  (`group_vars/all/proxysql.yml:2`; 2025.1 `"yes"`), the `mariadb_clustercheck` container
   and its variables are gone, and the only HAProxy entry left in `mariadb_services` is `mariadb_external_lb`, for an
   external database, enabled by `enable_external_mariadb_load_balancer` (`roles/mariadb/defaults/main.yml:11-23`;
   `group_vars/all/mariadb.yml:10`). The release note says the HAProxy and `clustercheck` backend for MariaDB is no
   longer supported (`releasenotes/notes/drop-clustercheck-and-haproxy-support-for-mariadb-4cbd7c8590a34981.yaml:8-12`).
   So with Kolla's own MariaDB, setting `enable_proxysql: false` leaves nothing in front of the database on the
-  internal VIP [CODE reasoning]. `upgrade` stops and removes any `mariadb_clustercheck` container
-  (`roles/mariadb/tasks/upgrade.yml:28-37`).
+  internal VIP [CODE reasoning]. In 2026.1, `upgrade` stopped and removed any `mariadb_clustercheck` container; 2026.2
+  no longer does.
 - **MariaDB 11.4:** kolla installs MariaDB from the 11.4 repositories (kolla `kolla/template/repos.yaml:43-44,94-95,164-165`;
-  2025.1 used 10.11, kolla, 2025.1 `kolla/template/repos.yaml:90-91`). The rolling 10.11 → 11.4 upgrade of a Galera
-  cluster is to be confirmed by the community.
+  2025.1 used 10.11). MariaDB stays on 11.4 in 2026.2.
 - **Health check:** the container runs MariaDB's `healthcheck.sh --connect --galera_online` with a new
-  `healthcheck.cnf` that holds the monitor user (`roles/mariadb/defaults/main.yml:58-62`,
+  `healthcheck.cnf` that holds the monitor user (`roles/mariadb/defaults/main.yml:58-61`,
   `roles/mariadb/templates/healthcheck.cnf.j2:1-3`, `roles/mariadb/tasks/config.yml:93-107`; kolla
   `kolla/docker/mariadb-server/Dockerfile.j2:47-51`).
 - **`galera.cnf`:** `innodb_flush_log_at_trx_commit = 0` and `innodb_autoinc_lock_mode = 2`
@@ -42,11 +68,11 @@ nothing unless the operator sets it ([Known limits and open points](#known-limit
 - **Recovery:** `mariadb-recovery` no longer runs `SET GLOBAL wsrep_provider_options='pc.bootstrap=yes'` in the
   container; it renders `galera.cnf` with `pc.bootstrap=yes` on the bootstrap host, waits for every other node to be
   `Synced` before it restarts the bootstrap host, then renders it again without the option
-  (`roles/mariadb/tasks/recover_cluster.yml:118-132`, `:222-240`, `:242-257`; `roles/mariadb/templates/galera.cnf.j2:34`).
-- **Check:** `kolla-ansible check -t mariadb` now runs `SHOW DATABASES` through `database_address`, the internal VIP,
-  with the shard root user (`roles/mariadb/tasks/check.yml:6-21`).
+  (`roles/mariadb/tasks/recover_cluster.yml:118-132`, `:200-215`; `roles/mariadb/templates/galera.cnf.j2:34`).
+- **Check:** `kolla-ansible check -t mariadb` ran `SHOW DATABASES` through the internal VIP (changed again in 2026.2,
+  above).
 - **Image and volumes:** the image name is built from `docker_image_url` (`roles/mariadb/defaults/main.yml:41`), and the
-  volume list no longer mounts `/etc/timezone` on Debian and Ubuntu (`roles/mariadb/defaults/main.yml:47-50`).
+  volume list no longer mounts `/etc/timezone` on Debian and Ubuntu.
 
 **Since 2025.1** [CODE]:
 - **Restarts:** no config task notifies; `check-containers.yml` imports `service-check-containers`, which notifies
@@ -82,22 +108,23 @@ them.
 - **What the tag executes (`mariadb`):** [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) and [Tags
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `mariadb`
 - **Risks:** [R9](../risk/risk-register.md#r9); `mariadb-recovery`: [R18](../risk/risk-register.md#r18)
-- **First 2026.1 run after an upgrade from 2025.1** [CODE]: the image changes (MariaDB 11.4), the health check changes,
-  `galera.cnf` changes ([F30](../reference/findings.md#f30)), `config.json` gains `healthcheck.cnf`
-  (`roles/mariadb/templates/mariadb.json.j2:11-17`), and on Debian and Ubuntu the volume list loses `/etc/timezone`.
-  The check reports every MariaDB container as changed, the handler puts the host in `mariadb_restart`
+- **First 2026.2 run after an upgrade from 2026.1** [CODE]: the image changes, the healthcheck start period changes,
+  `/etc/localtime` leaves the volume list and `TZ` is added ([F35](../reference/findings.md#f35)). The check reports
+  every MariaDB container as changed, the handler puts the host in `mariadb_restart`
   (`roles/mariadb/handlers/main.yml:59-65`), and it restarts in the `serial: "33%"` restart play (`mariadb.yml:19-36`).
   `upgrade` then runs `upgrade_mariadb` on all nodes at once (`mariadb.yml:92-96`,
-  `roles/mariadb/tasks/post-upgrade.yml:2-24`). [NOT AVAILABLE] Whether 10.11 and 11.4 nodes run side by side in one
-  Galera cluster during the batches; to be confirmed by the community.
-- **A 2025.1 cloud that still used HAProxy for MariaDB** (`enable_proxysql: "no"` in `globals.yml`): the HAProxy
-  `mariadb` frontend is gone in 2026.1 whatever the setting. If `globals.yml` still says `enable_proxysql: "no"`, the
+  `roles/mariadb/tasks/post-upgrade.yml:2-24`). Both releases ship MariaDB 11.4; which 11.4 patch release each image
+  carries is not set by these trees [NOT AVAILABLE].
+- **A cloud that still sets `enable_proxysql: "no"` in `globals.yml`:** the HAProxy `mariadb` frontend is gone since
+  2026.1 whatever the setting. If `globals.yml` still says `enable_proxysql: "no"`, the
   loadbalancer play renders no ProxySQL and no HAProxy frontend for MariaDB, and the services lose the database
   behind `database_address` [CODE reasoning]. Remove the setting before the upgrade so that ProxySQL follows
   `enable_mariadb`. The loadbalancer play then starts ProxySQL and removes `mariadb.cfg`
-  (`roles/loadbalancer/tasks/config.yml:51-60`), the monitor user is created first, for this case (comment
-  `roles/mariadb/tasks/loadbalancer.yml:10-16`, task `:18-41`), and the mariadb play removes `mariadb_clustercheck`
-  (`roles/mariadb/tasks/upgrade.yml:28-37`). [NOT AVAILABLE] Whether client connections are cut during the switch;
+  (`roles/loadbalancer/tasks/config.yml:51-60`). In 2026.1 the switch was prepared for: the monitor user was created
+  before ProxySQL started and `upgrade` removed `mariadb_clustercheck`. Both tasks are gone in 2026.2; the monitor user
+  now comes only from the mariadb play, which runs before the loadbalancer play (above), and a leftover
+  `mariadb_clustercheck` container stays [CODE reasoning]. So the switch is better done on 2026.1, before the upgrade.
+  [NOT AVAILABLE] Whether client connections are cut during the switch;
   to be confirmed by the community.
 
 ### Dependencies
@@ -136,9 +163,11 @@ them.
   play has no `serial` and its restart plays use a fixed `serial: "33%"` (`mariadb.yml:3-17`, `:25`, `:44`) [CODE].
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 5 (health gates): before the run, check
   Galera: `wsrep_cluster_size`, `wsrep_local_state_comment=Synced`. Repeat after each batch. **Since 2025.1:**
-  `kolla-ansible check -t mariadb` fails when a MariaDB container is missing or stopped (in 22.2.0 not when it is
-  `unhealthy`, [F25](../reference/findings.md#f25)). **Since 2026.1:** it then runs `SHOW DATABASES` through the
-  internal VIP, so through ProxySQL, six times 10 s apart at most (`roles/mariadb/tasks/check.yml:6-21`).
+  `kolla-ansible check -t mariadb` fails when a MariaDB container is missing or stopped (in 23.0.0 not when it is
+  `unhealthy`, [F25](../reference/findings.md#f25)). **Changed in 2026.2:** it then queries each node directly and
+  fails unless the node is `Primary`, `Synced`, ready and connected, after six tries 10 s apart at most
+  (`roles/mariadb/tasks/check.yml:6-47`); 2026.1 ran `SHOW DATABASES` through the internal VIP instead. The check no
+  longer tests ProxySQL; test the VIP path separately.
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 8 (rollback material): a MariaDB backup
   (`kolla-ansible mariadb-backup`), which needs `enable_mariabackup: yes` (default `no`, `group_vars/all/mariadb.yml:3`;
   [Database operations](../operations/database-operations.md)).
@@ -166,7 +195,7 @@ them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `mariadb`: the restart batches
-  have no `any_errors_fatal`; recovery stops healthy nodes. Status in 2026.1 [CODE]: the restart plays set
+  have no `any_errors_fatal`; recovery stops healthy nodes. Status in 2026.2 [CODE]: the restart plays set
   `max_fail_percentage`, from `mariadb_max_fail_percentage`, then `kolla_max_fail_percentage`, then 100
   (`mariadb.yml:26-29`, `:45-48`); neither variable is defined in the 2026.2 tree (`etc/kolla/globals.yml:30-32` only
   shows `kolla_max_fail_percentage` commented out), so the value is 100. They still set no `any_errors_fatal`
@@ -181,8 +210,8 @@ them.
   `kolla_max_fail_percentage`), the first failed node of a batch ends the run before the next batch, whatever the
   batch size (`lib/ansible/plugins/strategy/linear.py:368-376`, `lib/ansible/executor/playbook_executor.py:185-187`)
   [CODE]. **No longer holds since 2025.1:** "clustercheck started even when disabled": recovery loops over the enabled,
-  mapped services only (`roles/mariadb/tasks/recover_cluster.yml:228`, `:270`); in 2026.1 the clustercheck service is
-  gone altogether. Whether the failed node is then still
+  mapped services only (`roles/mariadb/tasks/recover_cluster.yml:228`; the other nodes, since 2026.2, through
+  `recover_cluster_slave.yml:2-13`); since 2026.1 the clustercheck service is gone altogether. Whether the failed node is then still
   joining, and how large the quorum and availability risk is, [NOT AVAILABLE].
 - [Q6](../troubleshooting/open-questions.md#q6): "MariaDB rolling restart under load with a failure in wave 1: do later
   waves proceed?" Control flow answered from the source [CODE], as in the row above. [NOT AVAILABLE] Whether the
@@ -226,10 +255,10 @@ them.
   - scale-out restarts the whole cluster, batch by batch: `wsrep_cluster_address` lists every shard host
     (`roles/mariadb/templates/galera.cnf.j2:32`), so every existing node's `galera.cnf` changes and the compare
     notifies `Restart mariadb container`. **Still holds.**
-  - **new:** `mariadb_backup_target` is defined but never read, and the image's replica backup script is never called
-    (`group_vars/all/mariadb.yml:42`; `roles/mariadb/tasks/backup.yml:16`).
+  - **new:** `mariadb_backup_target` is defined but never read (`group_vars/all/mariadb.yml:42`;
+    `roles/mariadb/tasks/backup.yml:16`); in 2026.2 the kolla image no longer ships the replica backup script at all.
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 10 and 16: recursive chown on data volumes
-  at every start, the MariaDB datadir among them (`roles/mariadb/templates/mariadb.json.j2:57-69`) [CODE]; MariaDB has
+  at every start, the MariaDB datadir among them (`roles/mariadb/templates/mariadb.json.j2:63-67`) [CODE]; MariaDB has
   no automatic Galera recovery.
 - [R20](../risk/risk-register.md#r20): a Glance reconfigure or deploy toggles the global MariaDB
   `log_bin_trust_function_creators` 1→0 around db sync (`roles/glance/tasks/bootstrap_service.yml:2-56`) [CODE].
@@ -237,17 +266,17 @@ them.
 
 ### Since 2025.1
 
-- **ProxySQL by default, no clustercheck by default** (the only choice in 2026.2), and its removal on `upgrade` ([Impact and
-  risk](#impact-and-risk)).
+- **ProxySQL by default, no clustercheck by default** (the only choice in 2026.2); its removal on `upgrade`, present in
+  2026.1, is gone in 2026.2 ([Impact and risk](#impact-and-risk)).
 - **Restart decision moved to `service-check-containers`**; the handlers listen to `Restart mariadb container` and lost
   their `config` guard (`roles/mariadb/handlers/main.yml:59-74`) [CODE].
 - **WSREP waits and checks through `kolla_toolbox mysql_query`** to the node itself (`roles/mariadb/tasks/lookup_cluster.yml:22-74`,
-  `roles/mariadb/tasks/restart_services.yml:31-53`) [CODE]; in 2026.1 the check goes through the VIP again (above).
+  `roles/mariadb/tasks/restart_services.yml:31-53`) [CODE]; in 2026.1 the check went through the VIP again, and in 2026.2 it queries each node again (above).
 - **`galera.cnf` and command:** 2 GB InnoDB redo log, TLS lines with ProxySQL backend TLS, `mariadbd-safe`
   (`roles/mariadb/templates/galera.cnf.j2:13-17,67`; `roles/mariadb/templates/mariadb.json.j2:3,25-43`) [CODE].
-- **Monitor user** with `USAGE,REPLICATION CLIENT` (`roles/mariadb/tasks/register.yml:34`,
-  `roles/mariadb/tasks/loadbalancer.yml:35`) [CODE].
-- **Recovery** no longer starts disabled services (`roles/mariadb/tasks/recover_cluster.yml:228,228`) [CODE]; the lookup
+- **Monitor user** with `USAGE,REPLICATION CLIENT` (`roles/mariadb/tasks/register.yml:34`; the second creation in
+  `loadbalancer.yml` is gone in 2026.2) [CODE].
+- **Recovery** no longer starts disabled services (`roles/mariadb/tasks/recover_cluster.yml:228`) [CODE]; the lookup
   message names `mariadb-recovery` (`roles/mariadb/tasks/lookup_cluster.yml:40`).
 - **Container engine migration** goes through recovery ([Before and after a run](#before-and-after-a-run)).
 

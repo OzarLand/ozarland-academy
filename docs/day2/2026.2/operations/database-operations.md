@@ -94,9 +94,13 @@ starts with `--wsrep-new-cluster` and is set primary; the others start, then the
   (`roles/mariadb/tasks/recover_cluster.yml:200-215`). 2025.1 ran `SET GLOBAL wsrep_provider_options='pc.bootstrap=yes'`
   with the root password on the command line of `docker exec`.
 - Before the bootstrap host restarts, every other node must report `Synced`, 30 tries 10 s apart; the code comment
-  says a restart during an IST leaves the joiner disconnected (`roles/mariadb/tasks/recover_cluster.yml:218-240`).
-- The final `check.yml` now queries through the internal VIP, so through ProxySQL (`roles/mariadb/tasks/check.yml:6-21`).
-  2025.1's check queried each node's own address and could end green while the VIP did not serve the database.
+  says a restart during an IST leaves the joiner disconnected. **Changed in 2026.2:** the other nodes are restarted
+  one at a time, each waiting for its port and for `Synced` before the next starts
+  (`roles/mariadb/tasks/recover_cluster.yml:187-198`, `roles/mariadb/tasks/recover_cluster_slave.yml:1-44`); 2026.1
+  started them all, then waited.
+- The final `check.yml` queried through the internal VIP in 2026.1. **Changed in 2026.2:** it asks each node for its
+  Galera state and asserts `Primary`, `Synced`, ready and connected (`roles/mariadb/tasks/check.yml:6-47`), so it can
+  end green while the VIP does not serve the database, as in 2025.1.
 
 **Since 2025.1:** The log copy and `grastate.dat` use `container_engine_volumes_path`
 (`roles/mariadb/tasks/recover_cluster.yml:51`, `roles/mariadb/tasks/recover_cluster.yml:109`;
