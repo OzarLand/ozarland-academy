@@ -6,7 +6,8 @@ remember:
   - "<code>reconfigure</code> is <code>deploy</code>: it re-runs Keystone registration, DB creation and the bootstrap (DB sync) container of most services. <span class=\"ev ev-code\">CODE</span>"
   - "A config change is applied by a full stop/start, never a reload; the stop timeout is the 60 s of <code>docker_graceful_timeout</code>, written into each container's systemd unit. <span class=\"ev ev-code\">CODE</span>"
   - "<code>deploy</code> and <code>reconfigure</code> pull an image only if it is absent locally; a rebuilt image pushed under the same tag takes an explicit <code>pull</code>. <span class=\"ev ev-code\">CODE</span>"
-  - "Batching is off by default: <code>ANSIBLE_SERIAL</code> defaults to 0, which means all hosts of a play in one batch. <span class=\"ev ev-code\">CODE</span>"
+  - "Batching is off by default: <code>upgrade</code> and <code>reconfigure</code> always pass <code>kolla_serial=0</code>, which means all hosts of a play in one batch; only <code>--limit</code> splits them. <span class=\"ev ev-code\">CODE</span>"
+  - "New in 2024.2: <code>kolla-ansible</code> is a Python (cliff) program; the Bash <code>tools/kolla-ansible</code> is gone. <span class=\"ev ev-code\">CODE</span>"
   - "The container module is now <code>kolla_container</code>: it drives Docker or Podman, chosen by <code>kolla_container_engine</code> (default <code>docker</code>). <span class=\"ev ev-code\">CODE</span>"
 quiz:
   - q: "How is a configuration change applied to a running container?"
@@ -53,8 +54,12 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 > - **`deploy` and `reconfigure` pull an image only if it is absent locally** (`start_container`). A rebuilt image
 >   pushed under the same tag is not fetched by `deploy` or `reconfigure`; it takes an explicit `pull` [CODE]
 >   ([§6](#6-custom-modules--container-lifecycle-via-kolla_container)).
-> - **Batching is off by default.** `ANSIBLE_SERIAL` defaults to 0, which means all hosts of a play in one batch, and
->   the wrapper passes `kolla_serial` only for `reconfigure` and `upgrade` [CODE]
+> - **New in 2024.2: the CLI is a Python program.** `tools/kolla-ansible` is gone; `kolla-ansible` is a `cliff`
+>   application whose sub-commands are classes in `kolla_ansible/cli/commands.py`, and `kolla_ansible/ansible.py`
+>   builds the `ansible-playbook` command line. The action comes first: `kolla-ansible deploy -i <inventory>` [CODE]
+>   ([§2](#2-from-cli-to-ansible-playbook)).
+> - **Batching is off by default.** `upgrade` and `reconfigure` always pass `kolla_serial=0`, after the user's `-e`,
+>   which means all hosts of a play in one batch; the `ANSIBLE_SERIAL` environment variable of 2024.1 is gone [CODE]
 >   ([§2](#2-from-cli-to-ansible-playbook)). Since 2024.1: every play of `site.yml` carries a `max_fail_percentage`
 >   that defaults to 100, which never stops a play early [CODE] ([§3](#3-anatomy-of-siteyml)).
 > - **Since 2024.1: the container module is `kolla_container`, for Docker or Podman.** `kolla_docker` is gone;
@@ -80,16 +85,17 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 
 | Path | What it is | Why it matters for Day 2 |
 |---|---|---|
-| `tools/kolla-ansible` | Bash wrapper. Maps sub-commands to a playbook plus `-e kolla_action=<action>`; checks that ansible-core is between 2.15 and 2.16 (`requirements.txt:14`) | Decides which playbook runs and whether `kolla_serial` is passed ([§2](#2-from-cli-to-ansible-playbook)) |
-| `requirements.yml` | Ansible Galaxy requirements: one collection, `https://opendev.org/openstack/ansible-collection-kolla`, `type: git`, `version: stable/2024.2` (`requirements.yml:2-5`) | Installed by `kolla-ansible install-deps` (`ansible-galaxy collection install -r requirements.yml --force`, `tools/kolla-ansible:131-144, :440-443`). Without it `bootstrap-servers` cannot find its role. A branch, not a tag: what is installed is whatever the branch holds at install time |
-| `requirements-core.yml` | Since 2024.1. Seven Galaxy collections with upper bounds: `ansible.netcommon`, `ansible.posix`, `ansible.utils`, `community.crypto`, `community.general`, `community.docker`, `containers.podman` (`requirements-core.yml:2-23`) | `install-deps` installs it only when `pip show ansible` fails, i.e. when only ansible-core is installed (`kolla_ansible/ansible.py:315-318`) |
+| `kolla_ansible/cmd/kolla_ansible.py`, `kolla_ansible/cli/commands.py`, `kolla_ansible/ansible.py` | **New in 2024.2.** The `kolla-ansible` console script (`setup.cfg:47`) is a `cliff` application (`kolla_ansible/cmd/kolla_ansible.py:15-29`). Each sub-command is a class in `commands.py`, registered under `kolla_ansible.cli` (`setup.cfg:49-73`); `ansible.py` builds and runs the `ansible-playbook` command (`kolla_ansible/ansible.py:232-304`). `tools/kolla-ansible` no longer exists | Decides which playbook runs and which extra vars are added ([§2](#2-from-cli-to-ansible-playbook)) |
+| `requirements.txt` | Python requirements of the package, among them `ansible-core>=2.16,<2.18` (`requirements.txt:14`) | The ansible-core range is a pip requirement only: the CLI does not check the installed version at run time (no version check in `kolla_ansible/`; the 2024.1 Bash wrapper refused versions outside its range). The `prechecks` role still checks it (`roles/prechecks/vars/main.yml:4-5`) |
+| `requirements.yml` | Ansible Galaxy requirements: one collection, `https://opendev.org/openstack/ansible-collection-kolla`, `type: git`, `version: stable/2024.2` (`requirements.yml:2-5`) | Installed by `kolla-ansible install-deps` (`kolla_ansible/cli/commands.py:81-86`, `kolla_ansible/ansible.py:307-318`), which retries `ansible-galaxy collection install --force` up to five times (`kolla_ansible/utils.py:96-127`). Without it `bootstrap-servers` cannot find its role. A branch, not a tag: what is installed is whatever the branch holds at install time |
+| `requirements-core.yml` | Seven Galaxy collections with upper bounds: `ansible.netcommon`, `ansible.posix`, `ansible.utils`, `community.crypto`, `community.general`, `community.docker`, `containers.podman` (`requirements-core.yml:2-23`) | **Changed in 2024.2:** `install-deps` always installs it, after `requirements.yml` (`kolla_ansible/ansible.py:315-318`); 2024.1 installed it only when the `ansible` package was absent |
 | ansible-collection-kolla (`openstack.kolla`, `galaxy.yml:2-3`) | Separate repository, roles only (no modules or plugins): `apparmor_libvirt`, `baremetal`, `docker`, `docker_sdk`, `etc_hosts`, `kolla_user`, `packages`, and, since 2024.1, `podman` and `podman_sdk` | Holds the host-bootstrap code. kolla-ansible references it in one place: `kolla-host.yml:13` (`role: openstack.kolla.baremetal`). `baremetal` imports `etc_hosts`, `packages`, `openstack.kolla.{{ container_engine }}`, `kolla_user`, `openstack.kolla.{{ container_engine }}_sdk` and `apparmor_libvirt`, with `container_engine` defaulting to `kolla_container_engine` or `docker` (ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-3`, `install.yml:34-38`, `post-install.yml:2-19`, `defaults/main.yml:37`) |
 | `ansible/site.yml` | The main playbook (71 plays once `gather-facts.yml`, `mariadb.yml`, `rabbitmq.yml` and `nova.yml` are expanded: 51 + 2 + 5 + 3 + 10) | Every `deploy`, `reconfigure`, `upgrade`, `pull`, `stop`, `prechecks`, `genconfig`, `validate-config`, `deploy-containers` run goes through it |
 | `ansible/gather-facts.yml` | Imported first by `site.yml` (and by `kolla-host.yml`) | Fact gathering, including the special `--limit` path (see [Compute scaling](compute-scaling-and-performance.md)) |
 | `ansible/mariadb.yml`, `ansible/rabbitmq.yml` | Imported by `site.yml:400` and `:468` | MariaDB in 5 plays, RabbitMQ in 3 plays (the outward RabbitMQ plays of 2023.1 are gone); the restart plays use `serial: "33%"` (`mariadb.yml:24, :42`; `rabbitmq.yml:36`) |
 | `ansible/nova.yml` | Imported by `site.yml:669` | Nova is split into 10 plays (see [Nova deep dive](../components/nova-deep-dive.md)) |
 | `ansible/kolla-host.yml` | `bootstrap-servers`: `gather-facts.yml`, then one play on `baremetal` with `serial: kolla_serial` applying `openstack.kolla.baremetal` (`kolla-host.yml:1-14`) | Installs the container engine and changes the host OS. Can restart the Docker daemon (ansible-collection-kolla `roles/docker/handlers/main.yml:10-15`) |
-| `ansible/destroy.yml`, `prune-images.yml`, `mariadb_backup.yml`, `mariadb_recovery.yml`, `post-deploy.yml`, `certificates.yml`, `octavia-certificates.yml`, `bifrost.yml`, `nova-libvirt-cleanup.yml`, `rabbitmq-reset-state.yml`, `rabbitmq-upgrade.yml` | Single-purpose playbooks. `monasca_cleanup.yml` of 2023.1 is gone | See [Operations](../operations/index.md) |
+| `ansible/destroy.yml`, `prune-images.yml`, `mariadb_backup.yml`, `mariadb_recovery.yml`, `post-deploy.yml`, `certificates.yml`, `octavia-certificates.yml`, `bifrost.yml`, `nova-libvirt-cleanup.yml`, `rabbitmq-reset-state.yml`, `rabbitmq-upgrade.yml` | Single-purpose playbooks. `rabbitmq-upgrade.yml` is still shipped, but no CLI command runs it any more (`setup.cfg:49-73`) | See [Operations](../operations/index.md) |
 | `ansible/roles/` | 71 roles, none with a `meta/` directory. 54 are applied by the plays of `site.yml` (51 service roles plus `prechecks`, `common` and `loadbalancer`); 5 by their own playbooks (`bifrost`, `certificates`, `octavia-certificates`, `destroy`, `prune-images`); 12 are helper roles imported by the others. Gone since 2023.1: `freezer`, `kafka`, `monasca`, `murano`, `sahara`, `senlin`, `solum`, `storm`, `vitrage`, `zookeeper`; new: `letsencrypt` (service) and `sysctl` (helper) | [§4](#4-anatomy-of-a-service-role) and [§5](#5-shared-helper-roles) |
 | `ansible/group_vars/all.yml` | 1,383 lines of defaults (every `enable_*`, ports, transport URLs, container options, `kolla_container_engine: "docker"` at `:92`) | Lowest-priority defaults. `globals.yml` overrides them |
 | `ansible/inventory/{all-in-one,multinode}` | Example inventories that define 180 groups each | Group membership drives where every container runs |
@@ -109,67 +115,90 @@ pipelining, fact caching and SSH settings come from whatever `ansible.cfg` or en
 
 ## 2. From CLI to `ansible-playbook`
 
-`tools/kolla-ansible` builds a single command line (`kolla_ansible/ansible.py:232-282`):
+**New in 2024.2:** `kolla-ansible` is a Python program built on `cliff` (console script `kolla-ansible =
+kolla_ansible.cmd.kolla_ansible:main`, `setup.cfg:47`; one class per command in `kolla_ansible/cli/commands.py`,
+registered at `setup.cfg:49-73`). The Bash script `tools/kolla-ansible` of 2024.1 is gone. `run_playbooks`
+(`kolla_ansible/ansible.py:285-304`) validates the paths, then `build_args` (`kolla_ansible/ansible.py:232-282`) builds
+one argument list, in this order:
 
-```bash
-GLOBALS_DIR="${CONFIG_DIR}/globals.d"
-EXTRA_GLOBALS=$([ -d "${GLOBALS_DIR}" ] && find ${GLOBALS_DIR} -maxdepth 1 -type f -name '*.yml' -printf ' -e @%p' || true 2>/dev/null)
-PASSWORDS_FILE="${PASSWORDS_FILE:-${CONFIG_DIR}/passwords.yml}"
-CONFIG_OPTS="-e @${CONFIG_DIR}/globals.yml ${EXTRA_GLOBALS} -e @${PASSWORDS_FILE} -e CONFIG_DIR=${CONFIG_DIR}"
-CMD="ansible-playbook $CONFIG_OPTS $EXTRA_OPTS $PLAYBOOK $VERBOSITY"
-for INVENTORY in ${INVENTORIES[@]}; do
-    CMD="${CMD} --inventory $INVENTORY"
-done
+```python
+args += ["-" + "v" * verbose_level]            # if any
+args += ["--list-tasks"]                       # with -lt / --list-tasks
+args += ["--inventory", inventory]             # for each -i, or <configdir>/ansible/inventory/all-in-one
+args += ["-e", "@<configdir>/globals.yml"]
+args += ["-e", "@<configdir>/passwords.yml"]
+args += ["--vault-id", ...], ["--vault-password-file", ...], ["--ask-vault-password"]
+args += ["-e", "@<configdir>/globals.d/<file>"]    # .yml/.yaml/.json, sorted by name
+args += ["-e", <each user -e>]
+args += ["-e", "<name>=<value>"]               # the command's own extra vars (kolla_action, kolla_serial, ...)
+args += ["-e", "CONFIG_DIR=<configdir>"]
+args += ["--become"], ["--check"], ["--diff"], ["--limit", ...], ["--skip-tags", ...], ["--tags", ...]
+args += [" ".join(playbooks)]
 ```
+
+`<configdir>` is `--configdir`, or `$KOLLA_CONFIG_PATH`, or `/etc/kolla` (`kolla_ansible/ansible.py:23-25,
+:127-136`). The command is run with `subprocess.run(..., check=True)`, and a failure exits with the playbook's return
+code (`kolla_ansible/utils.py:174-191`, `kolla_ansible/ansible.py:297-304`).
 
 | Command | Playbook | Extra vars added | `kolla_serial` passed? | Evidence |
 |---|---|---|---|---|
 | `prechecks` | `site.yml` | `kolla_action=precheck` | no | `kolla_ansible/cli/commands.py:89-100` |
-| `check` | – | the sub-command does not exist; it falls to `usage` and exit 3 | – | `:595-597` |
-| `bootstrap-servers` | `kolla-host.yml` | `kolla_action=bootstrap-servers` | no (the playbook has its own `serial: kolla_serial`) | `:485-489` |
-| `deploy` | `site.yml` | `kolla_action=deploy` | **no** | `:490-493` |
-| `deploy-containers` | `site.yml` | `kolla_action=deploy-containers` | no | `:499-502` |
-| `pull` | `site.yml` | `kolla_action=pull` | no | `:516-519` |
-| `upgrade` | `site.yml` | `kolla_action=upgrade -e kolla_serial=${ANSIBLE_SERIAL}` | **yes** | `:520-523` |
-| `reconfigure` | `site.yml` | `kolla_action=reconfigure -e kolla_serial=${ANSIBLE_SERIAL}` | **yes** | `:529-532` |
-| `genconfig` | `site.yml` | `kolla_action=config` | no | `:557-560` |
-| `validate-config` | `site.yml` | `kolla_action=config_validate` | no | `:561-564` |
-| `stop` | `site.yml` | `kolla_action=stop` (needs `--yes-i-really-really-mean-it`) | no | `:533-545` |
-| `destroy` | `destroy.yml` | `inventories_comma_separated=<the -i paths>` (since 2024.1), optional `destroy_include_images`/`destroy_include_dev` (needs `--yes-i-really-really-mean-it`) | no | `:458-484` |
-| `mariadb_recovery` | `mariadb_recovery.yml` | `kolla_action=deploy` | no | `:448-452` |
-| `mariadb_backup` | `mariadb_backup.yml` | `kolla_action=backup -e mariadb_backup_type=<full\|incremental>` | no | `:453-457` |
-| `post-deploy` | `post-deploy.yml` | – | no | `:512-515` |
-| `prune-images` | `prune-images.yml` | (needs `--yes-i-really-really-mean-it`) | no | `:565-576` |
-| `install-deps` | – | runs `ansible-galaxy collection install -r requirements.yml --force` (plus `requirements-core.yml` when the `ansible` package is absent) and exits | – | `:131-144, :440-443` |
+| `check` | – | not a command in 2024.2 (absent from `setup.cfg:49-73`) | – | `setup.cfg:49-73` |
+| `bootstrap-servers` | `kolla-host.yml` | `kolla_action=bootstrap-servers` | no (the playbook has its own `serial: kolla_serial`) | `kolla_ansible/cli/commands.py:148-159` |
+| `deploy` | `site.yml` | `kolla_action=deploy` | **no** | `:218-229` |
+| `deploy-containers` | `site.yml` | `kolla_action=deploy-containers` | no | `:232-243` |
+| `pull` | `site.yml` | `kolla_action=pull` | no | `:162-173` |
+| `upgrade` | `site.yml` | `kolla_action=upgrade`, `kolla_serial=0` | **yes, always 0** | `:257-269` |
+| `reconfigure` | `site.yml` | `kolla_action=reconfigure`, `kolla_serial=0` | **yes, always 0** | `:118-130` |
+| `genconfig` | `site.yml` | `kolla_action=config` | no | `:103-115` |
+| `validate-config` | `site.yml` | `kolla_action=config_validate` | no | `:133-145` |
+| `stop` | `site.yml` | `kolla_action=stop` (`--yes-i-really-really-mean-it` is a required option) | no | `:272-294` |
+| `destroy` | `destroy.yml` | `kolla_action=destroy`, `destroy_include_dev`, `destroy_include_images` (`--yes-i-really-really-mean-it` is required) | no | `:297-338` |
+| `mariadb-recovery` (was `mariadb_recovery`) | `mariadb_recovery.yml` | `kolla_action=deploy` | no | `:449-460`; name at `setup.cfg:72` |
+| `mariadb-backup` (was `mariadb_backup`) | `mariadb_backup.yml` | `kolla_action=backup`, `mariadb_backup_type=full\|incremental` (`--full` is the default) | no | `:416-446`; name at `setup.cfg:71` |
+| `post-deploy` | `post-deploy.yml` | – | no | `:246-254` |
+| `prune-images` | `prune-images.yml` | (`--yes-i-really-really-mean-it` is required) | no | `:341-360` |
+| `install-deps` | – | runs `ansible-galaxy collection install` for `requirements.yml` and `requirements-core.yml` (retried up to 5 times), then exits | – | `:81-86`; `kolla_ansible/ansible.py:307-318`; `kolla_ansible/utils.py:96-127` |
 
-The 2024.2 wrapper also has `deploy-bifrost`, `deploy-servers`, `upgrade-bifrost`, `gather-facts`, `certificates`,
-`octavia-certificates` (with a new `--check-expiry <days>` that adds `octavia_certs_check_expiry=yes`),
-`nova-libvirt-cleanup`, `rabbitmq-reset-state` and `rabbitmq-upgrade` (`:494-498, :503-511, :524-528, :546-556,
-:577-590`), none of which passes `kolla_serial`. `monasca_cleanup` no longer exists: it is not in the `case` and falls
-to `usage` (`:595-597`).
+The 2024.2 CLI also has `gather-facts`, `certificates`, `octavia-certificates` (`--check-expiry <days>` adds
+`octavia_certs_check_expiry=yes` and `octavia_certs_expiry_limit`), `deploy-bifrost`, `deploy-servers`,
+`upgrade-bifrost`, `rabbitmq-reset-state` and `nova-libvirt-cleanup` (`kolla_ansible/cli/commands.py:70-78,
+:176-215, :363-413, :463-471`), none of which passes `kolla_serial`. `rabbitmq-upgrade` and `bash-completion` of 2024.1
+are no longer commands (`setup.cfg:49-73`).
 
 Consequences [CODE]:
 
-- **`ANSIBLE_SERIAL` defaults to 0** (`kolla_ansible/cli/commands.py:18-20`), which means *all hosts of a play in one batch*:
-  ansible-core turns a serial value of 0 or less into a single batch of every host (ansible-core 2.17.14
-  `lib/ansible/executor/playbook_executor.py:293-300`). The comment in the wrapper reads "Serial is not recommended and
-  disabled by default".
-- **`kolla_serial` is overridden for `reconfigure` and `upgrade`.** The wrapper appends
-  `-e kolla_serial=${ANSIBLE_SERIAL}` *after* the user's `-e` options. For those two commands a user-supplied
-  `-e kolla_serial=N` is therefore silently replaced by `ANSIBLE_SERIAL`. Use the environment variable instead ([fact
-  sheet E §11](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#11-toolskolla-ansible-cli)).
-- **Other commands default to 0.** For `deploy` and the rest, `kolla_serial` is not passed, and the plays fall back
-  to `kolla_serial|default("0")`.
-- **`--tags`, `--skip-tags`, `--limit`, `--forks`, `--check` and `--diff` pass straight through** (`:312-330`,
-  `:376-384`). `EXTRA_OPTS` from the environment is passed through as well (`:287`), which is the only way to reach
-  `--list-tasks`, `--list-tags` or `--list-hosts` through the wrapper.
-- **`-i` can be given several times, and without it no inventory is passed.** Each `-i` adds a `--inventory`
-  (`:302-305, :605-607`). The `INVENTORY` default to `ansible/inventory/all-in-one` (`:284`) is never used: the loop
-  variable overwrites it, so a command without `-i` runs on whatever inventory the Ansible configuration names.
-- **`/etc/kolla/globals.d/*.yml` are extra-vars too**, loaded after `globals.yml` and before `passwords.yml`
-  (`:600-603`).
-- **Bug: `--ask-vault-pass`.** The branch sets `VERBOSITY="$EXTRA_OPTS --ask-vault-pass"` (`:391-394`), which
-  duplicates all options seen so far and drops earlier `-v` flags. Still present in 2024.2.
+- **The action comes first.** `kolla-ansible` is a `cliff` application, so the sub-command name is the first word and
+  its options follow it (`kolla-ansible deploy -i multinode`); the options are declared per command
+  (`kolla_ansible/cli/commands.py:37-51`, `kolla_ansible/ansible.py:30-141`).
+- **`ANSIBLE_SERIAL` is no longer an environment variable; `upgrade` and `reconfigure` always pass `kolla_serial=0`.**
+  `ANSIBLE_SERIAL` is a constant of the module (`kolla_ansible/cli/commands.py:18-20`), and `Reconfigure` and `Upgrade`
+  add `kolla_serial` with that value (`:126, :265`). The command's extra vars come after the user's `-e` options
+  (`kolla_ansible/ansible.py:261-266`), and ansible-core merges the `-e` options in the order given, a later value
+  replacing an earlier one (ansible-core 2.17.14 `lib/ansible/utils/vars.py:93-104, :183-213`). So
+  `kolla-ansible reconfigure -e kolla_serial=1` still runs with `kolla_serial=0`, which means *all hosts of a play in
+  one batch*: ansible-core turns a serial value of 0 or less into a single batch of every host (ansible-core 2.17.14
+  `lib/ansible/executor/playbook_executor.py:293-300`). The comment above the constant still reads "Users can enable it
+  by configuring the variable", but no option or variable of the CLI changes it. For `upgrade` and `reconfigure`, only
+  `--limit` can make batches. How a real run behaves is checked in no lab [NOT AVAILABLE].
+- **Other commands take a user `kolla_serial`.** `deploy` and the rest pass no `kolla_serial`, so a user
+  `-e kolla_serial=N` reaches the plays; without it they fall back to `kolla_serial|default("0")`.
+- **`--tags`, `--skip-tags`, `--limit`, `--check`, `--diff` and the new `--become` pass straight through**
+  (`kolla_ansible/ansible.py:269-280`). `--forks`, `--key` and the `EXTRA_OPTS` environment variable of 2024.1 are
+  gone; the only other Ansible option is `-lt`/`--list-tasks` (`:88-94, :240-241`). There is no way to pass
+  `--list-tags` or `--list-hosts` through the CLI.
+- **`-i` can be given several times; without it the CLI uses `<configdir>/ansible/inventory/all-in-one`**
+  (`kolla_ansible/ansible.py:144-152, :242-244`), and exits if that path is neither a readable directory nor a
+  readable file (`:167-180`). **Changed in 2024.2:** in 2024.1 a command without `-i` passed no inventory at all.
+- **`-p`/`--playbook` replaces the playbook of any command** (`kolla_ansible/ansible.py:96-101`,
+  `kolla_ansible/cli/commands.py:28-34`). Several `-p` are joined with spaces into a single argument
+  (`kolla_ansible/ansible.py:281`), which `ansible-playbook` receives as one path; whether that can work is
+  [NOT AVAILABLE].
+- **`/etc/kolla/globals.d/*` are extra-vars too**, now loaded *after* `passwords.yml` and the vault options and
+  before the user's `-e` (`kolla_ansible/ansible.py:209-229, :257-260`). **Changed in 2024.2:** in 2024.1 they came
+  between `globals.yml` and `passwords.yml`.
+- **No longer holds in 2024.2: the `--ask-vault-pass` bug.** The 2024.1 Bash branch overwrote the verbosity with the
+  options seen so far; the Python CLI adds `--ask-vault-password` as its own argument (`kolla_ansible/ansible.py:255-256`).
 
 ### 2.1 Variable precedence that matters
 
@@ -231,12 +260,12 @@ Facts about the structure [CODE, `ansible/site.yml`]:
      after another depends on how ansible-core orders those includes across hosts, which is [NOT AVAILABLE]. MariaDB and
      RabbitMQ are not single plays: their *apply* and
      *post-configuration* plays have no `serial` key (all members in one batch), while their *restart* plays use a
-     fixed `serial: "33%"` that `ANSIBLE_SERIAL` does not change (`mariadb.yml:18-52`, `rabbitmq.yml:30-49`). The
+     fixed `serial: "33%"` that `kolla_serial` does not change (`mariadb.yml:18-52`, `rabbitmq.yml:30-49`). The
      handlers only sort hosts into the `mariadb_restart`/`rabbitmq_restart` groups; the restart itself happens in
      those plays
      ([fact sheet B §1–2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb);
      [Tags](../risk/tags.md)).
-   - **Bug: `cyborg` (`site.yml:876`)** uses `serial|default("0")`, not `kolla_serial`, so `ANSIBLE_SERIAL` has no
+   - **Bug: `cyborg` (`site.yml:876`)** uses `serial|default("0")`, not `kolla_serial`, so `kolla_serial` has no
      effect on cyborg. Still present in 2024.2.
    - **Since 2024.1: `max_fail_percentage` on every play.** All 51 plays of `site.yml` (and those of `mariadb.yml`,
      `rabbitmq.yml`, `nova.yml` and `kolla-host.yml`) set `max_fail_percentage` to
@@ -320,7 +349,7 @@ swift fails if a container is down, runs `kolla_set_configs --check` and restart
 The bifrost copy cannot work and no `kolla-ansible` command runs it: it uses a group and a container named
 `bifrost-deploy` (`roles/bifrost/tasks/reconfigure.yml:2-24`), but the container is `bifrost_deploy`
 (`roles/bifrost/tasks/start.yml:8`), the example inventory has a `bifrost` group but no `bifrost-deploy` group
-(`ansible/inventory/multinode:173`), `roles/bifrost/templates/` holds no `config.json` template, and the wrapper sends
+(`ansible/inventory/multinode:173`), `roles/bifrost/templates/` holds no `config.json` template, and the CLI sends
 `reconfigure` to `site.yml`, which has no bifrost play (`kolla_ansible/cli/commands.py:118-130`). Still holds in 2024.2.
 
 See the generated column "reconf→deploy" in [Generated inventory
@@ -329,7 +358,7 @@ Keystone registration, DB creation and the **bootstrap (DB sync) container** of 
 [CODE] (e.g. `roles/glance/tasks/reconfigure.yml:2`, `roles/glance/tasks/deploy.yml:2-15`). The only built-in
 differences between `deploy` and `reconfigure` are:
 
-- **`kolla_serial`** is passed from `ANSIBLE_SERIAL` ([§2](#2-from-cli-to-ansible-playbook)).
+- **`kolla_serial`** is passed by `reconfigure`, always as 0 ([§2](#2-from-cli-to-ansible-playbook)).
 - **No `when: kolla_action == ...` condition separates them.** Every condition in `ansible/` that names `deploy` or
   `reconfigure` names both (`nova.yml:55, :91, :172`; `mariadb.yml:86`; `rabbitmq.yml:67`; `site.yml:326`).
   Neutron's DB-sync container (`bootstrap_neutron`) is imported without any condition

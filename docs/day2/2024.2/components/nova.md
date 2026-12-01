@@ -283,14 +283,14 @@ The rows of the two cards are explained on the [Components](index.md#how-to-read
 
 | Item | Value |
 |---|---|
-| Play | nova.yml (`import_playbook` at site.yml:609) |
+| Play | nova.yml (`import_playbook` at site.yml:669) |
 | Tags | nova, nova-api(-*) |
 | Play host patterns | nova-api, nova-scheduler, nova-super-conductor |
 | Node types in play (example inventory) | control |
 | Node types running its containers | control |
 | Containers | `nova_api`, `nova_scheduler`, `nova_super_conductor` |
 | deploy/reconfigure flow (`tasks/deploy.yml`) | register → config → check-containers → flush handlers |
-| Task files | bootstrap.yml, bootstrap_service.yml, bootstrap_upgrade.yml, check-containers.yml, check.yml, clone.yml, config.yml, config_bootstrap.yml, config_validate.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, loadbalancer.yml, main.yml, map_cell0.yml, online_data_migrations.yml, precheck.yml, pull.yml, reconfigure.yml, refresh_scheduler_cell_cache.yml, register.yml, reload_api.yml, reload_super_conductor.yml, rolling_upgrade.yml, stop.yml, upgrade.yml |
+| Task files | bootstrap.yml, bootstrap_service.yml, bootstrap_upgrade.yml, check-containers.yml, check.yml, clone.yml, config.yml, config_bootstrap.yml, config_validate.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, loadbalancer.yml, main.yml, map_cell0.yml, online_data_migrations.yml, precheck.yml, pull.yml, reconfigure.yml, refresh_scheduler_cell_cache.yml, register.yml, reload_api.yml, reload_super_conductor.yml, stop.yml, upgrade.yml |
 | Templates | `nova-api-bootstrap.json.j2`, `nova-api-wsgi.conf.j2`, `nova-api.json.j2`, `nova-scheduler.json.j2`, `nova-super-conductor.json.j2`, `nova.conf.j2` |
 | Handlers (definition order) | Restart nova-super-conductor container; Restart nova-scheduler container; Restart nova-api container |
 | Key variables | `enable_nova`, `enable_cells`, `nova_safety_upgrade`, `nova_console` |
@@ -300,7 +300,7 @@ The rows of the two cards are explained on the [Components](index.md#how-to-read
 
 | Item | Value |
 |---|---|
-| Play | nova.yml (`import_playbook` at site.yml:609) |
+| Play | nova.yml (`import_playbook` at site.yml:669) |
 | Tags | nova, nova-cell(-*) |
 | Play host patterns | compute, nova-compute-ironic, nova-conductor, nova-novncproxy, nova-serialproxy, nova-spicehtml5proxy |
 | Node types in play (example inventory) | compute, control |
