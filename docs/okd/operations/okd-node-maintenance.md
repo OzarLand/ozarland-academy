@@ -2,7 +2,7 @@
 title: "OKD node maintenance"
 description: "What a reboot, a shutdown or a MachineConfig change of the OKD node does to OpenStack: the outage, the recovery order and what to restart."
 tags: [okd, reboot, machineconfig, shutdown, maintenance]
-impact: [recreates-containers, maintenance-window]
+impact: [recreates-containers, maintenance-window, critical]
 ---
 
 # OKD node maintenance

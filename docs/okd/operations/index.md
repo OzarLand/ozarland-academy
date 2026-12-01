@@ -35,29 +35,29 @@ not run.
 
 One row per operation page, in the order of the navigation. The impact classes are defined in
 [Operation impact classes](../start/conventions.md#operation-impact-classes); the durations are those of the example of
-each page on the lab.
+each page on the lab, and the risks are those of the [Risk register](../risk/risk-register.md).
 
-| Operation | Commands covered | Impact | Measured on the lab |
-|---|---|---|---|
-| [Inspect service status](inspect-service-status.md) | `oc get openstackcontrolplane`<br>`oc get pods`<br>`oc rsh openstackclient openstack endpoint list` | `read-only` | Read-only |
-| [Logs](logs.md) | `oc logs <pod> [-c <container>] [--previous]`<br>`oc -n openstack-operators logs deployment/<operator>-controller-manager`<br>`oc adm must-gather` | `read-only` | A must-gather collection takes about 2 min 30 s |
-| [Restart a service](restart-a-service.md) | `oc delete pod -l service=<name>` | `recreates-containers` | 20 to 60 s per pod |
-| [Reconfigure a service](reconfigure-a-service.md) | `oc patch openstackcontrolplane openstack --type=merge` on `customServiceConfig` | `restarts-on-drift` | About 35 s (Keystone) |
-| [Enable a service](enable-a-service.md) | `oc patch openstackcontrolplane openstack` on `spec.<service>.enabled` | `restarts-on-drift` | About 50 s to enable, 30 s to disable |
-| [Scale a service](scale-a-service.md) | `oc patch openstackcontrolplane openstack` on `replicas` | `recreates-containers` | About 30 s up, 3 s down |
-| [Passwords and secrets](passwords-and-secrets.md) | `oc get secret osp-secret`<br>`oc patch secret osp-secret` | `restarts-on-drift` | About 25 s of rollout (Placement) |
-| [Data plane changes](dataplane-changes.md) | `oc patch openstackdataplanenodeset`<br>`oc apply` of an `OpenStackDataPlaneDeployment` with `servicesOverride` | `writes-config`, `recreates-containers` | 2 min 30 s (`nova` only) to about 14 min (full run) |
-| [Pre-execution checklist](pre-execution-checklist.md) | `oc patch … --dry-run=server -o yaml`<br>`oc adm top node` | `read-only` | Read-only checks before and after |
-| [Predict a change](predict-a-change.md) | `oc patch … --dry-run=server`<br>`oc get <service resource> -o yaml` | `read-only` | Read-only |
-| [Update OpenStack](update-openstack.md) | `oc patch openstackversion openstack` on `targetVersion` or `customContainerImages`<br>data plane deployments with `update` | `recreates-containers`, `maintenance-window` | About 10 min (both planes); about 1 min for one image |
-| [Upgrade the operators](upgrade-the-operators.md) | `oc -n openstack-operators patch catalogsource`<br>`oc -n openstack-operators patch installplan … approved=true` | `restarts-on-drift`, `maintenance-window` | Not run: no newer bundle offered |
-| [Backup and restore](backup-and-restore.md) | `GaleraBackup`, `GaleraRestore`<br>etcd backup<br>export of resources and Secrets | `recovery` | 15 s per database backup; 7 to 25 s per restore |
-| [OKD node maintenance](okd-node-maintenance.md) | node reboot and shutdown<br>`MachineConfig`<br>`oc adm certificate approve` | `recreates-containers`, `maintenance-window` | About 6 min per reboot |
-| [OKD upgrade](okd-upgrade.md) | `oc adm upgrade` | `recreates-containers`, `maintenance-window` | Not run |
-| [Command quick lookup](command-quick-lookup.md) | One-liners by topic, from the knowledge base | – | Run on 2026-11-12 |
+| Operation | Commands covered | Impact | Measured on the lab | Risks |
+|---|---|---|---|---|
+| [Inspect service status](inspect-service-status.md) | `oc get openstackcontrolplane`<br>`oc get pods`<br>`oc rsh openstackclient openstack endpoint list` | `read-only` | Read-only | [R20](../risk/risk-register.md#r20) |
+| [Logs](logs.md) | `oc logs <pod> [-c <container>] [--previous]`<br>`oc -n openstack-operators logs deployment/<operator>-controller-manager`<br>`oc adm must-gather` | `read-only` | A must-gather collection takes about 2 min 30 s | [R24](../risk/risk-register.md#r24) |
+| [Restart a service](restart-a-service.md) | `oc delete pod -l service=<name>` | `recreates-containers` | 20 to 60 s per pod | [R8](../risk/risk-register.md#r8), [R24](../risk/risk-register.md#r24) |
+| [Reconfigure a service](reconfigure-a-service.md) | `oc patch openstackcontrolplane openstack --type=merge` on `customServiceConfig` | `restarts-on-drift` | About 35 s (Keystone) | [R2](../risk/risk-register.md#r2), [R3](../risk/risk-register.md#r3), [R4](../risk/risk-register.md#r4), [R5](../risk/risk-register.md#r5) |
+| [Enable a service](enable-a-service.md) | `oc patch openstackcontrolplane openstack` on `spec.<service>.enabled` | `restarts-on-drift` | About 50 s to enable, 30 s to disable | [R6](../risk/risk-register.md#r6) |
+| [Scale a service](scale-a-service.md) | `oc patch openstackcontrolplane openstack` on `replicas` | `recreates-containers` | About 30 s up, 3 s down | [R8](../risk/risk-register.md#r8) |
+| [Passwords and secrets](passwords-and-secrets.md) | `oc get secret osp-secret`<br>`oc patch secret osp-secret` | `restarts-on-drift` | About 25 s of rollout (Placement) | [R1](../risk/risk-register.md#r1) |
+| [Data plane changes](dataplane-changes.md) | `oc patch openstackdataplanenodeset`<br>`oc apply` of an `OpenStackDataPlaneDeployment` with `servicesOverride` | `writes-config`, `recreates-containers` | 2 min 30 s (`nova` only) to about 14 min (full run) | [R9](../risk/risk-register.md#r9), [R10](../risk/risk-register.md#r10), [R22](../risk/risk-register.md#r22) |
+| [Pre-execution checklist](pre-execution-checklist.md) | `oc patch … --dry-run=server -o yaml`<br>`oc adm top node` | `read-only` | Read-only checks before and after | all |
+| [Predict a change](predict-a-change.md) | `oc patch … --dry-run=server`<br>`oc get <service resource> -o yaml` | `read-only` | Read-only | [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7), [R23](../risk/risk-register.md#r23) |
+| [Update OpenStack](update-openstack.md) | `oc patch openstackversion openstack` on `targetVersion` or `customContainerImages`<br>data plane deployments with `update` | `recreates-containers`, `maintenance-window` | About 10 min (both planes); about 1 min for one image | [R7](../risk/risk-register.md#r7), [R11](../risk/risk-register.md#r11) |
+| [Upgrade the operators](upgrade-the-operators.md) | `oc -n openstack-operators patch catalogsource`<br>`oc -n openstack-operators patch installplan … approved=true` | `restarts-on-drift`, `maintenance-window` | Not run: no newer bundle offered | [R12](../risk/risk-register.md#r12) |
+| [Backup and restore](backup-and-restore.md) | `GaleraBackup`, `GaleraRestore`<br>etcd backup<br>export of resources and Secrets | `recovery` | 15 s per database backup; 7 to 25 s per restore | [R16](../risk/risk-register.md#r16), [R17](../risk/risk-register.md#r17) |
+| [OKD node maintenance](okd-node-maintenance.md) | node reboot and shutdown<br>`MachineConfig`<br>`oc adm certificate approve` | `recreates-containers`, `maintenance-window`, `critical` | About 6 min per reboot | [R13](../risk/risk-register.md#r13), [R14](../risk/risk-register.md#r14), [R15](../risk/risk-register.md#r15) |
+| [OKD upgrade](okd-upgrade.md) | `oc adm upgrade` | `recreates-containers`, `maintenance-window` | Not run | [R13](../risk/risk-register.md#r13) |
+| [Command quick lookup](command-quick-lookup.md) | One-liners by topic, from the knowledge base | – | Run on 2026-11-12 | – |
 
 A failed or stalled update is a troubleshooting case: [Failed update](../docs/lifecycle/03-failed-upgrade.md). What a
-change cannot undo: [Rollback limitations](../docs/lifecycle/04-rollback-limitations.md).
+change cannot undo: [Rollback limitations](../risk/rollback-limitations.md).
 
 ## The one rule
 
@@ -137,7 +137,7 @@ Ordering rules that follow from this:
 | Host OS upgrade of controllers | OKD upgrade (node OS is part of the OKD release) | Not managed with a package manager |
 | Host OS/package update of computes | Data plane deployment with the `update` service | |
 | `mariabackup` via `kolla-ansible mariadb_backup` | `GaleraBackup` / `GaleraRestore` resources | [Backup and restore](backup-and-restore.md) |
-| Roll back by redeploying the previous tag | No supported downgrade on any axis | [Rollback limitations](../docs/lifecycle/04-rollback-limitations.md) |
+| Roll back by redeploying the previous tag | No supported downgrade on any axis | [Rollback limitations](../risk/rollback-limitations.md) |
 
 ## Measured durations
 

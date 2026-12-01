@@ -67,7 +67,7 @@ as [LAB] with their date.
 | 5 | Components B: Keystone, Glance, Placement, Nova, Neutron, services not deployed | done 2026-12-01 |
 | 6 | Components C: data plane, OKD platform, components index (the index table replaces separate fact sheets) | done 2026-12-01 |
 | 7 | Operations (with Lifecycle and the cheat sheet), predict-a-change, command labels in the conventions | done 2026-12-01 |
-| 8 | Risk and impact |  |
+| 8 | Risk and impact: risk register R1–R24, field impact, small change large workload, rollback limitations | done 2026-12-01 |
 | 9 | Troubleshooting and Installation |  |
 | 10 | Home, Start, Reference, navigation, checks, pull request |  |
 

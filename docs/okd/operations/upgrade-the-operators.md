@@ -270,7 +270,7 @@ shows which service pods were restarted by the new controllers. Then run
 ## 7. Risks and precautions
 
 - **No downgrade.** OLM does not install an older CSV over a newer one, and
-  CRD changes are not reverted ([Rollback limitations](../docs/lifecycle/04-rollback-limitations.md)).
+  CRD changes are not reverted ([Rollback limitations](../risk/rollback-limitations.md)).
 - The catalog only offers the head of its channel. You cannot pick an
   intermediate version from a given catalog image; choosing the catalog
   image (digest) *is* choosing the version.

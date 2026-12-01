@@ -349,7 +349,7 @@ On the lab the original version was then set as target, and the same
 sequence (new deployment names) brought everything back to the
 digest-pinned images in about 7 minutes. This worked only because both
 image sets carry the same software versions; it is not a downgrade
-procedure ([Rollback limitations](../docs/lifecycle/04-rollback-limitations.md)).
+procedure ([Rollback limitations](../risk/rollback-limitations.md)).
 
 ### 5.3 Hotfix: override one image
 
@@ -416,7 +416,7 @@ is `Ready`.
   instances keep running; API calls fail during the stage.
 - Database schema migrations run during the update (db-sync Jobs). They are
   not reversed by setting `targetVersion` back
-  ([Rollback limitations](../docs/lifecycle/04-rollback-limitations.md)).
+  ([Rollback limitations](../risk/rollback-limitations.md)).
 - The update waits indefinitely at stage 2 and stage 8 for your data plane
   deployments. A control plane left half-way is a supported but fragile
   state: finish the sequence.

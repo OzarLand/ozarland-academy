@@ -501,7 +501,7 @@ for the platform state.
 **See also**: [the etcd restore executed on 2026-11-13](backup-and-restore-drills.md#how-do-i-restore-etcd-on-the-single-node-and-what-really-happens)
 (what `cluster-restore.sh` really does on this single member),
 [Backup and restore](../../operations/backup-and-restore.md),
-[Rollback limitations](../lifecycle/04-rollback-limitations.md)
+[Rollback limitations](../../risk/rollback-limitations.md)
 
 ### Where are the logs of the API server, controller manager and scheduler, and what is normal in them?
 

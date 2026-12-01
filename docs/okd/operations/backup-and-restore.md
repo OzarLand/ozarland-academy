@@ -507,4 +507,4 @@ assumption: this one has been restored once, on an idle lab.
 
 - [Galera](../components/galera.md) — the backup scripts and their known bugs
 - [Backup and restore drills](../docs/knowledge-base/backup-and-restore-drills.md) — the lab records, step by step
-- [Rollback limitations](../docs/lifecycle/04-rollback-limitations.md) — what a restore does not undo
+- [Rollback limitations](../risk/rollback-limitations.md) — what a restore does not undo

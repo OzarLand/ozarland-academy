@@ -81,6 +81,13 @@ nav = [
     "operations/okd-upgrade.md",
     "operations/command-quick-lookup.md",
   ] },
+  { "Risk and impact" = [
+    "risk/index.md",
+    "risk/risk-register.md",
+    "risk/field-impact.md",
+    "risk/small-change-large-workload.md",
+    "risk/rollback-limitations.md",
+  ] },
   { "Troubleshooting" = [
     "docs/troubleshooting/index.md",
     "docs/troubleshooting/reconciliation-not-progressing.md",
@@ -96,7 +103,6 @@ nav = [
   ] },
   { "Lifecycle" = [
     "docs/lifecycle/03-failed-upgrade.md",
-    "docs/lifecycle/04-rollback-limitations.md",
   ] },
   { "Knowledge base" = [
     "docs/knowledge-base/index.md",

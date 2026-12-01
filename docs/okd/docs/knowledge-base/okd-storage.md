@@ -280,7 +280,7 @@ data wait for the next container.
 
 **See also**:
 [Storage troubleshooting, scenario B](../troubleshooting/storage.md),
-[Rollback limitations](../lifecycle/04-rollback-limitations.md)
+[Rollback limitations](../../risk/rollback-limitations.md)
 
 ### etcd, images, logs and volumes share one disk: what are the risks and how do I watch it?
 

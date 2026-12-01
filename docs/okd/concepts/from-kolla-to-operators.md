@@ -233,7 +233,7 @@ recorded, so going back is not refused
 (`openstack-operator/api/core/v1beta1/openstackversion_webhook.go:114-127`)
 [CODE]; what the services and their databases do then is [NOT AVAILABLE]. Treat
 both as one-way operations and take backups first; what the lab could and
-could not verify is in [Rollback limitations](../docs/lifecycle/04-rollback-limitations.md).
+could not verify is in [Rollback limitations](../risk/rollback-limitations.md).
 
 ## A first tour of the lab
 

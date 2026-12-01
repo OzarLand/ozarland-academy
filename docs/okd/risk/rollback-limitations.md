@@ -1,24 +1,25 @@
 ---
-title: "Rollback: what can and cannot be undone"
-description: "With Kolla-Ansible a common reflex after a bad upgrade is \"redeploy the previous tag\"."
+title: "Rollback limitations"
+description: "What can and cannot be undone on OpenStack on OKD: declarations, versions, data and compute nodes, and how to prepare the way back before a change."
+tags: [rollback, downgrade, backup, snapshots, targetversion]
 ---
 
-# Rollback: what can and cannot be undone
+# Rollback limitations
 
-> Status: partially validated on the lab — read-only commands, the reversal of an image override and a return to a previous `targetVersion` between two image sets with identical software were run on 2026-11-12 (OKD 4.22.0-okd-scos.10, operators 18-stable); no snapshot restore, rebuild or real downgrade was executed, and the other rows of section 4 are not exercised
+The read-only commands, the reversal of an image override and a return to a previous `targetVersion` between two image sets with identical software were run on the lab on 2026-11-12 [LAB: 2026-11-12]. No snapshot restore, rebuild or real downgrade was run, and the other rows of section 4 were not exercised [NOT AVAILABLE].
 
-## In short
-
-- Declarative configuration is reversible: apply the previous content of
-  the resource. State and versions are not.
-- No downgrade is supported for the OpenStack services, the operators or
-  OKD.
-- Recovery is prepared **before** the change: keep the previous resource,
-  take the backups of [Backup and restore](../../operations/backup-and-restore.md).
-- On the lab, the only real "undo" of a version change is a set of volume
-  snapshots of the VMs taken while the cluster is shut down. Taking them
-  was validated; restoring them was not.
-- Rebuilding at pinned versions is a legitimate rollback for a lab.
+> [!NOTE]
+> **Key answers**
+>
+> - Declarative configuration is reversible: apply the previous content of the resource. State and versions are
+>   not.
+> - No downgrade is supported for the OpenStack services, the operators or OKD.
+> - Recovery is prepared **before** the change: keep the previous resource, take the backups of [Backup and
+>   restore](../operations/backup-and-restore.md).
+> - On the lab, the only real "undo" of a version change is a set of volume snapshots of the VMs taken while the
+>   cluster is shut down. Taking them was run [LAB: 2026-11-12];
+>   restoring them was not [NOT AVAILABLE].
+> - Rebuilding at pinned versions is a legitimate rollback for a lab.
 
 ## 1. Context
 
@@ -26,7 +27,7 @@ With Kolla-Ansible a common reflex after a bad upgrade is "redeploy the
 previous tag". It works more often than it should, because the deployment
 tool is stateless and containers are replaced wholesale. In an
 operator-managed platform, three of the four version axes
-([The four version axes](../../operations/index.md#the-four-version-axes)) have **no downgrade path**. Knowing this before a
+([The four version axes](../operations/index.md#the-four-version-axes)) have **no downgrade path**. Knowing this before a
 change is what makes the change safe.
 
 ## 2. Read-only investigation
@@ -63,7 +64,7 @@ oc -n openstack-operators get pods -l olm.catalogSource=openstack-operator-index
 Since 2026-11-12 the running lab is pinned: its CatalogSource was moved
 from the tag to the digest it was already running, so the catalog command
 prints a digest there
-([knowledge base](../knowledge-base/okd-olm-and-operators.md#is-the-catalog-pinned-to-a-digest-and-how-do-i-move-a-running-lab-from-a-tag-to-a-digest)).
+([knowledge base](../docs/knowledge-base/okd-olm-and-operators.md#is-the-catalog-pinned-to-a-digest-and-how-do-i-move-a-running-lab-from-a-tag-to-a-digest)).
 
 `containerImageVersionDefaults` lists every version the operator
 installation has known, including versions no longer deployed. The control
@@ -82,7 +83,7 @@ that something changed, not to go back.
 | Operator version (CSV) | **No** | OLM only moves forward along the upgrade graph. CRDs are cluster-wide and are upgraded in place; resources may already be stored with new fields. Removing and reinstalling an older operator is a rebuild, not a rollback. |
 | OKD version | **No** | Downgrading an OKD cluster is not supported; etcd and node OS move forward. The only way back is restoring the cluster from before the upgrade. |
 | Data plane node packages and containers | Containers yes, packages no | A data plane deployment installs the containers of the target version, older ones included (observed). Packages updated by the `update` service (`dnf update`, kernel included) are not downgraded and host state is not handled. Rebuild the node instead (it is a pre-provisioned VM: recreate it and redeploy). |
-| Deleting a PVC with `Retain` volumes (lab storage) | Data survives on disk | The PV becomes `Released` and keeps its directory; reuse is manual. See [storage troubleshooting](../troubleshooting/storage.md). |
+| Deleting a PVC with `Retain` volumes (lab storage) | Data survives on disk | The PV becomes `Released` and keeps its directory; reuse is manual. See [storage troubleshooting](../docs/troubleshooting/storage.md). |
 | Deleting the `OpenStackControlPlane` CR | **No** | Everything it owns is garbage-collected. Treat as destructive. |
 
 The asymmetry to remember: **declarative configuration is reversible, state
@@ -104,7 +105,7 @@ the change.
    ```
 
 2. **Version changes (any axis)** — take the backups described in
-   [05-backup-and-restore.md](../../operations/backup-and-restore.md): exported resources
+   [05-backup-and-restore.md](../operations/backup-and-restore.md): exported resources
    and secrets, a database backup, an etcd backup. A database restore and
    an etcd restore were executed on the lab from such backups; what each
    one brings back, and what it leaves inconsistent, is in section 5.5 of
@@ -118,8 +119,8 @@ the change.
    upgrade, an operator upgrade or a service update. Taking them was
    validated on the lab; restoring them was not. The procedure and its
    constraints (shutdown first, certificate validity) are in
-   [Backup and restore](../../operations/backup-and-restore.md) and
-   [OKD node maintenance](../../operations/okd-node-maintenance.md).
+   [Backup and restore](../operations/backup-and-restore.md) and
+   [OKD node maintenance](../operations/okd-node-maintenance.md).
 
 4. **Change one axis at a time.** After a combined change you cannot tell
    which axis broke the platform, and no partial rollback exists.
@@ -154,7 +155,7 @@ recreated.
   etcd and Galera may need recovery after restore. Shut down cleanly first.
 - A snapshot older than the cluster certificate validity cannot simply be
   booted and used; see the certificate notes in
-  [OKD node maintenance](../../operations/okd-node-maintenance.md). This matters most for a snapshot
+  [OKD node maintenance](../operations/okd-node-maintenance.md). This matters most for a snapshot
   taken during the first day of the cluster, when the certificates on disk
   are the initial ones valid for 24 hours.
 - Restoring only the OKD node while the compute node keeps newer state (or
@@ -172,9 +173,11 @@ recreated.
   control plane resource and a real service downgrade are derived from
   upstream source and documentation, not exercised.
 - Configuration reversal and the effect of disabling a service are covered
-  by the [operations](../../operations/index.md) pages, with their own status
+  by the [operations](../operations/index.md) pages, with their own status
   lines.
 
----
+## Related
 
-**Previous:** [Investigating a failed or stalled upgrade](03-failed-upgrade.md) · **Up:** [Operations](../../operations/index.md) · **Next:** [Backup and restore](../../operations/backup-and-restore.md)
+- [Backup and restore](../operations/backup-and-restore.md) — the backups to take before a change
+- [Risk register](risk-register.md) — the risks whose precautions start with a way back
+- [Pre-execution checklist](../operations/pre-execution-checklist.md) — save the starting point

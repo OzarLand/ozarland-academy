@@ -184,7 +184,7 @@ what it does not:
   ([manual changes reverted](docs/troubleshooting/manual-changes-reverted.md)).
 - **Rollback is different.** "Redeploy the previous tag" has no equivalent
   for three of the four version axes; the lab could not test a downgrade
-  ([rollback limitations](docs/lifecycle/04-rollback-limitations.md)).
+  ([rollback limitations](risk/rollback-limitations.md)).
 - **One node, one replica.** With one replica, a restart is an outage of that
   service of 20 to 60 seconds on the lab
   ([restart a service](operations/restart-a-service.md)). Nothing

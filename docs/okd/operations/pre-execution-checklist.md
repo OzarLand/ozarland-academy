@@ -214,5 +214,5 @@ last.
 ## Related
 
 - [Predict a change](predict-a-change.md) — what the change will trigger
-- [Rollback limitations](../docs/lifecycle/04-rollback-limitations.md) — what the way back cannot undo
+- [Rollback limitations](../risk/rollback-limitations.md) — what the way back cannot undo
 - [Backup and restore](backup-and-restore.md) — the state to save first

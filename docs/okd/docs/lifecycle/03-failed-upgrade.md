@@ -240,7 +240,7 @@ the OpenStack, operator and platform namespaces, pod logs, one directory
 per control plane service). Treat the result as sensitive and remove it
 when done.
 
-Then decide with [04-rollback-limitations.md](04-rollback-limitations.md):
+Then decide with [04-rollback-limitations.md](../../risk/rollback-limitations.md):
 in the lab, the realistic fallback is restoring the volume snapshots taken
 before the change.
 
@@ -292,4 +292,4 @@ Both should print nothing.
 
 ---
 
-**Previous:** [Upgrading the OpenStack operators](../../operations/upgrade-the-operators.md) · **Up:** [Operations](../../operations/index.md) · **Next:** [Rollback: what can and cannot be undone](04-rollback-limitations.md)
+**Previous:** [Upgrading the OpenStack operators](../../operations/upgrade-the-operators.md) · **Up:** [Operations](../../operations/index.md) · **Next:** [Rollback: what can and cannot be undone](../../risk/rollback-limitations.md)

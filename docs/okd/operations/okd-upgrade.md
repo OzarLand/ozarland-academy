@@ -190,7 +190,7 @@ Pre-checks, in order:
    issues) — or you accept this as an experiment.
 4. Backups: etcd, exported resources, and, because there is no downgrade,
    **volume snapshots of the lab VMs**
-   ([Backup and restore](backup-and-restore.md), [Rollback limitations](../docs/lifecycle/04-rollback-limitations.md)).
+   ([Backup and restore](backup-and-restore.md), [Rollback limitations](../risk/rollback-limitations.md)).
 5. Read the known issues of the target release (the OKD project tracks them
    in its issue tracker); several affect single-node clusters.
 

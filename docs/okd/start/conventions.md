@@ -114,8 +114,8 @@ names are the ones of the whole academy; their meaning here is the operator mode
 | `restarts-on-drift` | The command can roll pods, only if the rendered configuration changes. | The control plane copies each service template into the service resource (`openstack-operator/internal/openstack/keystone.go:130-138`); the service operator hashes its inputs (`keystone-operator/internal/controller/keystoneapi_controller.go:1997-2015`) and writes the hash into the pod template as `CONFIG_HASH` (`keystone-operator/internal/keystone/deployment.go:83-84`). Same inputs, same hash, no rollout [CODE]. |
 | `recreates-containers` | The command replaces pods, or containers on a compute node, whatever the configuration. | Deleting a pod; changing the image of a service, which the control plane writes into the service resource (`openstack-operator/internal/openstack/keystone.go:137`) [CODE]. |
 | `pulls-images` | Not used in this module: no operation only downloads images. | — |
-| `critical` | The page covers an operation rated Critical in the risk register. | The Severity column of the [Risk register](../docs/knowledge-base/index.md). |
-| `maintenance-window` | The corpus asks to plan the operation as a maintenance. | The Precautions of the risks that say "maintenance window". |
+| `critical` | The page covers an operation rated Critical in the risk register. | The Severity column of the [Risk register](../risk/risk-register.md#matrix): R14 and R15. |
+| `maintenance-window` | The study asks to plan the operation as a maintenance. | The Precautions of the risks that ask for a maintenance or a maintenance window: [R7](../risk/risk-register.md#r7), [R11](../risk/risk-register.md#r11), [R13](../risk/risk-register.md#r13). |
 | `recovery` | The page is a backup or recovery procedure. | `GaleraBackup` and `GaleraRestore` (`mariadb-operator/api/v1beta1/galerabackup_types.go`, `mariadb-operator/api/v1beta1/galerarestore_types.go`), etcd restore. |
 
 ## How pages are built
@@ -129,7 +129,7 @@ names are the ones of the whole academy; their meaning here is the operator mode
 - **Operation pages:** the impact classes are shown under the title, and the lab evidence of the page is stated under
   its introduction. Most pages follow seven numbered sections: initial symptoms (usually a need), read-only
   investigation, expected observations, root cause (the mechanism), resolution, verification, risks and precautions.
-  Risks are cited by number and link to the risk register.
+  Risks are cited by number (R1 to R24) and link to the [risk register](../risk/risk-register.md).
 - **Lab pages:** the [Installation](../docs/installation/index.md) runs the scripts of the lab; its pages say what each
   script does, with `lab/` citations.
 
