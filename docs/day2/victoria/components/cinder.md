@@ -80,7 +80,8 @@ example is keystone ([Reconfigure a single service
   creation/grants and the DB-sync bootstrap containers of most services [CODE].
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes),
   "Operational notes", nine items: no `host`/`backend_host`/`cluster` set in cinder.conf; cinder-volume restart impact;
-  cinder-backup restart; upgrade restarts every cinder-volume and cinder-backup at once; oddity: backup driver vs. ceph
+  cinder-backup restart; upgrade restarts every cinder-volume and cinder-backup at once, twice in Victoria (a second
+  restart lifts the RPC version pin); oddity: backup driver vs. ceph
   files; multipath is never configured; compute-host touchpoints; external Ceph needs cinder-volume and cinder-backup
   hosts in the `storage` group; the sanity check (if enabled) creates a 1 GB volume on every deploy/reconfigure.
 - [fact sheet C §8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#8-not-available-list),

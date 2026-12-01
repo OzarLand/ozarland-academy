@@ -1,6 +1,6 @@
 ---
 title: Technical findings
-description: The headline findings of the Kolla-Ansible victoria-eol source study, F1 to F16, each with its evidence and why it matters; F2 and F11 no longer hold in Victoria, F16 is new.
+description: The headline findings of the Kolla-Ansible victoria-eol source study, F1 to F17, each with its evidence and why it matters; F2 and F11 no longer hold in Victoria, F16 and F17 are new.
 tags: [evidence, loop-notify, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, docker]
 remember:
   - "Restart blast radius is per role-on-host, not per container: a nova-compute-only change restarts <code>nova_libvirt</code> and <code>nova_ssh</code>. <span class=\"ev ev-code\">CODE</span>"
@@ -39,11 +39,12 @@ The study consolidates three things. This page holds the first:
 > [!NOTE]
 > **Key answers**
 >
-> - **Sixteen headline findings ([F1–F16](#f1))**, each with its evidence and why it matters, among them loop-notify
+> - **Seventeen headline findings ([F1–F17](#f1))**, each with its evidence and why it matters, among them loop-notify
 >   amplification ([F1](#f1)), the ignored stop timeout ([F3](#f3)), same-tag image rebuilds ([F4](#f4)) and
 >   `reconfigure` = `deploy` ([F5](#f5)) ([Headline findings](#headline-findings)). Two Ussuri findings no longer hold
 >   in Victoria: the `-t common` no-op ([F2](#f2)) and the `ml2_conf.ini` merge into the OVS agent ([F11](#f11)). New in
->   Victoria: healthcheck settings are part of the container comparison ([F16](#f16)).
+>   Victoria: healthcheck settings are part of the container comparison ([F16](#f16)), and Octavia's
+>   auto-configuration is on by default and replaces operator-set amphora resource ids ([F17](#f17)).
 
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence
 labels](../start/conventions.md#evidence-labels). The study rests only on reading source code; no run against a host is
@@ -69,6 +70,7 @@ used as evidence.
 | [F14](#f14) | `kolla_set_configs --check` has blind spots |
 | [F15](#f15) | What the bootstrap containers run differs per image |
 | [F16](#f16) | Healthcheck settings are part of the container comparison (new in Victoria) |
+| [F17](#f17) | Octavia auto-configuration is on by default and overrides the amphora resource ids (new in Victoria) |
 
 <a id="f1"></a>
 
@@ -237,6 +239,16 @@ files ([R5](../risk/risk-register.md#r5)).
 | **Finding** | **New in Victoria.** `kolla_docker` takes a `healthcheck` parameter and `compare_container` compares it with the container's. Healthchecks are on by default (`enable_container_healthchecks: "yes"`, interval, timeout, retries and start period in `group_vars/all.yml`) for the containers of glance, heat, horizon, keystone, neutron, nova, nova-cell and placement. Any change of these settings, and any container created without a healthcheck (by Ussuri code) while one is now configured, counts as drift: the next deploy or reconfigure recreates the containers concerned, nova_compute, nova_libvirt and the Neutron agents on every compute included, with no other change. Turning healthchecks off (`test` = `NONE`) is also a difference for containers that have one |
 | **Evidence** | [CODE] `library/kolla_docker.py:210-215,356,550-572,909-954`; `group_vars/all.yml:175-181`; e.g. `roles/nova-cell/defaults/main.yml:12,247,299`, `roles/nova-cell/tasks/check-containers.yml:15` ([Kolla images §2.7](../concepts/kolla-images.md#27-healthcheck-scripts), [§6](../concepts/kolla-images.md#6-day-2-consequences) item 20) |
 | **Why it matters** | On an upgrade from Ussuri the images change as well, so these containers are recreated anyway. The comparison matters afterwards: a "harmless" global change of `enable_container_healthchecks` or of a `default_container_healthcheck_*` value is a fleet-wide restart of every API and agent of these roles, nova_libvirt included ([Q1](../troubleshooting/open-questions.md#q1)), in one handler flush unless batched ([Write config first, apply in controlled batches](../operations/controlled-batches.md)). Whether a run with unchanged settings always compares equal depends on how Docker stores the values [NOT AVAILABLE] |
+
+<a id="f17"></a>
+
+### F17 — Octavia auto-configuration is on by default and overrides the amphora resource ids
+
+| | |
+|---|---|
+| **Finding** | **New in Victoria.** `octavia_auto_configure` defaults to `yes`. With it on, `deploy` creates the amphora flavor, SSH keypair, security groups and management network/subnet itself, by the names in `octavia_amp_flavor`, `octavia_amp_security_groups` and `octavia_amp_network`, and `octavia.conf` takes `amp_image_owner_id`, `amp_boot_network_list`, `amp_secgroup_list` and `amp_flavor_id` from what it finds by those names. The operator's own `octavia_amp_*_id`/`_list` variables (the Ussuri way) are used only when auto-configuration is off. `upgrade` does not create anything: it only looks the resources up by name, and the defaults file itself says an upgrade from Ussuri must set `octavia_auto_configure: no` |
+| **Evidence** | [CODE] `roles/octavia/defaults/main.yml:193-197`; `roles/octavia/tasks/deploy.yml:4-5`, `roles/octavia/tasks/upgrade.yml:2-3`; `roles/octavia/tasks/prepare.yml:1-134`, `roles/octavia/tasks/get_resources_info.yml:64-67`; `roles/octavia/templates/octavia.conf.j2:88-106` |
+| **Why it matters** | An Ussuri deployment that set its amphora ids by hand and upgrades without reading the defaults keeps auto-configuration on: the upgrade looks for resources that do not exist under the default names, and a later `deploy` or `reconfigure` creates a second set of amphora resources and points new amphorae at them. What the upgrade does when the lookup finds nothing is [NOT AVAILABLE] |
 
 ## Related
 

@@ -20,7 +20,7 @@ a run and what stays open; the service card follows them.
   §2](../operations/reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects)
 
 No operation page gives a command line for the `horizon` tag. With defaults, `-t horizon` runs the haproxy horizon
-include, `common`, config, check-containers and, if anything changed, the horizon restart handler ([Tags
+include, config, check-containers (no `common` in Victoria: it is its own play) and, if anything changed, the horizon restart handler ([Tags
 §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), paragraph below the table).
 
 ### Impact and risk
@@ -116,4 +116,4 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 - [Kolla images §5.2](../concepts/kolla-images.md#52-horizon-static-assets) — when a start regenerates the static assets
 - [Components](index.md) — the other component pages
 
-[sheet-c-42]: ../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#42-horizon_services-ansibleroleshorizondefaultsmainyml2-69
+[sheet-c-42]: ../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#42-horizon_services-ansibleroleshorizondefaultsmainyml2-77

@@ -193,8 +193,7 @@ joining an existing cluster ("we don't want to wait for new nodes to fully sync"
 **Rolling semantics (FACT, from the Ansible source):** In a handler, each `(file, loop-item vars)` pair of a looped
 `include_tasks` becomes a separate `IncludedFile`, and skipped items add none (ansible 2.9.27
 `lib/ansible/playbook/included_file.py:51-56,80-82,92-95,175,191-209`). `_do_handler_run` processes the included files
-**one after another**, each on its own hosts (`lib/ansible/plugins/strategy/__init__.py:1046-1064`; the same logic is in
-ansible 2.8.20 `lib/ansible/playbook/included_file.py:50-54` and `lib/ansible/plugins/strategy/__init__.py:953-969`).
+**one after another**, each on its own hosts (`lib/ansible/plugins/strategy/__init__.py:1046-1064`).
 Each host runs only the item equal to its index modulo 4 in the `mariadb_port_alive_True` list
 (`handlers/main.yml:66-78`). Handler 5 therefore restarts in **4 sequential waves**: the hosts at index 0,4,8,..., the
 hosts at 1,5,9,..., the hosts at 2,6,... and the hosts at 3,7,.... NOT AVAILABLE: the order in which the waves run,

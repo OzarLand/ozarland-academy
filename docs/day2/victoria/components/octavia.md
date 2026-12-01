@@ -1,15 +1,17 @@
 ---
 title: Octavia
-description: Where the study covers Octavia (role octavia), which has no operation page of its own, from its fact sheet to the manual amphora resources and known bugs.
+description: Where the study covers Octavia (role octavia), which has no operation page of its own, from its fact sheet to the amphora resources it now creates and known bugs.
 tags: [octavia, upgrade, one-shot, dependencies, bugs, unknowns]
 ---
 
 # Octavia
 
 This page is the starting point for Octavia, the `octavia` role: the containers `octavia_api`, `octavia_health_manager`,
-`octavia_housekeeping` and `octavia_worker`, on the control nodes of the example inventory, selected by the tag
-`octavia`. The role creates no OpenStack resources: the amphora image, flavor, network and security group are all manual
-in Victoria ([Component dependencies §3](dependencies.md#3-control-plane-services)). The lists below say where the study
+`octavia_housekeeping` and `octavia_worker` (and `octavia_driver_agent`, new in Victoria, for the OVN provider), on the
+control nodes of the example inventory, selected by the tag `octavia`. New in Victoria: with `octavia_auto_configure`
+(default `yes`) the role creates the amphora flavor, keypair, security groups and management network itself; the
+amphora image and the certificates stay manual, the latter helped by `kolla-ansible octavia-certificates`
+([F17](../reference/findings.md#f17)). The lists below say where the study
 covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open;
 the service card follows them.
 
@@ -36,34 +38,35 @@ study says about running it is in fact sheet D: the plays the tag selects
 
 ### Before and after a run
 
-- [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": in Victoria the role does not create the
-  amphora flavor, image, keypair, lb-mgmt network, security group or certificates; `amp_boot_network_list`,
-  `amp_secgroup_list` and `amp_flavor_id` are empty by default, and no precheck validates them.
+- [fact sheet D §2.5][sheet-d-25], "OpenStack resources": with `octavia_auto_configure` on (the default) `deploy` and
+  `reconfigure` create the amphora flavor, keypair, security groups and lb-mgmt network by their configured names, and
+  `octavia.conf` takes their ids from them; the operator's `octavia_amp_*` id variables count only when it is off. The
+  amphora image and the certificates are not created. On an upgrade from Ussuri, set `octavia_auto_configure: no`
+  first, as the role's defaults say ([F17](../reference/findings.md#f17)).
 - [fact sheet D §2.6][sheet-d-26], health-manager network requirements: every octavia host (api, worker and housekeeping
   too) must have `octavia_network_interface` with an address, or templating fails; Kolla does not create the lb-mgmt
   interface, bridge or VLAN on the controllers.
 - [fact sheet D §2.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#23-task-flow):
-  `reconfigure` = `deploy`, so the DB sync and keystone registration re-run; `upgrade` does not run `register.yml`.
+  `reconfigure` = `deploy`, so the DB sync, keystone registration and resource creation re-run; `upgrade` does not run
+  `register.yml` and only looks the amphora resources up.
 - [fact sheet C §4.2][sheet-c-42]: enabling or disabling any service that has a horizon plugin (designate, octavia,
   magnum, …) changes the horizon container environment; the horizon container is then recreated on the next
   deploy/reconfigure even if no horizon config changed.
 
 ### Known limits and open points
 
-- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `octavia`: upgrade removes the
-  octavia admin role on `admin` without re-registering; no amphora resources are created. Status: [CODE].
-- [fact sheet D §2.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#23-task-flow): BUG
-  (consequence NOT AVAILABLE): if an operator kept Train behaviour with `octavia_service_auth_project: admin`, every
-  upgrade removes the role that register.yml granted. NOT AVAILABLE: whether Octavia service-auth then fails until the
-  next deploy/reconfigure re-adds the role.
+- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `octavia`. The Ussuri upgrade
+  bug (removal of the octavia admin role on `admin`) no longer holds in Victoria: the task is gone
+  ([fact sheet D §2.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#23-task-flow)).
+- [F17](../reference/findings.md#f17): auto-configuration on by default; NOT AVAILABLE: what an upgrade from Ussuri
+  does when it is left on and no resource carries the default names.
 - [fact sheet D §2.6][sheet-d-26]: adding or removing a health-manager host changes octavia.conf on all octavia hosts
   and restarts them. NOT AVAILABLE: whether the controller list is written into an amphora at boot, so that existing
   amphorae keep the old list until failover.
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
-  5: `heartbeat_key = insecure` is hard-coded; the amp network, secgroup and flavor are empty by default with no
-  precheck; the upgrade unconditionally removes the octavia admin role on the admin project; the HM precheck uses the
-  wrong address; the CA private key is copied to 3 services.
+  5: `heartbeat_key = insecure` is hard-coded; the HM precheck uses the wrong address; the CA private key is copied to
+  3 services. The Ussuri oddities "empty amphora resources" and "upgrade removes the admin role" no longer hold.
 - [fact sheet D §2.5][sheet-d-25]: if `enable_barbican`, the region and endpoint for the cert manager are set in
   `octavia.conf`. NOT AVAILABLE: whether TLS-terminated listeners need barbican.
 - [fact sheet D §8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#8-not-available-list):
@@ -76,8 +79,8 @@ study says about running it is in fact sheet D: the plays the tag selects
   creation/grants and the DB-sync bootstrap containers of most services [CODE].
 - [What is not known](../troubleshooting/what-is-not-known.md#in-the-fact-sheets): fact sheet D has its own
   NOT AVAILABLE list, and its §2.3, §2.5 and §2.6 are among the sections that contain NOT AVAILABLE marks.
-- [Open questions](../troubleshooting/open-questions.md) and [Findings](../reference/findings.md) have no entry on
-  Octavia.
+- [Open questions](../troubleshooting/open-questions.md) has no entry on Octavia; [Findings](../reference/findings.md)
+  has [F17](../reference/findings.md#f17).
 
 ## Service card
 
@@ -115,6 +118,6 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
   is near the end of the deployment order
 - [Components](index.md) — the other component pages
 
-[sheet-c-42]: ../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#42-horizon_services-ansibleroleshorizondefaultsmainyml2-69
-[sheet-d-25]: ../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#25-openstack-resources-kolla-creates-none
+[sheet-c-42]: ../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#42-horizon_services-ansibleroleshorizondefaultsmainyml2-77
+[sheet-d-25]: ../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#25-openstack-resources-kolla-creates-them-by-default-in-victoria
 [sheet-d-26]: ../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#26-health-manager-network-requirements

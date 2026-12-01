@@ -213,7 +213,7 @@ stops applying to them after the upgrade; such options belong in `neutron/openvs
 | **Likelihood** | Certain (if HA flag) |
 | **Severity** | High |
 | **Precautions** | Restart network nodes one at a time; fail routers over first |
-| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-18` |
+| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16` |
 
 <a id="r7"></a>
 

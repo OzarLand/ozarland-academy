@@ -20,7 +20,7 @@ The Victoria (Kolla-Ansible 11.x, tag `victoria-eol`) study is written. Lot 10 m
 ## Progress
 
 - Change map written (2026-12-01): X1 to X15, impact table of the 69 pages, ten lots, 10 points for the community.
-- Lots 1 to 10 written (2026-12-01); what they added is in [change-map.md](change-map.md), section 5.
+- Lots 1 to 8 written (2026-12-01); what they added is in [change-map.md](change-map.md), section 5.
 
 ## Release steps
 

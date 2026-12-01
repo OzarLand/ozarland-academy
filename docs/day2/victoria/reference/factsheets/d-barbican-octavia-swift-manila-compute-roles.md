@@ -16,8 +16,9 @@ kolla_docker semantics, service-ks-register, service-rabbitmq, service-images-pu
 as cross-references.
 
 Common facts used throughout:
-- Every role below has `tasks/main.yml` = `include_tasks: "{{ kolla_action }}.yml"`. Every role except `multipathd` has
-  a meta dependency on `common` (`ansible/roles/<role>/meta/main.yml`). `multipathd` has no `meta/` directory.
+- Every role below has `tasks/main.yml` = `include_tasks: "{{ kolla_action }}.yml"`. No longer as in Ussuri: no role
+  has a `meta/` directory in Victoria, so none has a meta dependency on `common`; `common` is a play of its own, tagged
+  `common` (`ansible/site.yml:111-122`).
 - Bootstrap containers are started with `kolla_docker action=start_container detach=False`. `remove_on_exit` defaults to
   `True` (`ansible/library/kolla_docker.py:1096`, `:875-877`), so a bootstrap container (DB sync) is created afresh and
   **re-runs on every deploy/reconfigure** for any role whose `deploy.yml` imports `bootstrap.yml`.
@@ -53,7 +54,8 @@ Default inventory: all three groups are children of `barbican`, which has `contr
 | barbican-worker | `barbican_worker` | barbican-worker | `true` | no haproxy |
 
 Keystone registration: service type `key-manager` (`:121-128`), user `barbican` with admin on `service` (`:130-134`),
-and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:140-144`, `tasks/register.yml:2-8`).
+and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:136-140`, `tasks/register.yml:2-8`). New in
+Victoria: `barbican_notification_topics` (ceilometer or searchlight) at `:145-149`.
 
 ### 1.3 Task flow per kolla_action
 
@@ -84,13 +86,15 @@ Handlers (`handlers/main.yml:2-45`): `recreate_or_restart_container` for each of
 
 - MariaDB: `sql_connection` (`templates/barbican.conf.j2:16`), DB created via `kolla_toolbox mysql_db/mysql_user`,
   delegated to `groups['barbican-api'][0]` (`tasks/bootstrap.yml:2-34`).
-- RabbitMQ: `transport_url = {{ rpc_transport_url }}` (`barbican.conf.j2:18`) and the notifications transport (`:73`).
+- RabbitMQ: `transport_url = {{ rpc_transport_url }}` (`barbican.conf.j2:18`) and the notifications transport (`:73`),
+  whose driver is `messagingv2` only when a notification topic is enabled (`:74-79`); new in Victoria,
+  `[oslo_messaging_rabbit]` TLS when `om_enable_rabbitmq_tls` (`:81-85`).
   Barbican does **not** use the `service-rabbitmq` role. In Victoria only `nova-cell` does
   (`ansible/roles/nova-cell/tasks/rabbitmq.yml`).
 - Memcached: `memcached_servers` loops over `groups['memcached']` (`barbican.conf.j2:70`).
 - Keystone: authtoken (`:56-66`). **Keystone notifications are coupled**: `[keystone_notifications] enable = True`,
   `topic = barbican_notifications` (`barbican.conf.j2:50-54`). The keystone role adds the `barbican_notifications` topic
-  when `enable_barbican` is set (`ansible/roles/keystone/defaults/main.yml:153-159`).
+  when `enable_barbican` is set (`ansible/roles/keystone/defaults/main.yml:155-159`).
 - Consumers: cinder (`ansible/roles/cinder/templates/cinder.conf.j2:204-207`), glance (`glance-api.conf.j2:146-149`),
   nova and nova-cell (`ansible/roles/nova-cell/templates/nova.conf.j2:235-238`, so **compute** `nova.conf` changes when
   barbican is enabled), octavia (`octavia.conf.j2:16-20`), magnum, tacker, murano.
@@ -120,31 +124,35 @@ Handlers (`handlers/main.yml:2-45`): `recreate_or_restart_container` for each of
 | Play | Lines | Hosts | Tags |
 |---|---|---|---|
 | haproxy LB include | `ansible/site.yml:307-311` | haproxy | `octavia` |
-| Apply role octavia | `ansible/site.yml:1148-1160` | `octavia-api`, `octavia-health-manager`, `octavia-housekeeping`, `octavia-worker`, `&enable_octavia_True` | `octavia`; serial kolla_serial |
+| Apply role octavia | `ansible/site.yml:1148-1160` | `octavia-api`, `octavia-health-manager`, `octavia-housekeeping`, `octavia-worker`, `&enable_octavia_True` (not `octavia-driver-agent`) | `octavia`; serial kolla_serial |
 
-Default inventory: all four groups are children of `octavia`, which is `control`
-(`ansible/inventory/multinode:236-237,650-663`).
+Default inventory: all five groups (four in Ussuri, plus `octavia-driver-agent`) are children of `octavia`, which is
+`control` (`ansible/inventory/multinode:236-237,650-663`).
 
 ### 2.2 Services (`ansible/roles/octavia/defaults/main.yml:2-48`)
 
 `octavia_api` (haproxy `octavia_api`/`octavia_api_external` on port 9876, **no `listen_port`, no tls_backend**),
-`octavia_health_manager`, `octavia_housekeeping`, `octavia_worker`. All have `enabled: true` and no privileged or
-special flags.
+`octavia_health_manager`, `octavia_housekeeping`, `octavia_worker`, all `enabled: true` with no privileged or special
+flags, and, new in Victoria, `octavia_driver_agent` (group `octavia-driver-agent`), enabled only with the OVN plugin
+(`:21-27`; `enable_octavia_driver_agent`, `ansible/group_vars/all.yml:691`). Oddity: the octavia play does not list
+`octavia-driver-agent` among its hosts (`ansible/site.yml:1150-1155`); the default inventory makes it a child of
+`octavia` (`ansible/inventory/multinode:653-654`), so the same hosts are targeted. Octavia has no container healthcheck
+in Victoria.
 Keystone: service type `load-balancer` (`:154-161`). User `octavia` is given admin on `service` **and** on
 `{{ octavia_service_auth_project }}`, default `service` (`:143-174`). Five `load-balancer_*` roles are created
-(`:43-48`, `tasks/register.yml:9-20`).
+(`:50-55`, `tasks/register.yml:9-20`).
 
 ### 2.3 Task flow
 
-- **deploy** (`tasks/deploy.yml:1-11`): register → config → check-containers → bootstrap (DB/user, then
-  `bootstrap_octavia` container) → flush.
-- **reconfigure** = deploy (`tasks/reconfigure.yml:2`), so the DB sync and keystone registration re-run.
-- **upgrade** (`tasks/upgrade.yml:1-24`): config → check-containers → bootstrap_service → flush → **"Removing octavia
-  user from admin project"** (`:11-24`, `os_user_role state: absent`, `project: {{ keystone_admin_project }}`, which is
-  `admin` per `all.yml:861`). Upgrade does **not** run register.yml.
-  - **BUG (consequence NOT AVAILABLE):** if an operator kept Train behaviour with `octavia_service_auth_project: admin`,
-    every upgrade removes the role that register.yml granted (`defaults/main.yml:171-174`). **NOT AVAILABLE:** whether
-    Octavia service-auth then fails until the next deploy/reconfigure re-adds the role.
+- **deploy** (`tasks/deploy.yml:1-17`): register → **`prepare.yml`, new in Victoria, when `octavia_auto_configure`
+  (default `yes`)** → config → check-containers → (clone) → bootstrap (DB/user, then `bootstrap_octavia` container) →
+  flush.
+- **reconfigure** = deploy (`tasks/reconfigure.yml:2`), so the DB sync, keystone registration and, with
+  `octavia_auto_configure`, the resource registration of `prepare.yml` re-run.
+- **upgrade** (`tasks/upgrade.yml:1-12`): `get_resources_info.yml` when `octavia_auto_configure` → config →
+  check-containers → bootstrap_service → flush. Upgrade does **not** run register.yml.
+  - **No longer holds in Victoria:** the Ussuri upgrade task "Removing octavia user from admin project" (and the bug it
+    caused when `octavia_service_auth_project` was `admin`) is gone from `upgrade.yml`.
 - `check.yml` is empty.
 
 ### 2.4 Config files and handlers (`tasks/config.yml`)
@@ -153,34 +161,44 @@ Keystone: service type `load-balancer` (`:154-161`). User `octavia` is given adm
 |---|---|---|
 | policy file | first-found in `{{node_custom_config}}/octavia/` (`:15-46`) | Restart `<svc>` |
 | config.json | `templates/<svc>.json.j2` (`:52-63`) | Restart `<svc>` |
-| `octavia.conf` (all 4 services) | merge: template → `global.conf` → `octavia.conf` → `octavia/<svc>.conf` → `octavia/<host>/octavia.conf` (`:65-83`) | Restart `<svc>` |
-| 4 PEM files: `client.cert-and-key.pem`, `client_ca.cert.pem`, `server_ca.cert.pem`, `server_ca.key.pem` | plain `copy` from `{{node_custom_config}}/octavia/` into worker (`:85-102`), housekeeping (`:104-121`) and health-manager (`:123-140`) | Restart that service |
+| `octavia.conf` (all 5 services) | merge: template → `global.conf` → `octavia.conf` → `octavia/<svc>.conf` → `octavia/<host>/octavia.conf` (`:65-83`) | Restart `<svc>` |
+| `octavia-worker/octavia_ssh_key` | New in Victoria: the private key of `octavia_amp_ssh_key` from `passwords.yml` (`etc/kolla/passwords.yml:208`), mode 0400, on worker hosts when `octavia_auto_configure` (`:85-95`) | **none** |
+| 4 PEM files: `client.cert-and-key.pem`, `client_ca.cert.pem`, `server_ca.cert.pem`, `server_ca.key.pem` | plain `copy` from `{{node_custom_config}}/octavia/` into worker (`:97-114`), housekeeping (`:116-133`) and health-manager (`:135-152`). New in Victoria, `kolla-ansible octavia-certificates` can generate them (`tools/kolla-ansible:167,460-462`) | Restart that service |
 
 Handlers (`handlers/main.yml:2-75`) use `recreate_or_restart_container` for each service. Volumes are passed without
 `reject('equalto','')`, which is harmless because kolla_docker skips empty volume strings
 (`ansible/library/kolla_docker.py:690-692`).
 
-### 2.5 OpenStack resources: Kolla creates none
+### 2.5 OpenStack resources: Kolla creates them by default in Victoria
 
-In Victoria the role does **not** create the amphora flavor, image, keypair, lb-mgmt network, security group or
-certificates. There are no `os_*` network/flavor/secgroup tasks anywhere in `ansible/roles/octavia/tasks/`, and there is
-no `octavia-certificates` command (`tools/kolla-ansible` has no octavia entry). The repo's own doc confirms this:
-"Currently in Kolla Ansible it is necessary to manually register the OpenStack resources required by Octavia"
-(`doc/source/reference/networking/octavia.rst:13-15`), followed by manual `flavor create`,
-`keypair create ... octavia_ssh_key`, `network create lb-mgmt-net`, and security group with tcp 22/9443 (`:85-135`).
-The template only consumes IDs:
-- `amp_boot_network_list = {{ octavia_amp_boot_network_list }}`, `amp_secgroup_list`, `amp_flavor_id`
-  (`templates/octavia.conf.j2:93-99`). All three are **empty by default** (`ansible/group_vars/all.yml:1003-1005`). **No
-  precheck validates them**: `tasks/precheck.yml:1-57` checks only ports and the 4 PEM files.
-- Hard-coded values: `amp_image_tag = amphora`, `amp_ssh_key_name = octavia_ssh_key` (`octavia.conf.j2:73,76`), and
-  `heartbeat_key = insecure` (`:78`), which is a **security oddity** with no variable to change it except an override
-  file.
-- `[certificates] ca_private_key_passphrase = {{ octavia_ca_password }}` (`:13-15`) must match the operator-generated
-  `server_ca.key.pem`.
+No longer as in Ussuri. With `octavia_auto_configure: yes`, the default (`defaults/main.yml:194-197`), every
+`deploy`/`reconfigure` runs `prepare.yml` through `kolla_toolbox` as the `octavia` user in
+`octavia_service_auth_project` (`defaults/main.yml:199-205`), `run_once` and delegated to `groups['octavia-api'][0]`:
+the amphora flavor `amphora` (1 vCPU, 1024 MB, 5 GB, private; `defaults/main.yml:218-223`), the keypair
+`octavia_ssh_key` from `octavia_amp_ssh_key` in `passwords.yml`, the security group `lb-mgmt-sec-grp` with ICMP, TCP 22
+and TCP 9443 (`defaults/main.yml:226-236`), and the network `lb-mgmt-net` with subnet `lb-mgmt-subnet`
+(`10.1.0.0/24`, DHCP, no gateway; `defaults/main.yml:259-269`) (`tasks/prepare.yml:2-134`). The amphora **image** is not
+created. `octavia.conf` then takes the IDs from the facts registered by those tasks (`templates/octavia.conf.j2:101-105`).
+With `octavia_auto_configure: no`, the template reads `octavia_amp_boot_network_list`, `octavia_amp_secgroup_list`,
+`octavia_amp_flavor_id` and `octavia_amp_image_owner_id` only if the operator defines them
+(`templates/octavia.conf.j2:88-100`); they are no longer defined in `group_vars/all.yml`.
+- **Upgrade from Ussuri:** the role's comment and the guide say to set `octavia_auto_configure: no` when upgrading from
+  Ussuri (`defaults/main.yml:195-196`; `doc/source/reference/networking/octavia.rst:396-398`). With the default `yes`,
+  `upgrade` runs `get_resources_info.yml`, which looks up the flavor, project, security groups and network **by Kolla's
+  default names** and takes the first result (`tasks/get_resources_info.yml:2-67`). [NOT AVAILABLE] Whether, on a cloud
+  whose resources were registered by hand under other names, the lookup fails or `octavia.conf` gets the wrong IDs
+  ([F17](../findings.md#f17)).
+- **No precheck validates the resources**: `tasks/precheck.yml:1-57` checks only ports and the 4 PEM files.
+- Hard-coded values: `amp_ssh_key_name = octavia_ssh_key` and `amp_image_tag = amphora` now come from variables
+  (`defaults/main.yml:187,189`; `octavia.conf.j2:85-86`), but `heartbeat_key = insecure` (`:78`) is still a **security
+  oddity** with no variable to change it except an override file.
+- `[certificates] ca_private_key_passphrase = {{ octavia_ca_password }}` (`:13-15`) must match `server_ca.key.pem`.
 - Barbican: if `enable_barbican`, the region and endpoint for the cert manager are set (`:16-20`). **NOT AVAILABLE:**
   whether TLS-terminated listeners need barbican.
-- Upgrades from Train: resources registered in `admin` must be re-registered in `service` (`octavia.rst:17-25`;
-  `defaults/main.yml:145-147`).
+- Train and earlier registered resources in `admin`; the default `octavia_service_auth_project` is `service`
+  (`defaults/main.yml:145-147`; `doc/source/reference/networking/octavia.rst:234-241`).
+- New in Victoria, `post-deploy` also writes `octavia-openrc.sh` on the deploy host when `enable_octavia`
+  (`ansible/post-deploy.yml:13-17`; `tasks/openrc.yml:2-9`).
 
 ### 2.6 Health-manager network requirements
 
@@ -193,8 +211,9 @@ The template only consumes IDs:
   family is missing on the host (`kolla_ansible/kolla_address.py:88-104`). The `[health_manager]` section is rendered
   into octavia.conf for **all four services**, so **every octavia host (api, worker and housekeeping too) must have
   `octavia_network_interface` with an address**, or templating fails.
-- Kolla does not create the lb-mgmt interface, bridge or VLAN on the controllers. The doc says to bridge it to OVS
-  manually (`doc/source/reference/networking/octavia.rst:153-166`).
+- Kolla does not create the lb-mgmt interface, bridge or VLAN on the controllers, even with `octavia_auto_configure`
+  (which creates the Neutron network only). The doc says to bridge it to OVS and give it an address on the management
+  subnet (`doc/source/reference/networking/octavia.rst:82-90`).
 - Precheck oddity: the HM free-port check uses `api_interface_address`, not `octavia_network_interface_address`
   (`tasks/precheck.yml:27-36`).
 - Adding or removing a health-manager host changes octavia.conf on all octavia hosts and restarts them
@@ -207,7 +226,9 @@ The template only consumes IDs:
 
 MariaDB (`octavia.conf.j2:39-43`), RabbitMQ rpc (`:6`) and notify (`:120-121`), memcached ×2 loops (`:57,73`), keystone
 (`:45-73`), and glance, neutron and nova via internal endpoints (`:134-147`). Topology is
-`octavia_loadbalancer_topology: "SINGLE"` (`all.yml:1002`).
+`octavia_loadbalancer_topology: "SINGLE"`, moved in Victoria from `group_vars/all.yml` to the role
+(`roles/octavia/defaults/main.yml:192`; `octavia.conf.j2:114`). New in Victoria: `[driver_agent]` and `[ovn]` sections
+for the OVN provider (`octavia.conf.j2:22-32`) and `[oslo_messaging_rabbit]` TLS (`:123-127`).
 
 ---
 
@@ -347,8 +368,8 @@ are under `manila` (control) (`:189-190,392-402`). `openvswitch` children includ
 - Linuxbridge agent: whenever `enable_manila` is set, **for any backend** (`neutron/defaults/main.yml:60`). This is an
   inconsistency.
 - Generic-driver share servers are plugged with `OVSInterfaceDriver` or `BridgeInterfaceDriver`
-  (`templates/manila-share.conf.j2:140-144`).
-- Ordering: the neutron play (`:761`) runs before manila (`:895`).
+  (`templates/manila-share.conf.j2:75-79`).
+- Ordering: the neutron play (`:750`) runs before manila (`:895`).
 
 ### 4.2 Services (`ansible/roles/manila/defaults/main.yml:2-43`)
 
@@ -385,30 +406,32 @@ Backends (`:138-163`): generic, hnas, cephfsnative, cephfsnfs, each gated by `en
 
 ### 4.5 Dependencies
 
-- MariaDB (`manila.conf.j2:27-31`), RabbitMQ rpc (`:22`) and notify (`:49-56`), memcached (`:47`).
+- MariaDB (`manila.conf.j2:27-31`), RabbitMQ rpc (`:22`) and notify (`:49-56`), memcached (`:47`); new in Victoria,
+  `[oslo_messaging_rabbit]` TLS (`:58-62`).
 - manila-share.conf additionally loops over memcached 3× and holds **glance, cinder, nova and neutron service-user
-  passwords** (`manila-share.conf.j2:73-135`).
+  passwords** (`manila-share.conf.j2:8-70`).
 - Ceph is external only: there is no ceph deployment role in Victoria. The config is supplied by the operator
   (`external_ceph.yml`).
 
 ### 4.6 Operationally notable
 
 - Kolla does not create share types, the service image or networks. `default_share_type = default_share_type` is
-  hard-coded (`manila-share.conf.j2:71`) and `service_image_name = manila-service-image` (`:150`).
+  hard-coded (`manila-share.conf.j2:6`) and `service_image_name = manila-service-image` (`:85`).
 - The generic backend's service-instance credentials default to `manila`/`manila` (`defaults/main.yml:135-136`,
-  `manila-share.conf.j2:148-149`).
-- Endpoints use `kolla_internal_fqdn` and `kolla_external_fqdn` directly (`defaults/main.yml:119-124`).
+  `manila-share.conf.j2:83-84`).
+- Endpoints use `kolla_internal_fqdn` and `kolla_external_fqdn` directly, through the new `manila_*_base_endpoint`
+  variables (`defaults/main.yml:119-130`).
 
 ---
 
 ## 5. Other roles that deploy containers onto `compute` hosts
 
-Default multinode membership (compute ∈): chrony (`multinode:58-63`), collectd (`:57-58`), telegraf (`:81-86`),
-monasca-agent (`:116-121`), cyborg and cyborg-agent (`:203-205,578-579`), iscsid (`:367-370`), ceilometer-compute and
-ceilometer-ipmi (`:555-559`), multipathd (`:619-621`), zun-compute and zun-cni-daemon (`:699-703`), skydive-agent
-(`:709-711`), prometheus-node-exporter and prometheus-cadvisor (`:744-765`), masakari-monitors (`:785-786`),
-ovn-controller-compute (`:781-782`). The kuryr play targets `compute` directly (`site.yml:771-780`). Hyper-V uses a
-separate `hyperv` group (`multinode:94-102`).
+Default multinode membership (compute ∈): chrony (`multinode:58-63`), collectd (`:65-66`), telegraf (`:89-94`),
+monasca-agent (`:114-119`), cyborg and cyborg-agent (`:198-200,584-585`), iscsid (`:373-376`), ceilometer-compute and
+ceilometer-ipmi (`:561-565`), multipathd (`:615-617`), zun-compute and zun-cni-daemon (`:698-702`), skydive-agent
+(`:708-710`), prometheus-node-exporter and prometheus-cadvisor (`:743-748,759-764`), masakari-monitors (`:784-785`),
+ovn-controller-compute (`:791-792`). The kuryr play targets `compute` directly (`site.yml:771-780`). The Ussuri
+`hyperv` group and the `nova-hyperv` role are gone in Victoria (X5).
 
 ### 5.0 Summary table (compute-side)
 
@@ -427,7 +450,6 @@ separate `hyperv` group (`multinode:94-102`).
 | skydive (no) | `skydive_agent` (privileged, netns, OVS socket) | `handlers/main.yml:17-31` | **Global**: etcd or analyzer hosts, analyzer hosts. **Cloud admin creds** | CPU cost of packet capture NOT AVAILABLE |
 | monasca (no) | `monasca_agent_collector` (pid host), `monasca_agent_forwarder`, `monasca_agent_statsd` | `handlers/main.yml:134,150,165` | Per-host | none |
 | chrony (**yes**, `all.yml:608`) | `chrony` (privileged) | `handlers/main.yml:2-16` | Per-host (VIP and external servers) | clock step at start NOT AVAILABLE (see 5.12) |
-| nova-hyperv (no; Windows `hyperv` group) | Windows services, not containers | `handlers/main.yml:2-15` (`win_service`) | **Global**: rabbit rpc and notify | nova-compute service restart |
 | (cross-ref) ovn | `ovn_controller` | ovn role | **Global**: `ovn-remote` = SB host list | out of scope |
 
 ### 5.1 ceilometer
@@ -652,18 +674,9 @@ separate `hyperv` group (`multinode:94-102`).
 
 ### 5.13 nova-hyperv
 
-- Play: `site.yml:748-757`, hosts `hyperv` (Windows/WinRM; `multinode:94-102`). It prints a deprecation warning,
-  "removed in Victoria" (`ansible/roles/nova-hyperv/tasks/main.yml:2-6`).
-- Uses `win_template`/`win_service` (`tasks/config.yml:1-39`, `handlers/main.yml:2-15`). nova_hyperv.conf includes
-  `transport_url = rpc_transport_url` (`templates/nova_hyperv.conf.j2:21`); neutron_hyperv_agent.conf has rpc and notify
-  (`templates/neutron_hyperv_agent.conf.j2:7,20`). These are **global**, so a rabbit change restarts the Windows
-  nova-compute.
-- **Bugs:**
-  - There is **no `upgrade.yml` or `deploy-containers.yml`**, so `include_tasks: "{{ kolla_action }}.yml"` fails for
-    upgrade and deploy-containers when hyperv is enabled.
-  - `copy-certs.yml` references the undefined `nova_hyperv_services` (`tasks/copy-certs.yml:6`).
-  - The role has a meta dependency on `common` (`meta/main.yml:3`), whose tasks are Linux/docker tasks. **NOT
-    AVAILABLE:** whether common runs, and fails, on the Windows `hyperv` hosts.
+No longer exists in Victoria: the `nova-hyperv` role, its play and the `hyperv` inventory group were removed, as the
+Ussuri role's deprecation warning announced (X5). The Ussuri bugs listed here (no `upgrade.yml`, the undefined
+`nova_hyperv_services` in `copy-certs.yml`, the `common` meta dependency on Windows hosts) therefore no longer apply.
 
 ### 5.14 Cross-reference: ovn-controller on compute
 
@@ -677,15 +690,14 @@ also lists the NB and SB DBs (`ansible/roles/neutron/templates/neutron_ovn_metad
 
 ### 6.1 grep `for host in groups` over `ansible/roles/*/templates`
 
-Memcached loops appear in: aodh, barbican, blazar, **ceilometer**, cinder, cloudkitty, congress, **cyborg**, designate,
+Memcached loops appear in: aodh, barbican, blazar, **ceilometer**, cinder, cloudkitty, **cyborg**, designate,
 freezer, glance, gnocchi, heat (×2), horizon, ironic (×2), karbor, keystone, magnum, manila (×4), masakari (api/engine
 only), mistral, murano, **neutron**, nova (×2), octavia (×2), panko, placement (×2), qinling, sahara, searchlight (×2),
 senlin, solum, swift (×2), tacker, vitrage (×2), watcher, **zun (×2)**.
 
 Other group loops:
 - certificates `tls-backend`; designate `designate-backend-bind9`/`designate-worker`/`designate-mdns`; elasticsearch;
-  haproxy-config backends; keepalived `haproxy`; keystone fernet-push `keystone`; galera `mariadb`; mongodb; nova-hyperv
-  wsgate `hyperv`; octavia `octavia-health-manager`; prometheus.yml (9 groups); rabbitmq; **skydive** agent and
+  haproxy-config backends; keepalived `haproxy`; keystone fernet-push `keystone`; galera `mariadb`; octavia `octavia-health-manager`; prometheus.yml (9 groups); rabbitmq; **skydive** agent and
   analyzer; storm and zookeeper `zookeeper`; **telegraf** `influxdb`.
 - Non-loop group references: `cinder.conf.j2:21` and `nova.conf.j2:58` use `groups['glance-api'] | length`; cinder
   coordination uses `groups['etcd'][0]` (`cinder.conf.j2:219`).
@@ -707,8 +719,7 @@ Other group loops:
 | `cyborg-agent/cyborg.conf` | cyborg_agent | rabbit rpc and notify, **memcached** | `cyborg.conf.j2:6,20,50` |
 | `skydive-agent/skydive.conf` | skydive_agent | etcd (or skydive-analyzer) hosts, analyzer hosts | `skydive-agent.conf.j2:14-29` |
 | `telegraf/telegraf.conf` | telegraf | influxdb hosts | `telegraf.conf.j2:14-24` |
-| `/etc/docker/daemon.json` (zun-compute, bootstrap-servers only) | dockerd (effect on the host's containers NOT AVAILABLE) | etcd hosts | `all.yml:139-140`; `baremetal/tasks/post-install.yml:63-68,138-142` |
-| Windows `nova.conf` and `neutron_hyperv_agent.conf` (hyperv group) | Windows nova-compute and neutron-hyperv-agent services | rabbit rpc (and notify) | `nova_hyperv.conf.j2:21`; `neutron_hyperv_agent.conf.j2:7,20` |
+| `/etc/docker/daemon.json` (zun-compute, bootstrap-servers only) | dockerd (effect on the host's containers NOT AVAILABLE) | etcd hosts | `all.yml:139-140`; `baremetal/tasks/post-install.yml:64-70,139-145` |
 
 Compute-side files with **no** cluster lists (per-host only): iscsid and tgtd config.json, multipath.conf,
 collectd.conf, chrony.conf (VIP only), node-exporter and cadvisor config.json, masakari-monitors.conf, kuryr.conf,
@@ -741,12 +752,15 @@ Conversely, **adding a compute** changes non-compute configs: prometheus.yml (pr
 4. Swift deploy never restarts on config or ring change (no notify anywhere; no-op handler at
    `swift/handlers/main.yml:2-4`). Reconfigure fails if any swift container is down (`reconfigure.yml:32-41`). The
    "rolling" upgrade stops all storage at once (`rolling_upgrade.yml:28-38`).
-5. Octavia: `heartbeat_key = insecure` is hard-coded (`octavia.conf.j2:78`). The amp network, secgroup and flavor are
-   empty by default with no precheck (`all.yml:1003-1005`). The upgrade unconditionally removes the octavia admin role
-   on the admin project (`octavia/tasks/upgrade.yml:11-24`). The HM precheck uses the wrong address
+5. Octavia: `heartbeat_key = insecure` is hard-coded (`octavia.conf.j2:78`). In Victoria `octavia_auto_configure: yes`
+   makes the role create the amphora flavor, keypair, security groups and network itself
+   (`octavia/defaults/main.yml:193-197`; `octavia/tasks/prepare.yml`), so the Ussuri "empty by default" oddity no
+   longer holds. The Ussuri upgrade step that removed the octavia admin role is gone; the upgrade now looks the
+   resources up by their default names when auto-configure is on (`octavia/tasks/upgrade.yml:2-3`), and the defaults
+   file itself tells operators upgrading from Ussuri to set `octavia_auto_configure: no` ([F17](../findings.md#f17)). The HM precheck uses the wrong address
    (`precheck.yml:27-36`). The CA private key is copied to 3 services (`config.yml:97-152`).
 6. Manila: CephFS secret on the command line on every deploy (`fix_cephfs_owner.yml:48-55`). Policy copy has no `become`
-   (`manila/tasks/config.yml:101-112`). Service-instance password defaults to `manila` (`defaults/main.yml:151`).
+   (`manila/tasks/config.yml:101-112`). Service-instance password defaults to `manila` (`defaults/main.yml:136`).
    Neutron host_in_groups for manila-share are asymmetric (OVS: generic only, `neutron/defaults/main.yml:35`; LB: any
    backend, `:60`).
 7. Masakari: policy-file dest uses a dict `item` (`masakari/tasks/config.yml:37`). No hostmonitor. instancemonitor uses
@@ -761,8 +775,8 @@ Conversely, **adding a compute** changes non-compute configs: prometheus.yml (pr
 11. iscsid runs at debug `-d 8` (`iscsi/templates/iscsid.json.j2:2`). The precheck tests port 3260 on iscsid hosts
     (`iscsi/tasks/precheck.yml:15-25`).
 12. multipathd has no meta, no dimensions, and no config override (`multipathd/tasks/config.yml:28-39`).
-13. nova-hyperv lacks `upgrade.yml` and `deploy-containers.yml`, and references the undefined `nova_hyperv_services`
-    (`nova-hyperv/tasks/copy-certs.yml:6`).
+13. No longer holds in Victoria: the nova-hyperv role, whose missing `upgrade.yml` and undefined
+    `nova_hyperv_services` were listed here in Ussuri, was removed (X5).
 14. Security spread onto compute: cloud admin credentials (skydive `skydive-agent.conf.j2:3-5,48-52`); DB credentials
     (zun `zun.conf.j2:24-28`, cyborg `cyborg.conf.j2:12-15`); unauthenticated docker TCP 2375 for zun (`all.yml:138`);
     cadvisor with rw `/var/run` (docker.sock) (`prometheus/defaults/main.yml:212`); default chrony to public pool
@@ -786,7 +800,8 @@ Conversely, **adding a compute** changes non-compute configs: prometheus.yml (pr
   `kolla_serial=0` versus a set `ANSIBLE_SERIAL`.
 - NOT AVAILABLE: Octavia amphora behaviour after a change in the health-manager host list.
 - NOT AVAILABLE: whether chrony steps the clock when it restarts on a drifted compute.
-- NOT AVAILABLE: whether common runs (and fails) on Windows hyperv hosts.
+- NOT AVAILABLE: what an upgrade from Ussuri does when `octavia_auto_configure` is left at `yes` and the existing
+  amphora resources do not carry the default names.
 - NOT AVAILABLE: whether ceilometer-ipmi can reach local IPMI without privileged mode or `/dev`.
 
 ## Related

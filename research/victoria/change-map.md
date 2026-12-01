@@ -289,3 +289,9 @@ evidence; the pages are the reference, this list is the working record.
 
 | Item | Change | Where it is now |
 |---|---|---|
+| F16 (lot 4) | Healthcheck settings are part of the `kolla_docker` container comparison: changing them, or the first Victoria run on containers created without one, recreates the containers of the eight roles concerned (X4) | `reference/findings.md` F16; `concepts/kolla-images.md` §2.7 |
+| X16 (lot 7) | `nova-api` (and the metadata API) runs under Apache `mod_wsgi` in Victoria (`roles/nova/templates/nova-api.json.j2:4`, `nova-api-wsgi.conf.j2`), with `KeepAliveTimeout` from `kolla_httpd_keep_alive` (X14) | `components/nova-deep-dive.md`; `operations/reconfigure-nova.md` |
+| R5, F11 (lot 7) | No longer hold: `ml2_conf.ini` is rendered only for neutron-server, no longer merged into the agents (X6) | `risk/risk-register.md` R5; `reference/findings.md` F11 |
+| F2, R25 (lot 3, lot 5) | No longer hold: `-t common` runs the common play (X1) | `reference/findings.md` F2; `risk/risk-register.md` R25 |
+| F17 (lot 8) | `octavia_auto_configure` (default `yes`) creates the amphora flavor, keypair, security groups and network by name and overrides the operator's `octavia_amp_*` ids; the defaults ask an upgrade from Ussuri to set it to `no`. The Ussuri upgrade task that removed the octavia admin role is gone (X12) | `reference/findings.md` F17; fact sheet D §2.3, §2.5, §7 item 5; `troubleshooting/known-bugs-and-limitations.md` |
+| X17 (lot 8) | nova-hyperv, congress and mongodb are gone from fact sheet D's host-list and bug lists (§6, §7 item 13 no longer holds); the Ussuri `site.yml` NOTE on bug 1546789 left with the nova-hyperv play (X5) | fact sheet D §5.13, §6, §7; `components/dependencies.md` §5 |

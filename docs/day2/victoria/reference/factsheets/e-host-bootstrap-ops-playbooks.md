@@ -7,9 +7,9 @@ tags: [bootstrap-servers, prechecks, destroy, mariadb-backup, mariadb-recovery, 
 # Fact sheet E
 
 Source: `kolla-ansible` at tag `victoria-eol` (HEAD `0ea4146`). All paths below are relative to the repo root.
-Ansible behaviour claims cite the **Ansible 2.9.27** source (as ansible 2.9.27 `lib/ansible/...`), and the Ansible
-2.8.20 source where the two versions are compared. Victoria pins Ansible to
-2.8–2.9 (`tools/kolla-ansible:58-65`, `test-requirements.txt:16`, `ansible/roles/prechecks/vars/main.yml:4-5`).
+Ansible behaviour claims cite the **Ansible 2.9.27** source (as ansible 2.9.27 `lib/ansible/...`). Victoria pins Ansible
+to 2.9 only (`tools/kolla-ansible:58-65`, `test-requirements.txt:16`, `ansible/roles/prechecks/vars/main.yml:4-5`), so the
+Ussuri comparisons with the Ansible 2.8.20 source no longer apply.
 
 Labels: **FACT** = read directly from the sources (cited): kolla-ansible, the kolla image repository (cited as kolla
 `docker/...`) or Ansible. **NOT AVAILABLE** = these sources do not establish it, often because it depends on Docker,
