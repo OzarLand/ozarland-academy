@@ -630,7 +630,9 @@ Since 2024.1 the role has three tasks. **Since 2025.1:** none of them notifies a
     (`group_vars/all/letsencrypt.yml:2`). An unquoted `enable_letsencrypt: yes` or `true` is a boolean, so the
     exemption, and Horizon's `acme_client_back` routing (`roles/horizon/defaults/main.yml:37,49,58,71`), are not
     rendered (Launchpad bug 2164956, fixed on `stable/2026.1` after 22.2.0 by commit `9c408e5af`). The quoted string
-    `"yes"` passes both this test and the `| bool` tests elsewhere [CODE].
+    `"yes"` passes both this test and the `| bool` tests elsewhere [CODE]. **Since 2026.2:** 23.0.0 tests
+    `enable_letsencrypt | bool` here (53) and in the Horizon frontends, so the boolean works
+    ([F29](../findings.md#f29)).
   - `tls_backend` adds `ssl verify required ca-file <haproxy_backend_cacert>` when `kolla_verify_tls_backend`, else
     `ssl verify none` (95-101).
 
@@ -1238,8 +1240,10 @@ from handlers**, i.e. when `ovsdpdk-db` restarts. It is not re-asserted on a pla
 
 **Since 2025.1:** no task notifies, and the backend files follow a new gate. **Since 2026.1:** a service
 marked `iterate` gets only the CA bundle, once per instance (`roles/service-cert-copy/tasks/main.yml:13-23`,
-`roles/service-cert-copy/tasks/iterated.yml:2-10`); in 22.2.0 only the OVN relays are marked `iterate`, and `ovn-db`
-does not import this role, so the path is unused.
+`roles/service-cert-copy/tasks/iterated.yml:2-10`). In 23.0.0 (as in 22.2.0) two services are marked `iterate`: the
+OVN Southbound relays, whose role `ovn-db` does not import this one, and `nova-compute-ironic` when
+`nova_multi_compute_ironic_config` is set (`roles/nova-cell/defaults/main.yml:75-76`), which nova-cell does import
+(`roles/nova-cell/tasks/copy-certs.yml:2-6`); this corrects the 2026.1 sheet, which named the relays only.
 
 | task (lines) | dest | when |
 |---|---|---|

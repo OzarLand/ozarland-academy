@@ -36,15 +36,15 @@ challenges:
       answer: 1
       explain: "Every play sets <code>max_fail_percentage</code> (default 100, which never stops a play early). ansible-core 2.21.7 compares the hosts failed in the current batch with the batch size and clears the failed-host list at the start of each batch, so failures do not add up across batches <span class=\"ev ev-code\">CODE</span>."
       see: "concepts/deployment-execution-flow/#5-batching-serial-and-its-interaction-with-order"
-    - q: "Why does <code>reconfigure -e kolla_serial=4</code> restart a service on every host at once in 2026.1?"
+    - q: "Why does <code>reconfigure -e kolla_serial=4</code> restart a service on every host at once in 2026.2?"
       options: ["Because <code>reconfigure</code> puts <code>kolla_serial=0</code> into its own extra vars, after yours, so 0 wins", "Because <code>kolla_serial</code> is only read from <code>globals.yml</code>", "It does not: it restarts four hosts at a time"]
       answer: 0
       explain: "F19 <span class=\"ev ev-code\">CODE</span>: the Python CLI's <code>Reconfigure</code> and <code>Upgrade</code> set <code>kolla_serial</code> to the constant <code>ANSIBLE_SERIAL = 0</code> after the operator's options. <code>deploy -e kolla_serial=4</code> runs the same tasks in batches of four."
       see: "operations/controlled-batches/#12-rolling-runs-with-kolla_serial-not-with-reconfigure"
-    - q: "In 2026.2, the container definitions no longer mount <code>/etc/timezone</code>. What does that do on the first run on Ubuntu hosts of a cloud deployed by 2025.1?"
-      options: ["Nothing: volumes are not compared", "Every container that 2025.1 created differs in its volumes, so the check recreates it", "Only the services whose config changed restart"]
+    - q: "In 2026.2, the container definitions no longer mount <code>/etc/localtime</code> and every container gets a <code>TZ</code> variable. What does that do on the first run on a cloud deployed by 2026.1?"
+      options: ["Nothing: volumes and environment are not compared", "Every container that 2026.1 created differs in its volumes and environment, so the check recreates it", "Only the services whose config changed restart"]
       answer: 1
-      explain: "R26 <span class=\"ev ev-code\">CODE</span>: the volumes are a compared parameter, and a parameter change recreates the container (stop, rm, create, start). The systemd unit text, by contrast, is unchanged since 2025.1 (F16)."
+      explain: "R26, F35 <span class=\"ev ev-code\">CODE</span>: the volumes and the environment are compared parameters, and a parameter change recreates the container (stop, rm, create, start). The systemd unit text, by contrast, is unchanged since 2025.1 (F16)."
       see: "risk/risk-register/#r26"
     - q: "You change only the <code>command</code> in a service's <code>config.json</code> and run <code>genconfig</code>, then <code>deploy-containers</code>. Is the new command applied?"
       options: ["No: the check never compares the command", "Yes: in 2026.1 <code>kolla_set_configs --check</code> reports a command that differs from <code>/run_command</code>, so the container restarts", "Only after a host reboot"]
@@ -62,10 +62,10 @@ challenges:
       answer: 1
       explain: "F18 <span class=\"ev ev-code\">CODE</span>: the HAProxy restart comes only from the loadbalancer play's final check, which runs with <code>-t haproxy</code>, <code>-t loadbalancer</code>, <code>-t keepalived</code> or no tag. Until then the change stays pending, and any such run applies it."
       see: "operations/reconfigure-a-service/#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure"
-    - q: "Before the first 2026.1 run on an Ubuntu host, how can you list the containers that will be recreated for the removed <code>/etc/timezone</code> volume (R26)?"
-      options: ["<code>kolla_set_configs --check</code> in each container: exit 1 marks them", "Read the mounts of each container with <code>docker inspect</code> and list those that still mount <code>/etc/timezone</code>", "<code>kolla-ansible genconfig</code>, then a diff of <code>/etc/kolla/</code>"]
+    - q: "Before the first 2026.2 run, how can you list the containers that will be recreated for the new <code>TZ</code> variable (R26)?"
+      options: ["<code>kolla_set_configs --check</code> in each container: exit 1 marks them", "Read the environment of each container with <code>docker inspect</code> and list those that have no <code>TZ</code>", "<code>kolla-ansible genconfig</code>, then a diff of <code>/etc/kolla/</code>"]
       answer: 1
-      explain: "The volume list is a container parameter, compared by <code>compare_container</code> <span class=\"ev ev-code\">CODE</span>. <code>kolla_set_configs --check</code> compares only the config files and the command, and <code>genconfig</code> writes no container definition."
+      explain: "The environment is a container parameter, compared by <code>compare_container</code> <span class=\"ev ev-code\">CODE</span>. <code>kolla_set_configs --check</code> compares only the config files and the command, and <code>genconfig</code> writes no container definition."
       see: "operations/predict-a-run/#2-the-first-20262-run-on-a-cloud-deployed-by-20261"
     - q: "You run <code>kolla-ansible deploy -i multinode -t nova -e kolla_serial=1</code> with the three <code>multinode</code> controllers. How many times does the <code>run_once</code> API DB sync run?"
       options: ["Once: it is <code>run_once</code>", "Three times: a <code>run_once</code> task runs once per batch of its play, and each batch is one controller", "Never: DB sync runs only on <code>upgrade</code>"]
@@ -83,12 +83,12 @@ challenges:
       answer: 2
       explain: "The logrotate config lists services by their <code>enable_*</code> flags <span class=\"ev ev-code\">CODE</span>. Only the <code>cron</code> play renders it, and in 2026.1 that play is tagged <code>cron</code> only (F2), so enabling a service with <code>-t &lt;svc&gt;</code> leaves it stale until <code>-t cron</code> or an untagged run."
       see: "risk/tags/#4-practical-consequences"
-    - q: "A 2025.1 cloud still has classic RabbitMQ queues. What does the 2026.1 code allow?"
-      options: ["Keeping them with <code>om_enable_rabbitmq_high_availability</code>", "Nothing else than quorum queues: the classic queues must be migrated before the first 2026.1 run", "Converting them during the first run"]
+    - q: "A cloud still has classic RabbitMQ queues. What does the 2026.2 code allow?"
+      options: ["Keeping them with <code>om_enable_rabbitmq_high_availability</code>", "Nothing else than quorum queues: the classic queues must be migrated before the first 2026.2 run", "Converting them during the first run"]
       answer: 1
       explain: "F17, R27 <span class=\"ev ev-code\">CODE</span>: quorum queues are the only choice in 2026.2. What oslo.messaging does with existing classic queues, and how long a manual migration takes, is <span class=\"ev ev-na\">NOT AVAILABLE</span> (Q16)."
       see: "risk/risk-register/#r27"
-    - q: "A cloud has <code>enable_octavia: yes</code>, the default amphora provider, and Valkey not enabled. What does 2026.1 do?"
+    - q: "A cloud has <code>enable_octavia: yes</code>, the default amphora provider, and Valkey not enabled. What does 2026.2 do?"
       options: ["It deploys Valkey automatically for the Octavia jobboard", "Nothing changes: the jobboard is off by default", "<code>prechecks</code> fails; <code>deploy</code>, <code>reconfigure</code> and <code>upgrade</code> do not run that assert and render the jobboard section anyway"]
       answer: 2
       explain: "This is R30 <span class=\"ev ev-code\">CODE</span>: <code>enable_octavia_jobboard</code> is on by default with the amphora provider, so <code>octavia.conf</code> lists the <code>valkey</code> hosts as jobboard backend; Redis is no longer an option. How Octavia behaves when they hold no Valkey is <span class=\"ev ev-na\">NOT AVAILABLE</span>."
@@ -132,16 +132,16 @@ from the easiest to the most detailed. You do not need to read everything at onc
 
 This study reads the sources of one tag, Kolla-Ansible 23.0.0, the 2026.2 release. It also describes what the move
 to 2026.2 does to a cloud that 2026.1 deployed, so several quiz items, and the "first 2026.2 run" items of [Ten things
-to know](ten-things-to-know.md), start from such a cloud. If your first cloud is new, for example the 2026.1 lab of the
-Academy's [Quick lab](../../../lab/variants/openstack-cloud/), you have no 2025.1 cloud and no earlier run to compare
-with: those items are not about your cloud, but the rest of the study is about the same release.
+to know](ten-things-to-know.md), start from such a cloud. If your first cloud is new, you have no 2026.1 cloud and no earlier
+run to compare with: those items are not about your cloud, but the rest of the study is about the same release. The
+Academy's [Quick lab](../../../lab/variants/openstack-cloud/) deploys 2026.1, the previous release.
 
 You can still learn from it. The five stages teach how Kolla-Ansible is built and how a command becomes tasks,
 restarts and risks. Start with [Conventions](conventions.md) to read the evidence labels. Then read
 [Repository architecture](../concepts/repository-architecture.md) and [Deployment execution
-flow](../concepts/deployment-execution-flow.md). Skip the "cloud deployed by 2025.1" parts on a first pass.
+flow](../concepts/deployment-execution-flow.md). Skip the "cloud deployed by 2026.1" parts on a first pass.
 
-Every statement here is code read in the 2026.1 sources, so the study gives no timings and no observed behaviour; what
+Every statement here is code read in the 2026.2 sources, so the study gives no timings and no observed behaviour; what
 a lab run has not confirmed is left for the community to confirm. The lab page gives the timings that were measured on
-2026.1 ([Quick lab](../../../lab/variants/openstack-cloud/), section "Releases"). They come from a lab run outside this
+2026.1, not 2026.2 ([Quick lab](../../../lab/variants/openstack-cloud/), section "Releases"). They come from a lab run outside this
 study, not from these sources.

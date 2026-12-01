@@ -1,7 +1,7 @@
 ---
 template: home.html
 title: Kolla-Ansible Academy
-description: "Source-level study of Kolla-Ansible 23.x (OpenStack 2026.1, tag 22.2.0): what each tag really executes and what commands do to a running platform."
+description: "Source-level study of Kolla-Ansible 23.x (OpenStack 2026.2, tag 23.0.0): what each tag really executes and what commands do to a running platform."
 tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 ---
 
@@ -36,7 +36,7 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 
     ---
 
-    Risk and impact: the 35 rated risks, what a tag really executes, and why a small change creates a large
+    Risk and impact: the 37 rated risks, what a tag really executes, and why a small change creates a large
     workload.
 
 - **[I want to understand how a run works](concepts/index.md)**
@@ -58,34 +58,38 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 Operator situations, from an incident to a failed VM deployment, are mapped to the pages to open first in [Start from a
 situation](start/find-it-fast.md#start-from-a-situation).
 
-## Since 2026.1
+## Since 2026.2
 
-What changes for an operator with 2026.1, and what a cloud deployed by 2025.1 meets on its first 2026.1 run, each with
+What changes for an operator with 2026.2, and what a cloud deployed by 2026.1 meets on its first 2026.2 run, each with
 the section that gives the evidence. The study reads the code only: what a lab run has not confirmed is left for the
 community to confirm, and feedback is welcome through an issue on the repository.
 
-- **Update `kolla_toolbox` first.** The `kolla_toolbox` module now needs the 2026.1 toolbox image; Keystone, database
-  and OVS tasks fail until the toolbox runs it, and the inventory groups `kolla-logs` and `kolla-toolbox` are renamed
-  ([F23](reference/findings.md#f23), [R34](risk/risk-register.md#r34)).
-- **Restarts without an operator change on the first run.** On Debian and Ubuntu every container created by 2025.1 is
-  recreated for the removed `/etc/timezone` volume; the messaging services render a new prefetch; Galera no longer
-  flushes the InnoDB log at each commit ([F30](reference/findings.md#f30)); overrides render with `lstrip_blocks`
-  ([F27](reference/findings.md#f27)). See [R26](risk/risk-register.md#r26) and [Predict and inspect a run
-  §2](operations/predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261).
-- **`-t common` reaches only half of the old play.** `common` is split into `logs`, `kolla_toolbox`, `cron` and
-  `fluentd`; `-t common` runs the first two only ([F2](reference/findings.md#f2), [R25](risk/risk-register.md#r25)).
-- **`prechecks` fails with the default registry.** Images from `quay.io/openstack.kolla` need `--use-test-images`
-  ([F26](reference/findings.md#f26)).
-- **New defaults and removals.** RabbitMQ 4.2, MariaDB 11.4 behind ProxySQL only, the Octavia jobboard on Valkey only,
-  the Neutron agent wrappers on by default ([F12](reference/findings.md#f12)); `influxdb`, `kuryr`, `redis`,
-  `telegraf`, `venus`, `zun` and `ironic-inspector` are no longer deployed ([Q19](troubleshooting/open-questions.md#q19)).
-- **Bugs of 22.2.0 to know.** `kolla-ansible check` misses unhealthy containers ([F25](reference/findings.md#f25)), a
-  boolean `enable_letsencrypt: true` drops the ACME routes ([F29](reference/findings.md#f29)), Nova cell mappings are
-  never updated ([F32](reference/findings.md#f32)), and an iSCSI backend without LVM loses `iscsid`
-  ([R35](risk/risk-register.md#r35)).
-- **Still as in 2025.1.** Only drifted containers restart, a service tag does not restart HAProxy, and `reconfigure`
+- **Every container is recreated on the first run.** No role mounts `/etc/localtime` any more and every container gets
+  a `TZ` variable, so each container that 2026.1 created differs and is recreated, on every OS family
+  ([F35](reference/findings.md#f35), [R26](risk/risk-register.md#r26), [Predict and inspect a run
+  §2](operations/predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261)).
+- **Keystone is down during its upgrade.** The API container is renamed `keystone_api`, and `upgrade` removes the old
+  `keystone` container on every Keystone host before the new one starts ([F34](reference/findings.md#f34),
+  [R36](risk/risk-register.md#r36)).
+- **Service passwords no longer reach Keystone by default.** `update_keystone_service_user_passwords` is now `false`
+  ([F36](reference/findings.md#f36)).
+- **Nova aggregates from the inventory.** Once one compute has an availability zone in the inventory, every `deploy`
+  and `reconfigure` purges hosts from all AZ aggregates ([F37](reference/findings.md#f37),
+  [R37](risk/risk-register.md#r37)).
+- **`prechecks` is stricter.** Debian bookworm and CentOS hosts are refused, ansible-core must be 2.20 or 2.21, and
+  internal database TLS needs `proxysql-ca.pem` ([F38](reference/findings.md#f38), [Fact sheet E
+  §5](reference/factsheets/e-host-bootstrap-ops-playbooks.md#5-ansiblerolesprechecks-kolla-ansible-prechecks)).
+- **Other changes.** MariaDB is deployed before the loadbalancer and checked node by node; RabbitMQ 4.3; the Neutron
+  legacy upgrade path, Infoblox and the OVN DHCP agent are gone; `glance_api` is privileged with `/dev` for iSCSI, Ceph
+  or VAST backends; log directories are declared in each `config.json` ([MariaDB](components/mariadb.md),
+  [Neutron](components/neutron.md), [Glance](components/glance.md), [Kolla images](concepts/kolla-images.md)).
+- **Bugs of 23.0.0 to know.** `kolla-ansible check` still misses unhealthy containers
+  ([F25](reference/findings.md#f25)), Nova cell mappings are never updated ([F32](reference/findings.md#f32)), and an
+  iSCSI backend without LVM loses `iscsid` ([R35](risk/risk-register.md#r35)). The boolean `enable_letsencrypt` bug of
+  22.2.0 is fixed ([F29](reference/findings.md#f29)).
+- **Still as in 2026.1.** Only drifted containers restart, a service tag does not restart HAProxy, and `reconfigure`
   and `upgrade` cannot be batched ([F1](reference/findings.md#f1), [F18](reference/findings.md#f18),
-  [F19](reference/findings.md#f19)).
+  [F19](reference/findings.md#f19)). The 2026.1 changes are on the [2026.1 study](../2026.1/).
 
 ## Frequently used procedures
 
@@ -109,7 +113,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 ## Before any production run
 
 - [Pre-execution checklist](operations/pre-execution-checklist.md) — the eight checks to make before every production
-  run, and what to add on the first 2026.1 run after 2025.1
+  run, and what to add on the first 2026.2 run after 2026.1
 - [Predict and inspect a run](operations/predict-a-run.md) — the commands that show what a run would target, render
   and restart
 - [Ten things to know before a production run](start/ten-things-to-know.md) — ten points, most of them with the
@@ -120,7 +124,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 <div data-portal-recent="8" markdown>
 
 Every change is in the
-[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/2026.1).
+[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/2026.2).
 
 </div>
 
@@ -158,26 +162,27 @@ linked section says, and the linked section is the reference.
 
 <img src="assets/images/S3-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds an open book, with a compass, route pins and a small lantern on the satchel and belt.">
 
-The portal is a source-level study of Kolla-Ansible `22.2.0` (`openstack/kolla-ansible`, tag `22.2.0`, commit
-`4b493ef`). All conclusions come from the 2026.1 implementation, not from older or newer releases ([Method and limits
-of the study](reference/method-and-limits.md)). The study of the previous release is the [2025.1
-study](../2025.1/).
+The portal is a source-level study of Kolla-Ansible `23.0.0` (`openstack/kolla-ansible`, tag `23.0.0`, commit
+`4b493ef`). All conclusions come from the 2026.2 implementation, not from older or newer releases ([Method and limits
+of the study](reference/method-and-limits.md)). The study of the previous release is the [2026.1
+study](../2026.1/).
 
 | Component | Version |
 |---|---|
-| OpenStack release | 2026.1 (`openstack_release: "2026.1"`, `group_vars/all/common.yml:309`) |
-| Kolla-Ansible | 23.x series, the 2026.1 series: tag `23.0.0`, commit `4b493ef` |
-| Kolla (images) | tag `22.2.0` of `openstack/kolla`, commit `27e4241` |
-| ansible-collection-kolla | branch `stable/2026.1`, commit `ab3f6c2`; the collection has no 2026.2 tag (`requirements.yml` pins the branch, `requirements.yml:5`) |
-| Ansible | ansible-core 2.21.7 (`requirements.txt:14` accepts 2.19.1 to 2.20) |
+| OpenStack release | 2026.2 (`openstack_release: "2026.2"`, `group_vars/all/common.yml:309`) |
+| Kolla-Ansible | 23.x series, the 2026.2 series: tag `23.0.0`, commit `4b493ef` |
+| Kolla (images) | tag `23.0.0` of `openstack/kolla`, commit `27e4241` |
+| ansible-collection-kolla | branch `stable/2026.2`, commit `ab3f6c2`; the collection has no 2026.2 tag (`requirements.yml` pins the branch, `requirements.yml:5`) |
+| Ansible | ansible-core 2.21.7 (`requirements.txt:14` accepts 2.20 and 2.21) |
 
-- **Source code only.** The study rests only on reading source code: kolla-ansible `22.2.0`, the kolla image
-  repository `22.2.0`, ansible-collection-kolla `stable/2026.1` and the ansible-core 2.21.7 source. The only Ansible
-  output used is its `--list-tags`/`--list-tasks` parse of the playbooks, and two Jinja conditions evaluated on a dummy
-  local inventory ([F28](reference/findings.md#f28), [F32](reference/findings.md#f32)); none of it runs against a host.
+- **Source code only.** The study rests only on reading source code: kolla-ansible `23.0.0`, the kolla image
+  repository `23.0.0`, ansible-collection-kolla `stable/2026.2` and the ansible-core 2.21.7 source. The only Ansible
+  output used is its `--list-tags`/`--list-tasks` parse of the playbooks; the two Jinja conditions of
+  [F28](reference/findings.md#f28) and [F32](reference/findings.md#f32) were evaluated on a dummy local inventory by
+  the 2026.1 study and are unchanged in 23.0.0. None of it runs against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.
 - **No container or VM behaviour is used as evidence.** Every statement about data-plane or VM impact is
-  [NOT AVAILABLE]. The Podman paths were read in the code only, and ansible-core 2.19 was not read. These points are
+  [NOT AVAILABLE]. The Podman paths were read in the code only, and ansible-core 2.20 was not read. These points are
   left for the community to confirm.
 
 The other limits are in [Limits of this study](reference/method-and-limits.md#limits-of-this-study).

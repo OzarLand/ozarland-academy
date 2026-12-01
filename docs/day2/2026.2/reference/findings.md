@@ -54,7 +54,7 @@ The study consolidates three things. This page holds the first:
 >   `2024.1-eom`, F18 to F22 on `2025.1-eom`, F23 to F33 on `22.2.0`), re-checked against `23.0.0`, each with its
 >   2026.2 evidence and why it matters, plus **five new 2026.2 findings** ([F34](#f34) to [F38](#f38))
 >   ([Headline findings](#headline-findings)).
-> - **Still hold in 2026.2:** same-tag image rebuilds ([F4](#f4)), `reconfigure` = `deploy` ([F5](#f5), now 53 of 54
+> - **Still hold in 2026.2:** same-tag image rebuilds ([F4](#f4)), `reconfigure` = `deploy` ([F5](#f5), now 50 of 51
 >   roles), global inputs in per-host files ([F6](#f6)), [F7](#f7) and [F10](#f10) (re-read in ansible-core 2.21.7),
 >   `--limit` not confining actions ([F8](#f8), with more delegated steps), sequential delegated facts ([F9](#f9), now
 >   with a variable to narrow them), [F12](#f12), [F15](#f15), the unit-file restart after an upgrade ([F16](#f16),
@@ -88,7 +88,7 @@ The study consolidates three things. This page holds the first:
 
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence
 labels](../start/conventions.md#evidence-labels). The study rests only on reading source code; no run against a host is
-used as evidence. Paths are relative to the kolla-ansible `22.2.0` checkout (commit `4b493ef`); paths prefixed
+used as evidence. Paths are relative to the kolla-ansible `23.0.0` checkout (commit `4b493ef`); paths prefixed
 `kolla` point into the kolla image repository (`23.0.0`, commit `27e4241`), and `ansible-core 2.21.7` into the
 Ansible source.
 
@@ -193,11 +193,11 @@ under a systemd unit whose `ExecStop` carries the graceful timeout, for Docker a
 
 ### F5 — `reconfigure` = `deploy`
 
-**Still holds in 2026.2** [CODE], in 53 of 54 roles (swift is gone; bifrost keeps its own logic).
+**Still holds in 2026.2** [CODE], in 50 of 51 roles (swift is gone; bifrost keeps its own logic; 53 of 54 in the 2026.1 study was a miscount, 22.2.0 also has 51).
 
 | | |
 |---|---|
-| **Finding** | **`reconfigure` = `deploy`** for 53 of the 54 roles that have a `tasks/reconfigure.yml` (only bifrost has its own logic). A reconfigure re-runs Keystone registration, DB creation/grants and the DB-sync bootstrap containers of the services. `bootstrap_neutron` is imported without any condition and runs on every `deploy` and `reconfigure`; the expand/contract path is only in `upgrade.yml` (since 2026.2 without a switch). No task tests `kolla_action == "reconfigure"` alone, so `deploy` and `reconfigure` run the same tasks, which is what makes `deploy -e kolla_serial=N` the batchable form of a reconfigure ([F19](#f19)) |
+| **Finding** | **`reconfigure` = `deploy`** for 50 of the 51 roles that have a `tasks/reconfigure.yml` (only bifrost has its own logic). A reconfigure re-runs Keystone registration, DB creation/grants and the DB-sync bootstrap containers of the services. `bootstrap_neutron` is imported without any condition and runs on every `deploy` and `reconfigure`; the expand/contract path is only in `upgrade.yml` (since 2026.2 without a switch). No task tests `kolla_action == "reconfigure"` alone, so `deploy` and `reconfigure` run the same tasks, which is what makes `deploy -e kolla_serial=N` the batchable form of a reconfigure ([F19](#f19)) |
 | **Evidence** | [CODE] `roles/*/tasks/reconfigure.yml` (e.g. `roles/nova-cell/tasks/reconfigure.yml:2-3`); `roles/neutron/tasks/deploy.yml:27-28`, `roles/neutron/tasks/bootstrap.yml:40-41`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/tasks/upgrade.yml:5-6` (rolling upgrade only, since 2026.2) ([Repository architecture §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)). One-shot containers counted from the code: `-t nova` starts 6 on `control01` when cell0 is mapped and the cell is unchanged (API DB sync, `map_cell0`, `list_cells` ×3, cell DB sync: `nova.yml:49-55`, `roles/nova/tasks/bootstrap.yml:58-62`, `roles/nova/tasks/map_cell0.yml:2-42, :83-85`, `roles/nova-cell/tasks/bootstrap.yml:45-49`, `create_cells.yml:2-5`, `discover_computes.yml:9-11,5-6`, `get_cell_settings.yml:2-21`), and **since 2025.1**, 1 more on the first compute, `libvirt_version_check` (`roles/nova-cell/tasks/version-check.yml:9-27`; 2 in 2026.1, with `nova_libvirt_script_check`); on `reconfigure -t neutron` the neutron role starts one, `bootstrap_neutron`, on the first `neutron-server` host (`roles/neutron/tasks/bootstrap_service.yml:20-21`). [NOT AVAILABLE] Totals for a run without a tag, which depend on the enabled services |
 | **Why it matters** | A "reconfigure" applies schema migrations if the image tag moved, for Neutron too (`neutron-db-manage … upgrade head` for neutron and each enabled subproject, kolla `kolla/docker/neutron/neutron-server/extend_start.sh:5-13`). There is never a "config only" path except `genconfig` + `deploy-containers` (`kolla_ansible/cli/commands.py:128-140`, `:264-275`) |
 
