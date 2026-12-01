@@ -114,7 +114,7 @@ architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteym
 | **Role-level tags** in `roles:` | `- { role: neutron, tags: neutron }` (`site.yml:692-693`). memcached has `tags: [memcache, memcached]` (`:413-414`); letsencrypt `tags: letsencrypt` (`:339-340`) | every task of the role. No role has a meta dependency in 2024.2 (no role under `ansible/roles/` has a `meta/` directory), so nothing else is pulled in |
 | **Task-level tags on `include_role`** | loadbalancer block: `include_role: {name: nova, tasks_from: loadbalancer}` with `tags: [nova, nova-api]` (`site.yml:252-258`) | the include statement only; see [§2.3](#23-include_role--tags-always-inside-the-haproxy-play-code) |
 | **`tags: always`** | gather-facts and group_by plays (`gather-facts.yml:26, :62`, `site.yml:75`). `import_role: loadbalancer-config` in 38 of the 39 `loadbalancer.yml` files. nova-cell's `loadbalancer.yml` reaches it through `import_tasks: proxy_loadbalancer.yml` → looped `include_tasks: cell_proxy_loadbalancer.yml` → `import_role`, with `tags: always` at every level (`roles/nova-cell/tasks/loadbalancer.yml:56, :93, :130`; `proxy_loadbalancer.yml:19`; `cell_proxy_loadbalancer.yml:12`). `roles/opensearch/tasks/register.yml:7`. `rabbitmq-upgrade.yml:16` | runs regardless of `--tags`, unless the enclosing dynamic include is skipped |
-| **Tags inside roles** | `nova/tasks/stop.yml:7` (`tags: nova`). `service-rabbitmq/tasks/main.yml:44-45` (`tags: [service-rabbitmq]`). `service-images-pull/tasks/main.yml:17-18`, `rabbitmq/tasks/precheck.yml:129, :189` (`rabbitmq-ha-precheck`), new `rabbitmq/tasks/version-check.yml:80` (`rabbitmq-version-check`). `roles/common/tasks/main.yml:2` carries no tag | – |
+| **Tags inside roles** | `nova/tasks/stop.yml:7` (`tags: nova`). `service-rabbitmq/tasks/main.yml:44-45` (`tags: [service-rabbitmq]`). `service-images-pull/tasks/main.yml:17-18`, `rabbitmq/tasks/precheck.yml:130, :190` (`rabbitmq-ha-precheck`), new `rabbitmq/tasks/version-check.yml:80` (`rabbitmq-version-check`). `roles/common/tasks/main.yml:2` carries no tag | – |
 | **Other playbooks** | `kolla-host.yml:13-14` (`baremetal`, role `openstack.kolla.baremetal`), `mariadb_backup.yml:9-10`, `mariadb_recovery.yml:9-10` (`mariadb`), `bifrost.yml:5-6` (`bifrost`) | – |
 
 The full per-play tag list is generated in [Generated inventory
@@ -192,7 +192,7 @@ This is why `-t keystone` can restart HAProxy: the `haproxy-config` task, import
 The loadbalancer play (the "haproxy play" of Ussuri) holds per-service `include_role` statements, 39 in 2024.2
 (`site.yml:122-323`), which are dynamic too. Their own tags (`keystone`, `nova`, …) only select the include statement:
 the included role's blocks get the `include_role` as parent (ansible-core 2.17.14
-`lib/ansible/playbook/role_include.py:104, :109-111`), which is skipped as in
+`lib/ansible/playbook/role_include.py:100, :105-107`), which is skipped as in
 [§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code), while `tags: always` matches any `--tags`
 (`lib/ansible/playbook/taggable.py:67-69`). For the work inside to run, 38 of the 39 `loadbalancer.yml` files wrap a
 single `import_role: loadbalancer-config` with `tags: always` (e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`), and
@@ -231,13 +231,13 @@ restarts every container of that role on that host.** Skipped items do not notif
 returns before `_ansible_notify` is set (`task_executor.py:478-483`).
 
 Applied to the real playbook [CODE]. An override that only touches `/etc/kolla/config/nova/nova-compute.conf` changes
-only nova-compute's `nova.conf` (`roles/nova-cell/tasks/config.yml:63-81`, source at `:78`;
+only nova-compute's `nova.conf` (`roles/nova-cell/tasks/config.yml:63-81`, source at `:72`;
 `roles/nova-cell/defaults/main.yml:485-491`). `kolla_set_configs --check` in `nova_compute` then exits 1 (kolla
-`docker/base/set_configs.py:37-40`, `:173-178`, `:240-242`, `:576-578`), so the `Check nova-cell containers` loop
+`docker/base/set_configs.py:37-40`, `:178-183`, `:245-247`, `:602-604`), so the `Check nova-cell containers` loop
 reports changed (`module_utils/kolla_container_worker.py:58-65`, `module_utils/kolla_docker_worker.py:146-172`,
 `library/kolla_container.py:425-426`; `roles/nova-cell/tasks/check-containers.yml:2-19`). Its executed items on a
 compute host with the defaults (`enable_nova_libvirt_container` true for the default `kvm`, `enable_nova_ssh: yes`,
-`enable_nova_fake: no`; `group_vars/all.yml:827, :829, :863, :1127`) are `nova-libvirt`, `nova-ssh` and `nova-compute`
+`enable_nova_fake: no`; `group_vars/all.yml:946, :948, :982, :1237`) are `nova-libvirt`, `nova-ssh` and `nova-compute`
 (`roles/nova-cell/defaults/main.yml:3-21, :53-64`), so the handlers restart `nova_compute`, **`nova_libvirt` and
 `nova_ssh`** on every compute host.
 
@@ -255,12 +255,12 @@ Kolla-Ansible 2024.2 accepts ansible-core 2.16 to 2.17 (`requirements.txt:14`). 
 
 With `kolla_serial` > 0, a `run_once` task runs once **per batch**, not once per play: each batch is a separate run of
 the play (ansible-core 2.17.14 `lib/ansible/executor/playbook_executor.py:179-188`), and `run_once` only ends the host
-loop inside that run (`lib/ansible/plugins/strategy/linear.py:181, :208-209`). This applies to bootstrap containers,
+loop inside that run (`lib/ansible/plugins/strategy/linear.py:178, :205-206`). This applies to bootstrap containers,
 Keystone registration and DB creation. It is not harmful for idempotent steps, but it multiplies the number of DB-sync
 containers and Keystone API calls ([fact sheet C, cross-cutting table][sheet-c-0]).
 
 With `kolla_serial=1` and the three controllers of the `multinode` inventory (`inventory/multinode:3-7`,
-`:99-100`, `:227-228`) [CODE]:
+`:99-100`, `:226-227`) [CODE]:
 
 - `nova_api_bootstrap` (`run_once`, no `delegate_to`, `roles/nova/tasks/bootstrap_service.yml:2-21`) runs 3 times,
   once per controller batch, and each time on that batch's host (once more when `map_cell0` reports changed,
@@ -326,7 +326,7 @@ from the exception below, every task that notifies a restart handler reports *ok
 The kolla source shows one exception, unchanged in 2024.2 (`set_configs.py` is identical in both kolla tags):
 `kolla_set_configs --check` exits 1 on every run for a `config_files` entry with `preserve_properties` and no `perm`, as
 soon as a matching file or subdirectory has been copied (the expected `perm` is then empty and never equals the actual
-mode; kolla `docker/base/set_configs.py:179-185, :205-210`; [Kolla images
+mode; kolla `docker/base/set_configs.py:184-190, :210-215`; [Kolla images
 §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)). So
 `prometheus_server` restarts on every deploy/reconfigure whenever `{{ node_custom_config }}/prometheus/extras/` holds
 files already copied into the container (`roles/prometheus/templates/prometheus-server.json.j2:16-21`;
@@ -336,7 +336,7 @@ destination is a plain mismatch (`set_configs.py:171-174`), so `--check` exits 1
 
 "common" means the `common` role (fluentd/cron/kolla_toolbox config, container check, `kolla_logs` volume). In 2024.2
 it runs only in the common play (`site.yml:88-103`), on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups,
-which are all children of `common` (`inventory/multinode:49-54, :203-213`). No other row runs it. A tag that selects a
+which are all children of `common` (`inventory/multinode:49-54, :202-212`). No other row runs it. A tag that selects a
 loadbalancer include can also restart `haproxy` if that frontend changed ([§2.2](#22-handlers-ignore-tags-code)).
 
 | Tag | Plays / roles selected | Tasks executed | Target hosts | Containers that can restart | Other side effects | Potential impact |
@@ -406,7 +406,7 @@ study](../reference/method-and-limits.md#limits-of-this-study)).
 | `baremetal` (`bootstrap-servers`) | `daemon.json`, `/etc/hosts`, packages, users | **yes** if `daemon.json` changes: the Docker restart (`state: restarted` unless `docker_systemd_reload`, default `false`, ansible-collection-kolla `roles/docker/handlers/main.yml:10-15`, `defaults/main.yml:65`) stops every container, `nova_libvirt` and OVS included ([R14](risk-register.md#r14)) | yes on controllers | yes | no on a live host unless `daemon.json` is unchanged; use `--limit` | – |
 
 Validation: `--list-tags` lists only the tags it can see statically (ansible-core 2.17.14
-`lib/ansible/cli/playbook.py:202, :221-224`; [list-tags-site.txt](../reference/listings/list-tags-site.txt)); tags
+`lib/ansible/cli/playbook.py:201, :220-223`; [list-tags-site.txt](../reference/listings/list-tags-site.txt)); tags
 that occur only inside dynamically included files, such as `service-rabbitmq` (reached through `include_role:
 nova-cell, tasks_from: bootstrap`, `nova.yml:85-88`), do not appear. `--list-tasks` cannot show the tasks inside roles,
 because they come from dynamic includes ([§2.6](#26---list-tasks-is-not-usable-for-kolla-code)). Use `genconfig` plus
@@ -455,7 +455,7 @@ run](../operations/predict-a-run.md); [Kolla images
 
    `--skip-tags haproxy` does not skip the letsencrypt play, which carries only `letsencrypt` (`site.yml:328-340`).
 5. **Tags do not change `kolla_action` logic.** For a given tag, `deploy` and `reconfigure` execute the same tasks (e.g.
-   `-t nova deploy` and `-t nova reconfigure`; [Repository architecture
+   `deploy -t nova` and `reconfigure -t nova`; [Repository architecture
    §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)). Apart from swift and bifrost, whose
    `reconfigure.yml` has its own logic, every role's `reconfigure.yml` imports or includes `deploy.yml` [CODE].
    Neutron's
@@ -482,7 +482,7 @@ Handlers run in **definition order** after `meta: flush_handlers` (end of `deplo
 | keystone | (Init keystone database upgrade, upgrade only) → Restart keystone-ssh → Restart keystone-fernet → Restart keystone → (Finish keystone database upgrade, upgrade only) | all hosts at once | `roles/keystone/handlers/main.yml:5-98`, [B §3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-2-3) |
 | nova | Restart nova-super-conductor → nova-scheduler → nova-api | skipped on upgrade when `nova_safety_upgrade` | `roles/nova/handlers/main.yml:2-54` |
 | nova-cell | Restart nova-conductor → novncproxy → spicehtml5proxy → serialproxy → nova-ssh → **nova-libvirt** (retries 5; with `libvirt_enable_sasl`, default `true`, notifies the two next) → Checking libvirt container is ready → Create libvirt SASL user → Reload libvirtd (host service, notified from `external_ceph.yml`) → nova-compute → nova-compute-ironic → fake → Wait for nova-compute services (upgrade only, `nova_compute_startup_delay` pause) | libvirt is restarted **before** nova-compute | `roles/nova-cell/handlers/main.yml:1-230`, `defaults/main.yml:569` |
-| neutron | one handler per agent/server; L3 agent: stopped agents started first, then running agents in host-list order, each loop item preceded by a `neutron_l3_agent_failover_delay` pause (default `0`: no spacing, `roles/neutron/defaults/main.yml:651`) | L3 agent only | `roles/neutron/handlers/main.yml`, `:90-157` |
+| neutron | one handler per agent/server; L3 agent: stopped agents started first, then running agents in host-list order, each loop item preceded by a `neutron_l3_agent_failover_delay` pause (default `0`: no spacing, `roles/neutron/defaults/main.yml:651`) | L3 agent only | `roles/neutron/handlers/main.yml`, `:90-158` |
 | openvswitch | Restart openvswitch-db-server (→ Waiting for openvswitch_db) → Restart openvswitch-vswitchd | – | `roles/openvswitch/handlers/main.yml:1-44` |
 
 ## Related

@@ -1,19 +1,19 @@
 ---
 title: Open questions
-description: The open questions of the 2024.2 study, Q1 to Q21, each with why it matters and its status, either not available from the sources or answered from them.
+description: The open questions of the 2024.2 study, Q1 to Q22, each with why it matters and its status, either not available from the sources or answered from them.
 tags: [unknowns, evidence, nova, libvirt, neutron, openvswitch, haproxy, keepalived, mariadb, rabbitmq, keystone, etcd, glance, swift, podman, bootstrap-servers, check-mode, scaling, images, one-shot]
 ---
 
 # Open questions
 
-The open questions of the study, Q1 to Q21. The summary table lists them, and each question has a section that gives
+The open questions of the study, Q1 to Q22. The summary table lists them, and each question has a section that gives
 why it matters and its status. Q1 to Q14 are the questions of the 2023.1 study, re-checked against the 2024.2 sources;
-Q15 to Q21 are there since 2024.1.
+Q15 to Q21 are there since 2024.1; Q22 is new in 2024.2.
 
 > [!NOTE]
 > **Key answers**
 >
-> - **Open questions [Q1–Q21](#q1):** all are [NOT AVAILABLE], except [Q14](#q14), which is answered from the source
+> - **Open questions [Q1–Q22](#q1):** all are [NOT AVAILABLE], except [Q14](#q14), which is answered from the source
 >   [CODE], the control-flow part of [Q6](#q6) and the handler part of [Q17](#q17), also answered from the source
 >   [CODE], and [Q10](#q10), answered in part: [F2](../reference/findings.md#f2) no longer applies, and ansible-core
 >   2.15 is not in these sources ([Questions](#questions)). [Q1](#q1) asks whether running VMs survive a
@@ -56,6 +56,7 @@ part. The others are [NOT AVAILABLE].
 | [Q19](#q19) | Since 2024.1: containers of removed services left on hosts |
 | [Q20](#q20) | Since 2024.1: what else drifts on the first 2024.1 run of a 2023.1 cloud |
 | [Q21](#q21) | Since 2024.1: RabbitMQ version before the upgrade, and the 3.12 step |
+| [Q22](#q22) | New in 2024.2: open database connections during the switch from HAProxy to ProxySQL |
 
 ## Questions
 
@@ -120,7 +121,7 @@ part. The others are [NOT AVAILABLE].
 |---|---|
 | **Question** | MariaDB rolling restart under load with a failure in wave 1: do later waves proceed? |
 | **Why it matters** | [R9](../risk/risk-register.md#r9) |
-| **Status** | **Control flow answered from the source** [CODE]. In 2024.2 the handlers only put the hosts into the `mariadb_restart` and `mariadb_start` groups, and separate plays with `serial: "33%"` restart them; no MariaDB play sets `any_errors_fatal`, and each sets `max_fail_percentage` from `mariadb_max_fail_percentage`, then `kolla_max_fail_percentage`, default 100 (`roles/mariadb/handlers/main.yml:55-72`, `mariadb.yml:18-52`). A node that fails its port or WSREP wait (`roles/mariadb/tasks/restart_services.yml:18-51`) marks only its own host failed. With the default of 100: when that is every host of the batch (always so with three nodes, one host per batch, ansible-core 2.17.14 `lib/ansible/utils/helpers.py:23-32`), ansible-core ends the playbook and the later batches are not restarted (`lib/ansible/executor/playbook_executor.py:202-207`, `:219-220`); when other hosts of the batch succeed, the next batch still restarts its nodes. **Since 2024.1:** with `-e mariadb_max_fail_percentage=0` (or `kolla_max_fail_percentage`), the first failed node marks the rest of its batch failed and ends the run before the next batch (`lib/ansible/plugins/strategy/linear.py:336-347`, `lib/ansible/executor/playbook_executor.py:194-196`) ([MariaDB](../components/mariadb.md#known-limits-and-open-points), [Controlled batches](../operations/controlled-batches.md), [fact sheet B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order)). [NOT AVAILABLE] Whether the failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the quorum and availability risk is |
+| **Status** | **Control flow answered from the source** [CODE]. In 2024.2 the handlers only put the hosts into the `mariadb_restart` and `mariadb_start` groups, and separate plays with `serial: "33%"` restart them; no MariaDB play sets `any_errors_fatal`, and each sets `max_fail_percentage` from `mariadb_max_fail_percentage`, then `kolla_max_fail_percentage`, default 100 (`roles/mariadb/handlers/main.yml:55-72`, `mariadb.yml:18-52`). A node that fails its port or WSREP wait (`roles/mariadb/tasks/restart_services.yml:18-51`) marks only its own host failed. With the default of 100: when that is every host of the batch (always so with three nodes, one host per batch, ansible-core 2.17.14 `lib/ansible/utils/helpers.py:23-32`), ansible-core ends the playbook and the later batches are not restarted (`lib/ansible/executor/playbook_executor.py:202-207`, `:217-218`); when other hosts of the batch succeed, the next batch still restarts its nodes. **Since 2024.1:** with `-e mariadb_max_fail_percentage=0` (or `kolla_max_fail_percentage`), the first failed node marks the rest of its batch failed and ends the run before the next batch (`lib/ansible/plugins/strategy/linear.py:336-347`, `lib/ansible/executor/playbook_executor.py:194-196`) ([MariaDB](../components/mariadb.md#known-limits-and-open-points), [Controlled batches](../operations/controlled-batches.md), [fact sheet B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order)). [NOT AVAILABLE] Whether the failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the quorum and availability risk is |
 
 <a id="q7"></a>
 
@@ -211,7 +212,7 @@ part. The others are [NOT AVAILABLE].
 | | |
 |---|---|
 | **Question** | How do the Podman worker, the Podman Python client, Podman and systemd behave on a real host when `kolla_container_engine: podman`? |
-| **Why it matters** | `kolla_container_engine` defaults to `"docker"` (`group_vars/all.yml:94`), and any other value makes `kolla_container` use the Podman worker (`library/kolla_container.py:415-420`), which talks to the Podman socket through the Podman Python client (`module_utils/kolla_podman_worker.py:21,73`) [CODE]. With Podman the worker writes and enables a systemd unit at creation for every container, one-shots included (`module_utils/kolla_podman_worker.py:595-603`), and stops every long-running container through its unit (`:575-593`); image pruning becomes a `podman image prune` command ([Update container images §1.2](../operations/update-container-images.md#12-prune-old-images)). Every Podman statement of the study is code-only ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container), [Limits of the study](../reference/method-and-limits.md#limits-of-this-study)) |
+| **Why it matters** | `kolla_container_engine` defaults to `"docker"` (`group_vars/all.yml:94`), and any other value makes `kolla_container` use the Podman worker (`library/kolla_container.py:415-420`), which talks to the Podman socket through the Podman Python client (`module_utils/kolla_podman_worker.py:21,73`) [CODE]. With Podman the worker writes and enables a systemd unit at creation for every container, one-shots included (`module_utils/kolla_podman_worker.py:595-603`), and stops every long-running container through its unit (`:673-691`); image pruning becomes a `podman image prune` command ([Update container images §1.2](../operations/update-container-images.md#12-prune-old-images)). Every Podman statement of the study is code-only ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container), [Limits of the study](../reference/method-and-limits.md#limits-of-this-study)) |
 | **Status** | [NOT AVAILABLE] The Podman Python client, Podman and systemd are not in these sources, and no Podman host was used |
 
 <a id="q16"></a>
@@ -282,9 +283,21 @@ part. The others are [NOT AVAILABLE].
 
 | | |
 |---|---|
-| **Question** | Which RabbitMQ version does a cloud run before its first 2024.1 run, and which image would a `kolla-ansible rabbitmq-upgrade 3.12` run with 2024.2 code find? |
-| **Why it matters** | `upgrade` now runs the version check first (`roles/rabbitmq/tasks/upgrade.yml:2`), which fails unless the running version is at most one minor version behind the target, or the step is 3.13 to 4.0 or 4.1, and names the `rabbitmq-upgrade` step to run first (`roles/rabbitmq/tasks/version-check.yml:45-65`) [CODE]. The 2024.2 `rabbitmq` image pins RabbitMQ 3.13 (kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), the 2023.1 one pinned 3.11, and the kolla 2024.2 tree has no `rabbitmq-3-12` image [CODE] ([RabbitMQ](../components/rabbitmq.md#before-and-after-a-run)) |
-| **Status** | [NOT AVAILABLE] The running version is a property of each cloud, and the registry content is not in these sources |
+| **Question** | Which RabbitMQ version does a cloud run before its first 2024.2 run, and how is a version step done with 2024.2 code? |
+| **Why it matters** | `upgrade` now runs the version check first (`roles/rabbitmq/tasks/upgrade.yml:2`), which fails unless the running version is at most one minor version behind the target, or the step is 3.13 to 4.0 or 4.1, and names the `rabbitmq-upgrade` step to run first (`roles/rabbitmq/tasks/version-check.yml:45-65`) [CODE]. The 2024.2 `rabbitmq` image pins RabbitMQ 3.13 (kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), as the 2024.1 one did, so a cloud on the 2024.1 default image passes the check. **New in 2024.2:** the failure message still says to run `kolla-ansible rabbitmq-upgrade <version>` (`roles/rabbitmq/tasks/version-check.yml:64`), but the Python CLI has no such command (`setup.cfg:49-73`); `ansible/rabbitmq-upgrade.yml` is still shipped [CODE] ([RabbitMQ](../components/rabbitmq.md#before-and-after-a-run)) |
+| **Status** | [NOT AVAILABLE] The running version is a property of each cloud, and the registry content is not in these sources. How a version step is meant to be run with the 2024.2 CLI (for example with `-p` and the shipped playbook) is to be confirmed by the community |
+
+<a id="q22"></a>
+
+### Q22 — Open database connections during the switch from HAProxy to ProxySQL
+
+**New in 2024.2.**
+
+| | |
+|---|---|
+| **Question** | When the first 2024.2 run switches the database load balancing from HAProxy to ProxySQL (`enable_proxysql` now defaults to `"yes"`), what happens to the open database connections of the services, and for how long are new ones refused? |
+| **Why it matters** | The loadbalancer play removes `services.d/mariadb.cfg` and restarts HAProxy, and deploys a `proxysql` container on the same hosts (`roles/loadbalancer/tasks/config.yml:52-62`, `roles/loadbalancer/defaults/main.yml:12-20`) [CODE]; every API depends on the database ([R33](../risk/risk-register.md#r33)) |
+| **Status** | [NOT AVAILABLE] Only a run can show it; to be confirmed by the community |
 
 ## Related
 

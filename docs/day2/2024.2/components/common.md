@@ -23,7 +23,7 @@ follows them.
 - **Scenario:** [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md)
 - **Command:** [Apply `common` changes (fluentd, cron, kolla_toolbox)
   §1.1](../operations/apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox):
-  `kolla-ansible -i multinode -t common reconfigure`, optionally with `--limit`
+  `kolla-ansible reconfigure -i multinode -t common`, optionally with `--limit`
 
 ### Impact and risk
 
@@ -105,7 +105,7 @@ Read in the 2024.2 sources and compared with 2023.1 [CODE]:
   `common_services` with `notify: "Restart {{ item.key }} container"` (`roles/common/tasks/check-containers.yml:2-15`),
   and so does the `config.json` task (`roles/common/tasks/config.yml:42-50`). In ansible-core 2.17.14 the loop result
   is changed when any item changed (`lib/ansible/executor/task_executor.py:122-128`), every executed item carries the
-  notification (`:816-820`), and the strategy saves the notifications of every item of a changed result
+  notification (`:809-813`), and the strategy saves the notifications of every item of a changed result
   (`lib/ansible/plugins/strategy/__init__.py:640-665`): a change for one container restarts all three on that host
   [CODE].
 - [F16](../reference/findings.md#f16): a common container whose systemd unit was written by 2023.1 code is reported as

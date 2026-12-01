@@ -10,7 +10,7 @@ impact: [restarts-on-drift, maintenance-window]
 What adding, removing or replacing a controller triggers on the rest of the platform through the `rabbitmq`,
 `memcached`, `keystone` and `etcd` groups, which are children of `control` in the default inventory. The page gives no
 command line and no verification steps: it states what restarts, with the risks R3 and R4, lists what restarts when
-`control04` is added and `-t nova,neutron reconfigure` is run, and says that Galera and RabbitMQ membership changes need
+`control04` is added and `reconfigure -t nova,neutron` is run, and says that Galera and RabbitMQ membership changes need
 their own procedures (2024.2 still has no automated member removal for them, while the rewritten etcd role can remove a
 deleted member when asked to).
 
@@ -64,7 +64,7 @@ The scenario section is written for the [assumed deployment](index.md#assumed-de
 ## 2. Change control-plane membership (add or remove a controller)
 
 [CODE] Adding `control04` to `control` (and therefore to `rabbitmq`, `memcached`, `mariadb`, `keystone`, `etcd`,
-…) and running `-t nova,neutron reconfigure`, read from the templates:
+…) and running `reconfigure -t nova,neutron`, read from the templates:
 
 - **Restarted on every compute:** nova_compute, nova_libvirt, nova_ssh, neutron_openvswitch_agent.
 - **Restarted on every controller:** all nova containers and neutron_server (`neutron-server` is a child of `control`,

@@ -135,7 +135,7 @@ Every kolla image inherits from kolla `docker/base/Dockerfile.j2` [CODE]:
 - Service users are added to group `kolla` (kolla `docker/macros.j2:50`). The base `sudoers` lets members of that
   group run two commands as root without a password, keeping their environment: `kolla_set_configs` and
   `kolla_copy_cacerts` (kolla `docker/base/sudoers:7,18,21`). It sets a `secure_path` that puts
-  `/var/lib/kolla/venv/bin` first (`:9`) and includes `/etc/sudoers.d` (`:23`), where many images add entries of their
+  `/var/lib/kolla/venv/bin` first (`:9`) and includes `/etc/sudoers.d` (`:26`), where many images add entries of their
   own, e.g. cinder-volume's `chown -R` and `chmod` (kolla `docker/cinder/cinder-volume/cinder_sudoers:2-5`, installed
   as `kolla_cinder_volume_sudoers`, `docker/cinder/cinder-volume/Dockerfile.j2:46`) and mariadb's
   `kolla_security_reset` (kolla `docker/mariadb/mariadb-server/mariadb_sudoers:1`). The `kolla_set_configs` entry
@@ -212,31 +212,31 @@ Without arguments, `kolla_set_configs` loads `/var/lib/kolla/config_files/config
 required; each `config_files` entry needs `source` and `dest`, plus `owner` and `perm` unless `preserve_properties`) and
 applies the strategy (kolla `docker/base/set_configs.py:250-265,284-304,551-569`) [CODE]:
 
-- `COPY_ALWAYS` (`:538-541`): defaults handling, copy and permissions on every start.
-- `COPY_ONCE` (`:542-551`): on the first start, defaults handling, copy, permissions and `mknod /configured`. On any
+- `COPY_ALWAYS` (`:554-557`): defaults handling, copy and permissions on every start.
+- `COPY_ONCE` (`:558-567`): on the first start, defaults handling, copy, permissions and `mknod /configured`. On any
   later start of the same container `ImmutableConfig` is raised with exit code 0: nothing is copied, permissions are not
   re-applied and `/run_command` keeps its first value. `kolla_start` continues normally.
-- Unset or any other value: `InvalidConfig`, exit 1 (`:552-553`).
+- Unset or any other value: `InvalidConfig`, exit 1 (`:568-569`).
 
-Defaults handling (`handle_defaults`, `:516-532`; unchanged since 2023.1), before the copy:
+Defaults handling (`handle_defaults`, `:532-548`; unchanged since 2023.1), before the copy:
 
-- The state lives in `/etc/kolla/defaults/state`, a JSON file in the container layer (`:32-33,429-434,437-449`).
-- **Restore** (`remove_or_restore_configs`, `:452-474`): for every destination recorded in the state, the file or tree
+- The state lives in `/etc/kolla/defaults/state`, a JSON file in the container layer (`:33-34,445-450,453-465`).
+- **Restore** (`remove_or_restore_configs`, `:468-490`): for every destination recorded in the state, the file or tree
   is deleted if it did not exist when it was recorded, or copied back from its saved original under
   `/etc/kolla/defaults/` if it did.
-- **Record** (`backup_configs`, `:477-513`): every `config_files` entry not yet in the state is added, but only if its
-  `source` path exists as written (`os.path.exists`, `:502`, so a glob source such as `extras/*` is never recorded, and
+- **Record** (`backup_configs`, `:493-529`): every `config_files` entry not yet in the state is added, but only if its
+  `source` path exists as written (`os.path.exists`, `:518`, so a glob source such as `extras/*` is never recorded, and
   an optional entry is recorded only once its source exists). A destination that exists at that moment, from the image
   or from a volume, is first saved under `/etc/kolla/defaults/<dest>`; one that does not exist is recorded as absent. A
-  destination already in the state is never re-recorded (`:494-495`).
+  destination already in the state is never re-recorded (`:510-511`).
 
-Copy, per `config_files` entry (`ConfigFile.copy`, `:136-163`):
+Copy, per `config_files` entry (`ConfigFile.copy`, `:141-168`):
 
 - The source is a glob. A non-optional entry that matches nothing raises `MissingRequiredSource` (exit 1). An optional
-  one is skipped silently (`:138-144`).
-- A `dest` ending in `/` means `dest/<basename of source>` (`:150-151`).
+  one is skipped silently (`:143-149`).
+- A `dest` ending in `/` means `dest/<basename of source>` (`:155-156`).
 - Unless `merge` is set, the destination is deleted first, a whole tree for a directory, then parent directories are
-  created (`:152-154`). Each file is still deleted before it is copied, `merge` or not (`:78-79`). In 2024.2 three
+  created (`:157-159`). Each file is still deleted before it is copied, `merge` or not (`:83-84`). In 2024.2 three
   Kolla-Ansible manifests use `merge`: Keystone's OIDC metadata and certificate directories
   (`roles/keystone/templates/keystone.json.j2:56-70`), nova-libvirt's `/etc/libvirt/secrets`
   (`roles/nova-cell/templates/nova-libvirt.json.j2:45-52`) and, since 2024.1, skyline-console's custom logos copied
@@ -244,16 +244,16 @@ Copy, per `config_files` entry (`ConfigFile.copy`, `:136-163`):
   `roles/*/templates/*.json.j2`).
 - Directory sources are copied recursively. Every directory and file gets the entry's `owner` and `perm` (so
   directories get the file mode, plus the execute bit wherever the read bit is set), or the source's mode and owner
-  with `preserve_properties` (`:78-103,119-134,364-371`).
-- An `OSError` during the copy is logged and re-raised: exit 2 (`:155-163,579-581`).
-- Finally `command` is written to `/run_command`, mode 0644 (`:311-321`).
+  with `preserve_properties` (`:83-108,124-139,370-377`).
+- An `OSError` during the copy is logged and re-raised: exit 2 (`:160-168,605-607`).
+- Finally `command` is written to `/run_command`, mode 0644 (`:316-326`).
 
 Permissions, per `permissions` entry (`handle_permissions`, `:334-386`):
 
-- `path` is a glob. A path that matches nothing is skipped without a warning (`:379`).
-- `owner` is `user[:group]`, the group defaulting to the user (`:324-331`). An unknown user or group raises
-  `KeyError`: exit 2 (`:341-343,579-581`).
-- `chown` always, `chmod` only if `perm` is given. A failing chown or chmod is only logged (`:351-377`).
+- `path` is a glob. A path that matches nothing is skipped without a warning (`:395`).
+- `owner` is `user[:group]`, the group defaulting to the user (`:329-336`). An unknown user or group raises
+  `KeyError`: exit 2 (`:347-349,605-607`).
+- `chown` always, `chmod` only if `perm` is given. A failing chown or chmod is only logged (`:357-383`).
 - With `recurse`, the same is applied to every directory and file below, one unconditional `os.chown` per entry
   (`:381-386`). Several manifests do this on data volumes ([§6](#6-day-2-consequences) item 10).
 
@@ -381,24 +381,24 @@ loads and validates `config.json` like a normal start, then calls `ConfigFile.ch
 
 ### 3.1 What is compared
 
-For each entry whose source glob matches something (`:220-242`) [CODE]:
+For each entry whose source glob matches something (`:225-247`) [CODE]:
 
-- **File source** (`_cmp_file`, `:165-198`): destination missing (drift), for `optional` entries too (`:166-169`);
+- **File source** (`_cmp_file`, `:170-203`): destination missing (drift), for `optional` entries too (`:171-174`);
   byte-for-byte content; mode, as the last four octal digits of `st_mode` against the entry's `perm` string; owner user
   and group names.
-- **Directory source** (`_cmp_dir`, `:200-218`): every file below, as above. For subdirectories the `relpath`
-  arguments are reversed (`:204-205`), so the mode checked is that of the destination's parent against the file
+- **Directory source** (`_cmp_dir`, `:205-223`): every file below, as above. For subdirectories the `relpath`
+  arguments are reversed (`:209-210`), so the mode checked is that of the destination's parent against the file
   `perm`. A directory source that contains a subdirectory therefore reports drift on every run.
-- **`preserve_properties` entries** carry no `perm` (`:64-72`), so the mode test always fails (`:182`) and they report
+- **`preserve_properties` entries** carry no `perm` (`:69-77`), so the mode test always fails (`:187`) and they report
   drift on every run. Example: `prometheus_server`'s `extras/*` entry whenever extras exist
   (`roles/prometheus/templates/prometheus-server.json.j2:16-21`).
 
 ### 3.2 What is never compared
 
-- `config.json`'s `command` and `permissions`: `--check` iterates only `config_files` (`:556-559`). A manifest with
+- `config.json`'s `command` and `permissions`: `--check` iterates only `config_files` (`:581-584`). A manifest with
   `"config_files": []`, like memcached's, whose settings are all in its command, always returns 0
   (`roles/memcached/templates/memcached.json.j2:2-3`).
-- Entries removed from `config.json`, and optional entries whose source no longer exists (`:226-227`), even while
+- Entries removed from `config.json`, and optional entries whose source no longer exists (`:231-232`), even while
   their old destination is still in the container.
 - Extra files in a destination directory, and the mode and owner of the destination directories themselves (for
   subdirectories `_cmp_dir` checks the mode of a directory above the destination instead, [§3.1](#31-what-is-compared)).
@@ -409,25 +409,25 @@ For each entry whose source glob matches something (`:220-242`) [CODE]:
 | Exit code | Raised when | What `kolla_container` does (Docker) | Day-2 meaning |
 |---|---|---|---|
 | 0 | Every listed entry matches. Also a manifest with empty `config_files`, and any difference confined to `command`, `permissions`, removed entries or optional entries without a source | no drift (`module_utils/kolla_docker_worker.py:169-170`) | "No drift" covers the listed files only. A `config.json`-only change written by `genconfig` makes neither `deploy-containers` nor a later run restart the container ([§6](#6-day-2-consequences) item 1) |
-| 1 | `ConfigFileBadState`: a listed file differs in content, mode or owner, or a destination is missing, `optional` entries included (e.g. a newly rendered nova-compute `release` file, `roles/nova-cell/templates/nova-compute.json.j2:52-58`). Also `MissingRequiredSource` (a non-optional source matches nothing, `set_configs.py:229-230`) and `InvalidConfig` (bad JSON, no `command`, an entry without `owner`/`perm`; `:245-260,286-290`) | drift: the handler restarts the container (`module_utils/kolla_docker_worker.py:171-172`) | Usually real drift; the restart copies the new file. For a missing source or an invalid `config.json` the restarted container then fails in `kolla_set_configs` at every start (errexit; what systemd then does is [NOT AVAILABLE], [§2.3](#23-kolla_set_configs-copy-and-permissions)). `preserve_properties` entries and directory sources with subdirectories return 1 on every run |
-| 2 | Any other exception (`set_configs.py:605-607`): a `config.json` that cannot be opened (`:285`, outside the inner `try`, e.g. run as a service user); a uid or gid with no passwd or group entry (`:188,193`) | raises: the check task fails on that host (`module_utils/kolla_docker_worker.py:178-181`, `library/kolla_container.py:427-429`) | An environment problem, not drift. Entries are checked in order and the first difference ends the check (`set_configs.py:581-584,602-604`) |
+| 1 | `ConfigFileBadState`: a listed file differs in content, mode or owner, or a destination is missing, `optional` entries included (e.g. a newly rendered nova-compute `release` file, `roles/nova-cell/templates/nova-compute.json.j2:52-58`). Also `MissingRequiredSource` (a non-optional source matches nothing, `set_configs.py:229-230`) and `InvalidConfig` (bad JSON, no `command`, an entry without `owner`/`perm`; `:250-265,291-295`) | drift: the handler restarts the container (`module_utils/kolla_docker_worker.py:171-172`) | Usually real drift; the restart copies the new file. For a missing source or an invalid `config.json` the restarted container then fails in `kolla_set_configs` at every start (errexit; what systemd then does is [NOT AVAILABLE], [§2.3](#23-kolla_set_configs-copy-and-permissions)). `preserve_properties` entries and directory sources with subdirectories return 1 on every run |
+| 2 | Any other exception (`set_configs.py:605-607`): a `config.json` that cannot be opened (`:290`, outside the inner `try`, e.g. run as a service user); a uid or gid with no passwd or group entry (`:193,198`) | raises: the check task fails on that host (`module_utils/kolla_docker_worker.py:178-181`, `library/kolla_container.py:427-429`) | An environment problem, not drift. Entries are checked in order and the first difference ends the check (`set_configs.py:581-584,602-604`) |
 | 137 | the exec was killed because the container exited | drift (`module_utils/kolla_docker_worker.py:173-177`) | the container is unstable; Kolla restarts it |
 | none | the exec call fails with a client error (container stopped or restarting) | drift (`module_utils/kolla_docker_worker.py:155-163`) | a stopped container is restarted by the next run |
 
 Read from `main` (kolla `docker/base/set_configs.py:587-608`) [CODE]: rc 0 for a match, for empty `config_files`
-with a changed `command` (`:556-559`), for an optional entry without a source (`:226-227`), and for a flat directory
-with an extra file in the destination (`_cmp_dir` walks the source only, `:200-218`); rc 1 for a content, mode or
-missing destination difference, optional or not (`:166-197`), a missing required source (`:224-225`), a
-`preserve_properties` entry (`:182`), a directory with a subdirectory (`:204-205`), a missing `command` (`:248-249`)
-and bad JSON (`:286-290`); rc 2 for a missing or unreadable `config.json` (`:285`).
+with a changed `command` (`:581-584`), for an optional entry without a source (`:231-232`), and for a flat directory
+with an extra file in the destination (`_cmp_dir` walks the source only, `:205-223`); rc 1 for a content, mode or
+missing destination difference, optional or not (`:171-202`), a missing required source (`:229-230`), a
+`preserve_properties` entry (`:187`), a directory with a subdirectory (`:209-210`), a missing `command` (`:253-254`)
+and bad JSON (`:291-295`); rc 2 for a missing or unreadable `config.json` (`:290`).
 
 **With Podman** (since 2024.1) the same exec runs as root, but the outcomes differ [CODE]
 (`module_utils/kolla_podman_worker.py:523-551`):
 
-- a container whose status is not `running` is reported as drift before any exec (`:432-433`);
-- rc 0 is no drift and rc 1 is drift (`:446-449`);
-- any other rc, 137 included, raises "Failed to compare container configuration", which fails the task (`:450-453`);
-- a client error from the API is drift (`:437-439`).
+- a container whose status is not `running` is reported as drift before any exec (`:527-528`);
+- rc 0 is no drift and rc 1 is drift (`:544-547`);
+- any other rc, 137 included, raises "Failed to compare container configuration", which fails the task (`:548-551`);
+- a client error from the API is drift (`:535-537`).
 
 ### 3.4 Running it by hand needs root
 
@@ -461,7 +461,7 @@ and is reached only through `deploy-bifrost`, `deploy-servers` and `upgrade-bifr
   `docker/base/set_configs.py:468-490,532-548,554-557`) [CODE]. So the destination of an entry dropped from
   `config.json`, or of an optional source that is gone, is removed (or reset to the original) at the next start,
   provided it was recorded. Exceptions [CODE]:
-  - Glob sources are never recorded (`:502`), so their destinations still stay, e.g. prometheus `extras/*`
+  - Glob sources are never recorded (`:518`), so their destinations still stay, e.g. prometheus `extras/*`
     (`roles/prometheus/templates/prometheus-server.json.j2:16-21`).
   - The state and the saved originals are in `/etc/kolla/defaults`, in the container layer (`:32-33`). A recreate
     starts a new state. A destination on a volume that already holds a file at the new container's first start is
@@ -652,7 +652,7 @@ and fwaas and venus were added (`:225-241`); Kolla-Ansible passes one `ENABLE_*`
 hash (`:206-223,243-259`). Since 2024.1, `compress` is tried up to five times, and if all five fail the script prints
 "The compress operation failed after 5 attempts." and runs `exit 1`, so the container start fails before httpd starts
 (`:245-257`) [CODE]. Kolla-Ansible sets `FORCE_GENERATE=yes` only with `horizon_dev_mode`
-(`roles/horizon/defaults/main.yml:25`). `/var/lib/kolla` is not a volume (`:123-129`), so the hash file lives in the
+(`roles/horizon/defaults/main.yml:25`). `/var/lib/kolla` is not a volume (`:123-128`), so the hash file lives in the
 container layer; only the start script writes it (`HASH_PATH`, kolla `docker/horizon/extend_start.sh:6,258`). A
 recreate (new image, changed parameters) or a settings change therefore makes the next start regenerate the assets; a
 plain restart with unchanged settings does not [CODE]. [NOT AVAILABLE] How long such a start takes, and why

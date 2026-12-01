@@ -19,8 +19,8 @@ the sections listed under [Related](#related).
 > it on production.
 
 ```bash
-kolla-ansible -i multinode stop --yes-i-really-really-mean-it -t heat --limit control03
-kolla-ansible -i multinode destroy --yes-i-really-really-mean-it   # never on production
+kolla-ansible stop -i multinode --yes-i-really-really-mean-it -t heat --limit control03
+kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on production
 ```
 
 - **Confirmation.** Both refuse to run without `--yes-i-really-really-mean-it` [CODE] (kolla-ansible
@@ -44,11 +44,11 @@ kolla-ansible -i multinode destroy --yes-i-really-really-mean-it   # never on pr
   default(100) }}` (e.g. `site.yml:96-99`, `destroy.yml:4-7`) [CODE]. With the default 100, a host that fails drops
   out and the others carry on: ansible-core 2.17.14 breaks a play only when the failed hosts of the current batch
   exceed that share of the batch, and otherwise stops the playbook only when every host of a batch failed
-  (`lib/ansible/plugins/strategy/linear.py:335-349`, `lib/ansible/executor/playbook_executor.py:196-209, :219-220`).
+  (`lib/ansible/plugins/strategy/linear.py:335-349`, `lib/ansible/executor/playbook_executor.py:194-207, :217-218`).
   `stop` passes no `kolla_serial` and `destroy.yml` sets no `serial`, so each play runs its hosts in one batch
   (`kolla_ansible/cli/commands.py:272-294`, `destroy.yml:2-9`). A lower value (`kolla_max_fail_percentage`, or
   `destroy_max_fail_percentage` for `destroy`) ends the run once the share is exceeded; the check comes after the
-  task has run on every host of the batch (`lib/ansible/plugins/strategy/linear.py:198, :218-219, :336-350`), so it
+  task has run on every host of the batch (`lib/ansible/plugins/strategy/linear.py:195, :215-216, :335-349`), so it
   stops the following tasks and plays, not the task that failed.
 - **What `destroy` runs.** The role runs, in order, a check that `sudo <engine> ps` works, `tools/cleanup-containers`,
   `tools/cleanup-images` (only with images included) and `tools/cleanup-host` (`roles/destroy/tasks/main.yml:2-8`,

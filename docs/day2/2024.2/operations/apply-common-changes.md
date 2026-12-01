@@ -8,7 +8,7 @@ impact: [restarts-on-drift]
 # Apply `common` changes (fluentd, cron, kolla_toolbox)
 
 How to push changes of the `common` role (fluentd, cron, kolla_toolbox) to hosts. In 2024.2 `common` is still a play
-of its own, tagged `common`, so `-t common reconfigure` reconfigures every host of the `common` group. Since 2024.1,
+of its own, tagged `common`, so `reconfigure -t common` reconfigures every host of the `common` group. Since 2024.1,
 the role's config step first makes sure the fluentd image is on each host and reads its labels.
 
 The page uses the definition of [drift](index.md#drift) of the Operations hub.
@@ -16,7 +16,7 @@ The page uses the definition of [drift](index.md#drift) of the Operations hub.
 > [!NOTE]
 > **Key answers**
 >
-> - **`-t common reconfigure` reconfigures every common host** [CODE] ([§2](#2-the-tag-does-nothing)). `common` reaches
+> - **`reconfigure -t common` reconfigures every common host** [CODE] ([§2](#2-the-tag-does-nothing)). `common` reaches
 >   a
 >   host only through the "Apply role common" play: a run without tags, or a run whose tags include `common`
 >   ([§3](#3-how-common-actually-reaches-hosts)). `-t nova` or `-t neutron` do not bring it along.
@@ -35,13 +35,13 @@ The page uses the definition of [drift](index.md#drift) of the Operations hub.
 
 ```bash
 # 2024.2: common is its own play, tagged common (site.yml:88-103)
-kolla-ansible -i multinode -t common reconfigure
-kolla-ansible -i multinode -t common reconfigure --limit 'compute[0:49]'
+kolla-ansible reconfigure -i multinode -t common
+kolla-ansible reconfigure -i multinode -t common --limit 'compute[0:49]'
 ```
 
 - The play targets the groups `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`, all children of `common`
   (control, network, compute, storage, monitoring) in the shipped inventory [CODE] (`site.yml:88-103`;
-  `inventory/multinode:49-54`, `:203-213`). It runs with `serial: kolla_serial` (`site.yml:95`), so `ANSIBLE_SERIAL`
+  `inventory/multinode:49-54`, `:202-212`). It runs with `serial: kolla_serial` (`site.yml:95`), so `ANSIBLE_SERIAL`
   batches it (`kolla_ansible/cli/commands.py:126`). Since 2024.1, the play also sets `max_fail_percentage` from
   `common_max_fail_percentage`, then `kolla_max_fail_percentage`, then 100 (`site.yml:96-99`); with the default 100 it
   never stops the play early ([Controlled batches](controlled-batches.md)).
@@ -132,7 +132,7 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
   - cron: log rotation is delayed.
   - kolla_toolbox: no service template references it (only `roles/common/templates/kolla-toolbox.json.j2` names it
     under `roles/*/templates`); Kolla's own tasks use it through the `kolla_toolbox` module, which fails when the
-    container is not running (`library/kolla_toolbox.py:150-153`, `:206-216`) [CODE]. Its new command exits 0 on TERM
+    container is not running (`library/kolla_toolbox.py:150-153`, `:208-218`) [CODE]. Its new command exits 0 on TERM
     or QUIT (kolla `docker/kolla-toolbox/kolla_toolbox.sh:3-16`).
   - **VM and API impact:** [NOT AVAILABLE]. None of the three is a container that [Tags
     §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) traces to running

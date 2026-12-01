@@ -120,7 +120,7 @@ Common mechanics that apply to every role below (all verified in code):
 | certificates | separate playbook `ansible/certificates.yml:1-11` (`kolla-ansible certificates`, `kolla_ansible/cli/commands.py:176-184`) | `localhost` | none | none |
 
 - **Every play in scope also sets `max_fail_percentage`** (default 100), e.g. `site.yml:111-114`, `:408-411`,
-  `:632-635`, `:647-650`, `:663-666` (see common mechanics). The certificates play does not
+  `:628-631`, `:643-646`, `:659-662` (see common mechanics). The certificates play does not
   (`ansible/certificates.yml:8-11`).
 - **Pattern groups.** The `enable_*` pattern groups are created by `group_by` in `site.yml:20-75`:
   - loadbalancer line 48 (`enable_loadbalancer` = haproxy or keepalived or proxysql enabled, `group_vars/all.yml:844`),
@@ -274,7 +274,7 @@ Inside the container:
   - `listen stats` is on `api_interface_address:haproxy_stats_port` (1984) (36-43; `group_vars/all.yml:436`).
   - **New:** `listen metrics` on `api_interface_address:prometheus_haproxy_exporter_port` (9101) with HAProxy's
     built-in `prometheus-exporter`, when `enable_prometheus_haproxy_exporter` (45-50), which defaults to
-    `enable_haproxy` (`group_vars/all.yml:567, :1213`).
+    `enable_haproxy` (`group_vars/all.yml:671, :1320`).
   - `frontend status` (monitor-uri) is on `api_interface_address:61313` and, when it differs, on `VIP:61313` (52-58).
   - `haproxy_monitor_port: "61313"` (`group_vars/all.yml:437`).
 - **keepalived.conf.j2** (`roles/loadbalancer/templates/keepalived/keepalived.conf.j2`), unchanged from 2023.1:
@@ -330,7 +330,7 @@ Other properties:
   is on no loadbalancer host), every host is grouped as a backup and all of them stop and start haproxy at once; the
   master handlers are skipped (`groups.kolla_ha_is_master_True is defined`, 189, 240).
 - With `kolla_serial=1`, Ansible runs the whole play, handler flushes included, once per one-host batch (ansible-core
-  2.17.14 `lib/ansible/executor/playbook_executor.py:179-188`, `:274-304`; flush points
+  2.17.14 `lib/ansible/executor/playbook_executor.py:179-188`, `:272-302`; flush points
   `lib/ansible/playbook/play.py:345-351`).
 - No other role notifies these topics except through `haproxy-config`
   (`ansible/roles/haproxy-config/tasks/main.yml:22-23`,
@@ -407,7 +407,7 @@ None.
 - **(E) `-t haproxy` also runs `common` on haproxy hosts.** **No longer holds (since 2023.1, still in 2024.2).** No
   role has a `common` meta dependency and `common` is its own play, tagged `common` only (`site.yml:88-103`). Ansible's
   own parse lists no `common` tag in the loadbalancer play ([list-tags-site.txt](../listings/list-tags-site.txt),
-  play #6). So `kolla-ansible -t haproxy reconfigure` does not touch fluentd, cron or kolla-toolbox.
+  play #6). So `kolla-ansible reconfigure -t haproxy` does not touch fluentd, cron or kolla-toolbox.
 - **(F) Upgrade "Stopping all slave keepalived containers".** **Does not exist in 2024.2** (gone since 2023.1).
   `roles/loadbalancer/tasks/upgrade.yml` now holds two other tasks, the removal of the `prometheus_haproxy_exporter`
   container and its configuration on every loadbalancer host (4-19), then imports `deploy.yml` (21). A keepalived
@@ -471,7 +471,7 @@ How the tags combine (the mechanics, ansible-core 2.17.14):
    `cell_proxy_loadbalancer.yml:12`).
 5. **Handlers ignore tags.** They run whenever they are notified (see common mechanics).
 
-**`kolla-ansible -t keystone reconfigure`.** From the rules above and the tag test in ansible-core 2.17.14
+**`kolla-ansible reconfigure -t keystone`.** From the rules above and the tag test in ansible-core 2.17.14
 `lib/ansible/playbook/taggable.py:67-77` (`always` always matches, 70-71):
 - loadbalancer role tasks are **skipped**. They are tagged only with the play tags. That covers config-host,
   config.yml (haproxy.cfg, keepalived.conf, checks, pems, haproxy_run.sh, custom services.d, external-frontend.cfg,
@@ -498,7 +498,7 @@ How the tags combine (the mechanics, ansible-core 2.17.14):
   - `-t memcache` (alias tag of the memcached play, `site.yml:413-414`) does **not** hit memcached's include, which is
     tagged only `memcached` (233-237).
 
-**`kolla-ansible -t haproxy reconfigure`** (`-t keepalived` and `-t loadbalancer` select the same play and the same
+**`kolla-ansible reconfigure -t haproxy`** (`-t keepalived` and `-t loadbalancer` select the same play and the same
 tasks: they are all play tags, `site.yml:115-118`).
 - **Still holds in 2024.2:** `common` does not run. The loadbalancer role runs `reconfigure.yml` → `deploy.yml`:
   config-host, config.yml (all files in 1.4), check-containers.
@@ -573,7 +573,7 @@ under `-t haproxy`/`keepalived`/`loadbalancer` or no tags. The services.d includ
   `Restart haproxy container`. The split template then skips the external HTTP frontends (148-152), and the
   loadbalancer role writes the shared `external_frontend` (1.4). Every `<svc>_public_port` then becomes
   `haproxy_single_external_frontend_public_port`, 443 with external TLS, else 80 (e.g. `group_vars/all.yml:343`,
-  `:932`).
+  `:1051`).
 - **Firewalld.** "Configuring firewall for {{ project_name }}" opens each external service port in
   `external_api_firewalld_zone` when `enable_external_api_firewalld`, skipped for `kolla_action == "config"` (55-71).
 - **Extras and health checks.**
@@ -954,7 +954,7 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
 - **(E) Gateway options are clobbered.**
   - `ovn-cms-options` is *overwritten* on network nodes with `enable-chassis-as-gw` (plus `availability-zones=` from
     `neutron_ovn_availability_zones`) and *removed* on every other ovn-controller host, on every run
-    (`roles/ovn-controller/tasks/setup-ovs.yml:17, :39`).
+    (`roles/ovn-controller/tasks/setup-ovs.yml:19, :41`).
   - Any manual `ovn-cms-options` value, such as availability-zone hints, is overwritten or removed on every
     deploy/reconfigure (the code above); zones belong in `neutron_ovn_availability_zones`. The impact of losing a
     manual value is NOT AVAILABLE.
@@ -1193,7 +1193,7 @@ In 2024.2 `roles/certificates/tasks/main.yml:2-8`: `generate-root.yml` → `gene
 - **Oddity in key generation.** The backend key task writes `private/backend/backend.key` but its `creates:` checks
   `kolla_tls_backend_key` (`generate-backend.yml:16-21`).
   - If an operator pre-supplies `backend-key.pem`, keygen is skipped but the CSR step still needs `backend.key`.
-- **Distribution needs a separate run.** Certs only reach containers through `kolla-ansible -t haproxy reconfigure`
+- **Distribution needs a separate run.** Certs only reach containers through `kolla-ansible reconfigure -t haproxy`
   (pem files) or a per-service reconfigure (backend and CA). Each of those means a container restart (sections 1.4 and
   7).
 

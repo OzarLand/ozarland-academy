@@ -41,7 +41,7 @@ a run and what stays open; the two service cards follow them.
   `docker/base/set_configs.py:170-174`, `docker/base/set_configs.py:245-247`).
 - **A per-host, per-service override for the cell role** [CODE]. The nova-cell `Copying over nova.conf` loop also
   merges `/etc/kolla/config/nova/<host>/<service>.conf`, last (`roles/nova-cell/tasks/config.yml:63-81`, source at
-  `:80`). The nova role does not have this source (`roles/nova/tasks/config.yml:58-73`).
+  `:74`). The nova role does not have this source (`roles/nova/tasks/config.yml:58-73`).
 - **Container definitions that may differ from a 2023.1 container** [CODE]. The `nova_libvirt` bind of `/run` is now
   written `/run:/run:shared` with Docker (2023.1: `/run/:/run/:shared`), and `nova_libvirt` and `nova_compute` add the
   `run_default_volumes_<engine>` list, empty for Docker (`roles/nova-cell/defaults/main.yml:11`, `:62`, `:374`;
@@ -177,7 +177,7 @@ a run and what stays open; the two service cards follow them.
   `docker_graceful_timeout` if needed (changing it changes the unit text, which the next check reports as drift,
   [F16](../reference/findings.md#f16)).
 - [Reconfigure Nova §6](../operations/reconfigure-nova.md#6-operational-risks-and-verification), verification: before,
-  `kolla-ansible -t nova genconfig` (restarts nothing: every Nova restart handler is skipped when `kolla_action` is
+  `kolla-ansible genconfig -t nova` (restarts nothing: every Nova restart handler is skipped when `kolla_action` is
   `config`, `roles/nova/handlers/main.yml:16-17`, `roles/nova-cell/handlers/main.yml:167-168`), then a diff of
   `/etc/kolla/nova-*/nova.conf` on one controller and one compute, `kolla_set_configs --check` in `nova_compute` on a
   few computes (exit 1 means the container will restart, and so will `nova_libvirt` and `nova_ssh`), and no active live
@@ -319,7 +319,7 @@ The rows of the two cards are explained on the [Components](index.md#how-to-read
 
 - [Nova deep dive](nova-deep-dive.md) — Nova in depth: the two roles and ten plays, the dependencies, what restarts what
   and the `nova_libvirt` restart
-- [Reconfigure Nova](../operations/reconfigure-nova.md) — what `-t nova reconfigure` runs on controllers and on every
+- [Reconfigure Nova](../operations/reconfigure-nova.md) — what `reconfigure -t nova` runs on controllers and on every
   compute
 - [Write config first, apply in controlled batches](../operations/controlled-batches.md) — `genconfig`, then
   `deploy-containers --limit` batch by batch

@@ -39,7 +39,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - **Scenario:** [Reconfigure Neutron §4](../operations/reconfigure-neutron.md#4-impact-on-networking) (row "Open
   vSwitch"), [Update container images §4](../operations/update-container-images.md#4-risks) (OVS image change)
 - **Command:** [Reconfigure Neutron §1.1](../operations/reconfigure-neutron.md#11-neutron)
-- [Command quick lookup by tag](../operations/command-quick-lookup.md), row `-t openvswitch reconfigure`: hosts touched
+- [Command quick lookup by tag](../operations/command-quick-lookup.md), row `reconfigure -t openvswitch`: hosts touched
   with the default inventory: network and all computes (the `openvswitch` group, `inventory/multinode:105-108`); can
   restart `openvswitch_db` and `openvswitch_vswitchd` when the check detects drift, and `openvswitch_vswitchd` when
   post-config reports a change (`roles/openvswitch/tasks/check-containers.yml:2-15`, `post-config.yml:22-23`) [CODE].
@@ -97,7 +97,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
   `openvswitch` host of the batch, and the handlers recreate the containers there; with the default `kolla_serial` of
   `0` the batch is the whole group (`check-containers.yml:2-15`, `site.yml:607-620`) [CODE]. `kolla-ansible upgrade`
   and `reconfigure` pass `ANSIBLE_SERIAL` as `kolla_serial` (`tools/kolla-ansible:296, :522, :531`), so
-  `ANSIBLE_SERIAL=<n> kolla-ansible -t openvswitch upgrade`, or `--limit` batches, bound how many hosts are recreated in
+  `ANSIBLE_SERIAL=<n> kolla-ansible upgrade -t openvswitch`, or `--limit` batches, bound how many hosts are recreated in
   one batch [CODE]. Whether VM networking is interrupted on every compute at the same time is [NOT AVAILABLE] ([Update
   container images §4](../operations/update-container-images.md#4-risks), [R7](../risk/risk-register.md#r7)).
 - **First 2024.1 check after an upgrade from 2023.1:** the check compares the systemd unit too, and its text changed,
@@ -162,7 +162,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: the OVS images have no one-shot
   branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in kolla `docker/openvswitch/*`, grep).
 - [F13](../reference/findings.md#f13), "The Nova deploy order" still puts nova-compute before OVS and the Neutron
-  agents on new computes (`site.yml:669` imports `nova.yml` before the openvswitch play at `:611`) [CODE]; [NOT
+  agents on new computes (`site.yml:669` imports `nova.yml` before the openvswitch play at `:607`) [CODE]; [NOT
   AVAILABLE] whether instances can be scheduled on such a compute before the later plays finish.
 - [fact sheet A §6.8](../reference/factsheets/a-infra-lb-ovn.md#68-operationally-notable), "Operationally notable" for
   the `ovs-dpdk` role (no fact sheet covers `openvswitch`): a restart of `ovsdpdk_db` notifies, among others, `Restart

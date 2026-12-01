@@ -23,9 +23,9 @@ host.
 ### 1.1 Add a compute node
 
 ```bash
-kolla-ansible -i multinode bootstrap-servers --limit compute501
-kolla-ansible -i multinode pull --limit compute501
-kolla-ansible -i multinode deploy --limit compute501
+kolla-ansible bootstrap-servers -i multinode --limit compute501
+kolla-ansible pull -i multinode --limit compute501
+kolla-ansible deploy -i multinode --limit compute501
 ```
 
 Details in [§2](#2-add-a-compute-node).
@@ -39,7 +39,7 @@ Details in [§2](#2-add-a-compute-node).
   kolla-ansible `group_vars/all.yml:94`). So the new compute gets the `docker` and `docker_sdk` roles, or, with
   `kolla_container_engine: podman`, the `podman` and `podman_sdk` roles, which are new in the 2024.2 collection.
   Use the engine of the rest of the deployment: every `kolla_container` task of `deploy` passes the same variable
-  (`group_vars/all.yml:145-156`, key at `:153`).
+  (`group_vars/all.yml:145-156`, key at `:156`).
 - Facts for **all** hosts are still gathered, sequentially from `compute501` (`gather-facts.yml:34-62`; loop items
   run one after another, ansible-core 2.17.14 `lib/ansible/executor/task_executor.py:287-335`). Enable fact caching for
   large inventories: with cached facts the delegated `setup` is skipped (`gather-facts.yml:60-61`). Since 2024.1, both
@@ -65,7 +65,7 @@ task files:
 - **On compute004:** 10 containers created, one per `compare_container` item of a compute: fluentd, kolla_toolbox,
   cron (`common`), iscsid (`enable_iscsid` follows the Cinder LVM backend), openvswitch_db, openvswitch_vswitchd,
   neutron_openvswitch_agent, nova_libvirt, nova_ssh, nova_compute (`roles/common/defaults/main.yml:3-32`;
-  `roles/iscsi/defaults/main.yml:3-6, :62-67`, `group_vars/all.yml:753, :794`, play `site.yml:439-452`;
+  `roles/iscsi/defaults/main.yml:3-6, :62-67`, `group_vars/all.yml:871, :913`, play `site.yml:439-452`;
   `roles/openvswitch/defaults/main.yml:3-35`; `roles/neutron/defaults/main.yml:26-49`;
   `roles/nova-cell/defaults/main.yml:3-21, :53-64`; groups in `inventory/multinode`). The count is the same as in
   2023.1 ([Compute scaling
@@ -91,7 +91,7 @@ task files:
     by `roles/neutron/tasks/bootstrap.yml:38`; `neutron-server` is a child of `control`, `inventory/multinode:251-252`);
   - `nova-manage cell_v2 list_cells` (one-shot `nova_list_cells` container) and `discover_hosts` (through
     `kolla_container_engine exec -t nova_conductor`) on `control01` (`roles/nova-cell/tasks/discover_computes.yml:4-23`,
-    `get_cell_settings.yml:2-21`; `nova-conductor` → `nova` → `control`, `inventory/multinode:99-100, :230-231`).
+    `get_cell_settings.yml:2-21`; `nova-conductor` → `nova` → `control`, `inventory/multinode:99-100, :229-230`).
     Since 2024.1: the `exec` gets `-t` (`discover_computes.yml:17`). A failure of this block stops every host of
     the play (`any_errors_fatal: true`, `discover_computes.yml:23`);
   - `openstack compute service list` through `kolla_toolbox` on `control01`, retried up to 20 times every 10 s until
@@ -113,7 +113,7 @@ task files:
   - With `libvirt_tls: true` (hostname-based migration), the other computes' `/etc/hosts` lacks the new host until a
     full `bootstrap-servers` run, which carries its own Docker-restart risk ([R14](../risk/risk-register.md#r14)): the
     collection `docker` role still notifies `Restart docker` from its config tasks (collection
-    `roles/docker/tasks/config.yml:52-53, :113-114`, handler `roles/docker/handlers/main.yml:10-15`). The `podman`
+    `roles/docker/tasks/config.yml:52-53, :147-148`, handler `roles/docker/handlers/main.yml:10-15`). The `podman`
     role has no handlers (its role directory holds only `defaults/` and `tasks/`). [NOT AVAILABLE] Whether live
     migration to the new compute fails meanwhile ([fact sheet E
     §3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#3-etchosts-generation)).

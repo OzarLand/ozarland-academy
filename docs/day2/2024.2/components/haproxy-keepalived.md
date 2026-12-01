@@ -13,7 +13,7 @@ role loadbalancer" play to the `loadbalancer` group (the network nodes of the ex
 `keepalived` (`enable_keepalived`, default: follows `enable_haproxy`), `proxysql` (`enable_proxysql`, default `no`) and,
 since 2024.1, `haproxy_ssh` (only with `enable_letsencrypt`, default `no`)
 (`roles/loadbalancer/defaults/main.yml:2-36`,
-`group_vars/all.yml:723-725, :796, :839`). The same play holds 39 per-service `include_role … tasks_from: loadbalancer`
+`group_vars/all.yml:842-844, :915, :958`). The same play holds 39 per-service `include_role … tasks_from: loadbalancer`
 tasks (44 in 2023.1), run only for `deploy`, `reconfigure`, `upgrade` and `config` (`site.yml:121-326`); each of them
 also carries its service tag. A service's `loadbalancer.yml` imports `loadbalancer-config`, which renders the HAProxy
 frontend through `haproxy-config` and, with `enable_proxysql`, the ProxySQL users and rules through `proxysql-config`
@@ -60,7 +60,7 @@ around a run and what stays open; the service card follows them.
 > - **HTTP/2 and metrics:** TLS binds add `alpn h2,http/1.1` (`haproxy_enable_http2: "yes"`,
 >   `group_vars/all.yml:1039-1040`, `roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:2-5`); HAProxy
 >   itself serves Prometheus metrics on `api_interface_address:9101`
->   (`roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:46-51`, `group_vars/all.yml:567, :1213`), and `upgrade`
+>   (`roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:46-51`, `group_vars/all.yml:671, :1320`), and `upgrade`
 >   first stops and removes the old `prometheus_haproxy_exporter`
 >   container and its configuration (`roles/loadbalancer/tasks/upgrade.yml:4-19`).
 > - **Keepalived:** the image's `check_alive.sh` lost its fallback HAProxy socket test (kolla
@@ -76,7 +76,7 @@ around a run and what stays open; the service card follows them.
 
 - **Scenario:** [Reconfigure a single service
   §2](../operations/reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects)
-  (`-t haproxy reconfigure` on an unchanged cloud)
+  (`reconfigure -t haproxy` on an unchanged cloud)
 - **Command:** [Reconfigure a single service
   §1.2](../operations/reconfigure-a-service.md#12-avoid-touching-haproxy-during-a-service-run), [Command quick lookup by
   tag](../operations/command-quick-lookup.md)
@@ -138,7 +138,7 @@ around a run and what stays open; the service card follows them.
      (`:307-329`);
   5. since 2024.1 and last: `Restart haproxy-ssh container`, on every host at once, with no backup/VIP split
      (`:331-345`), notified by the haproxy-ssh files, its `config.json` or a container change
-     (`roles/loadbalancer/tasks/config.yml:113-124, :289-304`).
+     (`roles/loadbalancer/tasks/config.yml:101-109, :257-270`).
 
   Every stop and start handler is skipped for `kolla_action == "config"`, and the wait handlers are notified only by
   the start handlers. An haproxy-only change therefore stops HAProxy on the

@@ -50,12 +50,12 @@ selects the manila include of the loadbalancer play (`site.yml:218-222`) [CODE].
   follows the multi-cluster layout:
   1. The Ceph backends moved to their own list, `manila_ceph_backends`, each with a `cluster` (default `ceph`) and a
      `share_name` (`roles/manila/defaults/main.yml:237-252`). `manila_enabled_backends` appends the enabled Ceph
-     backends after the other ones (`:257`), so `enabled_share_backends` lists them last
+     backends after the other ones (`:254`), so `enabled_share_backends` lists them last
      (`roles/manila/templates/manila-share.conf.j2:3`).
   2. A sub-directory `manila-share/ceph` is created (`roles/manila/tasks/external_ceph.yml:2-12`). For each enabled
      Ceph backend, `<cluster>.conf` is now built by `merge_configs` from `/etc/kolla/config/manila/<cluster>.conf` and
-     `/etc/kolla/config/manila/manila-share/<cluster>.conf` (`:16-29`; 2023.1 rendered one `ceph.conf` with
-     `template`), and the keyring is read from `manila/<cluster>.client.manila.keyring` (`:31-42`;
+     `/etc/kolla/config/manila/manila-share/<cluster>.conf` (`:14-27`; 2023.1 rendered one `ceph.conf` with
+     `template`), and the keyring is read from `manila/<cluster>.client.manila.keyring` (`:29-40`;
      `ceph_manila_keyring` is now `client.<user>.keyring`, `group_vars/all.yml:1285,1293`). With the default cluster
      `ceph`, the operator's source names are the same as in 2023.1 (`ceph.conf`, `ceph.client.manila.keyring`).
   3. Both files land in `/etc/kolla/manila-share/ceph/`, with mode `0660` (the 2023.1 keyring was `0600`), and
@@ -83,7 +83,7 @@ selects the manila include of the loadbalancer play (`site.yml:218-222`) [CODE].
   (`inventory/multinode:105-108,319-320`); the OVS agent, `openvswitch_db` and `openvswitch_vswitchd` run on
   manila-share hosts only with the generic backend (`roles/neutron/defaults/main.yml:36`,
   `roles/openvswitch/defaults/main.yml:11,27`) [CODE]. Still holds in 2024.2.
-- [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets): `-t neutron reconfigure` runs
+- [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets): `reconfigure -t neutron` runs
   the neutron play on `neutron-server`, every agent group, every compute and `manila-share` (`site.yml:671-693`) [CODE].
 - [fact sheet D
   §4.6](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#46-operationally-notable): Kolla does

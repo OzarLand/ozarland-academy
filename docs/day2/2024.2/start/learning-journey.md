@@ -51,7 +51,7 @@ challenges:
       answer: 2
       explain: "A <code>COPY_ALWAYS</code> restart re-copies the listed entries and rewrites <code>/run_command</code>: changed or added files, mode and owner changes and a changed command apply <span class=\"ev ev-code\">CODE</span>. The check itself never compares <code>command</code>, so only a restart for another reason applies it."
       see: "concepts/kolla-images/#35-what-a-restart-applies"
-    - q: "Why does a no-change <code>-t nova reconfigure</code> still cost a lot of work on a large fleet?"
+    - q: "Why does a no-change <code>reconfigure -t nova</code> still cost a lot of work on a large fleet?"
       options: ["Because Kolla has no \"only if changed\" short-circuit at play level: every compute runs the full per-host chain", "Because every task restarts the nova containers to be safe", "Because the image of every compute is pulled again"]
       answer: 0
       explain: "Still holds in 2024.2: every run that includes the <code>compute</code> group executes the full per-host chain on every compute, even with no change: config re-rendering and comparison, container config checks, sysctl and modules, discovery <span class=\"ev ev-code\">CODE</span>. Nothing restarts, and the work is still paid on every host."
@@ -67,20 +67,20 @@ challenges:
       answer: 1
       explain: "The 2024.2 template writes <code>StartLimitInterval=</code> and compares the whole unit file, so each unit still holding <code>StartLimitIntervalSec=</code> is drift <span class=\"ev ev-code\">CODE</span>. <code>kolla_set_configs --check</code> does not show it, and the unit is not under <code>/etc/kolla/</code>."
       see: "operations/predict-a-run/#2-the-first-20241-run-on-a-cloud-deployed-by-20231"
-    - q: "You run <code>ANSIBLE_SERIAL=1 kolla-ansible -i multinode -t nova reconfigure</code> with the three <code>multinode</code> controllers. How many times do <code>nova_api_bootstrap</code> (API DB sync) and <code>nova_cell_bootstrap</code> (cell DB sync) run?"
+    - q: "You run <code>ANSIBLE_SERIAL=1 kolla-ansible reconfigure -i multinode -t nova</code> with the three <code>multinode</code> controllers. How many times do <code>nova_api_bootstrap</code> (API DB sync) and <code>nova_cell_bootstrap</code> (cell DB sync) run?"
       options: ["Once each: both are <code>run_once</code>", "Three times each: every controller runs both", "3 and 1: the API DB sync is <code>run_once</code> in a controller play batched one host at a time; the cell DB sync is gated on the first nova-conductor"]
       answer: 2
       explain: "A <code>run_once</code> task runs once per batch of its own play, so with <code>kolla_serial=1</code> the API DB sync runs once per controller. The cell DB sync is not <code>run_once</code>: it is gated on the first nova-conductor and runs once at any serial value <span class=\"ev ev-code\">CODE</span>."
       see: "operations/controlled-batches/#12-rolling-reconfigure-with-ansible_serial"
-    - q: "With <code>haproxy_single_external_frontend: true</code> (since 2024.1, default <code>false</code>), what does <code>-t keystone reconfigure</code> write on the loadbalancer hosts besides keystone's <code>services.d</code> file?"
+    - q: "With <code>haproxy_single_external_frontend: true</code> (since 2024.1, default <code>false</code>), what does <code>reconfigure -t keystone</code> write on the loadbalancer hosts besides keystone's <code>services.d</code> file?"
       options: ["Keystone's block of <code>external-frontend-map</code>, which also notifies the HAProxy restart", "Nothing more: the single frontend is written only by <code>-t haproxy</code>", "The HAProxy configuration of every service"]
       answer: 0
       explain: "The service's loadbalancer include imports <code>loadbalancer-config</code> with <code>tags: always</code>; since 2024.1, with <code>haproxy_single_external_frontend</code> the service's block of <code>external-frontend-map</code> is also written and also notifies the restart <span class=\"ev ev-code\">CODE</span>. <code>--skip-tags haproxy</code> drops the whole loadbalancer play."
       see: "operations/reconfigure-a-service/#2-execute-a-service-specific-tag-implicit-effects"
-    - q: "You run <code>-t rabbitmq reconfigure</code> on a cloud whose RabbitMQ is already running. Which one-shot container can it start?"
+    - q: "You run <code>reconfigure -t rabbitmq</code> on a cloud whose RabbitMQ is already running. Which one-shot container can it start?"
       options: ["<code>rabbitmq_bootstrap</code>, on every RabbitMQ host", "None: RabbitMQ has no one-shot containers", "<code>rabbitmq_version_check</code>, on the first RabbitMQ host when the container exists; <code>rabbitmq_bootstrap</code> only for a new volume"]
       answer: 2
-      explain: "The quick lookup row for <code>-t rabbitmq reconfigure</code>: <code>rabbitmq_version_check</code> runs on the first RabbitMQ host when the container exists, and <code>rabbitmq_bootstrap</code> only for a new volume; the brokers restart one by one with <code>serial: \"33%\"</code>, each node drained first <span class=\"ev ev-code\">CODE</span>."
+      explain: "The quick lookup row for <code>reconfigure -t rabbitmq</code>: <code>rabbitmq_version_check</code> runs on the first RabbitMQ host when the container exists, and <code>rabbitmq_bootstrap</code> only for a new volume; the brokers restart one by one with <code>serial: \"33%\"</code>, each node drained first <span class=\"ev ev-code\">CODE</span>."
       see: "operations/command-quick-lookup/"
   judge:
     - q: "You set a new <code>enable_*</code> flag in <code>globals.yml</code> and run <code>reconfigure -t &lt;svc&gt;</code> for that service only. What happens to common's cron logrotate config?"
@@ -104,7 +104,7 @@ challenges:
       explain: "This is R30 <span class=\"ev ev-code\">CODE</span>: <code>enable_octavia_jobboard</code> is on by default with the amphora provider, so <code>octavia.conf</code> lists the <code>redis</code> group as jobboard hosts. How Octavia behaves when they hold no Redis is <span class=\"ev ev-na\">NOT AVAILABLE</span>. Choose <code>enable_redis: yes</code> or <code>enable_octavia_jobboard: no</code> before the upgrade."
       see: "risk/risk-register/#r30"
     - q: "You turn <code>haproxy_single_external_frontend</code> on, then off again. What happens to <code>services.d/external-frontend.cfg</code>?"
-      options: ["It is removed at the next <code>-t haproxy reconfigure</code>", "It stays in place: <code>services.d</code> files are never removed (the only removal is <code>mariadb.cfg</code> when ProxySQL is enabled)", "It is removed by <code>genconfig</code>"]
+      options: ["It is removed at the next <code>reconfigure -t haproxy</code>", "It stays in place: <code>services.d</code> files are never removed (the only removal is <code>mariadb.cfg</code> when ProxySQL is enabled)", "It is removed by <code>genconfig</code>"]
       answer: 1
       explain: "Stale <code>services.d</code> files are never removed, and since 2024.1, turning <code>haproxy_single_external_frontend</code> off leaves <code>services.d/external-frontend.cfg</code> in place; a disabled service's block also stays in <code>external-frontend-map</code> <span class=\"ev ev-code\">CODE</span>."
       see: "troubleshooting/known-bugs-and-limitations/"

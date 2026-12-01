@@ -78,7 +78,7 @@ run](start/ten-things-to-know.md) point to most often:
 
 - [Reconfigure a single service](operations/reconfigure-a-service.md) — what a single-service reconfigure such as
   `-t keystone` runs, and what the tag also touches
-- [Reconfigure Nova](operations/reconfigure-nova.md) — what `-t nova reconfigure` runs on the controllers and on every
+- [Reconfigure Nova](operations/reconfigure-nova.md) — what `reconfigure -t nova` runs on the controllers and on every
   compute
 - [Write config first, apply in controlled batches](operations/controlled-batches.md) — `genconfig`, then
   `deploy-containers --limit` batch by batch, or a rolling `reconfigure` with `ANSIBLE_SERIAL`

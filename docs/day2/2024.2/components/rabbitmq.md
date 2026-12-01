@@ -94,9 +94,9 @@ follows them.
     cover transient quorum queues and stream fanout when those are on (`roles/rabbitmq/tasks/precheck.yml:132-190`).
     With the 2024.2 defaults it therefore fails while classic queues exist; its message calls the migration a manual
     procedure. The HA block still asserts the `ha-all` policy when `om_enable_rabbitmq_high_availability` is on
-    (`:107-129`). A cloud that kept the 2023.1 default (HA off) has no such policy, since 2023.1 runs removed it, and
-    the message of that assert calls the move to mirrored queues manual too (`:115-123`). Both blocks carry the tag
-    `rabbitmq-ha-precheck` (`:129`, `:189`).
+    (`:108-130`). A cloud that kept the 2023.1 default (HA off) has no such policy, since 2023.1 runs removed it, and
+    the message of that assert calls the move to mirrored queues manual too (`:116-124`). Both blocks carry the tag
+    `rabbitmq-ha-precheck` (`:130`, `:190`).
   - These checks run only for `kolla_action` `precheck`, set by `kolla-ansible prechecks`
     (`kolla_ansible/cli/commands.py:89-100`; the prechecks play, `site.yml:77-86`; the role entry point includes
     `<kolla_action>.yml`, `roles/rabbitmq/tasks/main.yml:2-3`). `deploy`, `reconfigure` and `upgrade` do not run them.
@@ -115,11 +115,11 @@ follows them.
   `version-check.yml` first (`roles/rabbitmq/tasks/upgrade.yml:2`), as `deploy.yml` already did, and therefore also
   `reconfigure` (`deploy.yml:2`, `reconfigure.yml:2`). When a `rabbitmq` container exists, once, on the first host of
   the group (`version-check.yml:76-79`), it reads the running version with `rabbitmqctl --version` and the new one
-  from a one-shot `rabbitmq_version_check` container of the target image (`:12-36`), then asserts that both have the
-  same major version and at most one minor version between them, or that the step is 3.13 to 4.0 or 4.1 (`:44-64`).
+  from a one-shot `rabbitmq_version_check` container of the target image (`:13-37`), then asserts that both have the
+  same major version and at most one minor version between them, or that the step is 3.13 to 4.0 or 4.1 (`:45-65`).
   Otherwise it fails with "Looks like you're trying to run a skip-release upgrade!" and names the
-  `kolla-ansible rabbitmq-upgrade` step to run first (`:59-64`). The downgrade assert follows (`:66-73`). The whole
-  file carries the tag `rabbitmq-version-check` (`:79`), so `--skip-tags rabbitmq-version-check` skips it.
+  `kolla-ansible rabbitmq-upgrade` step to run first (`:60-65`). The downgrade assert follows (`:67-74`). The whole
+  file carries the tag `rabbitmq-version-check` (`:80`), so `--skip-tags rabbitmq-version-check` skips it.
 - **Consequence for an upgrade from 2023.1** [CODE, from the image pins]: the 2023.1 `rabbitmq` image pinned RabbitMQ
   3.11 (2023.1 kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), the 2024.2 one pins 3.13 (kolla
   `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`). A cloud still on the 2023.1 default image is two

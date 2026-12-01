@@ -7,7 +7,7 @@ impact: [restarts-on-drift, critical]
 
 # Reconfigure Neutron
 
-What `kolla-ansible -t neutron reconfigure` does in 2024.2: it runs the loadbalancer play (neutron-server frontend) and
+What `kolla-ansible reconfigure -t neutron` does in 2024.2: it runs the loadbalancer play (neutron-server frontend) and
 the neutron play on `neutron-server`, every agent group, every compute and `manila-share`. The page gives the restart
 set per change and what is known of the impact on networking.
 
@@ -18,7 +18,7 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 > [!NOTE]
 > **Key answers**
 >
-> - **`-t neutron reconfigure` ([§2 to §5](#2-execution-and-targets))** targets every compute, and still runs the
+> - **`reconfigure -t neutron` ([§2 to §5](#2-execution-and-targets))** targets every compute, and still runs the
 >   `bootstrap_neutron` DB-sync container on every reconfigure [CODE] ([§2](#2-execution-and-targets)). An
 >   `ml2_conf.ini` override still restarts only `neutron_server` (and the other neutron containers of its host) [CODE]
 >   ([§3](#3-what-restarts-code)); a `neutron.conf` override still restarts every neutron container on every host.
@@ -38,9 +38,9 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 ### 1.1 Neutron
 
 ```bash
-kolla-ansible -i multinode -t neutron reconfigure                        # server + all agents (+ computes)
-kolla-ansible -i multinode -t neutron reconfigure --limit network01       # one network node at a time
-kolla-ansible -i multinode -t openvswitch reconfigure --limit compute042  # OVS on one host
+kolla-ansible reconfigure -i multinode -t neutron                        # server + all agents (+ computes)
+kolla-ansible reconfigure -i multinode -t neutron --limit network01       # one network node at a time
+kolla-ansible reconfigure -i multinode -t openvswitch --limit compute042  # OVS on one host
 ```
 
 - `-t neutron` targets every compute (the neutron play includes `compute`, `site.yml:671-693`).
@@ -50,7 +50,7 @@ kolla-ansible -i multinode -t openvswitch reconfigure --limit compute042  # OVS 
 
 ## 2. Execution and targets
 
-`kolla-ansible -t neutron reconfigure` runs:
+`kolla-ansible reconfigure -t neutron` runs:
 
 1. the loadbalancer play (neutron-server frontend; `site.yml:105-116`, neutron include `:243-247`). **Changed in
    2024.2:** the external frontend now names `neutron_external_fqdn` and `neutron_server_public_port`, which follows
@@ -91,23 +91,23 @@ container runs `neutron-db-manage --subproject neutron upgrade head`, then the s
 `NEUTRON_BOOTSTRAP_SERVICES` (kolla `docker/neutron/neutron-server/extend_start.sh:5-13`). **Since 2024.1:** the
 subproject list gains neutron-fwaas (`enable_neutron_fwaas`) and tap-as-a-service (`enable_neutron_taas`), next to
 networking-sfc, neutron-dynamic-routing, neutron-vpnaas and vmware-nsx (`roles/neutron/defaults/main.yml:674-686,
-:727`); both flags default to `no` (`group_vars/all.yml:814, :822`). What a no-op `upgrade head` does to a running
+:727`); both flags default to `no` (`group_vars/all.yml:933, :941`). What a no-op `upgrade head` does to a running
 neutron-server is [NOT AVAILABLE].
 
 ## 3. What restarts [CODE]
 
 | Change | Restarted | Source |
 |---|---|---|
-| `/etc/kolla/config/neutron/ml2_conf.ini` (meant for the server) | neutron_server only (controllers), plus neutron_infoblox_ipam_agent where enabled; through loop-notify in the check step, also the other neutron containers of a host that runs neutron-server. **Still holds in 2024.2:** `openvswitch_agent.ini` and `linuxbridge_agent.ini` do not merge `ml2_conf.ini`, so the agents on computes and network nodes do not restart | `roles/neutron/tasks/config.yml:159-179, :181-213`; `roles/neutron/tasks/check-containers.yml:2-16`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
+| `/etc/kolla/config/neutron/ml2_conf.ini` (meant for the server) | neutron_server only (controllers), plus neutron_infoblox_ipam_agent where enabled; through loop-notify in the check step, also the other neutron containers of a host that runs neutron-server. **Still holds in 2024.2:** `openvswitch_agent.ini` and `linuxbridge_agent.ini` do not merge `ml2_conf.ini`, so the agents on computes and network nodes do not restart | `roles/neutron/tasks/config.yml:143-161, :163-193`; `roles/neutron/tasks/check-containers.yml:2-16`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | `/etc/kolla/config/neutron/openvswitch_agent.ini` | neutron_openvswitch_agent on all computes and network nodes | `roles/neutron/tasks/config.yml:179-193` |
 | `/etc/kolla/config/neutron.conf` (also `global.conf`, `neutron/<host>/neutron.conf`) | every neutron container on every host (all but neutron_tls_proxy render `neutron.conf`) | `roles/neutron/tasks/config.yml:77-110` |
 | `/etc/kolla/config/neutron/<service>.conf`, e.g. `neutron/neutron-openvswitch-agent.conf` | that container only, on every host that runs it | `roles/neutron/tasks/config.yml:102` |
-| Files in `/etc/kolla/config/neutron/plugins/` | neutron_server, and neutron_openvswitch_agent or neutron_linuxbridge_agent on every host that runs one, computes included | `roles/neutron/tasks/config.yml:15-21, :485-506` |
+| Files in `/etc/kolla/config/neutron/plugins/` | neutron_server, and neutron_openvswitch_agent or neutron_linuxbridge_agent on every host that runs one, computes included | `roles/neutron/tasks/config.yml:12-18, :436-457` |
 | **Since 2024.1:** `/etc/kolla/config/neutron/fwaas_driver.ini`, with `enable_neutron_fwaas` | neutron_server and neutron_l3_agent (no per-host override file) | `roles/neutron/tasks/config.yml:295-313` |
 | **Since 2024.1:** `/etc/kolla/config/neutron/neutron_taas.conf` (or `neutron/<host>/neutron_taas.conf`), with `enable_neutron_taas` | neutron_server and neutron_openvswitch_agent, so every compute | `roles/neutron/tasks/config.yml:475-494` |
 | **Since 2024.1:** turning `enable_neutron_fwaas` or `enable_neutron_taas` on or off | every container that renders `neutron.conf` (its `service_plugins` gains `firewall_v2` or `taas`); TaaS also adds `taas` to the Open vSwitch agent `extensions`, FWaaS adds `fwaas_v2` to the L3 agent `extensions`; the next `bootstrap_neutron` migrates the subproject ([§2](#2-execution-and-targets)) | `roles/neutron/defaults/main.yml:745-775, :791-813`; `roles/neutron/templates/neutron.conf.j2:49`, `openvswitch_agent.ini.j2:9-10`, `l3_agent.ini.j2:17-18` |
 | **Since 2024.1:** `/etc/kolla/config/neutron/neutron_vpnaas.conf` | neutron_server and neutron_l3_agent, now only with `enable_neutron_vpnaas`; without it the file is no longer rendered or passed on the command line, and no task removes a copy written earlier | `roles/neutron/tasks/config.yml:112-131`; `roles/neutron/templates/neutron-server.json.j2:2`, `neutron-l3-agent-wrapper.sh.j2:16-20` |
-| RabbitMQ/memcached membership change | every neutron container that renders `neutron.conf` (transport URLs, memcached list) | `group_vars/all.yml:248, :258`; `roles/neutron/templates/neutron.conf.j2:58, :123, :126`; [Change control-plane membership §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller) |
+| RabbitMQ/memcached membership change | every neutron container that renders `neutron.conf` (transport URLs, memcached list) | `group_vars/all.yml:254, :264`; `roles/neutron/templates/neutron.conf.j2:58, :123, :126`; [Change control-plane membership §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller) |
 
 **First run of the 2024.2 code on configs rendered by 2023.1** [CODE]: `neutron.conf` changes for every container
 that renders it, because `dns_domain = {{ neutron_dns_domain }}` (default `openstacklocal`) is now written
@@ -137,7 +137,7 @@ L3 agent and restarts only on its own item, with a pause of `neutron_l3_agent_fa
 | neutron-dhcp-agent | stop/start | [NOT AVAILABLE] Whether dnsmasq processes die with the container, whether VMs renewing leases in the window fail to renew, and whether new ports wait for the agent to come back |
 | neutron-metadata-agent | stop/start | [NOT AVAILABLE] Whether metadata requests (cloud-init) fail during the window |
 | Open vSwitch | **not touched** by `-t neutron` (separate play/tag, `site.yml:607-620`) | – |
-| OVN (if `neutron_plugin_agent: ovn`) | `-t neutron` touches neutron-server and `neutron-ovn-metadata-agent` (plus `neutron_ovn_agent` with `neutron_enable_ovn_agent`, default `no`, `group_vars/all.yml:1229`). `-t ovn` runs both the `ovn-controller` and the `ovn-db` plays (`site.yml:641-653, :655-669`). The `ovn-controller` role, unchanged in 2024.2, re-applies `br-int` and 9 `external_ids` keys on every ovn-controller host, including `ovn-cms-options`, through the `openvswitch_bridge`/`openvswitch_db` modules (`roles/ovn-controller/tasks/setup-ovs.yml:2-42`); whether those report changed on an unchanged host is [NOT AVAILABLE] (the modules are not in these sources) ([OVN](../components/ovn.md)) | ovn-controller restart is not triggered by `-t neutron` |
+| OVN (if `neutron_plugin_agent: ovn`) | `-t neutron` touches neutron-server and `neutron-ovn-metadata-agent` (plus `neutron_ovn_agent` with `neutron_enable_ovn_agent`, default `no`, `group_vars/all.yml:1229`). `-t ovn` runs both the `ovn-controller` and the `ovn-db` plays (`site.yml:637-649, :651-665`). The `ovn-controller` role, unchanged in 2024.2, re-applies `br-int` and 9 `external_ids` keys on every ovn-controller host, including `ovn-cms-options`, through the `openvswitch_bridge`/`openvswitch_db` modules (`roles/ovn-controller/tasks/setup-ovs.yml:2-42`); whether those report changed on an unchanged host is [NOT AVAILABLE] (the modules are not in these sources) ([OVN](../components/ovn.md)) | ovn-controller restart is not triggered by `-t neutron` |
 
 ## 5. Risks and verification
 

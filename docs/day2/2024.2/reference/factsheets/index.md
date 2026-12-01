@@ -141,8 +141,8 @@ statements in the sheets are **NOT AVAILABLE**. See [Kolla images](../../concept
 tasks, and this still applies in ansible-core 2.17.14 [CODE]: when any item changes, Ansible notifies the handlers of
 *every* executed loop item. Every executed item carries the task's `notify`
 (`lib/ansible/executor/task_executor.py:812-813`),
-an item whose `when` is false returns before it is set (`:483-484`), the task counts as changed when any item changed
-(`:124-130`), and the strategy then notifies the handlers named by each item
+an item whose `when` is false returns before it is set (`:482-483`), the task counts as changed when any item changed
+(`:122-128`), and the strategy then notifies the handlers named by each item
 (`lib/ansible/plugins/strategy/__init__.py:647-653`). Wherever a sheet says "restarts container X if its config
 changed", read it as "restarts **all containers of that role on that host** if any of them changed" (see
 [Tags §2.4][docs-03-loop-notify], [F1](../findings.md#f1)).

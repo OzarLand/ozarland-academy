@@ -71,7 +71,7 @@ service card follows them.
   1. A normal `deploy`/`reconfigure` applies it: the `config.json` template task reports changed and notifies
      `Restart memcached container` (`roles/memcached/tasks/config.yml:13-24`). With `COPY_ALWAYS`, the restart runs
      `kolla_set_configs` again, which writes the new `command` to `/run_command`, and `kolla_start` executes it
-     (kolla `docker/base/set_configs.py:302-316, :535-541`, `docker/base/start.sh:11-12, :24`).
+     (kolla `docker/base/set_configs.py:307-321, :551-557`, `docker/base/start.sh:11-12, :27`).
   2. After a separate `genconfig` (`kolla_action=config`), the file is written but the handler is skipped
      (`roles/memcached/handlers/main.yml:14-15`). `deploy-containers` then finds no drift, and a later `deploy` or
      `reconfigure` does not restart either, because the template task is now unchanged. The new command applies only at

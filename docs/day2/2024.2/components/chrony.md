@@ -23,8 +23,8 @@ each says what applies in 2024.2.
   common play is tagged `common` only (`site.yml:100-101`).
 - **Command:** [Apply `common` changes (fluentd, cron, kolla_toolbox)
   §1.1](../operations/apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox):
-  `kolla-ansible -i multinode -t common reconfigure`.
-- [Command quick lookup by tag](../operations/command-quick-lookup.md), row `-t chrony reconfigure`: no `chrony` role or
+  `kolla-ansible reconfigure -i multinode -t common`.
+- [Command quick lookup by tag](../operations/command-quick-lookup.md), row `reconfigure -t chrony`: no `chrony` role or
   play in 2024.2; only the `always`-tagged plays run (fact gathering, `site.yml:2` and `gather-facts.yml:26`, `:62`;
   host grouping, `site.yml:7-75`) [CODE].
 - Host time sync itself is checked by `kolla-ansible prechecks` (`kolla_ansible/cli/commands.py:89-100` sets

@@ -11,7 +11,7 @@ remember:
 impact: [restarts-on-drift]
 scenarios:
   - title: "A glance change during business hours"
-    situation: "You changed an option in <code>glance-api.conf</code> that applies to every glance host. A user team is transferring large images to glance all afternoon. Your colleague suggests running <code>kolla-ansible -i multinode -t glance reconfigure</code> right now, since only one service is concerned."
+    situation: "You changed an option in <code>glance-api.conf</code> that applies to every glance host. A user team is transferring large images to glance all afternoon. Your colleague suggests running <code>kolla-ansible reconfigure -i multinode -t glance</code> right now, since only one service is concerned."
     ask: "What would you do?"
     choices:
       - text: "Run it now with <code>--skip-tags haproxy</code>, so that the API stays up."
@@ -20,12 +20,12 @@ scenarios:
       - text: "Run it now: only drifted hosts restart, so the transfers are safe."
         verdict: "avoid"
         why: "Without <code>ANSIBLE_SERIAL</code>, drifted hosts restart in parallel, so a change common to all hosts restarts glance on all its hosts at once. In-flight transfers are SIGKILLed if glance has not exited <code>docker_graceful_timeout</code> (60 s by default) after SIGTERM (R24)."
-      - text: "Copy <code>/etc/kolla/haproxy/services.d/glance*.cfg</code>, run <code>kolla-ansible -t glance genconfig</code>, check each glance container with <code>docker exec -u root &lt;c&gt; /usr/local/bin/kolla_set_configs --check; echo $?</code>, diff the frontend against the copy, and run the <code>reconfigure</code> in a window with no transfers in flight, with <code>ANSIBLE_SERIAL</code> set if glance must stay up on some hosts."
+      - text: "Copy <code>/etc/kolla/haproxy/services.d/glance*.cfg</code>, run <code>kolla-ansible genconfig -t glance</code>, check each glance container with <code>docker exec -u root &lt;c&gt; /usr/local/bin/kolla_set_configs --check; echo $?</code>, diff the frontend against the copy, and run the <code>reconfigure</code> in a window with no transfers in flight, with <code>ANSIBLE_SERIAL</code> set if glance must stay up on some hosts."
         verdict: "best"
         why: "This is the \"before\" verification of §3 (a copy of the frontend, genconfig, the check as root in each container, a diff), and it avoids R24: in-flight glance transfers are SIGKILLed after <code>docker_graceful_timeout</code> while the containers restart."
     see: "3-sequence-impact-risks-and-verification-of--t-svc-reconfigure"
   - title: "The first keystone reconfigure after moving the deploy host to 2024.2"
-    situation: "Your cloud was deployed with 2023.1 and the deploy host now runs 2024.2; <code>kolla-ansible upgrade</code> has not been run yet. You want to change one keystone option and plan <code>kolla-ansible -i multinode -t keystone reconfigure</code>, expecting nothing else to change because no other keystone setting moved."
+    situation: "Your cloud was deployed with 2023.1 and the deploy host now runs 2024.2; <code>kolla-ansible upgrade</code> has not been run yet. You want to change one keystone option and plan <code>kolla-ansible reconfigure -i multinode -t keystone</code>, expecting nothing else to change because no other keystone setting moved."
     ask: "What would you do?"
     choices:
       - text: "Run it at any time: with no other change, only the host where you changed something restarts."
@@ -39,7 +39,7 @@ scenarios:
         why: "<code>--limit</code> narrows every play to <code>control01</code>: the other keystone hosts keep the old configuration until a later run, and the loadbalancer hosts are not in the limit, so the frontend change waits too. It does not avoid the restarts or the image change; it only splits them over several runs."
     see: "11-reconfigure-a-single-service"
 quiz:
-  - q: "During <code>-t keystone reconfigure</code>, one keystone container drifted on a host. What restarts on that host?"
+  - q: "During <code>reconfigure -t keystone</code>, one keystone container drifted on a host. What restarts on that host?"
     options: ["Only the container that drifted", "All the keystone containers of that host"]
     answer: 1
     explain: "This is loop-notify: a change that concerns one container restarts every container of that role on that host (<code>keystone</code>, <code>keystone_ssh</code>, <code>keystone_fernet</code>)."
@@ -54,7 +54,7 @@ quiz:
     answer: 1
     explain: "<code>--skip-tags haproxy</code> drops the whole loadbalancer play, including the per-service frontend includes."
     see: "12-avoid-touching-haproxy-during-a-service-run"
-  - q: "You ran <code>-t keystone genconfig</code>, which changed <code>services.d/keystone.cfg</code>. Does the following <code>-t keystone reconfigure</code> restart HAProxy?"
+  - q: "You ran <code>genconfig -t keystone</code>, which changed <code>services.d/keystone.cfg</code>. Does the following <code>reconfigure -t keystone</code> restart HAProxy?"
     options: ["Yes, the frontend changed", "No: the file is already written, so nothing notifies the restart"]
     answer: 1
     explain: "<code>genconfig</code> writes the frontend and skips every restart handler; the later template task reports no change, and the loadbalancer check-containers task does not run under <code>-t keystone</code>."
@@ -102,7 +102,7 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 ### 1.1 Reconfigure a single service
 
 ```bash
-kolla-ansible -i multinode -t keystone reconfigure
+kolla-ansible reconfigure -i multinode -t keystone
 ```
 
 `reconfigure` sets `kolla_action=reconfigure` and `kolla_serial` (`kolla_ansible/cli/commands.py:118-130`).
@@ -132,14 +132,14 @@ kolla-ansible -i multinode -t keystone reconfigure
     keystone on all keystone hosts at once.
 - **One-shot:** the `bootstrap_keystone` db sync container, once (`run_once`,
   `roles/keystone/tasks/bootstrap_service.yml:34-51`); the Fernet bootstrap container only when no host runs
-  `keystone_fernet` (`:52-75`). Fernet keys are re-distributed (`roles/keystone/tasks/deploy.yml:15`).
+  `keystone_fernet` (`:53-76`). Fernet keys are re-distributed (`roles/keystone/tasks/deploy.yml:15`).
 - **Impact:** if restarted, keystone restarts on all drifted hosts at once; [NOT AVAILABLE] whether authentication fails
   meanwhile, and for how long ([Risk register R19](../risk/risk-register.md#r19)).
 
 ### 1.2 Avoid touching HAProxy during a service run
 
 ```bash
-kolla-ansible -i multinode -t nova --skip-tags haproxy reconfigure
+kolla-ansible reconfigure -i multinode -t nova --skip-tags haproxy
 ```
 
 - `--skip-tags haproxy` drops the whole loadbalancer play, including the per-service frontend includes: `haproxy` is
@@ -170,7 +170,7 @@ never touches OVS (unless `-t openvswitch`), nor the `common` containers (fluent
 in 2024.2, `haproxy_ssh` when `enable_letsencrypt` is set, `roles/loadbalancer/defaults/main.yml:30-32`) are also
 checked; a service tag touches only its frontend file (and, with the single external frontend, its block of the map).
 
-[CODE] `-t haproxy reconfigure` on an unchanged cloud: the loadbalancer role on the 2 loadbalancer hosts
+[CODE] `reconfigure -t haproxy` on an unchanged cloud: the loadbalancer role on the 2 loadbalancer hosts
 (`site.yml:105-120`, `inventory/multinode:84-85`); `common` does not run (its play is tagged `common` only,
 `site.yml:88-103`). **Since 2024.1:** the play holds 39 frontend `include_role` tasks, not 44 (freezer, murano,
 sahara, senlin, solum and vitrage are gone; letsencrypt is new). All 39 are evaluated; 12 run (placement's, which has
@@ -234,7 +234,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
   stop, remove and start (`module_utils/kolla_docker_worker.py:341-363`, `:415-431`, `:439-459`;
   `module_utils/kolla_systemd_worker.py:106-125`). Either way the stop is the unit's
   `ExecStop=/usr/bin/<engine> stop <name> -t <graceful_timeout>` (`module_utils/kolla_systemd_worker.py:32`), with
-  `docker_graceful_timeout`, 60 s by default, passed through `docker_common_options` (`group_vars/all.yml:139, :151`):
+  `docker_graceful_timeout`, 60 s by default, passed through `docker_common_options` (`group_vars/all.yml:142, :154`):
   up to 60 s between SIGTERM and SIGKILL, then the start. Add the HAProxy restart window if the frontend changed.
 - **VM impact:** these services restart none of the containers that [Tags
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) traces to running VMs
@@ -242,10 +242,10 @@ For an API service such as keystone, glance, cinder, heat or placement:
   running `docker_graceful_timeout` (60 s by default) after SIGTERM ([R24](../risk/risk-register.md#r24)). Of the tags
   in
   Tags §3.1, the ones that can restart those containers are `nova`, `nova-cell`, `neutron`, `openvswitch`, `ovn` (with
-  `ovn-controller` and `ovn-db`, `site.yml:653, :669`), `iscsi` and `baremetal` (run by `bootstrap-servers` through
+  `ovn-controller` and `ovn-db`, `site.yml:649, :665`), `iscsi` and `baremetal` (run by `bootstrap-servers` through
   `openstack.kolla.baremetal`, `kolla-host.yml:4-14`, not `reconfigure`; Docker restart,
   [R14](../risk/risk-register.md#r14)) [CODE]; what those restarts do to running VMs is [NOT AVAILABLE]. Running on
-  computes is not the test: `common` runs on every compute (`inventory/multinode:49-54, :202-213`) but restarts only
+  computes is not the test: `common` runs on every compute (`inventory/multinode:49-54, :201-212`) but restarts only
   fluentd, kolla_toolbox and cron (`roles/common/defaults/main.yml:4, :13, :25`). `chrony` still has no role or play.
 - **Risks:** [R8](../risk/risk-register.md#r8) (HAProxy restart), [R19](../risk/risk-register.md#r19) (Keystone),
   [R20](../risk/risk-register.md#r20) (glance file backend), [R23](../risk/risk-register.md#r23) (`--limit` on a large
@@ -264,7 +264,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
     check-containers task, which would see the difference through `kolla_set_configs --check`
     (`roles/loadbalancer/tasks/check-containers.yml:2-15`; `services.d/` is copied into the container,
     `roles/loadbalancer/templates/haproxy/haproxy.json.j2:17-18`), does not run under a service tag. So the new
-    frontend reaches HAProxy only through a `-t haproxy reconfigure` (or a run without tags). The service containers
+    frontend reaches HAProxy only through a `reconfigure -t haproxy` (or a run without tags). The service containers
     are not affected: their check-containers task does run;
   - after: `openstack endpoint list --service <name>` is unchanged for each Keystone service the role registers (each
     `name` in `<svc>_ks_services`, e.g. `cinderv3` only for cinder (`roles/cinder/defaults/main.yml:323-329`), `heat`

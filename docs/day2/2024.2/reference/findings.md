@@ -1,12 +1,13 @@
 ---
 title: Technical findings
-description: The headline findings of the source study, F1 to F17, re-checked against 2024.2-eol, each with its 2024.2 status, evidence and why it matters.
+description: The headline findings of the source study, F1 to F19, re-checked against 2024.2-eol, each with its 2024.2 status, evidence and why it matters.
 tags: [evidence, loop-notify, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, docker, podman, systemd, rabbitmq]
 remember:
   - "Restart blast radius is still per role-on-host, not per container: a nova-compute-only change restarts <code>nova_libvirt</code> and <code>nova_ssh</code> too (ansible-core 2.17.14). <span class=\"ev ev-code\">CODE</span>"
   - "Same-tag image rebuilds are not picked up by <code>deploy</code>/<code>reconfigure</code>/<code>upgrade</code>, with Docker or Podman: only absent images are pulled; an explicit <code>pull</code> is required. <span class=\"ev ev-code\">CODE</span>"
   - "A <code>reconfigure</code> is a <code>deploy</code> (52 of the 54 roles that have one): it applies schema migrations if the image tag moved, Neutron included. <span class=\"ev ev-code\">CODE</span>"
-  - "Since 2024.1: the systemd unit template changed, so the first 2024.1 check of a container whose unit was written by 2023.1 (and not yet rewritten by a 2024.2 create, recreate or restart) reports drift and the handler restarts it; Swift has no such check. <span class=\"ev ev-code\">CODE</span>"
+  - "New in 2024.2 (F18): <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>, whatever you pass with <code>-e</code>; batch with <code>deploy -e kolla_serial=N</code> or <code>--limit</code>. <span class=\"ev ev-code\">CODE</span>"
+  - "New in 2024.2 (F19): with the 2024.2 images, <code>kolla_set_configs --check</code> also compares the <code>command</code> of <code>config.json</code> with the one the container started with. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2024.1: RabbitMQ quorum queues are on by default; a cloud that kept the 2023.1 default gets <code>rabbit_quorum_queue = true</code> in its service configs, and <code>prechecks</code> fails while classic queues exist. <span class=\"ev ev-code\">CODE</span>"
 quiz:
   - q: "In 2024.2, a config change touches one nova-compute container only. Which containers of that host can restart?"
@@ -19,7 +20,7 @@ quiz:
     answer: 1
     explain: "F2 no longer holds in 2024.1 <span class=\"ev ev-code\">CODE</span>: <code>common</code> is a play of its own with play-level <code>tags: common</code>, and the included tasks inherit the play tag, so <code>-t common</code> renders the common configs and restarts what changed. A service tag (e.g. <code>-t nova</code>) skips it."
     see: "f2---t-common-is-a-no-op"
-  - q: "You upgraded a Docker-based cloud from 2023.1 to 2024.1. A container was left out of the upgrade, so no 2024.2 run has recreated or restarted it. What happens at its next 2024.2 <code>deploy</code> or <code>reconfigure</code>, with no other change?"
+  - q: "You upgraded a Docker-based cloud from 2023.1 to 2024.1. A container was left out of the upgrade, so no 2024.1 run has recreated or restarted it. What happens at its next 2024.1 <code>deploy</code> or <code>reconfigure</code>, with no other change?"
     options: ["Nothing: its config and image are unchanged", "Its check reports drift because the unit file text differs from the 2024.2 template; the handler rewrites the unit and restarts the container"]
     answer: 1
     explain: "F16 <span class=\"ev ev-code\">CODE</span>: <code>compare_container</code> includes <code>check_unit_change</code>, which compares the whole unit file text, and the 2024.2 template writes <code>StartLimitInterval=</code> where 2023.1 wrote <code>StartLimitIntervalSec=</code> followed by a blank line."
@@ -44,21 +45,24 @@ The study consolidates three things. This page holds the first:
 > [!NOTE]
 > **Key answers**
 >
-> - **Fifteen headline findings ([F1–F15](#f1))**, first established on `ussuri-eol`, re-checked against `2023.1-eol`
->   and now against `2024.2-eol`, each with its 2024.2 evidence and why it matters, plus **two new 2024.2 findings**
->   ([F16](#f16), [F17](#f17)) ([Headline findings](#headline-findings)).
+> - **Fifteen headline findings ([F1–F15](#f1))**, first established on `ussuri-eol`, re-checked against `2023.1-eol`,
+>   `2024.1-eom` and now `2024.2-eol`, each with its 2024.2 evidence and why it matters, plus two findings of 2024.1
+>   ([F16](#f16), [F17](#f17)) and **two new 2024.2 findings** ([F18](#f18), [F19](#f19))
+>   ([Headline findings](#headline-findings)).
 > - **Still hold in 2024.2:** loop-notify amplification ([F1](#f1), re-read in ansible-core 2.17.14), same-tag image
 >   rebuilds ([F4](#f4), now for Docker and Podman), `reconfigure` = `deploy` ([F5](#f5)), [F6](#f6) to [F10](#f10)
 >   (F7, F9 and F10 re-read in ansible-core 2.17.14), [F12](#f12), [F13](#f13), the `kolla_set_configs --check` blind
->   spots ([F14](#f14), same kolla script; Podman handles exit codes differently) and per-image bootstrap behaviour
+>   spots ([F14](#f14), narrowed: the `command` is now compared, [F19](#f19)) and per-image bootstrap behaviour
 >   ([F15](#f15)).
 > - **Still no longer hold in 2024.2:** the `-t common` no-op ([F2](#f2)), the ignored stop timeout ([F3](#f3): the
 >   60 s `docker_graceful_timeout` reaches `<engine> stop` through the systemd unit) and the `ml2_conf.ini` merge into
 >   `openvswitch_agent.ini` ([F11](#f11)).
-> - **Since 2024.1:** the changed systemd unit template makes the first 2024.1 check restart every checked container
->   whose unit was written by 2023.1 and not yet rewritten by a 2024.2 run ([F16](#f16)); RabbitMQ quorum queues are on
-> by default, which changes every service's
->   messaging config and fails `prechecks` while classic queues exist ([F17](#f17)).
+> - **Since 2024.1:** the systemd unit template of 2024.1 made the first 2024.1 check restart every checked container
+>   whose unit was written by 2023.1 ([F16](#f16)); the template is unchanged in 2024.2, so F16 does not apply to an
+>   upgrade from 2024.1. RabbitMQ quorum queues are on by default ([F17](#f17)).
+> - **New in 2024.2:** `reconfigure` and `upgrade` cannot be batched with `kolla_serial` any more ([F18](#f18));
+>   `kolla_set_configs --check` compares the `command` of `config.json`, so the containers whose command changed in
+>   2024.2 restart at their first check ([F19](#f19)).
 
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence
 labels](../start/conventions.md#evidence-labels). The study rests only on reading source code; no run against a host is
@@ -87,6 +91,8 @@ Ansible source.
 | [F15](#f15) | What the bootstrap containers run differs per image |
 | [F16](#f16) | The first 2024.1 check restarts a container whose unit 2023.1 wrote (since 2024.1) |
 | [F17](#f17) | RabbitMQ quorum queues are on by default (since 2024.1) |
+| [F18](#f18) | `reconfigure` and `upgrade` cannot be batched (new in 2024.2) |
+| [F19](#f19) | `kolla_set_configs --check` compares the command (new in 2024.2) |
 
 <a id="f1"></a>
 
@@ -97,28 +103,28 @@ Ansible source.
 | | |
 |---|---|
 | **Finding** | **Loop-notify amplification.** When a config/check task loops over a role's services and *one* item changes, ansible-core 2.17.14 notifies the handlers of *all* executed items. In Kolla this means a change for one container restarts every container of that role on that host. A nova-compute-only change restarts `nova_libvirt` and `nova_ssh`; a scheduler-only change restarts `nova_api`; a change on a network node restarts all neutron agents there |
-| **Evidence** | [CODE] ansible-core 2.17.14 `lib/ansible/executor/task_executor.py:122-128` (the loop result is changed when any item changed), `:819-820` (every executed item carries `_ansible_notify`; an item whose `when` is false returns earlier, `:483-484`), `lib/ansible/plugins/strategy/__init__.py:640-653` (for each item result that carries `_ansible_notify`, the handlers are notified when the *whole* task result is changed); `roles/nova-cell/tasks/check-containers.yml:2-19`, `roles/nova/tasks/config.yml:58-73`, `roles/neutron/tasks/check-containers.yml:2-16` (each loops over the role's services with `notify: "Restart {{ item.key }} container"`); the compute-host items are `nova-libvirt`, `nova-ssh` and `nova-compute` (`roles/nova-cell/defaults/main.yml:3-6,14-18,53-60`; `group_vars/all.yml:946,948,982`); walk-through in [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
+| **Evidence** | [CODE] ansible-core 2.17.14 `lib/ansible/executor/task_executor.py:122-128` (the loop result is changed when any item changed), `:812-813` (every executed item carries `_ansible_notify`; an item whose `when` is false returns earlier, `:482-483`), `lib/ansible/plugins/strategy/__init__.py:640-653` (for each item result that carries `_ansible_notify`, the handlers are notified when the *whole* task result is changed); `roles/nova-cell/tasks/check-containers.yml:2-19`, `roles/nova/tasks/config.yml:58-73`, `roles/neutron/tasks/check-containers.yml:2-16` (each loops over the role's services with `notify: "Restart {{ item.key }} container"`); the compute-host items are `nova-libvirt`, `nova-ssh` and `nova-compute` (`roles/nova-cell/defaults/main.yml:3-6,14-18,53-60`; `group_vars/all.yml:946,948,982`); walk-through in [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | **Why it matters** | Restart blast radius is per *role-on-host*, not per container. libvirt restarts far more often than operators expect |
 
 <a id="f2"></a>
 
 ### F2 — `-t common` is a no-op
 
-**No longer holds in 2024.1** [CODE], as in 2023.1. `common` is a play of its own, with play-level `tags: common`
+**Still no longer holds in 2024.2** [CODE], as in 2023.1 and 2024.1. `common` is a play of its own, with play-level `tags: common`
 (`site.yml:88-103`), and no role has a `meta/` directory, so nothing else reaches the role. The included tasks inherit
 the play tag, so `-t common` renders the common configs and restarts what changed.
 
 | | |
 |---|---|
-| **Finding** | **Ussuri:** `-t common` was a no-op, because tags on the dynamic `include_tasks` do not propagate to the included tasks. **2024.2:** `roles/common/tasks/main.yml:1-2` is a bare `include_tasks: "{{ kolla_action }}.yml"`, reached only from the `Apply role common` play; `-t common` runs it on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` hosts, and a service tag (e.g. `-t nova`) skips it. Since 2024.1, the common `config.yml` also makes sure the fluentd image is present (`ensure_image`, which pulls only an absent image) and reads its labels before rendering (`roles/common/tasks/config.yml:42-91`), so `-t common` and `genconfig` can pull that image |
-| **Evidence** | [CODE] `site.yml:88-103`; `roles/common/tasks/main.yml:1-2`; ansible-core 2.17.14 `lib/ansible/playbook/taggable.py:40` (`tags` is an extending attribute), `lib/ansible/playbook/block.py:292-359` (a block's value extends its parent's, role's and play's, `:352-361` for the play), `lib/ansible/plugins/strategy/linear.py:274` (included blocks are filtered by tag) ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code); [R25](../risk/risk-register.md#r25); [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)) |
+| **Finding** | **Ussuri:** `-t common` was a no-op, because tags on the dynamic `include_tasks` do not propagate to the included tasks. **2024.2:** `roles/common/tasks/main.yml:1-2` is a bare `include_tasks: "{{ kolla_action }}.yml"`, reached only from the `Apply role common` play; `-t common` runs it on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` hosts, and a service tag (e.g. `-t nova`) skips it. In 2024.1 the common `config.yml` also made sure the fluentd image was present and read its labels; **no longer in 2024.2**: the config step only finds and templates files (`roles/common/tasks/config.yml:42-91`), so neither `-t common` nor `genconfig` pulls an image |
+| **Evidence** | [CODE] `site.yml:88-103`; `roles/common/tasks/main.yml:1-2`; ansible-core 2.17.14 `lib/ansible/playbook/taggable.py:40` (`tags` is an extending attribute), `lib/ansible/playbook/block.py:292-359` (a block's value extends its parent's, role's and play's, `:350-359` for the play), `lib/ansible/plugins/strategy/linear.py:274` (included blocks are filtered by tag) ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code); [R25](../risk/risk-register.md#r25); [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)) |
 | **Why it matters** | `common` changes (fluentd/cron/toolbox) are applied by `-t common` or by an untagged run, and never by a service-tagged run: a fluentd/logrotate change made when enabling a service with `-t <svc> deploy` waits for the next run of the common play ([R2](../risk/risk-register.md#r2)) |
 
 <a id="f3"></a>
 
 ### F3 — `docker_graceful_timeout` and `docker_client_timeout` are ignored
 
-**No longer holds in 2024.1** [CODE], as in 2023.1. The module that replaced `kolla_docker`, `kolla_container`, still
+**Still no longer holds in 2024.2** [CODE], as in 2023.1 and 2024.1. The module that replaced `kolla_docker`, `kolla_container`, still
 declares the two options without an argument default, so the values from `docker_common_options` are used; containers
 (except one-shots) run under a systemd unit whose `ExecStop` carries the graceful timeout, now for Docker and Podman
 ([R24](../risk/risk-register.md#r24)).
@@ -138,7 +144,7 @@ declares the two options without an argument default, so the values from `docker
 | | |
 |---|---|
 | **Finding** | **Same-tag image rebuilds are not picked up by `deploy`/`reconfigure`/`upgrade`.** Only absent images are pulled; an explicit `pull` is required |
-| **Evidence** | [CODE] Docker: `module_utils/kolla_docker_worker.py:107-122` (the container's image id is compared with the local image of that tag), `:353-358` and `:365-367` (`check_image`, then `pull_image` only when the image is absent), `:501-503` (`ensure_image`, same rule). Podman: `module_utils/kolla_podman_worker.py:359-377` (same comparison), `:526-527` and `:675-677` (`ensure_image` pulls only an absent image) ([R13](../risk/risk-register.md#r13)) |
+| **Evidence** | [CODE] Docker: `module_utils/kolla_docker_worker.py:107-122` (the container's image id is compared with the local image of that tag), `:353-358` and `:365-367` (`check_image`, then `pull_image` only when the image is absent), `:501-503` (`ensure_image`, same rule). Podman: `module_utils/kolla_podman_worker.py:359-377` (same comparison), `:624-625` and `:773-775` (`ensure_image` pulls only an absent image) ([R13](../risk/risk-register.md#r13)) |
 | **Why it matters** | Mutable tags create silent drift between hosts. A later unrelated `pull` turns into a mass recreate |
 
 <a id="f5"></a>
@@ -150,7 +156,7 @@ declares the two options without an argument default, so the values from `docker
 | | |
 |---|---|
 | **Finding** | **`reconfigure` = `deploy`** for 52 of the 54 roles that have a `tasks/reconfigure.yml` (51 via `import_tasks: deploy.yml`, plus skyline via `include_tasks: deploy.yml`; only swift and bifrost have their own logic). A reconfigure re-runs Keystone registration, DB creation/grants and the DB-sync bootstrap containers of the services. `bootstrap_neutron` is imported without any condition and runs on every `deploy` and `reconfigure`; `neutron_enable_rolling_upgrade` is read only by `upgrade.yml` |
-| **Evidence** | [CODE] `roles/*/tasks/reconfigure.yml` (e.g. `roles/skyline/tasks/reconfigure.yml:2`); `roles/neutron/tasks/bootstrap.yml:38`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/tasks/upgrade.yml:4-8`, `roles/neutron/defaults/main.yml:732` ([Repository architecture §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)). One-shot containers counted from the code: `-t nova` starts 6 on `control01` when cell0 is mapped and the cell is unchanged (API DB sync, `map_cell0`, `list_cells` ×3 — the cell0 lookup, `create_cells` and `discover_computes` —, cell DB sync: `nova.yml:49-55`, `roles/nova/tasks/bootstrap.yml:54-56`, `roles/nova/tasks/map_cell0.yml:2-30,63-67`, `roles/nova-cell/tasks/bootstrap.yml:41-43`, `create_cells.yml:2-4`, `discover_computes.yml:4-5,21`, `get_cell_settings.yml:2-21`); on `-t neutron reconfigure` the neutron role starts one, `bootstrap_neutron`, on the first `neutron-server` host (`roles/neutron/tasks/bootstrap_service.yml:20-21`). [NOT AVAILABLE] Totals for a run without a tag, which depend on the enabled services |
+| **Evidence** | [CODE] `roles/*/tasks/reconfigure.yml` (e.g. `roles/skyline/tasks/reconfigure.yml:2`); `roles/neutron/tasks/bootstrap.yml:38`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/tasks/upgrade.yml:4-8`, `roles/neutron/defaults/main.yml:732` ([Repository architecture §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)). One-shot containers counted from the code: `-t nova` starts 6 on `control01` when cell0 is mapped and the cell is unchanged (API DB sync, `map_cell0`, `list_cells` ×3 — the cell0 lookup, `create_cells` and `discover_computes` —, cell DB sync: `nova.yml:49-55`, `roles/nova/tasks/bootstrap.yml:54-56`, `roles/nova/tasks/map_cell0.yml:2-30,63-67`, `roles/nova-cell/tasks/bootstrap.yml:41-43`, `create_cells.yml:2-4`, `discover_computes.yml:4-5,21`, `get_cell_settings.yml:2-21`); on `reconfigure -t neutron` the neutron role starts one, `bootstrap_neutron`, on the first `neutron-server` host (`roles/neutron/tasks/bootstrap_service.yml:20-21`). [NOT AVAILABLE] Totals for a run without a tag, which depend on the enabled services |
 | **Why it matters** | A "reconfigure" applies schema migrations if the image tag moved, for Neutron too (`neutron-db-manage … upgrade head` for neutron and each enabled subproject, kolla `docker/neutron/neutron-server/extend_start.sh:5-13`). There is never a "config only" path except `genconfig` + `deploy-containers` (`kolla_ansible/cli/commands.py:103-115,232-243`) |
 
 <a id="f6"></a>
@@ -174,7 +180,7 @@ declares the two options without an argument default, so the values from `docker
 | | |
 |---|---|
 | **Finding** | **`--list-tasks` cannot show what a tag runs**, and `--list-hosts` shows 0 hosts for `&enable_*` plays |
-| **Evidence** | [CODE] ansible-core 2.17.14 `lib/ansible/cli/playbook.py:178-182` (host patterns are resolved before any task runs), `:214-219` (the listing walks the statically compiled play, where a dynamic include is one task), `lib/ansible/inventory/manager.py:446-448` (an `&` pattern intersects with a group that does not exist yet); `site.yml:15-74` (the `enable_*` groups are created by `group_by` at run time); [list-tasks-nova.txt](listings/list-tasks-nova.txt) (ansible-core 2.17.14 output on the 2024.2 tree: one `include_tasks` line per nova play, and `Could not match supplied host pattern` warnings for the `enable_*` groups) |
+| **Evidence** | [CODE] ansible-core 2.17.14 `lib/ansible/cli/playbook.py:178-182` (host patterns are resolved before any task runs), `:213-218` (the listing walks the statically compiled play, where a dynamic include is one task), `lib/ansible/inventory/manager.py:446-448` (an `&` pattern intersects with a group that does not exist yet); `site.yml:15-74` (the `enable_*` groups are created by `group_by` at run time); [list-tasks-nova.txt](listings/list-tasks-nova.txt) (ansible-core 2.17.14 output on the 2024.2 tree: one `include_tasks` line per nova play, and `Could not match supplied host pattern` warnings for the `enable_*` groups) |
 | **Why it matters** | Operators need `genconfig` or staging to predict a run |
 
 <a id="f8"></a>
@@ -198,7 +204,7 @@ declares the two options without an argument default, so the values from `docker
 | | |
 |---|---|
 | **Finding** | **With `--limit`, all hosts' facts are gathered sequentially** by the limited hosts (delegated loop) |
-| **Evidence** | [CODE] `gather-facts.yml:34-62` (each limited host loops over its share of `groups['all']`; skipped for hosts in the limit and for hosts that already have facts, `:59-61`); loop items run one after another in the same worker (ansible-core 2.17.14 `lib/ansible/executor/task_executor.py:287-389`, each item through `_execute` at `:336`) ([R23](../risk/risk-register.md#r23)) |
+| **Evidence** | [CODE] `gather-facts.yml:34-62` (each limited host loops over its share of `groups['all']`; skipped for hosts in the limit and for hosts that already have facts, `:59-61`); loop items run one after another in the same worker (ansible-core 2.17.14 `lib/ansible/executor/task_executor.py:287-389`, each item through `_execute` at `:335`) ([R23](../risk/risk-register.md#r23)) |
 | **Why it matters** | O(total hosts) serial latency on every limited run without fact caching |
 
 <a id="f10"></a>
@@ -210,21 +216,21 @@ declares the two options without an argument default, so the values from `docker
 | | |
 |---|---|
 | **Finding** | **`kolla_serial` makes `run_once` steps repeat per batch** (API DB sync ×3 with serial 1 and the three controllers of the `multinode` inventory) and orders a play's restarts by host-pattern order (computes before conductors in the nova-cell play) |
-| **Evidence** | [CODE] ansible-core 2.17.14 `lib/ansible/executor/playbook_executor.py:179-188` (one strategy run per batch, with the inventory restricted to the batch), `:274-281` (batches follow the play's host order), `lib/ansible/plugins/strategy/linear.py:178,204-206` (a `run_once` task is queued for the first host left, then the host loop stops), `lib/ansible/inventory/manager.py:400-410,428-452` (restriction to the batch; hosts kept in pattern order); `roles/nova/tasks/bootstrap_service.yml:2-21`; `nova.yml:29-55,125-147`; `inventory/multinode:3-7,99-100,226-227` ([Tags §2.5](../risk/tags.md#25-run_once-with-serial-code)) |
+| **Evidence** | [CODE] ansible-core 2.17.14 `lib/ansible/executor/playbook_executor.py:179-188` (one strategy run per batch, with the inventory restricted to the batch), `:272-279` (batches follow the play's host order), `lib/ansible/plugins/strategy/linear.py:178,204-206` (a `run_once` task is queued for the first host left, then the host loop stops), `lib/ansible/inventory/manager.py:400-410,428-452` (restriction to the batch; hosts kept in pattern order); `roles/nova/tasks/bootstrap_service.yml:2-21`; `nova.yml:29-55,125-147`; `inventory/multinode:3-7,99-100,226-227` ([Tags §2.5](../risk/tags.md#25-run_once-with-serial-code)) |
 | **Why it matters** | Batching reduces blast radius but multiplies bootstrap work, and exposes ordering within a play |
 
 <a id="f11"></a>
 
 ### F11 — The `openvswitch_agent.ini` merge includes the operator's `ml2_conf.ini` overrides
 
-**No longer holds in 2024.1** [CODE], as in 2023.1. `ml2_conf.ini` is rendered only for `neutron-server` and
+**Still no longer holds in 2024.2** [CODE], as in 2023.1 and 2024.1. `ml2_conf.ini` is rendered only for `neutron-server` and
 `neutron-infoblox-ipam-agent`; `openvswitch_agent.ini` has its own template and override files
 ([R5](../risk/risk-register.md#r5)).
 
 | | |
 |---|---|
 | **Finding** | **Ussuri:** the `openvswitch_agent.ini` merge included the operator's `ml2_conf.ini` overrides. **2024.2:** `openvswitch_agent.ini` merges `templates/openvswitch_agent.ini.j2` with `neutron/openvswitch_agent.ini` and `neutron/<host>/openvswitch_agent.ini` only |
-| **Evidence** | [CODE] `roles/neutron/tasks/config.yml:143-161` (`services_need_ml2_conf_ini`), `:198-213` (`openvswitch_agent.ini`); `roles/neutron/tasks/deploy.yml:11-23` (config, then `check-containers.yml`, then `Flush Handlers`); `roles/neutron/tasks/check-containers.yml:2-16` |
+| **Evidence** | [CODE] `roles/neutron/tasks/config.yml:143-161` (`services_need_ml2_conf_ini`), `:179-193` (`openvswitch_agent.ini`); `roles/neutron/tasks/deploy.yml:11-23` (config, then `check-containers.yml`, then `Flush Handlers`); `roles/neutron/tasks/check-containers.yml:2-16` |
 | **Why it matters** | Server-side ML2 changes do not restart every OVS agent; they restart `neutron_server`, and through loop-notify every neutron container on a host that also runs neutron-server ([F1](#f1), [R5](../risk/risk-register.md#r5)). OVS agent options belong in `neutron/openvswitch_agent.ini` |
 
 <a id="f12"></a>
@@ -255,12 +261,13 @@ declares the two options without an argument default, so the values from `docker
 
 ### F14 — `kolla_set_configs --check` has blind spots
 
-**Still holds in 2024.2** [CODE]: kolla's `docker/base/set_configs.py` is byte-identical to 2023.1's. With Podman,
-the module reads the exit codes differently.
+**Still holds in 2024.2, narrowed** [CODE]: kolla's 2024.2 `docker/base/set_configs.py` also compares the `command`
+of `config.json` ([F19](#f19)); the other blind spots are unchanged. With Podman, the module reads the exit codes
+differently.
 
 | | |
 |---|---|
-| **Finding** | **`kolla_set_configs --check` has blind spots.** It compares only the `config_files` entries of `config.json` (content, mode, owner). A change confined to `config.json` itself (`command`, `permissions`; all of memcached's settings) is never detected, nor is an entry dropped from `config.json`. A newly added optional file reports drift (exit 1), like any missing destination. `preserve_properties` entries (prometheus extras) and directory sources with subdirectories report drift on every run. A restart removes (or resets to the original) the destination of a dropped entry when it was recorded at the container's first start; glob sources are never recorded and keep their stale files. **Since 2024.1, with `kolla_container_engine: podman`:** a container that is not `running` counts as drift before any check, and an exit code other than 0 or 1 (137 included) fails the task, where the Docker worker treats 137 as drift |
+| **Finding** | **`kolla_set_configs --check` has blind spots.** It compares the `config_files` entries of `config.json` (content, mode, owner) and, since 2024.2, the `command` ([F19](#f19)). A change confined to the `permissions` list of `config.json` is never detected, nor is an entry dropped from `config.json`. A newly added optional file reports drift (exit 1), like any missing destination. `preserve_properties` entries (prometheus extras) and directory sources with subdirectories report drift on every run. A restart removes (or resets to the original) the destination of a dropped entry when it was recorded at the container's first start; glob sources are never recorded and keep their stale files. **Since 2024.1, with `kolla_container_engine: podman`:** a container that is not `running` counts as drift before any check, and an exit code other than 0 or 1 (137 included) fails the task, where the Docker worker treats 137 as drift |
 | **Evidence** | [CODE] kolla `docker/base/set_configs.py:69-77,170-203,205-223,225-247,468-490,518,532-548,581-584,587-608`; `module_utils/kolla_docker_worker.py:146-181`; `module_utils/kolla_podman_worker.py:523-551`; `roles/memcached/templates/memcached.json.j2:2-3` ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)) |
 | **Why it matters** | "`genconfig` + `--check`" ([Predict and inspect a run](../operations/predict-a-run.md)) under-reports some changes and over-reports others. A `config.json`-only change is applied by a normal deploy/reconfigure, because the changed template task notifies the restart handler. Once `genconfig` has written it, neither `deploy-containers` nor a later run (its template task is then unchanged) applies it until the container restarts for another reason |
 
@@ -280,13 +287,15 @@ the module reads the exit codes differently.
 
 ### F16 — The first 2024.1 check restarts a container whose unit 2023.1 wrote
 
-**Since 2024.1** [CODE].
+**Since 2024.1; does not apply to an upgrade from 2024.1** [CODE]: `module_utils/kolla_systemd_worker.py` is the same
+file in 2024.1 and 2024.1, so a unit written by 2024.1 code renders the same text in 2024.1. The finding below describes
+the 2023.1 → 2024.1 upgrade and stays as a reference.
 
 | | |
 |---|---|
-| **Finding** | **The systemd unit template changed, and the unit text is part of the container check.** The 2024.2 template writes `StartLimitInterval=` where 2023.1 wrote `StartLimitIntervalSec=` followed by a blank line; it also names the engine in `Description`, `After`/`Wants`, `ExecStart` and `ExecStop`, but with Docker those lines render as the 2023.1 template wrote them (it hard-coded `docker`), so the start-limit line alone makes a 2023.1 unit differ. `compare_container` reports drift when `check_unit_change` finds that the unit file on disk differs from the rendered template, whole text compared. So, with Docker, the first 2024.1 `Check <role> containers` task that runs for a container whose unit was written by 2023.1 code reports it as changed, even when nothing else differs; the restart handler then restarts it (`COPY_ALWAYS`: `restart_container`, which rewrites the unit, reloads systemd and enables it before restarting the unit). A container that a 2024.2 run creates, recreates or restarts (an upgrade that reaches its role does one of these) gets the new unit then and is not flagged again. One-shot containers have no unit. Swift has no check task: its `deploy` uses `start_container`, which does not compare the unit |
+| **Finding** | **The systemd unit template changed in 2024.1, and the unit text is part of the container check.** The 2024.1 template writes `StartLimitInterval=` where 2023.1 wrote `StartLimitIntervalSec=` followed by a blank line; it also names the engine in `Description`, `After`/`Wants`, `ExecStart` and `ExecStop`, but with Docker those lines render as the 2023.1 template wrote them (it hard-coded `docker`), so the start-limit line alone makes a 2023.1 unit differ. `compare_container` reports drift when `check_unit_change` finds that the unit file on disk differs from the rendered template, whole text compared. So, with Docker, the first 2024.1 `Check <role> containers` task that runs for a container whose unit was written by 2023.1 code reports it as changed, even when nothing else differs; the restart handler then restarts it (`COPY_ALWAYS`: `restart_container`, which rewrites the unit, reloads systemd and enables it before restarting the unit). A container that a 2024.1 run creates, recreates or restarts (an upgrade that reaches its role does one of these) gets the new unit then and is not flagged again. One-shot containers have no unit. Swift has no check task: its `deploy` uses `start_container`, which does not compare the unit |
 | **Evidence** | [CODE] `module_utils/kolla_systemd_worker.py:20-39` (template), `:50-54` (engine dependency), `:154-167` (`check_unit_change`: whole text), `:172-185` (`create_unit_file`: write, reload, enable); `module_utils/kolla_container_worker.py:58-65` (`compare_container`, Docker); `module_utils/kolla_podman_worker.py:300-307` (same for Podman); `module_utils/kolla_docker_worker.py:334-339` (unit written at creation, none for a one-shot), `:341-363` (`recreate_or_restart_container`), `:365-389` (`start_container`), `:439-459` (`restart_container`); e.g. `roles/nova-cell/tasks/check-containers.yml:2-19`; `roles/swift/tasks/deploy.yml:1-10`; 2023.1 template: 2023.1 kolla-ansible tree, ansible/module_utils/kolla_systemd_worker.py, lines 20-40 ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)) |
-| **Why it matters** | After an upgrade from 2023.1, a `deploy`/`reconfigure` that the operator expects to be a no-op restarts every checked container whose unit no 2024.2 run has rewritten yet (for example a role left out of a tagged or `--limit` upgrade), on every host it runs on, and through loop-notify the rest of its role on that host ([F1](#f1)). Any later change of `docker_graceful_timeout`, `docker_client_timeout`, `docker_restart_policy_retry`, or of `docker_restart_policy` to a value that renders differently (`unless-stopped` and `always` both render `Restart=always`, `kolla_systemd_worker.py:56-58`), changes the unit text too, and restarts every long-running container whose role runs a check task at the next check. [NOT AVAILABLE] Whether systemd treats the two start-limit key names the same ([Kolla images §2.3](../concepts/kolla-images.md#23-kolla_set_configs-copy-and-permissions)) |
+| **Why it matters** | After an upgrade from 2023.1, a `deploy`/`reconfigure` that the operator expects to be a no-op restarts every checked container whose unit no 2024.1 run has rewritten yet (for example a role left out of a tagged or `--limit` upgrade), on every host it runs on, and through loop-notify the rest of its role on that host ([F1](#f1)). Any later change of `docker_graceful_timeout`, `docker_client_timeout`, `docker_restart_policy_retry`, or of `docker_restart_policy` to a value that renders differently (`unless-stopped` and `always` both render `Restart=always`, `kolla_systemd_worker.py:56-58`), changes the unit text too, and restarts every long-running container whose role runs a check task at the next check. [NOT AVAILABLE] Whether systemd treats the two start-limit key names the same ([Kolla images §2.3](../concepts/kolla-images.md#23-kolla_set_configs-copy-and-permissions)) |
 
 <a id="f17"></a>
 
@@ -299,6 +308,30 @@ the module reads the exit codes differently.
 | **Finding** | **`om_enable_rabbitmq_quorum_queues` defaults to `true`** (2023.1: `false`). Every service template that renders `[oslo_messaging_rabbit]` then writes `rabbit_quorum_queue = true` (26 templates in 24 roles, e.g. nova, nova-cell, neutron, cinder, glance, keystone), so a cloud that kept the 2023.1 default gets a changed config file, and a restart, for those services on its first 2024.1 run that renders configs, computes included (neutron's `neutron.conf`, nova-cell's `nova.conf`). `kolla-ansible prechecks` is stricter: it fails when HA and quorum are **equal**, so also when both are off (2023.1 failed only when both were on); and when a `rabbitmq` container exists and quorum is on, it lists the queues and asserts that every queue except `reply_` and `_fanout` ones is a quorum queue, so it fails while classic queues exist |
 | **Evidence** | [CODE] `group_vars/all.yml:272-285`; `roles/nova-cell/templates/nova.conf.j2:207-216`, `roles/nova/templates/nova.conf.j2:156-163`, `roles/neutron/templates/neutron.conf.j2:146-153`; `roles/prechecks/tasks/service_checks.yml:67-81`; `roles/rabbitmq/tasks/precheck.yml:8-16,132-153,186-190`; `site.yml:77-86` (the prechecks play runs only for `kolla_action` `precheck`) |
 | **Why it matters** | Keeping classic queues needs an explicit choice, and the only choice that passes `prechecks` is `om_enable_rabbitmq_high_availability: true` with the `ha-all` mirroring policy in place (`roles/rabbitmq/tasks/precheck.yml:108-130`); otherwise the queues have to be migrated to quorum queues, a procedure the precheck message calls manual. On a cloud that kept the 2023.1 default (HA off), 2023.1 runs removed `ha-all` (2023.1 kolla-ansible tree: ansible/roles/rabbitmq/tasks/deploy.yml, lines 4-6), so keeping classic queues also needs a manual migration, to mirrored queues, as the HA precheck message says (`roles/rabbitmq/tasks/precheck.yml:116-124`). [NOT AVAILABLE] What oslo.messaging does with existing classic queues when the services restart with `rabbit_quorum_queue = true` |
+
+<a id="f18"></a>
+
+### F18 — `reconfigure` and `upgrade` cannot be batched
+
+**New in 2024.2** [CODE].
+
+| | |
+|---|---|
+| **Finding** | **`reconfigure` and `upgrade` always run with `kolla_serial=0`.** The Python CLI that replaces `tools/kolla-ansible` keeps `ANSIBLE_SERIAL = 0` as a module constant, and `Reconfigure` and `Upgrade` add it as `kolla_serial` to their own extra vars. Those come after the user's `-e` options on the `ansible-playbook` command line, and ansible-core merges the `-e` options in order, a later value replacing an earlier one. So `reconfigure -e kolla_serial=N` runs every play that reads `kolla_serial` with all its hosts in one batch, and the `ANSIBLE_SERIAL` environment variable of 2024.1 is not read. `deploy`, `deploy-containers`, `pull`, `genconfig` and the others add no `kolla_serial`, so a user `-e kolla_serial=N` reaches their plays |
+| **Evidence** | [CODE] `kolla_ansible/cli/commands.py:18-20` (constant), `:118-130` and `:257-269` (`Reconfigure`, `Upgrade`), `:218-229` (`Deploy`: no `kolla_serial`); `kolla_ansible/ansible.py:261-266` (user `-e` before the command's extra vars); ansible-core 2.17.14 `lib/ansible/utils/vars.py:93-104, :183-213` (extra vars merged in order), `lib/ansible/executor/playbook_executor.py:293-300` (serial 0 means one batch) ([Repository architecture §2](../concepts/repository-architecture.md#2-from-cli-to-ansible-playbook); [R31](../risk/risk-register.md#r31)) |
+| **Why it matters** | A 2024.1 runbook that rolls a `reconfigure` or an `upgrade` with `ANSIBLE_SERIAL` (or `-e kolla_serial`) runs on every host of each play at once in 2024.2, and with the default `max_fail_percentage` of 100 it does not stop on a failed host. Rolling changes go through `deploy -e kolla_serial=N` (the same tasks for every role whose `reconfigure.yml` imports `deploy.yml`) or `--limit` batches; an `upgrade` can only be batched with `--limit`. How a real run behaves is checked in no lab [NOT AVAILABLE] |
+
+<a id="f19"></a>
+
+### F19 — `kolla_set_configs --check` compares the command
+
+**New in 2024.2** [CODE].
+
+| | |
+|---|---|
+| **Finding** | **With the 2024.2 images, `kolla_set_configs --check` also compares the `command` of `config.json` with the command the container started with.** At start, `kolla_set_configs` writes `config.json`'s `command` to `/run_command`; `--check` now reads that file first and fails with `ConfigFileCommandDiffers` (exit 1, drift) when it differs. So a change that lives only in the command (all of memcached's settings, the OVS and fluentd commands rewritten by 2024.2) is now applied by `deploy-containers` after `genconfig`, and is no longer a blind spot of [F14](#f14). The comparison needs the 2024.2 `kolla_set_configs` inside the running container, so a 2024.2 image. Kolla-Ansible 2024.2 itself rewrites the commands of several containers, among them `fluentd` (no more `td-agent`), `openvswitch_db` and `openvswitch_vswitchd` (`ovs_wrapper`, no more start scripts) |
+| **Evidence** | [CODE] kolla `docker/base/set_configs.py:63-64` (`ConfigFileCommandDiffers`), `:316-321` (`/run_command` written at start), `:572-578` (`execute_command_check`), `:597-599` (`--check` runs it before the file check); `roles/common/templates/fluentd.json.j2:2`; `roles/openvswitch/templates/openvswitch-db-server.json.j2:2`, `roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2`; `roles/memcached/templates/memcached.json.j2:1-4` ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)) |
+| **Why it matters** | "`genconfig` + `--check`" now reports a command change, which is what operators expect. But a first `deploy` or `reconfigure` with 2024.2 code on a cloud still running 2024.1 containers restarts every container whose `config.json` changed, through the config task itself: on every network and compute node this includes both Open vSwitch containers ([R7](../risk/risk-register.md#r7), [R32](../risk/risk-register.md#r32)). Run the `upgrade` first |
 
 ## Related
 

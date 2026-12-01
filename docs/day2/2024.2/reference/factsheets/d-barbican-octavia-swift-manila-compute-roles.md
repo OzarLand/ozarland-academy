@@ -35,7 +35,7 @@ Common facts used throughout:
   [Repository architecture](../../concepts/repository-architecture.md)).
 - The transport URLs are global host lists:
   `ansible/group_vars/all.yml:254`
-  `rpc_transport_url: "{{ om_rpc_transport }}://{% for host in groups[om_rpc_group] %}...{% endfor %}/{{ om_rpc_vhost }}"` with `om_rpc_group: "rabbitmq"` (`:245`). Similarly `notify_transport_url` at `:258` with `om_notify_group: "rabbitmq"` (`:255`).
+  `rpc_transport_url: "{{ om_rpc_transport }}://{% for host in groups[om_rpc_group] %}...{% endfor %}/{{ om_rpc_vhost }}"` with `om_rpc_group: "rabbitmq"` (`:251`). Similarly `notify_transport_url` at `:264` with `om_notify_group: "rabbitmq"` (`:261`).
 - **Since 2024.1, common to most roles below:** RabbitMQ quorum queues are on by default, so
   `rabbit_quorum_queue = true` is now rendered in the `[oslo_messaging_rabbit]` section of the barbican, octavia,
   manila, ceilometer, zun, cyborg and masakari templates (for example
@@ -86,11 +86,11 @@ and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:166-169
 
 | Output on host | Source and override chain | Notifies |
 |---|---|---|
-| `/etc/kolla/<svc>/config.json` | `templates/<svc>.json.j2` (`:54-65`) | Restart `<svc>` |
-| `/etc/kolla/barbican-api/vassals/barbican-api.ini` (uwsgi) | merge: role template → `{{node_custom_config}}/barbican-api/barbican-api.ini` → `.../barbican-api/<host>/barbican-api.ini` (`:67-82`) | Restart barbican-api |
-| `/etc/kolla/barbican-api/barbican-api-paste.ini` | only if `{{node_custom_config}}/barbican/barbican-api-paste.ini` exists (`:84-109`) | Restart barbican-api |
-| `/etc/kolla/<svc>/barbican.conf` | merge: template → `global.conf` → `barbican.conf` → `barbican/<svc>.conf` → `barbican/<host>/barbican.conf` (`:111-129`) | Restart `<svc>` |
-| policy file | first found in `{{node_custom_config}}/barbican/` (`:31-48,131-143`) | Restart `<svc>` |
+| `/etc/kolla/<svc>/config.json` | `templates/<svc>.json.j2` (`:49-57`) | Restart `<svc>` |
+| `/etc/kolla/barbican-api/vassals/barbican-api.ini` (uwsgi) | merge: role template → `{{node_custom_config}}/barbican-api/barbican-api.ini` → `.../barbican-api/<host>/barbican-api.ini` (`:59-72`) | Restart barbican-api |
+| `/etc/kolla/barbican-api/barbican-api-paste.ini` | only if `{{node_custom_config}}/barbican/barbican-api-paste.ini` exists (`:74-96`) | Restart barbican-api |
+| `/etc/kolla/<svc>/barbican.conf` | merge: template → `global.conf` → `barbican.conf` → `barbican/<svc>.conf` → `barbican/<host>/barbican.conf` (`:98-113`) | Restart `<svc>` |
+| policy file | first found in `{{node_custom_config}}/barbican/` (`:26-43,115-125`) | Restart `<svc>` |
 
 Handlers (`handlers/main.yml:2-48`): `recreate_or_restart_container` for each of the 3 services, skipped when
 `kolla_action == "config"`.
@@ -157,8 +157,8 @@ inventory its hosts are the same control hosts.
 `:11-26`), `octavia_driver_agent` (`enabled: enable_octavia_driver_agent`, `:27-33`; default: only with
 `neutron_plugin_agent: ovn`, `ansible/group_vars/all.yml:950`), `octavia_health_manager`, `octavia_housekeeping`,
 `octavia_worker`. The other four have `enabled: true`, and none has privileged or special flags.
-Keystone: service type `load-balancer` (`:252-258`). User `octavia` is given admin on `service` **and** on
-`{{ octavia_service_auth_project }}`, default `service` (`:241,260-271`). Five `load-balancer_*` roles are created
+Keystone: service type `load-balancer` (`:258-264`). User `octavia` is given admin on `service` **and** on
+`{{ octavia_service_auth_project }}`, default `service` (`:247,266-277`). Five `load-balancer_*` roles are created
 (`:59-64`, `tasks/register.yml:9-21`).
 
 ### 2.3 Task flow
@@ -192,10 +192,10 @@ Keystone: service type `load-balancer` (`:252-258`). User `octavia` is given adm
 | (lookup) | `get_resources_info.yml` when `octavia_auto_configure` (`:2-3`) | – |
 | policy file | first-found in `{{node_custom_config}}/octavia/` (`:18-49`) | Restart `<svc>` |
 | config.json | `templates/<svc>.json.j2` (`:55-66`) | Restart `<svc>` |
-| `octavia-wsgi.conf` (octavia-api) | first-found: `octavia/<host>/octavia-wsgi.conf` → `octavia/octavia-wsgi.conf` → role template (`:68-84`) | Restart octavia-api |
-| `octavia.conf` (all services) | merge: template → `global.conf` → `octavia.conf` → `octavia/<svc>.conf` → `octavia/<host>/octavia.conf` (`:86-104`) | Restart `<svc>` |
-| SSH private key for the amphora keypair | role template `octavia-ssh-key.j2` into octavia-worker, only when `octavia_auto_configure` (`:108-118`) | Restart octavia-worker |
-| 4 PEM files: `client.cert-and-key.pem`, `client_ca.cert.pem`, `server_ca.cert.pem`, `server_ca.key.pem` | plain `copy` from `{{node_custom_config}}/octavia/` into worker (`:120-133`), housekeeping (`:135-148`) and health-manager (`:150-163`); the block runs only when `'amphora' in octavia_provider_drivers` (`:165-171`) | Restart that service |
+| `octavia-wsgi.conf` (octavia-api) | first-found: `octavia/<host>/octavia-wsgi.conf` → `octavia/octavia-wsgi.conf` → role template (`:60-74`) | Restart octavia-api |
+| `octavia.conf` (all services) | merge: template → `global.conf` → `octavia.conf` → `octavia/<svc>.conf` → `octavia/<host>/octavia.conf` (`:76-93`) | Restart `<svc>` |
+| SSH private key for the amphora keypair | role template `octavia-ssh-key.j2` into octavia-worker, only when `octavia_auto_configure` (`:95-105`) | Restart octavia-worker |
+| 4 PEM files: `client.cert-and-key.pem`, `client_ca.cert.pem`, `server_ca.cert.pem`, `server_ca.key.pem` | plain `copy` from `{{node_custom_config}}/octavia/` into worker (`:107-118`), housekeeping (`:120-131`) and health-manager (`:133-144`); the block runs only when `'amphora' in octavia_provider_drivers` (`:146-152`) | Restart that service |
 
 Handlers (`ansible/roles/octavia/handlers/main.yml:2-79`) use `recreate_or_restart_container` for each of the five
 services. Volumes are passed with `reject('equalto','')` (for example `:12`); the module would skip empty volume strings
@@ -249,7 +249,7 @@ The template consumes the IDs:
 - `controller_ip_port_list` loops over **all** `groups['octavia-health-manager']` using
   `'octavia_network' | kolla_address(host)` (`octavia.conf.j2:82`). This needs facts for every HM host.
 - `octavia_network_interface` defaults to `api_interface`, or to `o-hm0` when `octavia_network_type: tenant`
-  (`all.yml:298`; `octavia_network_type: "provider"` by default, `:1331`), and the address comes from
+  (`all.yml:298`; `octavia_network_type: "provider"` by default, `:1408`), and the address comes from
   `'octavia_network' | kolla_address` (`all.yml:323`). `kolla_address` raises `FilterError` if the interface or address
   family is missing on the host (`kolla_ansible/kolla_address.py:84-100,132-136`). The `[health_manager]` section is
   rendered into octavia.conf for **all services**, so **every octavia host (api, worker and housekeeping too) must have
@@ -353,7 +353,7 @@ all swift logs go over UDP syslog to `syslog_server = api_interface_address` (`d
      now pass `common_options` (`reconfigure.yml:35,62,73,94`), so they follow `kolla_container_engine` like the other
      roles.
   - Under COPY_ALWAYS (the default, `all.yml:43`), all changed containers on all hosts of the batch restart in the same
-    task (`:91-105`; the linear strategy queues a task for every host of the batch, ansible-core 2.17.14
+    task (`:93-108`; the linear strategy queues a task for every host of the batch, ansible-core 2.17.14
     `lib/ansible/plugins/strategy/linear.py:47-90`). With default `kolla_serial=0` (`kolla_ansible/cli/commands.py:20`) the batch
     is every host of the play (`lib/ansible/executor/playbook_executor.py:298-300`), so **every changed proxy, on every
     proxy host, restarts in that one task**. **NOT AVAILABLE:** whether this opens an outage window.
@@ -369,7 +369,7 @@ all swift logs go over UDP syslog to `syslog_server = api_interface_address` (`d
 
 `tasks/config.yml`, `tasks/precheck.yml` and every swift template are unchanged from 2023.1 (same text, same lines).
 - Config dirs and config.json for **all 18 services are created on every host in the play**, with no group filter
-  (`:2-29,35-59`). swift.conf is copied for all 17 services on every host (`:61-91`). `swift.conf` contains
+  (`:2-30,36-60`). swift.conf is copied for all 17 services on every host (`:62-92`). `swift.conf` contains
   `swift_hash_path_suffix/prefix` from passwords.yml (`templates/swift.conf.j2:1-3`, `etc/kolla/passwords.yml:103-104`).
   **NOT AVAILABLE:** what changing them after data is written does (Swift semantics are not in the sources).
 - account, container and object `*.conf` are written for their groups (`:93-155`). Override chain: template →
@@ -420,7 +420,7 @@ all swift logs go over UDP syslog to `syslog_server = api_interface_address` (`d
 | Apply role manila | `ansible/site.yml:786-801` | `manila-api`, `manila-data`, `manila-share`, `manila-scheduler`, `&enable_manila_True` | `manila` |
 
 Default inventory: `manila-share` is a child of **`network`** (`ansible/inventory/multinode:319-320`). The other groups
-are under `manila` (control) (`:140-141,314-324`). `openvswitch` children include `manila-share` (`:105-108`).
+are under `manila` (control) (`:140-141,313-323`). `openvswitch` children include `manila-share` (`:105-108`).
 
 **Why manila-share is in the neutron play:** the agent host_in_groups include manila-share hosts.
 - OVS agent, only with the generic backend:
@@ -439,12 +439,12 @@ are under `manila` (control) (`:140-141,314-324`). `openvswitch` children includ
 |---|---|---|
 | manila-api | `manila_api` | haproxy port 8786 (`all.yml:529`); **new:** `listen_port` on both entries and `external_fqdn`/`manila_api_public_port` on the external one |
 | manila-scheduler | `manila_scheduler` | — |
-| manila-share | `manila_share` | **privileged**, `/run:/run` (`:shared` only with Docker), `/lib/modules:ro`, plus the engine's `run_default_volumes_<engine>` (empty for Docker) (`:38-39`, `:158-166`; `ansible/group_vars/all.yml:168-175`). Its handler adds `ipc_mode: host` (`handlers/main.yml:51-67`, `ipc_mode` at `:62`), which is not in the services dict and not compared by check-containers (`tasks/check-containers.yml:2-15`) |
+| manila-share | `manila_share` | **privileged**, `/run:/run` (`:shared` only with Docker), `/lib/modules:ro`, plus the engine's `run_default_volumes_<engine>` (empty for Docker) (`:38-39`, `:158-166`). Its handler adds `ipc_mode: host` (`handlers/main.yml:51-67`, `ipc_mode` at `:62`), which is not in the services dict and not compared by check-containers (`tasks/check-containers.yml:2-15`) |
 | manila-data | `manila_data` | **privileged**, `/dev/:/dev/`, `/run` as above (`:47-48`, `:181-188`) |
 
-Backends: generic, hnas and glusterfsnfs in `manila_backends` (`:221-238`) and, **since 2024.1**, the two CephFS
+Backends: generic, hnas and glusterfsnfs in `manila_backends` (`:218-235`) and, **since 2024.1**, the two CephFS
 backends moved to a new list `manila_ceph_backends`, each with a `share_name` and a `cluster` (default `ceph`)
-(`:240-256`); `manila_enabled_backends` joins both lists (`:257`). Each is gated by `enable_manila_backend_*`
+(`:237-253`); `manila_enabled_backends` joins both lists (`:254`). Each is gated by `enable_manila_backend_*`
 (`all.yml:918-922`, all `"no"`).
 
 ### 4.3 Task flow
@@ -462,7 +462,7 @@ backends moved to a new list `manila_ceph_backends`, each with a `share_name` an
 
 | Output | Chain | Notifies |
 |---|---|---|
-| **Since 2024.1:** a `manila-share/ceph/` sub-directory (`external_ceph.yml:2-12`), then per enabled entry of `manila_ceph_backends`: `ceph/<cluster>.conf` **merged** from `{{node_custom_config}}/manila/<cluster>.conf` and `.../manila/manila-share/<cluster>.conf` (`:16-29`), and the keyring `ceph/<cluster>.client.<user>.keyring` templated from `{{node_custom_config}}/manila/<cluster>.client.<user>.keyring` (`:31-42`; `ceph_manila_keyring: "client.{{ ceph_manila_user }}.keyring"`, `all.yml:1293`); only with `enable_manila_backend_cephfs_native` or `_cephfs_nfs` on manila-share hosts (`config.yml:12-15`) | For the default cluster `ceph` the operator file names are still `ceph.conf` and `ceph.client.manila.keyring`, but `config.json` now copies the whole `ceph/` directory to `/etc/ceph` (`templates/manila-share.json.j2:9-15`) and the backend sections read `/etc/ceph/<cluster>.conf` (`manila-share.conf.j2:108-143`) | Restart manila-share |
+| **Since 2024.1:** a `manila-share/ceph/` sub-directory (`external_ceph.yml:2-12`), then per enabled entry of `manila_ceph_backends`: `ceph/<cluster>.conf` **merged** from `{{node_custom_config}}/manila/<cluster>.conf` and `.../manila/manila-share/<cluster>.conf` (`:14-27`), and the keyring `ceph/<cluster>.client.<user>.keyring` templated from `{{node_custom_config}}/manila/<cluster>.client.<user>.keyring` (`:29-40`; `ceph_manila_keyring: "client.{{ ceph_manila_user }}.keyring"`, `all.yml:1293`); only with `enable_manila_backend_cephfs_native` or `_cephfs_nfs` on manila-share hosts (`config.yml:12-15`) | For the default cluster `ceph` the operator file names are still `ceph.conf` and `ceph.client.manila.keyring`, but `config.json` now copies the whole `ceph/` directory to `/etc/ceph` (`templates/manila-share.json.j2:9-15`) and the backend sections read `/etc/ceph/<cluster>.conf` (`manila-share.conf.j2:108-143`) | Restart manila-share |
 | config.json | `:43-54` | Restart `<svc>` |
 | manila.conf (api, data, scheduler) | template → global.conf → manila.conf → `manila/<svc>.conf` → `manila/<host>/manila.conf` (`:56-75`) | Restart `<svc>` |
 | manila-share manila.conf | `manila.conf.j2` **+** `manila-share.conf.j2` → global.conf → manila.conf → `{{node_custom_config}}/manila-share.conf` → manila/manila-share.conf → `manila/<host>/manila.conf` (`:77-99`) | Restart manila-share |
@@ -497,10 +497,10 @@ difference, and a restart, on its first 2024.1 run (`kolla_set_configs --check` 
 ## 5. Other roles that deploy containers onto `compute` hosts
 
 Default multinode membership (compute ∈): collectd (`multinode:56-57`), telegraf (`:71-76`), hacluster-remote
-(`:81-82`), cyborg and cyborg-agent (`:149-151,425-426`), iscsid (`:305-308`), ceilometer-compute and ceilometer-ipmi
-(`:402-406`), multipathd (`:452-454`), zun-compute and zun-cni-daemon (`:515-519`), prometheus-node-exporter,
-prometheus-cadvisor and prometheus-libvirt-exporter (`:543-548,556-561,575-576`), masakari-instancemonitor (`:590-591`),
-ovn-controller-compute (`:597-598`). The kuryr play targets `compute` directly (`site.yml:695-707`). There is **no
+(`:81-82`), cyborg and cyborg-agent (`:149-151,425-426`), iscsid (`:304-307`), ceilometer-compute and ceilometer-ipmi
+(`:401-405`), multipathd (`:451-453`), zun-compute and zun-cni-daemon (`:514-518`), prometheus-node-exporter,
+prometheus-cadvisor and prometheus-libvirt-exporter (`:542-547,555-560,574-575`), masakari-instancemonitor (`:586-587`),
+ovn-controller-compute (`:593-594`). The kuryr play targets `compute` directly (`site.yml:695-707`). There is **no
 `chrony`, `skydive-agent`, `hyperv` or (since 2024.1) `monasca-agent` group** in the 2024.2 `inventory/multinode`.
 
 Podman note (since 2024.1): the compute-side containers that mount `/run` (ceilometer_compute, iscsid, tgtd,
@@ -549,11 +549,11 @@ volume list is unchanged.
   `{{node_custom_config}}/ceilometer/event_pipeline.yaml` and a per-host file (`tasks/config.yml:236-249`), instead of
   "custom file if it exists, else template"; the `stat` on localhost for it is gone.
 - Scaling oddities:
-  - Several `delegate_to: localhost` stat/find tasks still **lack `run_once`**: custom meters (`:15-31`), polling.yaml
-    (`:106-110`), gnocchi_resources (`:133-137`), event_definitions (`:216-220`), pipeline (`:272-276`). That is roughly
+  - Several `delegate_to: localhost` stat/find tasks still **lack `run_once`**: custom meters (`:12-28`), polling.yaml
+    (`:99-103`), gnocchi_resources (`:124-128`), event_definitions (`:199-203`), pipeline (`:251-255`). That is roughly
     6 local tasks per host (two for the custom meters), multiplied by the compute count.
-  - "Clean default folder for dynamic pollsters definitions" has **no `become` and no host condition** (`:77-80`). It
-    deletes `/etc/kolla/ceilometer-central/pollsters.d/` on every run, then recreates and recopies it (`:82-104`). **NOT
+  - "Clean default folder for dynamic pollsters definitions" has **no `become` and no host condition** (`:70-73`). It
+    deletes `/etc/kolla/ceilometer-central/pollsters.d/` on every run, then recreates and recopies it (`:75-97`). **NOT
     AVAILABLE:** whether ceilometer-central then restarts on every deploy/reconfigure when `pollsters.d` exists, and
     whether the delete, having no become, hits permission errors for non-root ansible users (`config_owner_user: root`,
     `all.yml:20`).
@@ -564,7 +564,7 @@ volume list is unchanged.
 
 - Play: `ansible/site.yml:439-452`, hosts `iscsid`, `tgtd`, `&enable_iscsid_True`.
 - `enable_iscsid` is `enable_cinder and enable_cinder_backend_iscsi` (`ansible/group_vars/all.yml:913`), and
-  `enable_cinder_backend_iscsi` defaults to `enable_cinder_backend_lvm` (`:753-754`).
+  `enable_cinder_backend_iscsi` defaults to `enable_cinder_backend_lvm` (`:871-872`).
 - Per-host enablement (`ansible/roles/iscsi/defaults/main.yml:62-73`): iscsid runs on compute, cinder-backup or
   cinder-volume hosts only when cinder and the iscsi backend are enabled, or on ironic-conductor hosts with ironic. tgtd
   runs only with the LVM backend and `cinder_target_helper == tgtadm`. Since the play only targets `&enable_iscsid_True`
@@ -598,7 +598,7 @@ volume list is unchanged.
   [Kolla images §5](../../concepts/kolla-images.md#5-per-image-start-behaviour).
 - Precheck oddity, still present: it checks that `iscsi_port` 3260 is free on the **iscsid** hosts
   (`tasks/precheck.yml:18-28`), but 3260 is the **target** (tgtd) port. The probed address is now
-  `tgtd_interface_address` (`:19`), which makes the mismatch plainer.
+  `tgtd_interface_address` (`:20`), which makes the mismatch plainer.
 
 ### 5.3 multipathd
 
@@ -685,7 +685,7 @@ volume list is unchanged.
     `nova-cell/defaults/main.yml:552`). **NOT AVAILABLE:** whether masakari-instancemonitor connects to libvirt with
     these defaults.
 - **Bug, still present:** "Copying over existing policy file" uses `dest: "{{ node_config_directory }}/{{ item }}/..."`
-  with `with_dict` (`tasks/config.yml:31-44`, dest at `:37`). When a custom policy exists, the dest path renders a dict.
+  with `with_dict` (`tasks/config.yml:31-44`, dest at `:34`). When a custom policy exists, the dest path renders a dict.
 - Bootstrap (DB sync) runs on every deploy/reconfigure (`tasks/deploy.yml:11`, `bootstrap_service.yml`).
 
 ### 5.7 zun (zun-compute, zun-cni-daemon)
@@ -743,7 +743,7 @@ volume list is unchanged.
     `cyborg_external_fqdn | kolla_url(...)` (`defaults/main.yml:147-148`), but **no file of the 2024.2 tree defines
     `cyborg_internal_fqdn` or `cyborg_external_fqdn`** (a grep of the whole kolla-ansible tree finds only these two
     uses; `group_vars/all.yml` defines `<svc>_internal_fqdn` for other services, for example `manila_internal_fqdn` at
-    `:461`). They are used by keystone registration (`tasks/register.yml`, `defaults/main.yml:169-175`). **NOT
+    `:525`). They are used by keystone registration (`tasks/register.yml`, `defaults/main.yml:169-175`). **NOT
     AVAILABLE** (not run): whether `deploy` then fails at cyborg registration unless the operator defines both
     variables; reviewer to confirm.
   - The keystone service type is `"accelerator"` (`defaults/main.yml:169-175`).
@@ -780,7 +780,7 @@ comment, `ansible/roles/ceilometer/templates/ceilometer.conf.j2:9`, `ansible/rol
 
 The `ovn-controller` role's `setup-ovs.yml` sets `external_ids:ovn-remote={{ ovn_sb_connection }}` in the local OVSDB
 through `kolla_toolbox openvswitch_db` (`ansible/roles/ovn-controller/tasks/setup-ovs.yml:13-42`, `ovn-remote` at
-`:33`), which is a loop over `groups['ovn-sb-db']` (`all.yml:649`). The task runs on every deploy
+`:35`), which is a loop over `groups['ovn-sb-db']` (`all.yml:649`). The task runs on every deploy
 (`tasks/deploy.yml:6`). A neutron-ovn-metadata-agent ini on compute also lists the NB and SB DBs
 (`ansible/roles/neutron/templates/neutron_ovn_metadata_agent.ini.j2:17-18`).
 

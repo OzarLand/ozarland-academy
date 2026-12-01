@@ -39,7 +39,7 @@ scenarios:
         why: "Step 8 says it directly: do not <code>prune-images</code> before you are done. It prunes Kolla images by their <code>kolla_version</code> label; which ones it removes depends on the prune defaults of Docker or Podman <span class=\"ev ev-na\">NOT AVAILABLE</span>."
     see: "1-the-checklist"
   - title: "Prechecks fail on the first 2024.1 run"
-    situation: "You moved the deployment host to Kolla-Ansible 2024.2 and kept every RabbitMQ option at its 2023.1 default. <code>kolla-ansible -i multinode prechecks</code> fails on \"Check if RabbitMQ quorum queues need to be configured\", naming a non-quorum queue. A colleague proposes to run <code>prechecks</code> again with <code>-t nova,neutron</code>, which passes, and to go ahead."
+    situation: "You moved the deployment host to Kolla-Ansible 2024.2 and kept every RabbitMQ option at its 2023.1 default. <code>kolla-ansible prechecks -i multinode</code> fails on \"Check if RabbitMQ quorum queues need to be configured\", naming a non-quorum queue. A colleague proposes to run <code>prechecks</code> again with <code>-t nova,neutron</code>, which passes, and to go ahead."
     ask: "What would you do?"
     choices:
       - text: "Use the tagged run: it passes, so the platform is ready."
@@ -191,8 +191,8 @@ upgraded. Add these checks to §1 [CODE]:
      a tagged run skips its checks. It fails when `om_enable_rabbitmq_high_availability` and
      `om_enable_rabbitmq_quorum_queues` are equal, both off included (`roles/prechecks/tasks/service_checks.yml:67-72`).
      The rabbitmq precheck, when a `rabbitmq` container exists and quorum is on, asserts that every queue except
-     `reply_` and `_fanout` ones is a quorum queue (`roles/rabbitmq/tasks/precheck.yml:131-152, :185-189`); those
-     assertions carry the tag `rabbitmq-ha-precheck` (`:189`), and skipping it does not change what the services
+     `reply_` and `_fanout` ones is a quorum queue (`roles/rabbitmq/tasks/precheck.yml:132-153, :186-190`); those
+     assertions carry the tag `rabbitmq-ha-precheck` (`:190`), and skipping it does not change what the services
      render.
    - Both settings that pass `prechecks` are migrations. Quorum on needs every existing queue converted to quorum
      queues. The only way to keep classic queues is `om_enable_rabbitmq_high_availability: true` with quorum off and

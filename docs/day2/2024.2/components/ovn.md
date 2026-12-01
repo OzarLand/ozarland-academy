@@ -78,7 +78,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   `ovn-cms-options` value is overwritten or removed on every deploy, reconfigure and upgrade of `ovn-controller`. The
   value is `enable-chassis-as-gw` on `ovn-controller-network` hosts, plus `availability-zones=` from
   `neutron_ovn_availability_zones` when set; elsewhere the key is removed
-  (`roles/ovn-controller/tasks/setup-ovs.yml:17, :39`) [CODE]. Availability-zone hints therefore belong in
+  (`roles/ovn-controller/tasks/setup-ovs.yml:19, :41`) [CODE]. Availability-zone hints therefore belong in
   `neutron_ovn_availability_zones` (default `[]`, `group_vars/all.yml:1226`), not in a manual value. Bridge mappings
   are removed on hosts that are neither network nodes nor covered by `computes_need_external_bridge` (`:37`) [CODE].
   The impact of losing a manual value is [NOT AVAILABLE].
@@ -141,7 +141,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
     `group_vars/all.yml:648-649`), and the DB listeners are set to `ptcp:<port>:0.0.0.0`
     (`roles/ovn-db/tasks/bootstrap-db.yml:28, :51`) [CODE];
   - with OVN and `enable_ovs_dpdk`, Kolla-Ansible deploys no Open vSwitch container at all: the openvswitch play
-    targets only `enable_ovs_dpdk` false (`site.yml:615, :624`), and the ovs-dpdk containers are enabled only when
+    targets only `enable_ovs_dpdk` false (`site.yml:611, :620`), and the ovs-dpdk containers are enabled only when
     `neutron_plugin_agent in ['openvswitch']` (`roles/ovs-dpdk/defaults/main.yml:10, :24`), while OVN needs
     `neutron_plugin_agent == 'ovn'` (`group_vars/all.yml:953`) [CODE]; whether OVN works with an OVSDB provided
     outside Kolla-Ansible is [NOT AVAILABLE];

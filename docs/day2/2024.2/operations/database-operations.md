@@ -20,8 +20,8 @@ The command lines of the MariaDB backup (`mariadb_backup`) and of the Galera clu
 > fully down; identify the node with the highest seqno manually first".
 
 ```bash
-kolla-ansible -i multinode mariadb_backup               # full (default) or --incremental
-kolla-ansible -i multinode mariadb_recovery             # ONLY when the whole Galera cluster is down
+kolla-ansible mariadb-backup -i multinode               # full (default) or --incremental
+kolla-ansible mariadb-recovery -i multinode             # ONLY when the whole Galera cluster is down
 ```
 
 [CODE] `mariadb_backup` runs `mariadb_backup.yml` with `kolla_action=backup` and `mariadb_backup_type` set by

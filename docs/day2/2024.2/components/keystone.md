@@ -216,7 +216,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 ## Related
 
-- [Reconfigure a single service](../operations/reconfigure-a-service.md) — `-t keystone reconfigure`, the command
+- [Reconfigure a single service](../operations/reconfigure-a-service.md) — `reconfigure -t keystone`, the command
   example of the page: scope, restarts and one-shot
 - [Change control-plane membership](../operations/change-control-plane-membership.md) — what adding or removing a
   controller changes, Keystone's Fernet schedule included

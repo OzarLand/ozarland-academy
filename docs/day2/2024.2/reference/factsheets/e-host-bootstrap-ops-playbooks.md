@@ -35,7 +35,7 @@ e.g. `:745-746` for `docker_prune`).
 >   The new `podman` role has **no handlers** and no Debian mask step, so with Podman nothing in bootstrap restarts
 >   an engine daemon ([§2.5](#25-with-kolla_container_engine-podman)).
 > - **Still holds in 2024.2, Docker restart gate:** Docker restarts only when the `daemon.json` write or the registry CA
->   copy reports changed (`docker/tasks/config.yml:9-53,138-148`), at the flush at `:116-117`. New keys can now enter
+>   copy reports changed (`docker/tasks/config.yml:9-53,138-148`), at the flush at `:150-151`. New keys can now enter
 >   `daemon.json` (`docker_registry_mirrors`, `docker_debug`, `:39,46`), and **the Zun `cluster-store` key is gone**
 >   (`group_vars/all.yml:128`), so a Zun compute host restarts Docker on its first 2024.1 run
 >   ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)).
@@ -62,11 +62,11 @@ e.g. `:745-746` for `docker_prune`).
    `state: restarted`, or `reloaded` when `docker_systemd_reload` is true, default `false`,
    `docker/defaults/main.yml:68`;
    plus `masked: no`). Only two tasks notify it: the `/etc/docker/daemon.json` write (`docker/tasks/config.yml:9-53`)
-   and the private-registry CA copy (`:104-114`, only when `docker_registry_ca` is set). The systemd drop-in tasks
+   and the private-registry CA copy (`:138-148`, only when `docker_registry_ca` is set). The systemd drop-in tasks
    notify
    "Reload docker service file" (`docker/handlers/main.yml:2-8`), a `daemon_reload`-only systemd call that **never
    reports changed** (ansible-core 2.17.14 `lib/ansible/modules/systemd.py:390-403`; `changed` is set only at
-   `:484,530,562`), and a handler notifies further handlers only when it reports changed
+   `:487,533,565`), and a handler notifies further handlers only when it reports changed
    (`lib/ansible/plugins/strategy/__init__.py:648`). **So Docker restarts if and only if the daemon.json write (or
    the CA copy) reports changed: the rendered content differs, or the file mode is not `0644`** (ansible-core 2.17.14
    `lib/ansible/plugins/action/copy.py:283,344-383`, `lib/ansible/module_utils/basic.py:808,841,890`). The handlers are
@@ -135,9 +135,9 @@ e.g. `:745-746` for `docker_prune`).
    does work (as the docs suggest: `bootstrap-servers.rst:83`).
 8. **CLI bugs.** Still hold in 2024.2. `--ask-vault-pass` overwrites `VERBOSITY` with `$EXTRA_OPTS --ask-vault-pass`
    (`kolla_ansible/ansible.py:118-124,255-256`). This drops earlier `-v` flags and duplicates the extra options given so far.
-   `--include-dev` is declared as taking an argument (`include-dev:` at `:275`) but is handled as a flag (`:355-358`).
-   `$CMD` is run unquoted (`:148`), so it is word-split and glob-expanded. Without `-i`, **no inventory is passed at
-   all** (`INVENTORY` set at `:284` is never passed; only `-i` values are appended, `:605-607`), so ansible-core's
+   `--include-dev` is declared as taking an argument (`include-dev:` at `:277`) but is handled as a flag (`:357-360`).
+   `$CMD` is run unquoted (`:147`), so it is word-split and glob-expanded. Without `-i`, **no inventory is passed at
+   all** (`INVENTORY` set at `:286` is never passed; only `-i` values are appended, `:608-610`), so ansible-core's
    default inventory source applies (`/etc/ansible/hosts` unless configured, ansible-core 2.17.14
    `lib/ansible/config/base.yml:706-708`).
 9. **No `ansible.cfg` is shipped for users.** Still holds in 2024.2. The only ones are the CI template
@@ -244,7 +244,7 @@ Rows marked *Docker* run only with `kolla_container_engine: docker` (the default
 |---|---|---|
 | `baremetal/tasks/install.yml:3-32` | **Firewall** (`when: disable_firewall`, default `True`, `baremetal/defaults/main.yml:30`): `ufw state=disabled policy=allow` (Debian, `ignore_errors`), `rpm -q firewalld`, then **stop and disable firewalld** (RedHat) | **Silently removes any host firewall an operator added since the last run.** Per host. Containers are not restarted. (`ufw` is `community.general.ufw`; its exact effect is NOT AVAILABLE.) |
 | `packages/tasks/main.yml:2-12` | Install `ubuntu_pkg_install` (Debian family: `git`, `iputils-ping`, `sg3-utils-udev` if `enable_multipathd`, `tzdata`), `openeuler_pkg_install` (`python3-docker` and, since 2024.1, `python3-dbus`) or `redhat_pkg_install` (`git`, `iputils`, `sudo`) (`packages/defaults/main.yml:10-19`), `state: present` | On Debian the apt cache is refreshed only when it is older than `apt_cache_valid_time`, 3600 s (`packages/defaults/main.yml:3`; ansible-core 2.17.14 `lib/ansible/modules/apt.py:1381-1384`). |
-| `packages/tasks/main.yml:14-22` | **Remove packages** (`state: absent`): Debian family `lxd`, `lxc`, `open-iscsi`, plus `libvirt-bin` if `enable_nova_libvirt_container`; RedHat `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`, only if `enable_nova_libvirt_container` (`packages/defaults/main.yml:21-30`) | `enable_nova_libvirt_container` is true for `nova_compute_virt_type` kvm or qemu (`group_vars/all.yml:946`; default `kvm`, `:1127`). **A host that uses host-level iSCSI (for example boot-from-SAN, or a storage agent) loses `open-iscsi` (always on Debian/Ubuntu) or `iscsi-initiator-utils` (RedHat, with the libvirt container).** Re-running is a no-op only if the packages are already gone. Same with both engines. |
+| `packages/tasks/main.yml:14-22` | **Remove packages** (`state: absent`): Debian family `lxd`, `lxc`, `open-iscsi`, plus `libvirt-bin` if `enable_nova_libvirt_container`; RedHat `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`, only if `enable_nova_libvirt_container` (`packages/defaults/main.yml:21-30`) | `enable_nova_libvirt_container` is true for `nova_compute_virt_type` kvm or qemu (`group_vars/all.yml:946`; default `kvm`, `:1237`). **A host that uses host-level iSCSI (for example boot-from-SAN, or a storage agent) loses `open-iscsi` (always on Debian/Ubuntu) or `iscsi-initiator-utils` (RedHat, with the libvirt container).** Re-running is a no-op only if the packages are already gone. Same with both engines. |
 | *Docker* `docker/tasks/main.yml:2-3` → `repo-Debian.yml:2-70` | When `enable_docker_repo` (true except openEuler, `docker/defaults/main.yml:6-9`): `ca-certificates`, `gnupg` `state: present` (2-10); `/etc/apt/sources.list.d`, `/etc/apt/keyrings` (12-24); **Docker apt key downloaded with `force: true`** (26-32); optional apt pin from `docker_apt_package_pin` (34-43). **Since 2024.1:** the old `/etc/apt/sources.list.d/docker.list` is deleted (45-49), the repository is written as the deb822 file `/etc/apt/sources.list.d/docker.sources` with `Signed-by: /etc/apt/keyrings/docker.asc` (53-65), then the apt cache is refreshed (67-70) | Needs network access to the Docker repository and to the apt mirrors on every run: the key is fetched each time, and the cache refresh at 67-70 passes no `cache_valid_time` (default 0, ansible-core 2.17.14 `lib/ansible/modules/apt.py:1215,1381-1384`). |
 | *Docker* `docker/tasks/repo-RedHat.yml:2-27` | yum repo `docker` with `module_hotfixes: true` (9-20), rpm_key (22-27) | Repo config |
 | *Docker* `docker/tasks/install.yml:5-11` | `docker ps -f status=running -q` → `running_containers` | Snapshot taken before package changes |
@@ -390,7 +390,7 @@ daemon.json.
 Sequence per run on Debian/Ubuntu with Docker (FACT):
 `docker/tasks/install.yml:21-29` mask (the symlink is created when the path is absent), then the Docker package install
 (`:32-39`), then daemon.json, drop-in and CA tasks (`docker/tasks/config.yml:9-148`), then the handler flush
-(`:116-117`; "Restart docker" carries `masked: no` when notified), then `config.yml:153-159` `masked: no`, which runs
+(`:150-151`; "Restart docker" carries `masked: no` when notified), then `config.yml:153-159` `masked: no`, which runs
 `systemctl unmask docker` when systemd reports the unit as masked (ansible-core 2.17.14
 `lib/ansible/modules/systemd.py:479-495`). The recovery block `docker/tasks/install.yml:44-72` also sets `masked: no`
 (line 52), but only when the package install changed and containers were running. Pip installs, user creation and the
@@ -983,7 +983,7 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
 
 | # | Question | Status | What the code shows |
 |---|---|---|---|
-| H1 | Does daemon-reload report changed? | **Answered from code** (FACT) for ansible-core 2.17.14: no | ansible-core 2.17.14 `lib/ansible/modules/systemd.py:390-403` runs `daemon-reload` with `changed=False`; `changed` is set only at `:484,530,562`, so the reload handler never notifies the restart ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)). ansible-core 2.15 is NOT AVAILABLE. |
+| H1 | Does daemon-reload report changed? | **Answered from code** (FACT) for ansible-core 2.17.14: no | ansible-core 2.17.14 `lib/ansible/modules/systemd.py:390-403` runs `daemon-reload` with `changed=False`; `changed` is set only at `:487,533,565`, so the reload handler never notifies the restart ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)). ansible-core 2.15 is NOT AVAILABLE. |
 | H2 | Does an interrupted bootstrap leave docker masked on Debian/Ubuntu, so that docker does not start after reboot? | Symlink left in place unless the recovery block `docker/tasks/install.yml:44-72` or the "Restart docker" handler (both `masked: no`) already ran: FACT. Effect at reboot: NOT AVAILABLE. Docker only. | No `rescue`/`always` in the roles; a failed host runs no further task (ansible-core 2.17.14 `lib/ansible/executor/play_iterator.py:504-515`); systemd boot behaviour is not in the sources ([§2.3](#23-the-debianubuntu-mask-window)) |
 | H3 | Does one fact-less baremetal host abort bootstrap-servers on all hosts (`/etc/hosts` task)? | **Answered from code** (FACT): yes, for a host outside `bifrost` with no gathered or cached facts | Empty `ansible_facts`, `kolla_address` raises on that host's line, and every host renders every line ([§3](#3-etchosts-generation)) |
 | H4 | Does an unreachable non-limited host break `--limit` runs through delegated facts? | **Answered from code** (FACT): yes, unless its facts are cached | Its delegated item returns `unreachable`, which removes the limited host from the run ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |

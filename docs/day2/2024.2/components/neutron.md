@@ -85,8 +85,8 @@ service card follows them.
   (`config-host.yml:15-18`) [CODE]
   ([Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets)).
 - **FWaaS and TaaS, since 2024.1:** `enable_neutron_fwaas` and `enable_neutron_taas` (both default `no`,
-  `group_vars/all.yml:814, :822`) add `fwaas_driver.ini` (neutron-server and L3 agents) and `neutron_taas.conf`
-  (neutron-server and the Open vSwitch agents, so every compute) (`roles/neutron/tasks/config.yml:327-347, :526-547`),
+  `group_vars/all.yml:933, :941`) add `fwaas_driver.ini` (neutron-server and L3 agents) and `neutron_taas.conf`
+  (neutron-server and the Open vSwitch agents, so every compute) (`roles/neutron/tasks/config.yml:295-313, :475-494`),
   a service plugin in `neutron.conf` (`roles/neutron/defaults/main.yml:745-775`, `templates/neutron.conf.j2:49`) and a
   subproject that `bootstrap_neutron` migrates (`defaults/main.yml:674-686, :727`) [CODE]. Turning either on therefore
   restarts every neutron container that renders `neutron.conf` ([Reconfigure Neutron
@@ -164,14 +164,14 @@ service card follows them.
 - [F11](../reference/findings.md#f11), "The `openvswitch_agent.ini` merge": **no longer applies, as in 2023.1**. The
   merge reads only `openvswitch_agent.ini.j2` and the `neutron/openvswitch_agent.ini` overrides, and `ml2_conf.ini` is
   rendered only for neutron-server and neutron-infoblox-ipam-agent, so server-side ML2 changes do not restart the OVS
-  agents (`roles/neutron/tasks/config.yml:159-179, :198-213`) [CODE].
+  agents (`roles/neutron/tasks/config.yml:143-161, :179-193`) [CODE].
 - [F12](../reference/findings.md#f12), "The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at
   start" when `enable_neutron_agent_ha: yes`; **since 2024.1**, the cleanup and the agent also read
   `fwaas_driver.ini` when FWaaS is enabled, and the agent reads `neutron_vpnaas.conf` only when VPNaaS is enabled
   (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-20`) [CODE]; [NOT AVAILABLE] whether an L3 agent restart
   interrupts router traffic on that node.
 - [F13](../reference/findings.md#f13), "The Nova deploy order" puts nova-compute before OVS and the Neutron agents on
-  new computes (`site.yml:669` imports `nova.yml` before the openvswitch play at `:611` and the neutron play at `:671`)
+  new computes (`site.yml:669` imports `nova.yml` before the openvswitch play at `:607` and the neutron play at `:671`)
   [CODE]; [NOT AVAILABLE] whether instances can be scheduled on such a compute before the later plays finish.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": the bootstrap container
   and the rolling `upgrade` migrate the same enabled subprojects, neutron-dynamic-routing included when
@@ -210,7 +210,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 ## Related
 
-- [Reconfigure Neutron](../operations/reconfigure-neutron.md) — what `-t neutron reconfigure` runs on controllers,
+- [Reconfigure Neutron](../operations/reconfigure-neutron.md) — what `reconfigure -t neutron` runs on controllers,
   network nodes and every compute
 - [Open vSwitch](openvswitch.md) — `openvswitch_db` and `openvswitch_vswitchd` forward all VM traffic and have their own
   play and tag
