@@ -9,7 +9,7 @@ tags: [memcached, kolla-set-configs, inventory, risk, dependencies, bugs, unknow
 This page is the starting point for memcached, the `memcached` role: one container, `memcached`, on the control nodes of
 the example inventory (`inventory/multinode:116-117`), selected by the tags `memcached` and `memcache`
 (`site.yml:438-450`). As in 2024.1, no role has a `common` dependency: `common` is its own play, tagged `common` only
-(`site.yml:88-103`), and no role under `ansible/roles/` has a `meta/` directory, so memcached is not an exception
+(`site.yml:87-100`), and no role under `ansible/roles/` has a `meta/` directory, so memcached is not an exception
 ([Tags §1](../risk/tags.md#1-where-tags-are-defined), row "Role-level tags") [CODE]. **Since 2025.1** [CODE]: the config task notifies no handler any more and the container check is the shared
 `service-check-containers` role (below); the image name takes `docker_image_name_prefix`
 (`roles/memcached/defaults/main.yml:27`); `check.yml` runs the `service-check` role of `kolla-ansible check`

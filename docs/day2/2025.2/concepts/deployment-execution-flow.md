@@ -85,12 +85,12 @@ There is **no dependency resolution** in Kolla-Ansible 2025.2. Order comes from 
 | Mechanism | Effect | Evidence |
 |---|---|---|
 | Play order in `site.yml` / `nova.yml` / `mariadb.yml` / `rabbitmq.yml` | Services are applied strictly in file order. Ansible's default `linear` strategy runs play N on all its hosts (per batch) before play N+1 | `ansible/site.yml`, generated list in [Generated inventory §1](../reference/generated-inventory.md#1-plays-executed-by-siteyml-in-order) |
-| Role meta dependency on `common` | **None.** No role has a `meta/` directory. `common` is the `Apply role common` play, run after the prechecks play and before the loadbalancer play, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` hosts, tagged `common` | `site.yml:88-103`, `roles/common/tasks/main.yml:1-2` |
+| Role meta dependency on `common` | **None.** No role has a `meta/` directory. `common` is the `Apply role common` play, run after the prechecks play and before the loadbalancer play, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` hosts, tagged `common` | `site.yml:87-100`, `roles/common/tasks/main.yml:1-2` |
 | Task order inside a role | Fixed sequence: register → config(-host) → check-containers → bootstrap → flush handlers ([§3](#3-inside-a-role-the-standard-deploy-sequence)) | `roles/*/tasks/deploy.yml` |
 | Handler flush points | Restarts happen at `meta: flush_handlers` (end of most `deploy.yml`) or at the end of the play. The loadbalancer role deliberately defers to the end of its play | e.g. `roles/nova/tasks/deploy.yml:8-9`; `roles/loadbalancer/tasks/deploy.yml:8-11` |
 | Restart plays filled by handlers | MariaDB and RabbitMQ handlers only put hosts into groups (`group_by`); the following plays of `mariadb.yml` / `rabbitmq.yml` restart those groups with `serial: "33%"` | `roles/mariadb/handlers/main.yml:59-74`, `mariadb.yml:18-68`; `roles/rabbitmq/handlers/main.yml:2-4`, `rabbitmq.yml:30-49` |
 | Restart handlers that stage etcd | The etcd handlers look up the cluster leader, restart the non-leaders through a handler that loops over `groups.etcd.index(host) % 4` (on `upgrade`, a loop over the etcd hosts), then restart the leader, whose handler is defined after them; each restart waits for the client port and for `etcdctl endpoint health` | `roles/etcd/handlers/main.yml:9-61`, `roles/etcd/tasks/restart_services.yml:2-41` |
-| `serial` / `kolla_serial` | Splits a play into batches; each batch completes the whole play, handlers included, before the next starts | `serial: '{{ kolla_serial\|default("0") }}'` on the gather-facts plays (`gather-facts.yml:11,40`), the common play and every service play, except the plays of `mariadb.yml` and `rabbitmq.yml` (no `serial`, or a fixed `"33%"` on the restart plays), the etcd play, which has no `serial` key (`site.yml:520-531`), and cyborg, which reads `serial: '{{ serial\|default("0") }}'` (`site.yml:894`), so `kolla_serial` never batches it. The group_by and prechecks plays have no `serial` key either (`site.yml:7-86`) |
+| `serial` / `kolla_serial` | Splits a play into batches; each batch completes the whole play, handlers included, before the next starts | `serial: '{{ kolla_serial\|default("0") }}'` on the gather-facts plays (`gather-facts.yml:11,40`), the common play and every service play, except the plays of `mariadb.yml` and `rabbitmq.yml` (no `serial`, or a fixed `"33%"` on the restart plays), the etcd play, which has no `serial` key (`site.yml:520-531`), and cyborg, which reads `serial: '{{ serial\|default("0") }}'` (`site.yml:894`), so `kolla_serial` never batches it. The group_by and prechecks plays have no `serial` key either (`site.yml:7-85`) |
 
 Conditions only *remove* work, never reorder it:
 
@@ -109,7 +109,7 @@ Conditions only *remove* work, never reorder it:
 
 ### 2.1 Infrastructure services (deployment order)
 
-[CODE `gather-facts.yml`, `site.yml:1-496`, `mariadb.yml`, `rabbitmq.yml`]
+[CODE `gather-facts.yml`, `site.yml:1-531`, `mariadb.yml`, `rabbitmq.yml`]
 
 ```mermaid
 flowchart TB
@@ -134,7 +134,7 @@ Changed since 2024.1:
 
 - A `valkey` play runs after the `redis` play (`site.yml:420-432`).
 - The loadbalancer play includes the `loadbalancer` tasks of 38 roles (39 in 2024.1: the `swift` role is gone), then
-  runs the `loadbalancer` role's `check-containers` once, skipped for `genconfig` (`site.yml:121-327`, final step at
+  runs the `loadbalancer` role's `check-containers` once, skipped for `genconfig` (`site.yml:147-348`, final step at
   `:319-324`). The whole block runs only for `deploy`, `reconfigure`, `upgrade` and `genconfig` (`:325-327`).
 - Under `--limit`, the hosts that facts are delegated to come from the new `kolla_ansible_delegate_facts_hosts`, which
   defaults to `groups['all']` (`gather-facts.yml:47`, `group_vars/all/common.yml:22`); see [Compute
@@ -145,7 +145,7 @@ Keystone (`site.yml:350-362`).
 
 ### 2.2 OpenStack control plane (deployment order)
 
-[CODE `site.yml:498-1072`, `nova.yml`]
+[CODE `site.yml:533-1077`, `nova.yml`]
 
 ```mermaid
 flowchart LR
@@ -157,7 +157,7 @@ flowchart LR
   MORE --> OC["octavia"] --> TAIL["zun → blazar → masakari → venus → skyline"]
 ```
 
-`site.yml` has 50 `Apply role` plays, prechecks and common included (`site.yml:77-1072`). **Changed since 2024.1:**
+`site.yml` has 50 `Apply role` plays, prechecks and common included (`site.yml:76-1077`). **Changed since 2024.1:**
 the `swift` play is gone, a `valkey` play is added, and the `openvswitch`, `ovs-dpdk`, `ovn-controller` and `ovn-db`
 plays moved from after `nova.yml` to before it (`site.yml:625-685`, import of `nova.yml` at `:667`); `neutron` follows
 `nova.yml` directly (`:669-691`).
@@ -233,9 +233,9 @@ Details and Nova runtime dependencies: [Nova deep dive](../components/nova-deep-
 
 Sequence on one compute host during a full `deploy`, with the default enable flags (`neutron_plugin_agent:
 "openvswitch"`, `group_vars/all/neutron.yml:26`) and the `multinode` inventory groups (`iscsi` only with `enable_iscsid`)
-[CODE: facts and `group_by` first (`site.yml:2,7-75`); play order `site.yml:88-103, :454-467, :605-619`,
+[CODE: facts and `group_by` first (`site.yml:2,7-74`); play order `site.yml:88-103, :454-467, :605-619`,
 `nova.yml:125-147` (imported at `site.yml:687`), `site.yml:689-711`; task and handler order in each role's
-`tasks/deploy.yml` and `handlers/main.yml`; `common` in its own play (`site.yml:88-103`,
+`tasks/deploy.yml` and `handlers/main.yml`; `common` in its own play (`site.yml:87-100`,
 `roles/common/tasks/deploy.yml:2-9`); discovery on the first compute of the batch only, delegated to the first
 conductor, `roles/nova-cell/tasks/wait_discover_computes.yml:42-43,87-90` and `discover_computes.yml:21`]:
 

@@ -50,7 +50,7 @@ No operation page gives a command line for the `horizon` tag. With defaults, `-t
 include (`site.yml:214-218`), config, check-containers and, if anything changed, the horizon restart handler
 (`roles/horizon/tasks/deploy.yml:2-14`; [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), paragraph
 below the table). It does not run `common`: as in 2024.1, `common` is its own play, tagged `common` only
-(`site.yml:88-103`) [CODE]. `upgrade` runs the same files, with `bootstrap_service.yml` (no DB creation) instead of
+(`site.yml:87-100`) [CODE]. `upgrade` runs the same files, with `bootstrap_service.yml` (no DB creation) instead of
 `bootstrap.yml`, again only with `horizon_backend_database` (`roles/horizon/tasks/upgrade.yml:2-14`) [CODE].
 
 ### Impact and risk

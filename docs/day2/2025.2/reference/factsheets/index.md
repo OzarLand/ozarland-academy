@@ -106,7 +106,7 @@ so a memcached membership change reaches computes ([Memcached](../../components/
 there are 38 `loadbalancer.yml` files (39 in 2024.1, the swift one is gone), and each imports `loadbalancer-config`
 (not `haproxy-config`) with `tags: always`; `loadbalancer-config` then imports `haproxy-config` and `proxysql-config`
 under conditions (`roles/loadbalancer-config/tasks/main.yml:2-8`; `enable_proxysql` is now `yes` by default,
-`group_vars/all.yml:958`). 37 do it directly (e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`; ceph-rgw writes
+`group_vars/all/proxysql.yml:2`). 37 do it directly (e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`; ceph-rgw writes
 `role:` instead of `name:`, `roles/ceph-rgw/tasks/loadbalancer.yml:2-7`). `roles/nova-cell/tasks/loadbalancer.yml`
 reaches it through a chain: `import_tasks: proxy_loadbalancer.yml`, then a looped
 `include_tasks: cell_proxy_loadbalancer.yml` (`roles/nova-cell/tasks/proxy_loadbalancer.yml:5-6`), then

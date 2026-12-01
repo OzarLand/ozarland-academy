@@ -85,7 +85,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
   fluentd input, `roles/common/tasks/config.yml:181` for logrotate): treat `enable_*` changes as fleet-wide changes;
   roll out with `--limit` batches; apply the `common` side deliberately with `-t common`. In 2025.2, as in 2024.1,
   `td-agent.conf` and `logrotate.conf` change only when the `common` play runs (an untagged run or `-t common`,
-  `site.yml:88-103`), not under `-t barbican` [CODE].
+  `site.yml:87-100`), not under `-t barbican` [CODE].
 - [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code), row
   `enable_barbican: yes` (Barbican not even deployed): `nova.conf` is rewritten everywhere (adds `[barbican]`,
   `roles/nova/templates/nova.conf.j2:205-210`, `roles/nova-cell/templates/nova.conf.j2:231-236`); all nova containers

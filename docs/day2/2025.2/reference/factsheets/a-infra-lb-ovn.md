@@ -104,8 +104,8 @@ Common mechanics that apply to every role below (all verified in code):
 | Role | Play (lines) | Host pattern | Tags | serial |
 |---|---|---|---|---|
 | chrony | **none since 2023.1**: no chrony play, role, group or image ([Chrony](../../components/chrony.md)) | n/a | n/a | n/a |
-| haproxy (+keepalived) | role `loadbalancer`, `site.yml:105-327` | `loadbalancer`, `&enable_loadbalancer_True` (107-109) | **play-level** `haproxy`, `keepalived`, `loadbalancer` (115-118) | `kolla_serial` (110) |
-| haproxy-config | no play of its own. 38× `include_role <svc> tasks_from: loadbalancer` in a `block`, inside the loadbalancer play (`site.yml:121-318`), then one final `include_role loadbalancer tasks_from: check-containers` (`site.yml:340-345`, new in 2025.1) | loadbalancer hosts | per include: `<svc>`; nova/nova-cell: `[nova, nova-api]` / `[nova, nova-cell]` (`site.yml:278-291`). Plus the inherited play tags | inherited |
+| haproxy (+keepalived) | role `loadbalancer`, `site.yml:131-348` | `loadbalancer`, `&enable_loadbalancer_True` (107-109) | **play-level** `haproxy`, `keepalived`, `loadbalancer` (115-118) | `kolla_serial` (110) |
+| haproxy-config | no play of its own. 38× `include_role <svc> tasks_from: loadbalancer` in a `block`, inside the loadbalancer play (`site.yml:147-339`), then one final `include_role loadbalancer tasks_from: check-containers` (`site.yml:340-345`, new in 2025.1) | loadbalancer hosts | per include: `<svc>`; nova/nova-cell: `[nova, nova-api]` / `[nova, nova-cell]` (`site.yml:278-291`). Plus the inherited play tags | inherited |
 | memcached | `site.yml:438-450` | `memcached`, `&enable_memcached_True` (419-421) | role-level `[memcache, memcached]` (428-429) | `kolla_serial` (422) |
 | ovs-dpdk | `site.yml:640-653` | `openvswitch`, `&enable_openvswitch_True_enable_ovs_dpdk_True` (622-624) | role-level `ovs-dpdk` (631-633) | `kolla_serial` (625) |
 | ovn | two plays: `ovn-controller` `site.yml:655-667`, `ovn-db` `site.yml:669-683` | `ovn-controller` / `ovn-nb-db`, `ovn-northd`, `ovn-sb-db`; each `&enable_ovn_True` | role-level `[ovn, ovn-controller]` (646-647) / `[ovn, ovn-db]` (662-663) | `kolla_serial` (640, 656) |
@@ -115,7 +115,7 @@ Common mechanics that apply to every role below (all verified in code):
 - **Every play in scope also sets `max_fail_percentage`** (default 100), e.g. `site.yml:137-140`, `:423-426`,
   `:626-629`, `:641-644`, `:657-660` (see common mechanics). The certificates play does not
   (`ansible/certificates.yml:7-10`).
-- **Pattern groups.** The `enable_*` pattern groups are created by `group_by` in `site.yml:20-75`:
+- **Pattern groups.** The `enable_*` pattern groups are created by `group_by` in `site.yml:20-74`:
   - loadbalancer line 48 (`enable_loadbalancer` = haproxy or keepalived or proxysql enabled, `group_vars/all/loadbalancer.yml:2`),
     memcached 53, openvswitch/ovs_dpdk 61, ovn 62, letsencrypt 47. There is no chrony entry. New in 2025.1: valkey 71;
     swift is gone.
@@ -128,13 +128,13 @@ Common mechanics that apply to every role below (all verified in code):
 
 **Still holds in 2025.2:** this role is `loadbalancer` (`ansible/roles/loadbalancer/`). It runs `haproxy`, `keepalived`
 and, with `enable_proxysql`, `proxysql`; **changed in 2025.1:** `enable_proxysql` defaults to `yes`
-(`group_vars/all.yml:958`). With `enable_letsencrypt` (default `no`, `group_vars/all/letsencrypt.yml:2`) it also runs
+(`group_vars/all/proxysql.yml:2`). With `enable_letsencrypt` (default `no`, `group_vars/all/letsencrypt.yml:2`) it also runs
 `haproxy_ssh`. ProxySQL and `haproxy_ssh` are described here only where they change the haproxy/keepalived behaviour;
 the database side of ProxySQL is on [MariaDB/Galera](../../components/mariadb.md).
 
 ### 1.1 Play
 
-- **Play:** `site.yml:105-327`. Hosts `loadbalancer` ∩ `enable_loadbalancer_True`, `serial: kolla_serial`,
+- **Play:** `site.yml:131-348`. Hosts `loadbalancer` ∩ `enable_loadbalancer_True`, `serial: kolla_serial`,
   `max_fail_percentage` (111-114), play-level `tags: [haproxy, keepalived, loadbalancer]` (115-118).
 - **Role entry:** `- { role: loadbalancer }` (120), with no `when`.
 - **The loadbalancer block.** The play then has a `tasks:` block (121-327) of 38 per-service `include_role` statements
@@ -355,7 +355,7 @@ None.
 - **Everything behind the VIP.** Every service's `loadbalancer.yml` (section 2) builds backend lists from
   `groups[<svc group>]` and `hostvars[host].ansible_facts.hostname`, so facts are needed for all backend hosts (handled
   by `ansible/gather-facts.yml`, including the `--limit` path).
-  - `database_address: "{{ kolla_internal_fqdn }}"` (`group_vars/all.yml:89`) and `kolla_internal_fqdn` = the VIP
+  - `database_address: "{{ kolla_internal_fqdn }}"` (`group_vars/all/common.yml:361`, `group_vars/all/database.yml:5`) and `kolla_internal_fqdn` = the VIP
     (55). So **all DB traffic goes through the load balancer**, which in 2025.2 is ProxySQL by default
     (`group_vars/all.yml:554, :958`).
 - **chrony.** Not a dependency: 2025.2 has no chrony role (section 4).
@@ -416,7 +416,7 @@ None.
     the old copy then stays loaded is NOT AVAILABLE, to be confirmed by the community.
   - BUG/oddity (code fact).
 - **(E) `-t haproxy` also runs `common` on haproxy hosts.** **No longer holds (since 2023.1, still in 2025.2).** No
-  role has a `common` meta dependency and `common` is its own play, tagged `common` only (`site.yml:88-103`). Ansible's
+  role has a `common` meta dependency and `common` is its own play, tagged `common` only (`site.yml:87-100`). Ansible's
   own parse lists no `common` tag in the loadbalancer play ([list-tags-site.txt](../listings/list-tags-site.txt)).
   So `kolla-ansible reconfigure -i <inventory> -t haproxy` does not touch fluentd, cron or kolla-toolbox.
 - **(F) Upgrade "Stopping all slave keepalived containers".** **Does not exist in 2025.2** (gone since 2023.1).
@@ -545,7 +545,7 @@ under `-t haproxy`/`keepalived`/`loadbalancer` or no tags. The services.d includ
 
 - Only through `loadbalancer-config` (`roles/loadbalancer-config/tasks/main.yml:2-4`, when `haproxy_config_install`,
   true for every project except `mariadb` with ProxySQL, `roles/loadbalancer-config/defaults/main.yml:2`), which is
-  imported (with `tags: always`) from the 38 `ansible/roles/*/tasks/loadbalancer.yml` files, which are `include_role`'d by the loadbalancer play (`site.yml:121-318`).
+  imported (with `tags: always`) from the 38 `ansible/roles/*/tasks/loadbalancer.yml` files, which are `include_role`'d by the loadbalancer play (`site.yml:147-339`).
   - Every role that has a `loadbalancer.yml` is included; a diff of the two lists is empty.
   - `letsencrypt` has a `loadbalancer.yml` and an include, but its services define no `haproxy` entry
     (`roles/letsencrypt/defaults/main.yml:2-16`), so no frontend file is written for it (2.2).
@@ -742,8 +742,8 @@ None.
 ## 4. `chrony` role
 
 **Does not exist in 2025.2** (gone since 2023.1). `ansible/roles/` has no `chrony` directory, `site.yml` has no chrony
-play (the first service play is "Apply role common", `site.yml:88-103`), the `group_by` list has no `enable_chrony`
-entry (`site.yml:20-75`), `group_vars/all.yml` has no `enable_chrony` or `external_ntp_servers`, `inventory/multinode`
+play (the first service play is "Apply role common", `site.yml:87-100`), the `group_by` list has no `enable_chrony`
+entry (`site.yml:20-74`), `group_vars/all.yml` has no `enable_chrony` or `external_ntp_servers`, `inventory/multinode`
 has no `chrony` or `chrony-server` group, and kolla 2025.2 has no `docker/chrony` image. Kolla-Ansible deploys no time
 service; host time sync is only checked by `kolla-ansible prechecks` (`roles/prechecks/tasks/timesync_checks.yml:1-47`,
 see [Chrony](../../components/chrony.md)). The subsections below keep their headings so that links still resolve.
@@ -965,7 +965,7 @@ There is no `run_once`, `serial` or rolling logic.
     (`group_vars/all/ovn.yml:8`), which creates a second relay and changes the seeded relay choice, and so
     `ovn-remote`, of part of the existing chassis and agents. What the chassis do when `ovn-remote` changes is NOT
     AVAILABLE, to be confirmed by the community.
-- **Shared variables.** `neutron_bridge_name` and `neutron_physical_networks` (`group_vars/all.yml:1214-1215`),
+- **Shared variables.** `neutron_bridge_name` and `neutron_physical_networks` (`group_vars/all/neutron.yml:37`),
   `tunnel_interface_address` (325), `computes_need_external_bridge` (1224), `neutron_ovn_availability_zones` (1242).
 
 ### 5.8 Operationally notable
@@ -1064,7 +1064,7 @@ Unchanged since 2023.1, except the image names, which gain `docker_image_name_pr
 
 - Container commands: `start-ovsdb-server 127.0.0.1` and `ovs-vswitchd unix:/run/openvswitch/db.sock … --mlockall`
   (`roles/ovs-dpdk/templates/*.json.j2`).
-- `neutron_bridge_name` is set in `group_vars/all.yml:1214`: `br_dpdk` when `enable_ovs_dpdk` (else `br-ex`, or
+- `neutron_bridge_name` is set in `group_vars/all/neutron.yml:37`: `br_dpdk` when `enable_ovs_dpdk` (else `br-ex`, or
   `br-dvs` for vmware_dvs); the role has no default of its own.
 - **Since 2025.1, mappings:** `ovs_bridge_mappings` takes the physical network names from `neutron_physical_networks` (`group_vars/all/neutron.yml:38`, default `physnet1`, `physnet2`, … as before), and `ovs_port_mappings` is built with `zip` instead of an index loop; for the default values the result is the same (41, 43).
 - **Templating bug in `ovs_cidr_mappings`** (46), unchanged. For multiple bridges it emits the literal text

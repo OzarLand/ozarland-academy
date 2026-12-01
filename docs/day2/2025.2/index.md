@@ -157,7 +157,7 @@ study](../2024.1/).
 
 | Component | Version |
 |---|---|
-| OpenStack release | 2025.2 (`openstack_release: "2025.2"`, `group_vars/all.yml:795`) |
+| OpenStack release | 2025.2 (`openstack_release: "2025.2"`, `group_vars/all/common.yml:308`) |
 | Kolla-Ansible | 20.x series, the 2025.2 series: tag `21.3.0`, commit `50d85c5` |
 | Kolla (images) | tag `21.3.0` of `openstack/kolla`, commit `7fdda0c` |
 | ansible-collection-kolla | tag `21.3.0`, commit `30de60c` (`requirements.yml` pins `stable/2025.2`, `requirements.yml:5`) |

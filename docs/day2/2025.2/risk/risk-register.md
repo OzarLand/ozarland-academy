@@ -191,7 +191,7 @@ whose check reports a change restarts.
 | **Likelihood** | High |
 | **Severity** | Medium |
 | **Precautions** | Treat `enable_*` changes as fleet-wide changes. Roll out with `--limit` batches or `deploy -e kolla_serial=N` ([R32](#r32)); apply the `common` side deliberately with `-t common` |
-| **Evidence** | `site.yml:88-103` (`Apply role common`, hosts `cron`/`fluentd`/`kolla-logs`/`kolla-toolbox`, `serial` at `:95`, `tags: common`); `inventory/multinode:49-54,200-210`; `roles/common/tasks/config.yml:104-170` (fluentd.conf), `:171-237` (logrotate.conf), `roles/common/defaults/main.yml:146-201` (fluentd service list), `roles/fluentd/templates/conf/input/13-uwsgi.conf.j2:2-5`, `roles/common/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:34-41`; `roles/nova-cell/templates/nova.conf.j2:231-236`; [Apply `common` changes §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts) |
+| **Evidence** | `site.yml:87-100` (`Apply role common`, hosts `cron`/`fluentd`/`kolla-logs`/`kolla-toolbox`, `serial` at `:95`, `tags: common`); `inventory/multinode:49-54,200-210`; `roles/common/tasks/config.yml:104-170` (fluentd.conf), `:171-237` (logrotate.conf), `roles/common/defaults/main.yml:146-201` (fluentd service list), `roles/fluentd/templates/conf/input/13-uwsgi.conf.j2:2-5`, `roles/common/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:34-41`; `roles/nova-cell/templates/nova.conf.j2:231-236`; [Apply `common` changes §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts) |
 
 <a id="r3"></a>
 
@@ -310,7 +310,7 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | `--skip-tags haproxy` when you don't intend to change frontends; apply a frontend change deliberately with `-t haproxy` in a window; batch with `--limit` (one loadbalancer host at a time) |
-| **Evidence** | `roles/loadbalancer/handlers/main.yml:9-34` (VIP lookup), `:54-68,90-118` (backup haproxy), `:70-88,121-153` (backup proxysql), `:181-195,226-254` (master haproxy), `:197-210` (master proxysql), `:212-224` (master keepalived only on `Restart keepalived container`), `:333-347` (haproxy-ssh); `site.yml:105-328` (final check at `:319-324`); `roles/haproxy-config/tasks/main.yml:2-22`; `group_vars/all.yml:958`; `roles/loadbalancer-config/defaults/main.yml:2`; [HAProxy and keepalived](../components/haproxy-keepalived.md); [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
+| **Evidence** | `roles/loadbalancer/handlers/main.yml:9-34` (VIP lookup), `:54-68,90-118` (backup haproxy), `:70-88,121-153` (backup proxysql), `:181-195,226-254` (master haproxy), `:197-210` (master proxysql), `:212-224` (master keepalived only on `Restart keepalived container`), `:333-347` (haproxy-ssh); `site.yml:131-349` (final check at `:319-324`); `roles/haproxy-config/tasks/main.yml:2-22`; `group_vars/all/proxysql.yml:2`; `roles/loadbalancer-config/defaults/main.yml:2`; [HAProxy and keepalived](../components/haproxy-keepalived.md); [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
 
 <a id="r9"></a>
 
@@ -388,7 +388,7 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 | **Likelihood** | Certain |
 | **Severity** | Critical |
 | **Precautions** | Use `pull` then `upgrade` (the 2025.2 docs also recommend `prechecks` before it); per-service tags or `--limit` batches (`upgrade` ignores `kolla_serial`, [R32](#r32)) |
-| **Evidence** | `group_vars/all.yml:795-797`; `module_utils/kolla_container_worker.py:75`, `module_utils/kolla_docker_worker.py:352-372` (new image → recreate); `nova.yml:180-302` (reload and online-migration plays, `kolla_action == 'upgrade'` only); `roles/neutron/tasks/deploy.yml:13-23`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:768`, `roles/neutron/tasks/upgrade.yml:21-25`, `roles/neutron/tasks/rolling_upgrade.yml:13-89`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run); [F15](../reference/findings.md#f15) |
+| **Evidence** | `group_vars/all/common.yml:308-310`; `module_utils/kolla_container_worker.py:75`, `module_utils/kolla_docker_worker.py:352-372` (new image → recreate); `nova.yml:180-302` (reload and online-migration plays, `kolla_action == 'upgrade'` only); `roles/neutron/tasks/deploy.yml:13-23`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:768`, `roles/neutron/tasks/upgrade.yml:21-25`, `roles/neutron/tasks/rolling_upgrade.yml:13-89`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run); [F15](../reference/findings.md#f15) |
 
 <a id="r13"></a>
 
@@ -535,7 +535,7 @@ absolute `ansible_inventory_sources`, so an inventory in a subdirectory of `/etc
 | **Likelihood** | Certain |
 | **Severity** | Medium |
 | **Precautions** | Avoid during image-heavy operations |
-| **Evidence** | `roles/glance/tasks/bootstrap_service.yml:2-54`; `group_vars/all.yml:1137`, `:1142`, `:1146`, `:1321`; `roles/glance/defaults/main.yml:6`, `:90`; [Glance](../components/glance.md); [fact sheet C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) |
+| **Evidence** | `roles/glance/tasks/bootstrap_service.yml:2-54`; `group_vars/all/glance.yml:9`, `:1142`, `:1146`, `:1321`; `roles/glance/defaults/main.yml:6`, `:90`; [Glance](../components/glance.md); [fact sheet C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) |
 
 <a id="r21"></a>
 
@@ -634,7 +634,7 @@ hosts ([F2](../reference/findings.md#f2)). There is still no `chrony` role (the 
 | **Likelihood** | Does not apply in 2025.2 |
 | **Severity** | – |
 | **Precautions** | Use `-t common` to apply fluentd/cron changes; verify with `docker exec … kolla_set_configs --check` |
-| **Evidence** | `site.yml:88-103`; `roles/common/tasks/main.yml:1-2`; [Apply `common` changes §2](../operations/apply-common-changes.md#2-the-tag-does-nothing); [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
+| **Evidence** | `site.yml:87-100`; `roles/common/tasks/main.yml:1-2`; [Apply `common` changes §2](../operations/apply-common-changes.md#2-the-tag-does-nothing); [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
 
 <a id="r26"></a>
 
@@ -713,7 +713,7 @@ a frontend without restarting HAProxy.
 | **Likelihood** | High |
 | **Severity** | Medium (drift) |
 | **Precautions** | Copy `/etc/kolla/haproxy/services.d/` before the run and diff after; apply a frontend change deliberately with `-t haproxy` (staged restart, R8) |
-| **Evidence** | `kolla_ansible/cli/commands.py:113-125`; `site.yml:105-328` (final check at `:319-324`); e.g. `site.yml:229-233`; `roles/loadbalancer-config/tasks/main.yml:2-8`; `roles/haproxy-config/tasks/main.yml:2-22`; `roles/loadbalancer/handlers/main.yml:9-34` (`kolla_action != "config"` at `:16-17`); `roles/loadbalancer/templates/haproxy/haproxy.json.j2:17-18`; `roles/service-check-containers/tasks/main.yml:34-41`; [Predict and inspect a run](../operations/predict-a-run.md); [Reconfigure a single service](../operations/reconfigure-a-service.md) |
+| **Evidence** | `kolla_ansible/cli/commands.py:113-125`; `site.yml:131-349` (final check at `:319-324`); e.g. `site.yml:229-233`; `roles/loadbalancer-config/tasks/main.yml:2-8`; `roles/haproxy-config/tasks/main.yml:2-22`; `roles/loadbalancer/handlers/main.yml:9-34` (`kolla_action != "config"` at `:16-17`); `roles/loadbalancer/templates/haproxy/haproxy.json.j2:17-18`; `roles/service-check-containers/tasks/main.yml:34-41`; [Predict and inspect a run](../operations/predict-a-run.md); [Reconfigure a single service](../operations/reconfigure-a-service.md) |
 
 <a id="r30"></a>
 

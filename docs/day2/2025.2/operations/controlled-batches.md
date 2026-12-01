@@ -187,7 +187,7 @@ kolla-ansible deploy -i multinode -t nova -e kolla_serial=10
     restart one after another ([Execution flow §7](../concepts/deployment-execution-flow.md#7-dependencies-introduced-by-handlers)).
   - **cyborg**, whose play reads `serial` instead of `kolla_serial` and so ignores it (`site.yml:894`). **Still holds
     in 2025.2.**
-  - the helper plays (group-by, prechecks), which change nothing (`site.yml:7-75`, `site.yml:76-85`).
+  - the helper plays (group-by, prechecks), which change nothing (`site.yml:7-74`, `site.yml:76-85`).
 - A `run_once` task runs once per batch of its own play: the linear strategy sends it to the first host of the current
   batch only (`lib/ansible/plugins/strategy/linear.py:180`, `lib/ansible/plugins/strategy/linear.py:205-206`). For
   `-t nova`, the API DB sync (`nova_api_bootstrap`, `roles/nova/tasks/bootstrap_service.yml:21`), `map_cell0`
@@ -261,7 +261,7 @@ kolla-ansible deploy -i multinode -t nova -e kolla_serial=10 -e kolla_max_fail_p
    (`group_vars/all/nova.yml:14`, `group_vars/all/nova.yml:4`), its tasks make 4 remote module invocations (`setup` and 3
    `compare_container`: nova-libvirt, nova-ssh, nova-compute) plus the delegated fact loop and the one notify task
    (`gather-facts.yml:19-25`, `gather-facts.yml:49-61`; `roles/service-check-containers/tasks/main.yml:4-41`). Roles
-   have no `meta` dependency and common runs only in its own play, tagged `common` (`site.yml:88-103`) ([Compute
+   have no `meta` dependency and common runs only in its own play, tagged `common` (`site.yml:87-100`) ([Compute
    scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). No
    bootstrap, no Keystone registration and no haproxy work run (`roles/nova-cell/tasks/deploy-containers.yml:2`,
    `nova.yml:53-55`, `site.yml:346-348`).

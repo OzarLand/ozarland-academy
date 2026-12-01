@@ -111,13 +111,13 @@ Ansible source.
 ### F2 — `-t common` is a no-op
 
 **No longer holds in 2025.2** [CODE], as in 2023.1 and 2024.1. `common` is a play of its own, with play-level
-`tags: common` (`site.yml:88-103`), and no role has a `meta/` directory, so nothing else reaches the role. The included
+`tags: common` (`site.yml:87-100`), and no role has a `meta/` directory, so nothing else reaches the role. The included
 tasks inherit the play tag, so `-t common` renders the common configs and restarts what changed.
 
 | | |
 |---|---|
 | **Finding** | **Ussuri:** `-t common` was a no-op, because tags on the dynamic `include_tasks` do not propagate to the included tasks. **2025.2:** `roles/common/tasks/main.yml:2` is a bare `include_tasks: "{{ kolla_action }}.yml"`, reached only from the `Apply role common` play; `-t common` runs it on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` hosts, and a service tag (e.g. `-t nova`) skips it. **Since 2025.1:** the fluentd `ensure_image` of 2024.1 is gone, so `-t common` and `genconfig` no longer pull that image; the common `config.yml` now installs `/etc/systemd/system/kolla.target`, which every container unit is part of ([F16](#f16)) |
-| **Evidence** | [CODE] `site.yml:88-103`; `roles/common/tasks/main.yml:2`; `roles/common/tasks/config.yml:54-58`; ansible-core 2.19.15 `lib/ansible/playbook/taggable.py:42` (`tags` is an extending attribute), `lib/ansible/playbook/block.py:310-360` (a block's value extends its parent's, role's and play's, `:350-359` for the play), `lib/ansible/plugins/strategy/linear.py:274` (included blocks are filtered by tag) ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code); [R25](../risk/risk-register.md#r25); [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)) |
+| **Evidence** | [CODE] `site.yml:87-100`; `roles/common/tasks/main.yml:2`; `roles/common/tasks/config.yml:54-58`; ansible-core 2.19.15 `lib/ansible/playbook/taggable.py:42` (`tags` is an extending attribute), `lib/ansible/playbook/block.py:310-360` (a block's value extends its parent's, role's and play's, `:350-359` for the play), `lib/ansible/plugins/strategy/linear.py:274` (included blocks are filtered by tag) ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code); [R25](../risk/risk-register.md#r25); [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)) |
 | **Why it matters** | `common` changes (fluentd/cron/toolbox) are applied by `-t common` or by an untagged run, and never by a service-tagged run: a fluentd/logrotate change made when enabling a service with `deploy -t <svc>` waits for the next run of the common play ([R2](../risk/risk-register.md#r2)) |
 
 <a id="f3"></a>
@@ -180,7 +180,7 @@ under a systemd unit whose `ExecStop` carries the graceful timeout, for Docker a
 | | |
 |---|---|
 | **Finding** | **`--list-tasks` cannot show what a tag runs**, and `--list-hosts` shows 0 hosts for `&enable_*` plays. **Since 2025.1:** the listings cannot be produced through the `kolla-ansible` CLI; they come from `ansible-playbook` directly ([Ansible listings](listings/index.md)) |
-| **Evidence** | [CODE] ansible-core 2.19.15 `lib/ansible/cli/playbook.py:177` (host patterns are resolved before any task runs), `:213-218` (the listing walks the statically compiled play, where a dynamic include is one task), `lib/ansible/inventory/manager.py:458-460` (an `&` pattern intersects with a group that does not exist yet); `site.yml:15-74` (the `enable_*` groups are created by `group_by` at run time); [list-tasks-nova.txt](listings/list-tasks-nova.txt) (ansible-core 2.19.15 output on the 2025.2 tree: one `include_tasks` line per nova play, and `Could not match supplied host pattern` warnings for the groups created at run time) |
+| **Evidence** | [CODE] ansible-core 2.19.15 `lib/ansible/cli/playbook.py:177` (host patterns are resolved before any task runs), `:213-218` (the listing walks the statically compiled play, where a dynamic include is one task), `lib/ansible/inventory/manager.py:458-460` (an `&` pattern intersects with a group that does not exist yet); `site.yml:15-73` (the `enable_*` groups are created by `group_by` at run time); [list-tasks-nova.txt](listings/list-tasks-nova.txt) (ansible-core 2.19.15 output on the 2025.2 tree: one `include_tasks` line per nova play, and `Could not match supplied host pattern` warnings for the groups created at run time) |
 | **Why it matters** | Operators need `genconfig` or staging to predict a run ([Predict and inspect a run](../operations/predict-a-run.md)) |
 
 <a id="f8"></a>

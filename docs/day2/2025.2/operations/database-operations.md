@@ -66,7 +66,7 @@ backup schema (`mysql`) and the backup user's privileges are the same as in 2024
   upgrade from 2024.1, take a full backup before the first incremental one, and update any tooling that reads
   `last_full_date` or expects the old file names. [NOT AVAILABLE] The restore steps for the new layout, and the disk
   space the temporary copy of the full backup needs; to be confirmed by the community.
-- **The replica variable is not used.** With ProxySQL `group_vars/all.yml:555` sets `mariadb_backup_target` to
+- **The replica variable is not used.** With ProxySQL `group_vars/all/mariadb.yml:33` sets `mariadb_backup_target` to
   `replica`, but no task reads it, and the kolla image's `kolla_mariadb_backup_replica.sh` (kolla
   `docker/mariadb-server/Dockerfile.j2:52`) is still never called: the backup task runs
   `kolla_mariadb_backup.sh` ([fact sheet B

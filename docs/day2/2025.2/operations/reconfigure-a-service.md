@@ -110,7 +110,7 @@ kolla-ansible reconfigure -i multinode -t keystone
     here), Fernet key distribution, Keystone registration, and identity-provider registration when
     `enable_keystone_federation` is true (`roles/keystone/tasks/deploy.yml:2-21`; `reconfigure.yml` only imports
     `deploy.yml`). **Since 2025.1:** the role has a `check.yml`, used only by the new `kolla-ansible check` command.
-    `common` does not run: it is its own play, tagged `common` only (`site.yml:88-103`). Unlike glance, placement,
+    `common` does not run: it is its own play, tagged `common` only (`site.yml:87-100`). Unlike glance, placement,
     cinder, heat and neutron, which register first (e.g. `roles/glance/tasks/deploy.yml:2`), keystone registers last.
 - **Restarts:**
   - not haproxy: changed in 2025.1 ([§3](#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure));
@@ -149,8 +149,8 @@ Even with a narrow tag, the code guarantees that the run also touches:
 
 | Implicit effect | Mechanism | Evidence |
 |---|---|---|
-| **HAProxy frontend files of the service, on all loadbalancer hosts**; **no** HAProxy restart (changed in 2025.1) | loadbalancer play includes `<svc>/loadbalancer.yml` under the same tag; that file imports `loadbalancer-config` with `tags: always`, which imports `haproxy-config` (and `proxysql-config` when `enable_proxysql`). With `haproxy_single_external_frontend` (default `false`), the service's block of `external-frontend-map` is also written. **Since 2025.1:** these tasks notify no handler; the restart comes from the loadbalancer `check-containers` step at the end of the play, which carries only the play tags | `site.yml:105-327`, `roles/keystone/tasks/loadbalancer.yml:2-7`, `roles/loadbalancer-config/tasks/main.yml:2-8`, `roles/haproxy-config/tasks/main.yml:2-21, :23-49`, `site.yml:340-345`; [fact sheet A §1.9](../reference/factsheets/a-infra-lb-ovn.md#19-what-exactly-happens-in-the-haproxy-play-for--t-service-and--t-haproxy); [Tags §2.2–2.3](../risk/tags.md#22-handlers-ignore-tags-code) |
-| **`common` on every host of the service play**: **still not in 2025.2** | No role has a `meta/` directory (no meta dependency on `common`); `common` is a separate play on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups with `tags: common`, so it runs only under `-t common` or a run without tags | `site.yml:88-103`, `roles/common/tasks/main.yml:2`; [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
+| **HAProxy frontend files of the service, on all loadbalancer hosts**; **no** HAProxy restart (changed in 2025.1) | loadbalancer play includes `<svc>/loadbalancer.yml` under the same tag; that file imports `loadbalancer-config` with `tags: always`, which imports `haproxy-config` (and `proxysql-config` when `enable_proxysql`). With `haproxy_single_external_frontend` (default `false`), the service's block of `external-frontend-map` is also written. **Since 2025.1:** these tasks notify no handler; the restart comes from the loadbalancer `check-containers` step at the end of the play, which carries only the play tags | `site.yml:131-348`, `roles/keystone/tasks/loadbalancer.yml:2-7`, `roles/loadbalancer-config/tasks/main.yml:2-8`, `roles/haproxy-config/tasks/main.yml:2-21, :23-49`, `site.yml:340-345`; [fact sheet A §1.9](../reference/factsheets/a-infra-lb-ovn.md#19-what-exactly-happens-in-the-haproxy-play-for--t-service-and--t-haproxy); [Tags §2.2–2.3](../risk/tags.md#22-handlers-ignore-tags-code) |
+| **`common` on every host of the service play**: **still not in 2025.2** | No role has a `meta/` directory (no meta dependency on `common`); `common` is a separate play on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups with `tags: common`, so it runs only under `-t common` or a run without tags | `site.yml:87-100`, `roles/common/tasks/main.yml:2`; [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
 | **Keystone registration** (services, endpoints, projects, users, roles of those users, grants) | `register.yml` imports `service-ks-register` from `deploy.yml`, which `reconfigure.yml` imports | `roles/glance/tasks/register.yml:2-7`, `roles/service-ks-register/tasks/main.yml:3-129` |
 | **DB creation/grants and DB schema sync** for most services, Neutron included (its `bootstrap_neutron` container has no `when`, [Reconfigure Neutron §2](reconfigure-neutron.md#2-execution-and-targets)) | `bootstrap.yml` imported by `deploy.yml` | [CODE] 14 one-shot container runs on a no-change redeploy of this service set (cell0 mapped; MariaDB, RabbitMQ and Fernet keys already bootstrapped): 8 DB-sync bootstraps (keystone, glance, placement, nova API, nova cell, neutron, cinder, heat) + map_cell0 + list_cells for cell0 (`roles/nova/tasks/map_cell0.yml:24-30`) + 2× list_cells, counted from each role's `bootstrap_service.yml` (`roles/keystone/tasks/bootstrap_service.yml:34-52`, `roles/glance/tasks/bootstrap_service.yml:20-38`, `roles/placement/tasks/bootstrap_service.yml:2-20`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/cinder/tasks/bootstrap_service.yml:2-20`, `roles/heat/tasks/bootstrap_service.yml:2-30`; nova: [Reconfigure Nova §1.1](reconfigure-nova.md#11-reconfigure-nova-control-plane-and-computes), [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)), + **new in 2025.1**, the two libvirt image checks of nova-cell, `libvirt_version_check` and `nova_libvirt_script_check`, on the first compute (`roles/nova-cell/tasks/version-check.yml:3-21, :80-98`, run from `roles/nova-cell/tasks/deploy.yml:5` when `enable_nova_libvirt_container`) |
 | **RabbitMQ user/vhost** (nova-cell only) | `service-rabbitmq`, imported from `nova-cell/tasks/bootstrap.yml` | `roles/nova-cell/tasks/bootstrap.yml:39`, `roles/nova-cell/tasks/rabbitmq.yml:3-29` |
@@ -168,10 +168,10 @@ earlier service runs.
 
 [CODE] `-t haproxy reconfigure` on an unchanged cloud: the loadbalancer role on the 2 loadbalancer hosts
 (`site.yml:131-146`, `inventory/multinode:84-85`); `common` does not run (its play is tagged `common` only,
-`site.yml:88-103`). **Since 2025.1:** the play holds 38 frontend `include_role` tasks, not 39 (swift is gone).
+`site.yml:87-100`). **Since 2025.1:** the play holds 38 frontend `include_role` tasks, not 39 (swift is gone).
 All 38 are evaluated; 12 run (placement's, which has no `when`, and the 11 whose condition is true for this service
 set: cinder, glance, heat, horizon, keystone, mariadb, memcached, neutron, nova, nova-cell, rabbitmq) and the other 26
-are skipped by their `when` (`site.yml:122-318`; defaults in `group_vars/all.yml`); then the loadbalancer
+are skipped by their `when` (`site.yml:148-339`; defaults in `group_vars/all.yml`); then the loadbalancer
 `check-containers` step runs (`site.yml:340-345`). Restarts follow only a container that the check reports changed
 ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)); [NOT AVAILABLE] whether any does on an unchanged
 cloud.
@@ -180,7 +180,7 @@ cloud.
 
 For an API service such as keystone, glance, cinder, heat or placement:
 
-1. The gather-facts and group_by plays run on all hosts (`tags: always`, `site.yml:2-75`).
+1. The gather-facts and group_by plays run on all hosts (`tags: always`, `site.yml:2-74`).
 2. loadbalancer play, on the loadbalancer hosts: only the `<svc>` include runs and renders `services.d/<svc>*.cfg`.
    The loadbalancer role's own tasks and the final `check-containers` step carry only the play tags (`haproxy`,
    `keepalived`, `loadbalancer`), not the `<svc>` tag, so they are skipped [CODE] (`site.yml:115-120, :319-324`;
@@ -202,7 +202,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
 **First 2025.2 run on a cloud deployed by 2024.1** [CODE]:
 
 - If `kolla-ansible upgrade` has not reached the service, its image changes: `openstack_release` defaults to `2025.2`
-  (`group_vars/all.yml:795-797`), the check compares the image (`module_utils/kolla_container_worker.py:75`), and the
+  (`group_vars/all/common.yml:308-310`), the check compares the image (`module_utils/kolla_container_worker.py:75`), and the
   handler recreates the container on the 2025.2 image (`module_utils/kolla_docker_worker.py:352-372`), through the
   deploy path, without the role's upgrade tasks (e.g. `roles/keystone/tasks/upgrade.yml:24-35`). Upgrade it first.
 - Every container whose unit no 2025.2 run has recreated or restarted yet drifts: `compare_container` also compares

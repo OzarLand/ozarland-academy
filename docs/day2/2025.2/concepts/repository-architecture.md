@@ -251,12 +251,12 @@ Facts about the structure [CODE, `site.yml`]:
    import at `:667`), and `neutron` follows `nova.yml` (`:669-691`); in 2024.1 the four network plays came after
    Nova. The `swift` play is gone and a `valkey` play follows `redis` (`site.yml:420-432`).
 
-   The loadbalancer play (`site.yml:105-327`) runs *before* the services it fronts and configures all of their
+   The loadbalancer play (`site.yml:131-348`) runs *before* the services it fronts and configures all of their
    frontends in one place through 38 `include_role … tasks_from: loadbalancer`, run only when `enable_haproxy` is
    true and for `deploy`, `reconfigure`, `upgrade` and `config` (`site.yml:346-348`). **Since 2025.1:** the block
    ends with one `include_role` of `loadbalancer`'s `check-containers` (skipped for `config`), whose comment says it
    "will notify handlers if any changes to the configuration have been made" (`site.yml:340-345`).
-2. **The "group by configuration" optimisation.** The play at `site.yml:7-75` puts every host into groups such as
+2. **The "group by configuration" optimisation.** The play at `site.yml:7-74` puts every host into groups such as
    `enable_nova_True`. Every service play then intersects its host list with `&enable_<svc>_True`, for example
    `hosts: [compute, …, '&enable_neutron_True']` (`site.yml:689-701`). If a service is disabled, the play matches no
    host and Ansible skips it entirely, which avoids evaluating hundreds of `when:` clauses per host. The NOTE at
@@ -265,7 +265,7 @@ Facts about the structure [CODE, `site.yml`]:
 3. **Serial, failure threshold and tags differ between plays.** Almost every play has
    `serial: '{{ kolla_serial|default("0") }}'`.
    - **Exceptions:** the setup plays `Group hosts based on configuration` and `Apply role prechecks`
-     (`site.yml:7-86`) have no `serial` key, and neither has the `etcd` play (`site.yml:520-531`). Outside `upgrade`
+     (`site.yml:7-85`) have no `serial` key, and neither has the `etcd` play (`site.yml:520-531`). Outside `upgrade`
      (and `config`), etcd's handlers restart the non-leaders in four index-modulo-4 waves, then the leader
      (`roles/etcd/handlers/main.yml:38-62`); on `upgrade` a handler loops over the `etcd` group for the non-leaders
      without using the loop item, so each non-leader includes the restart tasks once per etcd member (`:27-36`);
@@ -297,7 +297,7 @@ Facts about the structure [CODE, `site.yml`]:
      - The `prechecks` play has no tag at all (`site.yml:76-85`), and the new `valkey` play tags its role `valkey`.
 4. **`common` is a play, not a dependency.** No role has a `meta/` directory, so nothing pulls `common` in. It runs in
    its own play, `Apply role common`, on the hosts of `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`
-   (`site.yml:88-103`), which in the example inventories are children of `common` = control, network, compute,
+   (`site.yml:87-100`), which in the example inventories are children of `common` = control, network, compute,
    storage, monitoring (`inventory/multinode:49-54, :202-212`)
    ([§5.1](#51-the-common-role-and-the-common_run-guard)).
 
@@ -502,7 +502,7 @@ and `ovn_sb_db_relay` are among the new ones). They are listed in [Generated inv
 
 | Role | Used by | What it does | Scope |
 |---|---|---|---|
-| `common` | its own play (`site.yml:88-103`); no role depends on it | Deploys `fluentd`, `kolla_toolbox`, `cron` on the hosts of their groups (children of `common`: every host of the example inventory). Renders `fluentd.conf` (was `td-agent.conf`) and `logrotate.conf`; **new in 2025.1**, installs `/etc/systemd/system/kolla.target` (`roles/common/tasks/config.yml:54-58`) | Once per host per run that executes the `common` play ([§5.1](#51-the-common-role-and-the-common_run-guard)) |
+| `common` | its own play (`site.yml:87-100`); no role depends on it | Deploys `fluentd`, `kolla_toolbox`, `cron` on the hosts of their groups (children of `common`: every host of the example inventory). Renders `fluentd.conf` (was `td-agent.conf`) and `logrotate.conf`; **new in 2025.1**, installs `/etc/systemd/system/kolla.target` (`roles/common/tasks/config.yml:54-58`) | Once per host per run that executes the `common` play ([§5.1](#51-the-common-role-and-the-common_run-guard)) |
 | `service-check-containers` | **Since 2025.1.** The `check-containers.yml` of 52 roles (e.g. `roles/glance/tasks/check-containers.yml:2-3`) | `compare_container` for every enabled container mapped to the host, then notifies the restart handlers of the changed ones only (`roles/service-check-containers/tasks/main.yml:4-51`) | per host × per container ([§4.3](#43-the-config--check--handler-pattern)) |
 | `service-check` | **Since 2025.1.** The `check.yml` of 52 roles (e.g. `roles/keystone/tasks/check.yml`) | `kolla-ansible check`: reads the containers with `kolla_container_facts` and fails the host when one is missing, not running or unhealthy (`roles/service-check/tasks/main.yml:2-40`) | per host |
 | `service-ks-register` | 30 roles | Creates the Keystone service, endpoints, project, user, role and grants through `kolla_toolbox` | `run_once`: once per play, or once per batch when `kolla_serial` is set (`roles/service-ks-register/tasks/main.yml:133`) |
@@ -514,7 +514,7 @@ and `ovn_sb_db_relay` are among the new ones). They are listed in [Generated inv
 | `service-config-validate` | `config_validate.yml` of 28 roles | `validate-config`: runs the oslo-config validator for each enabled service mapped to the host (`roles/service-config-validate/tasks/main.yml:2-13`) | per host × per service |
 | `service-uwsgi-config` | **Since 2025.1.** `nova`, `placement`, `cinder`, from `config.yml` (e.g. `roles/placement/tasks/config.yml:76-80`) | Renders the uWSGI configuration of the API services that use the default `uwsgi` provider | per host × per service |
 | `service-image-info` | **Since 2025.1.** `nova-cell` only (`roles/nova-cell/tasks/version-check.yml`) | Reads image information for the `nova_libvirt` version check | per host |
-| `loadbalancer-config` | every role's `loadbalancer.yml` (38 roles) | Imports `haproxy-config` (when `haproxy_config_install`) and `proxysql-config` (when `enable_proxysql`, **now `yes` by default**, `group_vars/all.yml:958`) (`roles/loadbalancer-config/tasks/main.yml:2-8`) | per loadbalancer host |
+| `loadbalancer-config` | every role's `loadbalancer.yml` (38 roles) | Imports `haproxy-config` (when `haproxy_config_install`) and `proxysql-config` (when `enable_proxysql`, **now `yes` by default**, `group_vars/all/proxysql.yml:2`) (`roles/loadbalancer-config/tasks/main.yml:2-8`) | per loadbalancer host |
 | `haproxy-config` | `loadbalancer-config` only | Renders `/etc/kolla/haproxy/services.d/<svc>.cfg` (custom templates under `/etc/kolla/config/haproxy-config/` win), adds the service to `external-frontend-map` when `haproxy_single_external_frontend` is set, and opens external ports in firewalld when enabled (`roles/haproxy-config/tasks/main.yml:2-67`) | per loadbalancer host |
 | `proxysql-config` | `loadbalancer-config` only | Renders the ProxySQL users and rules files for the service | per loadbalancer host |
 | `module-load` | nova-cell, neutron, openvswitch, loadbalancer, ironic, iscsi, multipathd, from each role's `config-host.yml` | `modprobe` and persistence in `/etc/modules-load.d` | per host |
@@ -531,7 +531,7 @@ The guard does not exist in 2025.2 either. `roles/common/tasks/main.yml:1-2` is 
 No file under `ansible/` mentions `common_run`, and `roles/common/defaults/main.yml` starts directly with
 `common_services` [CODE]. How `common` runs:
 
-- **`common` runs in one play of its own** (`site.yml:88-103`: hosts `cron`, `fluentd`, `kolla-logs`,
+- **`common` runs in one play of its own** (`site.yml:87-100`: hosts `cron`, `fluentd`, `kolla-logs`,
   `kolla-toolbox`; `serial: kolla_serial`; play tag `common`). It runs before the loadbalancer play and before any
   service play, on every host of those groups, once per run.
 - **`-t common` selects that play and nothing else.** The included tasks inherit the play tag `common` (ansible-core
@@ -758,7 +758,7 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
     (`roles/loadbalancer/templates/keepalived/keepalived.conf.j2:15`; [fact sheet A
     §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) C);
   - **changed in 2025.1, ProxySQL is the default database load balancer** (`enable_proxysql: "yes"`,
-    `group_vars/all.yml:958`; `mariadb_loadbalancer` follows it, `:554`). ProxySQL gets every host of a shard as a
+    `group_vars/all/proxysql.yml:2`; `mariadb_loadbalancer` follows it, `:554`). ProxySQL gets every host of a shard as a
     writer, weight 100 for the first host and 10 for the others, with `max_writers: 1`
     (`roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:81-115`); which host ProxySQL then sends writes to is
     ProxySQL behaviour, [NOT AVAILABLE] here. With `mariadb_loadbalancer: haproxy`, HAProxy's single active MariaDB

@@ -19,7 +19,7 @@ example inventory (`cinder-api` and `cinder-scheduler` on `cinder`, i.e. `contro
   `cinder_cluster_name` is set (`roles/cinder/tasks/precheck.yml:90-113`); `cinder_cluster_skip_precheck` skips both
   (`roles/cinder/defaults/main.yml:377-378`). It also fails when `cinder_backend_ceph` is on, `cinder-volume` has more
   than one host and no coordination backend is enabled (valkey, redis or etcd,
-  `roles/cinder/tasks/precheck.yml:58-66`, `group_vars/all.yml:1178`), unless `skip_cinder_backend_check`.
+  `roles/cinder/tasks/precheck.yml:58-66`, `group_vars/all/cinder.yml:23`), unless `skip_cinder_backend_check`.
 - **`cluster` in `cinder.conf`:** a non-empty `cinder_cluster_name` writes `cluster = <name>`, for `cinder-volume`
   only (`roles/cinder/templates/cinder.conf.j2:23-25`). What Cinder does with the existing volumes and services when
   the cluster is set on a running cloud is service-side: [NOT AVAILABLE], to be confirmed by the community.
@@ -167,7 +167,7 @@ example is keystone ([Reconfigure a single service
   `cluster` for `cinder-volume` when `cinder_cluster_name` is set, and a precheck asks for it with several
   `cinder-volume` hosts (Changed in 2025.1 above); the etcd item
   still does not hold as written: with `cinder_coordination_backend: etcd` (the default only when valkey and Redis are disabled and
-  etcd enabled, `group_vars/all.yml:1178`) the `backend_url` is
+  etcd enabled, `group_vars/all/cinder.yml:23`) the `backend_url` is
   `etcd3+<proto>://kolla_internal_fqdn:etcd_client_port?api_version=v3`, i.e. the internal VIP, where the etcd role has
   a HAProxy frontend (`roles/cinder/templates/cinder.conf.j2:269-281`, `roles/etcd/defaults/main.yml:11-17`); the backup
   driver still defaults to `ceph` (`group_vars/all/cinder.yml:26`, `roles/cinder/templates/cinder.conf.j2:33-42`) while the

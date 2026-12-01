@@ -30,7 +30,7 @@ Ceph users, pools and keyrings of Manila follow the new `ceph_*` variables.
 Common facts used throughout:
 - Every role below has `tasks/main.yml` = `include_tasks: "{{ kolla_action }}.yml"` (for example
   `ansible/roles/barbican/tasks/main.yml:2`). **No role has a meta dependency on `common`**: no role in
-  `ansible/roles/` has a `meta/` directory, and `common` is its own play tagged `common` (`ansible/site.yml:88-103`).
+  `ansible/roles/` has a `meta/` directory, and `common` is its own play tagged `common` (`ansible/site.yml:87-100`).
   The roles `chrony`, `skydive`, `nova-hyperv` and `monasca` still do not exist, and **removed in 2025.1, neither does
   `swift`** (sections 3 and 5.10 to 5.13).
 - The container module is `kolla_container` (`ansible/library/kolla_container.py`, see
@@ -645,7 +645,7 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
     libvirt with these defaults.
 - **Fixed in 2025.1:** "Copying over existing policy file" now writes to `{{ node_config_directory }}/{{ item.key }}/`
   (`ansible/roles/masakari/tasks/config.yml:31-39`); in 2024.1 the path rendered a dict.
-- **Since 2025.1:** the coordination backend can be Valkey (`ansible/group_vars/all.yml:573`).
+- **Since 2025.1:** the coordination backend can be Valkey (`ansible/group_vars/all/masakari.yml:13`).
 - Bootstrap (DB sync) runs on every deploy/reconfigure (`ansible/roles/masakari/tasks/deploy.yml:11`).
 
 ### 5.7 zun (zun-compute, zun-cni-daemon)
@@ -785,7 +785,7 @@ Other group loops:
   `num_retries = 3`, `ansible/roles/nova-cell/templates/nova.conf.j2:106`). Cinder coordination is, **changed in
   2025.2**, `valkey_connection_string`, `redis_connection_string` or an etcd URL on `kolla_internal_fqdn`, depending on
   `cinder_coordination_backend` (`ansible/roles/cinder/templates/cinder.conf.j2:269-280`,
-  `ansible/group_vars/all.yml:1178`).
+  `ansible/group_vars/all/cinder.yml:23`).
 - Host lists defined as **variables** rather than template loops: `rpc_transport_url`/`notify_transport_url`
   (`ansible/group_vars/all/common.yml:275,285`), `nova_cell_rpc/notify_transport_url`
   (`ansible/roles/nova-cell/defaults/main.yml:247-248`, groups default to `om_rpc_group` at

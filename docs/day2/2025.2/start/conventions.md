@@ -97,7 +97,7 @@ is used only where the corpus supports it:
   [conventions of the command sections](../operations/index.md#conventions-used-by-the-command-sections). The impact
   classes are shown under the title. Risks are cited by number and link to the [Risk
   register](../risk/risk-register.md). R25 ("`-t common` believed to reconfigure fluentd/cron") does not apply to
-  2025.2: `common` is a play of its own, tagged `common` (`site.yml:88-103`), so `-t common` runs it [CODE]. Risks and
+  2025.2: `common` is a play of its own, tagged `common` (`site.yml:87-100`), so `-t common` runs it [CODE]. Risks and
   verification steps, when a page has them, are in its last numbered sections.
 
 ## Related

@@ -28,7 +28,7 @@ include tasks, not the tasks inside the included files. In `list-tasks-nova.txt`
 nova-cell` plays show one `include_tasks` each, and the loadbalancer play two `include_role` lines. Tags set only inside
 dynamic includes do not appear in `--list-tags`: `service-rabbitmq` (`roles/service-rabbitmq/tasks/main.yml:44-45`) and
 `service-images-pull` (`roles/service-images-pull/tasks/main.yml:17-18`) are in neither file. Both files start with
-`Could not match supplied host pattern` warnings for the groups that only `group_by` (`site.yml:15-74`) or the handlers
+`Could not match supplied host pattern` warnings for the groups that only `group_by` (`site.yml:15-73`) or the handlers
 create at run time, such as `enable_nova_True`, `mariadb_restart` and `rabbitmq_restart`.
 
 What the listings show that changed since 2024.1:

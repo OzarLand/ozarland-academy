@@ -16,7 +16,7 @@ applied by a play of `site.yml` itself: `site.yml:436` imports `mariadb.yml`, wh
 nothing unless the operator sets it ([Known limits and open points](#known-limits-and-open-points)).
 
 **Since 2025.1** [CODE]:
-- **ProxySQL is the default database load balancer** (`enable_proxysql: "yes"`, `group_vars/all.yml:958`; `"no"` in
+- **ProxySQL is the default database load balancer** (`enable_proxysql: "yes"`, `group_vars/all/proxysql.yml:2`; `"no"` in
   2024.1). `enable_mariadb_clustercheck` now defaults in the role to `'True' if mariadb_loadbalancer == 'haproxy' else
   'False'` (`roles/mariadb/defaults/main.yml:132`), so by default there is **no `mariadb_clustercheck` container**, and
   `upgrade` removes an existing one when ProxySQL is the load balancer (`roles/mariadb/tasks/upgrade.yml:2-9`).
@@ -79,10 +79,10 @@ them.
   ProxySQL gets one writer per shard (`max_writers: 1`), with weight 100 for the first host of the shard and 10 for the
   others (`roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:80-113`) [CODE]; which node ProxySQL actually writes
   to is [NOT AVAILABLE]. The backend port is `mariadb_port` (`:87`), which defaults to `database_port`
-  (`group_vars/all.yml:91,538`).
+  (`group_vars/all/database.yml:7`, `group_vars/all/mariadb.yml:17`).
 - **Users:** with ProxySQL the shard root user is `root_shard_<id>` and the backup user `backup_shard_<id>`
   (`roles/mariadb/defaults/main.yml:125,137`; `group_vars/all/mariadb.yml:34-35`), and the monitor user is `monitor`
-  (`group_vars/all.yml:545`) [CODE].
+  (`group_vars/all/mariadb.yml:23`) [CODE].
 
 ### Evidence
 
@@ -191,7 +191,7 @@ them.
     (`roles/mariadb/templates/galera.cnf.j2:32`), so every existing node's `galera.cnf` changes and the compare
     notifies `Restart mariadb container`. **Still holds.**
   - **new:** `mariadb_backup_target` is defined but never read, and the image's replica backup script is never called
-    (`group_vars/all.yml:555`; `roles/mariadb/tasks/backup.yml:16`).
+    (`group_vars/all/mariadb.yml:33`; `roles/mariadb/tasks/backup.yml:16`).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 10 and 16: recursive chown on data volumes
   at every start, the MariaDB datadir among them (`roles/mariadb/templates/mariadb.json.j2:38-50`) [CODE]; MariaDB has
   no automatic Galera recovery.

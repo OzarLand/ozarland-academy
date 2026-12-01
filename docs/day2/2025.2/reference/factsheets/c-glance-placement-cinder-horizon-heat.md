@@ -60,7 +60,7 @@ coordination prechecks and a `block-storage` Keystone service, and every Glance,
 |---|---|---|
 | Task dispatch | Every role's `tasks/main.yml` is `- include_tasks: "{{ kolla_action }}.yml"`. | e.g. `ansible/roles/glance/tasks/main.yml:2` (identical in placement/cinder/horizon/heat) |
 | `reconfigure` | `reconfigure.yml` is just `- import_tasks: deploy.yml` in **all five** roles, so reconfigure performs keystone registration, DB create/grant and **the bootstrap (db sync) container**, exactly as deploy does. Still holds in 2025.2. | `ansible/roles/glance/tasks/reconfigure.yml:2` (identical in placement/cinder/horizon/heat) |
-| `common` | None of the five roles has a `meta/` directory (each holds only `defaults`, `handlers`, `tasks`, `templates`, `vars`), so there is no role dependency on `common`. `common` is its own play, tagged `common`, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups. | `ansible/roles/{glance,placement,cinder,horizon,heat}/` (no `meta/`); `ansible/site.yml:88-103` |
+| `common` | None of the five roles has a `meta/` directory (each holds only `defaults`, `handlers`, `tasks`, `templates`, `vars`), so there is no role dependency on `common`. `common` is its own play, tagged `common`, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups. | `ansible/roles/{glance,placement,cinder,horizon,heat}/` (no `meta/`); `ansible/site.yml:87-100` |
 | Serial | Every play uses `serial: '{{ kolla_serial|default("0") }}'`. **Since 2025.1:** the Python CLI sets `kolla_serial` only for `reconfigure` and `upgrade`, and only to the constant `ANSIBLE_SERIAL = 0`, after the user's `-e`, so those two actions cannot be batched; a batched run is `deploy -e kolla_serial=N` ([F19](../findings.md#f19), [Controlled batches](../../operations/controlled-batches.md)). | `ansible/site.yml:568,602,616,749,763`; `kolla_ansible/cli/commands.py:22,136,278` |
 | `max_fail_percentage` | Each of the five plays sets `max_fail_percentage: {{ <svc>_max_fail_percentage | default(kolla_max_fail_percentage) | default(100) }}`. With the default 100 it never stops a play early: the ratio counts only the failures of the current batch (see [Controlled batches](../../operations/controlled-batches.md)). | `ansible/site.yml:569-572,603-606,617-620,750-753,764-767`; ansible-core 2.19.15 `lib/ansible/plugins/strategy/linear.py:336-350`, `lib/ansible/executor/task_queue_manager.py:365-375` |
 | run_once + serial | Bootstrap, DB and keystone tasks are `run_once: True`. When `kolla_serial` > 0 (a `deploy -e kolla_serial=N`), Ansible runs the whole play once per batch and sends a `run_once` task only to the first host of the current batch, so `run_once` tasks run **once per batch**. So db sync and keystone registration repeat for each batch. | e.g. `ansible/roles/cinder/tasks/bootstrap_service.yml:19-20`; ansible-core 2.19.15 `lib/ansible/executor/playbook_executor.py:179-204`, `lib/ansible/plugins/strategy/linear.py:131,195,216` |
@@ -75,7 +75,7 @@ coordination prechecks and a `block-storage` Keystone service, and every Glance,
 | RabbitMQ queues | **Since 2025.1:** `rabbit_quorum_queue = true` and `rabbit_transient_quorum_queue = true` are written unconditionally in the glance, cinder and heat configs, and `rabbit_stream_fanout` follows `om_enable_rabbitmq_stream_fanout` (default `true`); the `om_enable_rabbitmq_quorum_queues` switch is gone ([F17](../findings.md#f17)). Placement and Horizon have no `[oslo_messaging_rabbit]` section. | `ansible/group_vars/all/common.yml:293`; `ansible/roles/glance/templates/glance-api.conf.j2:111-117`; `ansible/roles/cinder/templates/cinder.conf.j2:83-89`; `ansible/roles/heat/templates/heat.conf.j2:84-90` |
 | Workers | `openstack_service_workers: "{{ [ansible_facts.processor_vcpus, 5] | min }}"`. The value is per host. | `ansible/group_vars/all/common.yml:325` |
 | Container checks | **Since 2025.1:** each role has a `check.yml` that imports the `service-check` role, which fails when an enabled container is missing, not running or reported unhealthy. The CLI has a `check` command that runs it with `kolla_action=check`. | e.g. `ansible/roles/glance/tasks/check.yml:2-4`; `ansible/roles/service-check/tasks/main.yml:3-40`; `kolla_ansible/cli/commands.py:495-506` |
-| HAProxy | Each role's `loadbalancer.yml` is applied from the **loadbalancer play** (`site.yml:105-327`, tags `haproxy`, `keepalived`, `loadbalancer`), whose task block only runs when `enable_haproxy` and `kolla_action in ['deploy','reconfigure','upgrade','config']`. **Since 2025.1:** a `-t <service>` run no longer restarts HAProxy ([F18](../findings.md#f18)). | `ansible/site.yml:131-147,344-348` |
+| HAProxy | Each role's `loadbalancer.yml` is applied from the **loadbalancer play** (`site.yml:131-348`, tags `haproxy`, `keepalived`, `loadbalancer`), whose task block only runs when `enable_haproxy` and `kolla_action in ['deploy','reconfigure','upgrade','config']`. **Since 2025.1:** a `-t <service>` run no longer restarts HAProxy ([F18](../findings.md#f18)). | `ansible/site.yml:131-147,344-348` |
 | TLS backend certs | **Since 2025.1:** `copy-certs.yml` (the `service-cert-copy` role) runs only when `<svc>_copy_certs` is true (`kolla_copy_ca_into_containers` or the service's `*_enable_tls_backend`). It copies the extra CA files, and the backend certificate and key only on hosts in the `tls-backend` group, each taken from the first file found among a per-host, a per-service and the global path. It notifies nothing: the container check decides the restart. | `ansible/roles/service-cert-copy/tasks/main.yml:2-45`; `ansible/roles/service-cert-copy/defaults/main.yml:4`; e.g. `ansible/roles/glance/tasks/config.yml:35-37`, `ansible/roles/glance/defaults/main.yml:308` |
 | Service-to-host mapping | `host_in_groups` (used only by glance) takes precedence over `group` in the filter `service_mapped_to_host`, on which `select_services_enabled_and_mapped_to_host` is built. That filter drives pull/stop/cert-copy and the container check. | `kolla_ansible/filters.py:59-85,99-109` |
 | Ansible forks | No `ansible.cfg` ships in the repo, so "all hosts restart together" really means up to `forks` hosts at once (Ansible default 5). **Since 2025.1:** the CLI has no `--forks` option, so `forks` comes from `ansible.cfg` or `ANSIBLE_FORKS`; the value in use is NOT AVAILABLE here. | `find . -name ansible.cfg` → none; `kolla_ansible/ansible.py:32-141`; ansible-core 2.19.15 `lib/ansible/config/base.yml:747-753`, `lib/ansible/executor/task_queue_manager.py:141,171-175` |
@@ -261,7 +261,7 @@ reconfigure only adds registration, DB/user creation and the dev-mode clone (`de
 
 ### 1.8 Operational notes
 
-1. **Backend switch via unrelated flags:** `glance_backend_file` is the negation of ceph/s3/vmware (`all.yml:1137`).
+1. **Backend switch via unrelated flags:** `glance_backend_file` is the negation of ceph/s3/vmware (`group_vars/all/glance.yml:9`).
    Enabling `glance_backend_ceph` or `glance_backend_s3` on a running cloud does three things:
    - removes `file` from `enabled_backends` and drops the `[file]` section (`defaults/main.yml:228-230`;
      `glance-api.conf.j2:17-19,61-64`);
@@ -550,7 +550,7 @@ and changed in 2025.1, no `kolla_action != "config"` guard.
   `etcd3+<internal_protocol>://{{ kolla_internal_fqdn }}:{{ etcd_client_port }}?api_version=v3` (`cinder.conf.j2:258`), and the etcd
   role defines an internal HAProxy entry on `etcd_client_port` (`ansible/roles/etcd/defaults/main.yml:11-17`), so
   cinder reaches etcd through the internal VIP. Default `cinder_coordination_backend` is `''` unless valkey, redis or
-  etcd is enabled (`all.yml:1178`; `enable_etcd: "no"`, `enable_redis: "no"`, `enable_valkey: "no"`,
+  etcd is enabled (`group_vars/all/cinder.yml:23`; `enable_etcd: "no"`, `enable_redis: "no"`, `enable_valkey: "no"`,
   `all.yml:878,959,965`).
 - **LVM/iSCSI**: `target_helper`, `target_protocol = iscsi` (`cinder.conf.j2:141-148`).
 
@@ -645,7 +645,7 @@ the environment of a container created by 2024.1.
 |---|---|
 | deploy / reconfigure | `config.yml` → `check-containers.yml` → (clone) → `bootstrap.yml` **only if `horizon_backend_database`** → flush (`ansible/roles/horizon/tasks/deploy.yml:1-14`). There is **no keystone registration**. |
 | upgrade | `config.yml` → `check-containers.yml` → (clone) → `bootstrap_service.yml` if DB backend → flush (`ansible/roles/horizon/tasks/upgrade.yml:1-14`) |
-| precheck | groups; `horizon_listen_port` free (80, or 443 when `horizon_enable_tls_backend`; `all.yml:485`) (`ansible/roles/horizon/tasks/precheck.yml:17-28`) |
+| precheck | groups; `horizon_listen_port` free (80, or 443 when `horizon_enable_tls_backend`; `group_vars/all/horizon.yml:48`) (`ansible/roles/horizon/tasks/precheck.yml:17-28`) |
 | check | **new in 2025.1:** `service-check` (`ansible/roles/horizon/tasks/check.yml:2-4`) |
 | pull / stop / deploy-containers / config | standard |
 

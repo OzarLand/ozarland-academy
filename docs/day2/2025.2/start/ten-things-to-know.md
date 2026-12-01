@@ -76,7 +76,7 @@ for the community to confirm.
    ([F18](../reference/findings.md#f18), [R29](../risk/risk-register.md#r29)). `--skip-tags haproxy` keeps the
    frontend file untouched ([Reconfigure a single service
    §1.2](../operations/reconfigure-a-service.md#12-avoid-touching-haproxy-during-a-service-run)).
-6. **`-t common` does the work, and only it does.** `common` is its own play, tagged `common` (`site.yml:88-103`), so
+6. **`-t common` does the work, and only it does.** `common` is its own play, tagged `common` (`site.yml:87-100`), so
    fluentd, cron and kolla_toolbox changes need `-t common` or a run without tags; a service tag leaves them pending
    ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [Apply `common`
    changes](../operations/apply-common-changes.md)) [CODE]. Changed in 2025.1: the common config step no longer pulls
@@ -96,7 +96,7 @@ for the community to confirm.
    - **with OVN, the Southbound relays**, on by default, which move the chassis ([R33](../risk/risk-register.md#r33)).
 
    In addition, every service that `kolla-ansible upgrade` has not reached still runs a 2024.1 image:
-   `openstack_release` defaults to `2025.2` (`group_vars/all.yml:795`), so a `deploy` or `reconfigure` recreates it on
+   `openstack_release` defaults to `2025.2` (`group_vars/all/common.yml:308`), so a `deploy` or `reconfigure` recreates it on
    the 2025.2 image without the role's upgrade tasks. Upgrade first, migrate the queues and list the affected
    containers ([Pre-execution checklist
    §2](../operations/pre-execution-checklist.md#2-first-20251-run-on-a-cloud-deployed-by-20241)).

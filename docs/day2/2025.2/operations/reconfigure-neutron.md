@@ -81,7 +81,7 @@ file):
 - **config, check-containers**, the fake-driver config when `enable_nova_fake`, **bootstrap**, then a flush of the
   handlers (`roles/neutron/tasks/deploy.yml:11-23`).
 
-`common` does not run under `-t neutron`: it is its own play, tagged `common` only (`site.yml:88-103`). The bootstrap
+`common` does not run under `-t neutron`: it is its own play, tagged `common` only (`site.yml:87-100`). The bootstrap
 step always runs the Neutron DB and user/grant tasks (`mysql_db`/`mysql_user` via kolla_toolbox, run_once, delegated to
 neutron-server[0], skipped only with `use_preconfigured_databases`, `roles/neutron/tasks/bootstrap.yml:2-36`) [CODE],
 so MariaDB must be reachable.
@@ -113,7 +113,7 @@ copied into it by its `config.json`, which `kolla_set_configs --check` compares.
 | `/etc/kolla/config/neutron/neutron_taas.conf` (or `neutron/<host>/neutron_taas.conf`), with `enable_neutron_taas` | neutron_server and neutron_openvswitch_agent, so every compute | `roles/neutron/tasks/config.yml:375-392` |
 | turning `enable_neutron_fwaas` or `enable_neutron_taas` on or off | every container that renders `neutron.conf` (its `service_plugins` gains `firewall_v2` or `taas`); TaaS also adds `taas` to the Open vSwitch agent `extensions`, FWaaS adds `fwaas_v2` to the L3 agent `extensions`; the next `bootstrap_neutron` migrates the subproject ([§2](#2-execution-and-targets)) | `roles/neutron/defaults/main.yml:720-750, :766-788`; `roles/neutron/templates/neutron.conf.j2:36`, `roles/neutron/templates/openvswitch_agent.ini.j2:9-10`, `roles/neutron/templates/l3_agent.ini.j2:17-18` |
 | `/etc/kolla/config/neutron/neutron_vpnaas.conf` | neutron_server and neutron_l3_agent, only with `enable_neutron_vpnaas` | `roles/neutron/tasks/config.yml:96-114`; `roles/neutron/templates/neutron-server.json.j2:2`, `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:18-22` |
-| **Since 2025.1:** `neutron_physical_networks`, or the number of bridges in `neutron_bridge_name` | neutron_server (`ml2_conf.ini`: `network_vlan_ranges`, `flat_networks`) and neutron_openvswitch_agent on every host (`bridge_mappings`); the `ovn-controller` chassis mappings follow the same variable under `-t ovn` | `group_vars/all.yml:1214-1215`; `roles/neutron/templates/ml2_conf.ini.j2:18`, `:27`; `roles/neutron/templates/openvswitch_agent.ini.j2:18-19`; [OVN](../components/ovn.md) |
+| **Since 2025.1:** `neutron_physical_networks`, or the number of bridges in `neutron_bridge_name` | neutron_server (`ml2_conf.ini`: `network_vlan_ranges`, `flat_networks`) and neutron_openvswitch_agent on every host (`bridge_mappings`); the `ovn-controller` chassis mappings follow the same variable under `-t ovn` | `group_vars/all/neutron.yml:37`; `roles/neutron/templates/ml2_conf.ini.j2:18`, `:27`; `roles/neutron/templates/openvswitch_agent.ini.j2:18-19`; [OVN](../components/ovn.md) |
 | **Since 2025.1:** `neutron_agents_wrappers` on or off | neutron_dhcp_agent and neutron_l3_agent are recreated (environment, `pid_mode`, `cgroupns_mode`, engine socket volumes), and the L3 wrapper script changes | `roles/neutron/defaults/main.yml:54-90`, `:483-507`, `:646`; `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16` |
 | RabbitMQ/memcached membership change | every neutron container that renders `neutron.conf` (transport URLs, memcached list) | `group_vars/all.yml:274, :284`; `roles/neutron/templates/neutron.conf.j2:56, :121, :124`; [Change control-plane membership](change-control-plane-membership.md) |
 

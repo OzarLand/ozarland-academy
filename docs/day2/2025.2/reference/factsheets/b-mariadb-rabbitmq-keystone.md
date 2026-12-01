@@ -23,7 +23,7 @@ separate plays restart them in `serial: "33%"` batches (`mariadb.yml:1-92`, `rab
 restart changed:** no config task notifies any more; each role's `check-containers.yml` imports
 `service-check-containers`, which compares every container and notifies `Restart <key> container` only for the ones
 reported changed (`roles/service-check-containers/tasks/main.yml:4-41`). **ProxySQL is the default database load
-balancer** (`enable_proxysql: "yes"`, `group_vars/all.yml:958`), so by default there is no `mariadb_clustercheck`
+balancer** (`enable_proxysql: "yes"`, `group_vars/all/proxysql.yml:2`), so by default there is no `mariadb_clustercheck`
 container, the shard root user is `root_shard_0` and `upgrade` removes an existing `mariadb_clustercheck`
 (`roles/mariadb/defaults/main.yml:132,137`; `roles/mariadb/tasks/upgrade.yml:2-9`). The MariaDB WSREP checks and the
 post-deploy check now go through `kolla_toolbox mysql_query` to the node itself instead of `mysql` on the command line
@@ -44,7 +44,7 @@ Keystone URL. The CLI is the Python `kolla_ansible/cli/commands.py`: the command
 | Topic | Fact | Evidence |
 |---|---|---|
 | Action dispatch | `tasks/main.yml` = `include_tasks: "{{ kolla_action }}.yml"`. mariadb first puts every `mariadb` host into its shard group (`mariadb_shard_<id>` via `add_host`, shard 0 by default); rabbitmq adds `when: inventory_hostname in groups[role_rabbitmq_groups]` | `roles/mariadb/tasks/main.yml:2-9`, `group_vars/all/mariadb.yml:27-31`, `roles/keystone/tasks/main.yml:2`, `roles/rabbitmq/tasks/main.yml:2-3` |
-| `common` dependency | None. The three roles have no `meta/` directory. `common` is its own play, tagged `common` (`site.yml:88-103`), so it runs only in an untagged run or with `-t common` | `ls roles/{mariadb,rabbitmq,keystone}` (no `meta`) |
+| `common` dependency | None. The three roles have no `meta/` directory. `common` is its own play, tagged `common` (`site.yml:87-100`), so it runs only in an untagged run or with `-t common` | `ls roles/{mariadb,rabbitmq,keystone}` (no `meta`) |
 | `common_run` guard | Still absent: no `common_run` anywhere in `ansible/`. The `mariadb-recovery` and `mariadb-backup` commands run playbooks that contain only the mariadb role (`mariadb_recovery.yml:1-13`, `mariadb_backup.yml:1-11`), so `common` does not run. The CLI passes `kolla_action=deploy` for recovery and `kolla_action=backup -e mariadb_backup_type=...` for backup | `kolla_ansible/cli/commands.py:437-481` |
 | Serial | The CLI sets `kolla_serial` only for `reconfigure` and `upgrade`, and **only to the constant `ANSIBLE_SERIAL = 0`**, after the user's `-e`, so neither action can be batched ([F19](../findings.md#f19)). Other actions leave it unset. The MariaDB and RabbitMQ restart plays ignore it anyway: they use a fixed `serial: "33%"` | `kolla_ansible/cli/commands.py:22,136,278`; `mariadb.yml:24,42`; `rabbitmq.yml:36` |
 | `max_fail_percentage` | Every play of the three playbooks, and the keystone play, sets `max_fail_percentage: {{ <svc>_max_fail_percentage \| default(kolla_max_fail_percentage) \| default(100) }}`. With the default 100 it never stops a play early: ansible-core breaks the play only when the failed hosts of the current batch exceed that share of the batch size, and it clears the failed-host list before each batch | `mariadb.yml:8-11,25-28,43-46,59-62,75-78`; `rabbitmq.yml:8-11,37-40,56-59`; `mariadb_recovery.yml:4-7`; `mariadb_backup.yml:4-7`; `site.yml:539-542`; ansible-core 2.19.15 `lib/ansible/plugins/strategy/linear.py:336-350`, `lib/ansible/executor/task_queue_manager.py:364-376` |
@@ -56,7 +56,7 @@ Keystone URL. The CLI is the Python `kolla_ansible/cli/commands.py`: the command
 | `compare_environment` | Checks only that the *desired* env keys exist with equal values. Extra env vars on the running container (for example `BOOTSTRAP_ARGS`) are not detected; labels are what force the recreate | `module_utils/kolla_container_worker.py:304-315` |
 | First 2025.2 check | The systemd unit template changed again (`PartOf=kolla.target`) and the unit text is part of `compare_container`, so the first 2025.2 check of a container whose unit 2024.1 wrote reports it as changed ([F16](../findings.md#f16)). For MariaDB and RabbitMQ that notification only fills the restart groups, so the restart is batched by the restart plays; for Keystone it restarts the containers through the handlers (3.5) | `module_utils/kolla_systemd_worker.py:155-168`; `module_utils/kolla_container_worker.py:58-65` |
 | Handler order | Ansible runs handlers in the order they are **defined in `handlers/main.yml`**, not in notify order: at a flush each host walks a copy of the play's handler list and runs those it was notified for. Under the default `linear` strategy each handler is queued on every notified host before the results are awaited. This matters for the keystone handlers and for the order in which the mariadb `group_by` handlers fill their groups | ansible-core 2.19.15 `lib/ansible/executor/play_iterator.py:193-198,424-443`, `lib/ansible/plugins/strategy/linear.py:131,195,216` |
-| Loadbalancer config | The loadbalancer play (`site.yml:105-327`; hosts `loadbalancer` + `&enable_loadbalancer_True`, `serial: kolla_serial`) runs `include_role ... tasks_from: loadbalancer` for each service. `loadbalancer-config` now renders the HAProxy fragment and, with `enable_proxysql`, the ProxySQL users and rules of the service | `site.yml:131-136`; `roles/loadbalancer-config/tasks/main.yml:2-8` |
+| Loadbalancer config | The loadbalancer play (`site.yml:131-348`; hosts `loadbalancer` + `&enable_loadbalancer_True`, `serial: kolla_serial`) runs `include_role ... tasks_from: loadbalancer` for each service. `loadbalancer-config` now renders the HAProxy fragment and, with `enable_proxysql`, the ProxySQL users and rules of the service | `site.yml:131-136`; `roles/loadbalancer-config/tasks/main.yml:2-8` |
 | Batch semantics of `serial: "33%"` | The batch size is `int(0.33 × N)`, at least 1, where N is the number of hosts the restart play targets: 1 host per batch up to 6 hosts, 2 for 7 to 9, 3 for 10 to 12. If every host of a batch fails, the playbook stops and later batches do not run; if only some fail, the next batch runs (with the default `max_fail_percentage` of 100) | ansible-core 2.19.15 `lib/ansible/executor/playbook_executor.py:179-204,269-309`, `lib/ansible/utils/helpers.py:23-32` |
 
 Play order in `site.yml` (relevant subset): loadbalancer `:105` -> valkey `:399` -> **mariadb** (`import_playbook:
@@ -72,7 +72,7 @@ DB, cache and MQ dependencies, and before every service that registers with Keys
 
 | Play | Lines | Hosts | Tags | Serial | Notes |
 |---|---|---|---|---|---|
-| `Apply role loadbalancer` -> `include_role mariadb tasks_from: loadbalancer` | `site.yml:249-253` | `loadbalancer` + `&enable_loadbalancer_True` (`:105-110`) | `mariadb` | loadbalancer play has `serial: kolla_serial` (`:110`) | `when: enable_mariadb or enable_external_mariadb_load_balancer`. Ensures the monitor user (`monitor` with ProxySQL, the default; `haproxy` otherwise) on the first host of each shard, `run_once`, `failed_when: False`, now with `USAGE,REPLICATION CLIENT` (`roles/mariadb/tasks/loadbalancer.yml:18-40`; `group_vars/all.yml:545`) |
+| `Apply role loadbalancer` -> `include_role mariadb tasks_from: loadbalancer` | `site.yml:249-253` | `loadbalancer` + `&enable_loadbalancer_True` (`:105-110`) | `mariadb` | loadbalancer play has `serial: kolla_serial` (`:110`) | `when: enable_mariadb or enable_external_mariadb_load_balancer`. Ensures the monitor user (`monitor` with ProxySQL, the default; `haproxy` otherwise) on the first host of each shard, `run_once`, `failed_when: False`, now with `USAGE,REPLICATION CLIENT` (`roles/mariadb/tasks/loadbalancer.yml:18-40`; `group_vars/all/mariadb.yml:23`) |
 | `Apply role mariadb` | `mariadb.yml:3-16` | `mariadb` + `&enable_mariadb_True` | `mariadb` | **none** | `gather_facts: false` (facts come from `gather-facts.yml`, `site.yml:2`) |
 | `Restart mariadb services` | `mariadb.yml:18-34` | `mariadb_restart` + `&enable_mariadb_True` | `mariadb` | **`"33%"`** | runs `restart_services.yml` on the hosts that handler 5 grouped (1.5) |
 | `Start mariadb services` | `mariadb.yml:36-52` | `mariadb_start` + `&enable_mariadb_True` | `mariadb` | **`"33%"`** | same task file, hosts grouped by handler 6 |
@@ -110,7 +110,7 @@ that links stay stable).
 
 | Key | container_name | group | enabled | Notable |
 |---|---|---|---|---|
-| `mariadb` | `mariadb` | `{{ mariadb_shard_group }}` (`mariadb_shard_0` by default) | `true` | Image `<prefix>mariadb-server` (`:70`). Volumes: `/etc/kolla/mariadb`, `mariadb_datadir_volume:/var/lib/mysql` (default `mariadb`, `group_vars/all/mariadb.yml:25`), `kolla_logs` (`:81-86`). Environment `MYSQL_USERNAME` (monitor user), `MYSQL_PASSWORD` (the monitor password with ProxySQL, otherwise empty), `MYSQL_HOST`, `AVAILABLE_WHEN_DONOR=1` (`:11-15`). Container healthcheck `/usr/bin/clustercheck` when healthchecks are enabled (`:96-107`; the image fetches that script, kolla `docker/mariadb/mariadb-base/Dockerfile.j2:27-34`). HAProxy `mariadb` (internal, enabled unless external LB): `mode tcp`, client/server timeouts 3600 s, `option httpchk` when clustercheck is enabled (`:16-29`). `custom_member_list` = `internal_haproxy_members`, where **only the first host of the default shard is active and every other host is `backup`** (`:64`). **Since 2025.1, by default this HAProxy entry is not used:** with `enable_proxysql` (now `yes`, `group_vars/all.yml:958`) ProxySQL is the database load balancer (`mariadb_loadbalancer`, `group_vars/all.yml:554`), and the loadbalancer role removes `services.d/mariadb.cfg` ([fact sheet A, 1.4](a-infra-lb-ovn.md#14-config-files-generated-ansibleroleshaproxytasksconfigyml)) |
+| `mariadb` | `mariadb` | `{{ mariadb_shard_group }}` (`mariadb_shard_0` by default) | `true` | Image `<prefix>mariadb-server` (`:70`). Volumes: `/etc/kolla/mariadb`, `mariadb_datadir_volume:/var/lib/mysql` (default `mariadb`, `group_vars/all/mariadb.yml:25`), `kolla_logs` (`:81-86`). Environment `MYSQL_USERNAME` (monitor user), `MYSQL_PASSWORD` (the monitor password with ProxySQL, otherwise empty), `MYSQL_HOST`, `AVAILABLE_WHEN_DONOR=1` (`:11-15`). Container healthcheck `/usr/bin/clustercheck` when healthchecks are enabled (`:96-107`; the image fetches that script, kolla `docker/mariadb/mariadb-base/Dockerfile.j2:27-34`). HAProxy `mariadb` (internal, enabled unless external LB): `mode tcp`, client/server timeouts 3600 s, `option httpchk` when clustercheck is enabled (`:16-29`). `custom_member_list` = `internal_haproxy_members`, where **only the first host of the default shard is active and every other host is `backup`** (`:64`). **Since 2025.1, by default this HAProxy entry is not used:** with `enable_proxysql` (now `yes`, `group_vars/all/proxysql.yml:2`) ProxySQL is the database load balancer (`mariadb_loadbalancer`, `group_vars/all/mariadb.yml:32`), and the loadbalancer role removes `services.d/mariadb.cfg` ([fact sheet A, 1.4](a-infra-lb-ovn.md#14-config-files-generated-ansibleroleshaproxytasksconfigyml)) |
 | `mariadb-clustercheck` | `mariadb_clustercheck` | `{{ mariadb_shard_group }}` | `enable_mariadb_clustercheck` | **Since 2025.1:** the default is set in the role, `'True' if mariadb_loadbalancer == 'haproxy' else 'False'` (`:132`), so the container is **off by default** (ProxySQL). When on, same environment as above (`:49-53`), and the command is now `socat_wrapper ... tcp-l:4569 ... EXEC:clustercheck` (`roles/mariadb/templates/mariadb-clustercheck.json.j2:2`) |
 
 Other defaults: `database_max_timeout: 120` (`:59`); `mariadb_service: "{{ mariadb_services['mariadb'] }}"` is used by
@@ -118,9 +118,9 @@ recovery (`:112`); recovery temp file `/tmp/kolla_mariadb_recover_inventory_name
 `mariadb_backup_host: "{{ groups[mariadb_shard_group][0] }}"` (`:123`); backup schema `mysql` (`:124`); backup user
 `backup` in HAProxy mode, `backup_shard_<id>` with ProxySQL (`:125`; `group_vars/all/mariadb.yml:35`); shard root user
 `database_user` in HAProxy mode, `root_shard_<id>` with ProxySQL (`:137`; `group_vars/all/mariadb.yml:34`). Ports: 3306, wsrep
-4567, IST 4568, SST 4444, clustercheck 4569 (`group_vars/all.yml:91,538-542`). `enable_mariabackup: "no"`
+4567, IST 4568, SST 4444, clustercheck 4569 (`group_vars/all/database.yml:7`, `group_vars/all/mariadb.yml:17-18`). `enable_mariabackup: "no"`
 (`group_vars/all/mariadb.yml:3`). **Since 2025.1:** `mariadb_innodb_log_file_size_mb: 2048` (`group_vars/all/mariadb.yml:42`), and
-`mariadb_backup_target` (`active` with HAProxy, `replica` with ProxySQL, `group_vars/all.yml:555`), which no file of the
+`mariadb_backup_target` (`active` with HAProxy, `replica` with ProxySQL, `group_vars/all/mariadb.yml:33`), which no file of the
 2025.2 tree reads (grep finds only its definition) (1.8, item 13).
 
 ### 1.3 Task flow per `kolla_action`
@@ -211,7 +211,7 @@ of `check-containers.yml` (section 0), which reads the files listed in `config.j
 | `<svc>/config.json` (both services) | `roles/mariadb/templates/{mariadb,mariadb-clustercheck}.json.j2`. **Since 2025.1:** the `mariadb` command is `/usr/bin/mariadbd-safe` (was `mysqld_safe`), and with `database_enable_tls_backend` the CA, certificate and key are copied to `/etc/mariadb/certs/` (`roles/mariadb/templates/mariadb.json.j2:3,18-36`). `mariadb.json.j2` still recursively chowns `/var/log/kolla/mariadb` and `/var/lib/mysql` on every `COPY_ALWAYS` start, the bootstrap, upgrade and `--wsrep-recover` one-shots included (`roles/mariadb/templates/mariadb.json.j2:38-50`; [Kolla images §5.4](../../concepts/kolla-images.md#54-mariadb-what-the-image-does-not-do)) | yes (file and command) | `:39-45` |
 | `mariabackup/config.json` | `roles/mariadb/templates/mariabackup.json.j2` | no | `:47-57` |
 | `mariadb/galera.cnf` | `merge_configs`: `roles/mariadb/templates/galera.cnf.j2` + `/etc/kolla/config/galera.cnf` + `/etc/kolla/config/mariadb/<host>/galera.cnf` | yes | `:59-71` |
-| certificates | **Since 2025.1:** `copy-certs.yml` = `service-cert-copy` when `database_enable_tls_backend`, which is on only with ProxySQL and `kolla_enable_tls_backend` (`group_vars/all.yml:94`) | yes, when listed in `config.json` | `:73`; `roles/mariadb/tasks/copy-certs.yml:2-7` |
+| certificates | **Since 2025.1:** `copy-certs.yml` = `service-cert-copy` when `database_enable_tls_backend`, which is on only with ProxySQL and `kolla_enable_tls_backend` (`group_vars/all/common.yml:366`, `group_vars/all/database.yml:10`) | yes, when listed in `config.json` | `:73`; `roles/mariadb/tasks/copy-certs.yml:2-7` |
 
 `wsrep-notify.sh` and the clustercheck xinetd file are still not generated (`roles/mariadb/templates/`).
 
@@ -315,7 +315,7 @@ batch node 0 restarts.
   - **Since 2025.1:** the role's own checks no longer need the VIP: `lookup_cluster.yml`, `restart_services.yml`,
     `register.yml` and `check.yml` all log in at the node's own address (`lookup_cluster.yml:53`,
     `restart_services.yml:38`, `register.yml:8`, `check.yml:13`). The services still log in at `database_address`, the
-    VIP (`group_vars/all.yml:89`).
+    VIP (`group_vars/all/common.yml:361`, `group_vars/all/database.yml:5`).
   - `kolla_toolbox` (from `common`) for the `mysql_query` and `mysql_user` modules, which now carry the WSREP waits as
     well.
   - Facts: `hostname` (HAProxy server names, `wsrep_node_name`) and `memtotal_mb`.
@@ -381,7 +381,7 @@ batch node 0 restarts.
     `lookup_cluster.yml` creates and tests the named volume `mariadb` (`lookup_cluster.yml:2-8`), and the backup
     container mounts `mariadb:/var/lib/mysql` (`backup.yml:31`). NOT AVAILABLE: what bootstrap detection and backup do
     when an operator sets `mariadb_datadir_volume` to another name or a host path.
-13. **New oddity: `mariadb_backup_target` is never read.** `group_vars/all.yml:555` sets it to `replica` with ProxySQL,
+13. **New oddity: `mariadb_backup_target` is never read.** `group_vars/all/mariadb.yml:33` sets it to `replica` with ProxySQL,
     but no role, template or playbook of the 2025.2 tree uses it, and the replica backup script of the image is never
     called (item 9). NOT AVAILABLE: whether an operator setting it expects a replica backup that does not happen.
 14. **New oddity: the "through VIP" check does not use the VIP** (`check.yml:6-14`). A deploy can therefore succeed
@@ -444,7 +444,7 @@ passed to the broker container as the env `RABBITMQ_CLUSTER_COOKIE` (`roles/rabb
 writes it to `{{ node_config_directory }}/kolla-toolbox/rabbitmq-erlang.cookie` when `enable_rabbitmq` is set, and
 `kolla_toolbox` copies it to `/var/lib/rabbitmq/.erlang.cookie` at every `COPY_ALWAYS` start
 (`roles/common/tasks/config.yml:32-40`, `roles/common/templates/kolla-toolbox.json.j2:4-9`). That happens only when
-the `common` play runs (an untagged run or `-t common`, `site.yml:88-103`). The kolla image writes
+the `common` play runs (an untagged run or `-t common`, `site.yml:87-100`). The kolla image writes
 `/var/lib/rabbitmq/.erlang.cookie` **only** when `KOLLA_BOOTSTRAP` is set (kolla
 `docker/rabbitmq/extend_start.sh:7-26`; see
 [Kolla images §4](../../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run)), that is

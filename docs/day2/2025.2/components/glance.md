@@ -10,7 +10,7 @@ This page is the starting point for Glance, the `glance` role: the containers `g
 (`roles/glance/defaults/main.yml:2-13`, `roles/glance/defaults/main.yml:38-46`), on the control nodes of the example
 inventory (`inventory/multinode:96-97`, `inventory/multinode:220-221`), selected by the tag `glance`
 (`site.yml:563-575`). With the file backend on the default named volume (`glance_file_datadir_volume: "glance"`), only
-the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all.yml:1137`, `group_vars/all/glance.yml:13`,
+the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all/glance.yml:9`, `group_vars/all/glance.yml:13`,
 `group_vars/all/glance.yml:17`; the role's `host_in_groups` still takes precedence over `group`,
 `roles/glance/defaults/main.yml:6`, `kolla_ansible/filters.py:58-82`; [Component dependencies
 §3](dependencies.md#3-control-plane-services)), and any restart is then a full Image API outage
@@ -19,7 +19,7 @@ the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all.
 **Since 2025.1** [CODE]:
 - **The Swift store is gone, with no check:** `glance_backend_swift` and the `swift` entry of `glance_backends` are
   removed (`roles/glance/defaults/main.yml:224-239`), with the `[swift]` section, `glance-swift.conf` and its
-  `config.json` entry. `glance_backend_file` is now true unless Ceph, S3 or VMware is on (`group_vars/all.yml:1137`) and
+  `config.json` entry. `glance_backend_file` is now true unless Ceph, S3 or VMware is on (`group_vars/all/glance.yml:9`) and
   `glance_default_backend` is `vmware`, else the first Ceph entry, else `s3`, else `file`
   (`roles/glance/defaults/main.yml:250`). No precheck looks at `enable_swift` or at a 2024.1 `glance_backend_swift`
   (no match for `swift` under `roles/glance/`, `roles/prechecks/` or `group_vars/all.yml`). A cloud whose images were
@@ -125,7 +125,7 @@ check around a run and what stays open; the service card follows them.
 - [R21](../risk/risk-register.md#r21), precautions for enabling `glance_backend_ceph`, `glance_backend_s3` or
   `glance_backend_vmware` on a running cloud: set `glance_backend_*` explicitly. Changed in 2025.1 [CODE]: Swift is no
   longer one of the flags, and `glance_backend_file` is true only when none of ceph, s3 and vmware is
-  (`group_vars/all.yml:1137`); removing the Swift store is itself a backend switch (above).
+  (`group_vars/all/glance.yml:9`); removing the Swift store is itself a backend switch (above).
 - [R22](../risk/risk-register.md#r22), precautions for an inventory reordering, after which glance moves (file backend):
   treat inventory order as configuration; never reorder casually. Still holds: `glance_api_hosts` is then the first
   host of `glance-api` (`group_vars/all/glance.yml:17`) [CODE].
@@ -156,7 +156,7 @@ check around a run and what stays open; the service card follows them.
   `log_bin_trust_function_creators` toggle on every deploy/reconfigure; file backend = single host; backend switches
   silently when another store is enabled. Status: all three still hold in 2025.2 [CODE]
   (`roles/glance/tasks/bootstrap_service.yml:2-17`, `roles/glance/tasks/bootstrap_service.yml:39-54`;
-  `group_vars/all/glance.yml:17`; `group_vars/all.yml:1137`, `roles/glance/defaults/main.yml:250`), with Ceph, S3 and VMware as the
+  `group_vars/all/glance.yml:17`; `group_vars/all/glance.yml:9`, `roles/glance/defaults/main.yml:250`), with Ceph, S3 and VMware as the
   flags that turn the file store off; the Swift removal adds a silent switch to `file` for clouds that used Swift.
 - [Q12](../troubleshooting/open-questions.md#q12): "Glance backend switch on enabling Swift". Status in 2025.2: no
   longer applies as asked (Kolla Ansible no longer deploys Swift); the reverse question, what Glance does with images

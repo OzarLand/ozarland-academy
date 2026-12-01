@@ -43,7 +43,7 @@ kolla-ansible reconfigure -i multinode -t common --limit 'compute[0:49]'
 ```
 
 - The play targets the groups `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`, all children of `common`
-  (control, network, compute, storage, monitoring) in the shipped inventory [CODE] (`site.yml:88-103`;
+  (control, network, compute, storage, monitoring) in the shipped inventory [CODE] (`site.yml:87-100`;
   `inventory/multinode:49-54`, `:202-212`). It runs with `serial: kolla_serial` (`site.yml:92`), but **`reconfigure`
   always passes `kolla_serial=0`** (`kolla_ansible/cli/commands.py:128-141`, [F19](../reference/findings.md#f19)), so
   the play is batched only with `--limit`, or with `deploy -e kolla_serial=N`, which renders and applies the same
@@ -68,16 +68,16 @@ extending field, `lib/ansible/playbook/taggable.py:42`), and the included block 
 ## 3. How `common` actually reaches hosts
 
 - **Where it runs:** the `common` role (fluentd, cron, kolla_toolbox) runs only in the "Apply role common" play, on the
-  hosts of `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` [CODE] (`site.yml:88-103`). No role declares `common` as
+  hosts of `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` [CODE] (`site.yml:87-100`). No role declares `common` as
   a dependency (no `roles/*/meta` directory in 2025.2), and there is no `common_run` guard.
 
   | Command | Hosts that get `common` |
   |---|---|
-  | `reconfigure` (no tag) | all hosts of the `common` group, in the common play (the first play after the prechecks play, `site.yml:77-103`) |
+  | `reconfigure` (no tag) | all hosts of the `common` group, in the common play (the first play after the prechecks play, `site.yml:76-100`) |
   | `-t nova` | none: the nova plays (`nova.yml:103-150`) do not include the `common` role [CODE] |
   | `-t neutron` | none (same reason) |
   | `-t chrony` | none: no play carries the tag in 2025.2, only the `always`-tagged plays (fact gathering, host grouping) run |
-  | `-t haproxy` | none: the loadbalancer play (`site.yml:105-327`) does not include `common` |
+  | `-t haproxy` | none: the loadbalancer play (`site.yml:131-348`) does not include `common` |
   | `-t common` | all hosts of the `common` group (recommended way to push `common` changes) |
 - **What it can change:**
   - `config.json` of the three containers (`roles/common/tasks/config.yml:24-30`). fluentd's command is fixed:

@@ -12,7 +12,7 @@ control and network nodes of the example inventory, selected by the tag `neutron
 compute and `manila-share` (`site.yml:689-711`). Open vSwitch is not touched by `-t neutron`: it has a separate play
 and tag, which in 2025.2 runs before the nova and neutron plays (`site.yml:625-639`; [Open vSwitch](openvswitch.md);
 [Reconfigure Neutron](../operations/reconfigure-neutron.md)). `common` is not run by `-t neutron`: it is its own play,
-tagged `common` (`site.yml:88-103`).
+tagged `common` (`site.yml:87-100`).
 
 **Since 2025.1** [CODE]:
 

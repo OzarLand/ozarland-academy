@@ -9,7 +9,7 @@ tags: [fluentd, cron, kolla-toolbox, tags, kolla-set-configs, risk, dependencies
 This page is the starting point for the `common` role: the containers `fluentd`, `kolla_toolbox` and `cron`, on the
 compute, control, monitoring, network and storage nodes of the example inventory. In 2025.2 the role is still no meta
 dependency of any other role (no `roles/*/meta` directory): it runs only in its own play, "Apply role common", on the
-groups `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`, with the play tag `common` (`site.yml:88-103`). `-t common`
+groups `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`, with the play tag `common` (`site.yml:87-100`). `-t common`
 therefore runs it, and a service tag such as `-t nova` does not [CODE]. **Since 2025.1** [CODE]: the 2024.1 step
 that pulled the fluentd image and read its labels during the config step is gone; the fluentd command, file names and
 user are fixed to `fluentd` (`roles/fluentd/templates/fluentd.json.j2:2-8`). The config step now also writes
@@ -82,7 +82,7 @@ Read in the 2025.2 sources and compared with 2024.1 [CODE]:
 ### Before and after a run
 
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 7 (scope): `-t common` runs the common
-  role in its own play, and service tags do not run it (`site.yml:88-103`, `roles/common/tasks/main.yml:2`).
+  role in its own play, and service tags do not run it (`site.yml:87-100`, `roles/common/tasks/main.yml:2`).
 - [R2](../risk/risk-register.md#r2), precautions: treat `enable_*` changes as fleet-wide changes for the `common` play;
   roll out with `--limit` batches or `deploy -e kolla_serial=N` (the play has `serial: kolla_serial`, `site.yml:92`;
   `reconfigure` forces `kolla_serial=0`, [F19](../reference/findings.md#f19)).

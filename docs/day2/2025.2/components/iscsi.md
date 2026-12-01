@@ -133,7 +133,7 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   (`group_vars/all/cinder.yml:21`), so `tgtd` is not enabled by default on those hosts. The containers mount neither the
   `cinder` volume nor `/sys/fs/cgroup`, and `tgtd` does not mount `iscsi_info` (`roles/iscsi/defaults/main.yml:40-58`).
 - Ironic without the cinder iSCSI backend [CODE]: the `iscsid` service is enabled for `ironic-conductor` hosts
-  (`roles/iscsi/defaults/main.yml:6, :68-69`), but the play only targets `&enable_iscsid_True` hosts (`site.yml:44, :459`) and `enable_iscsid` does not include `enable_ironic` (`group_vars/all.yml:794`), so in that case the play
+  (`roles/iscsi/defaults/main.yml:6, :68-69`), but the play only targets `&enable_iscsid_True` hosts (`site.yml:44, :459`) and `enable_iscsid` does not include `enable_ironic` (`group_vars/all/common.yml:308`), so in that case the play
   matches no host and no `iscsid` container is deployed. **Still holds in 2025.2.** [NOT AVAILABLE] Whether ironic
   needs one there.
 - [fact sheet D §8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#8-not-available-list):

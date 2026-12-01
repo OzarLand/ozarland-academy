@@ -8,7 +8,7 @@ tags: [chrony, fluentd, cron, kolla-toolbox, tags, risk, dependencies, unknowns]
 
 This page was the starting point for chrony, the `chrony` role of Ussuri. **2025.2 has no chrony role**, as 2024.1 had
 none [CODE]: `ansible/roles/` has no `chrony` directory (none of its 76 roles mentions chrony outside the prechecks),
-`site.yml` has no chrony play (its first service play is "Apply role common", `site.yml:88-103`), `inventory/multinode`
+`site.yml` has no chrony play (its first service play is "Apply role common", `site.yml:87-100`), `inventory/multinode`
 has no `chrony` or `chrony-server` group, and kolla 2025.2 has no `docker/chrony` image. Kolla-Ansible does not deploy
 a time service. Time sync is left to the host, and the only code that deals with it is a precheck ([Before and after a
 run](#before-and-after-a-run)), unchanged since 2023.1 (the 2024.1 and 2025.2 files are identical). The page keeps its sections so that links to it still resolve;
@@ -26,7 +26,7 @@ each says what applies in 2025.2.
   `kolla-ansible reconfigure -i multinode -t common` (2024.1 form: `kolla-ansible -i multinode -t common reconfigure`).
 - [Command quick lookup by tag](../operations/command-quick-lookup.md), row `-t chrony reconfigure`: no `chrony` role or
   play in 2025.2; only the `always`-tagged plays run (fact gathering, `site.yml:2` and `gather-facts.yml:26`, `:62`;
-  host grouping, `site.yml:7-75`; its `always` tag is at `:75`) [CODE].
+  host grouping, `site.yml:7-74`; its `always` tag is at `:75`) [CODE].
 - Host time sync itself is checked by `kolla-ansible prechecks` (`kolla_ansible/cli/commands.py:99-110` sets
   `kolla_action=precheck`; the prechecks play runs on the group `kolla_action_precheck`, `site.yml:76-85`) [CODE].
 
@@ -36,7 +36,7 @@ each says what applies in 2025.2.
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `chrony`:
   nothing besides the `always` plays.
 - **Risks:** [R2](../risk/risk-register.md#r2) and [R25](../risk/risk-register.md#r25) do not involve chrony: the
-  `common` play is reached with `-t common` or an untagged run (`site.yml:88-103`).
+  `common` play is reached with `-t common` or an untagged run (`site.yml:87-100`).
 
 ### Dependencies
 

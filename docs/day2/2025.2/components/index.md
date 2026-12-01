@@ -51,7 +51,7 @@ Chrony has no card: still no `chrony` role in 2025.2 (no `roles/chrony` director
 | [RabbitMQ](rabbitmq.md) | role `rabbitmq`, tag `rabbitmq` (`rabbitmq.yml:3-70`, three plays) | `rabbitmq` | control |
 | [Memcached](memcached.md) | role `memcached`, tags `memcache`, `memcached` | `memcached` | control |
 | [HAProxy + Keepalived](haproxy-keepalived.md) | role `loadbalancer`, tags `haproxy`, `keepalived`, `loadbalancer`; each of the 38 per-service `include_role … tasks_from: loadbalancer` tasks in this play (39 in 2024.1) also carries its service tag; changed in 2025.1, only the play's final check restarts HAProxy | `haproxy`, `proxysql`, `keepalived`, `haproxy_ssh` (only with `enable_letsencrypt`) | network |
-| [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`, tag `common` (its own play, `site.yml:88-103`; no other play runs it) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
+| [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`, tag `common` (its own play, `site.yml:87-100`; no other play runs it) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
 | [Open vSwitch](openvswitch.md) | role `openvswitch`, tag `openvswitch` | `openvswitch_db`, `openvswitch_vswitchd` | compute, network |
 | [OVN](ovn.md) | roles `ovn-controller` (tags `ovn`, `ovn-controller`) and `ovn-db` (tags `ovn`, `ovn-db`) | `ovn_controller`, `ovn_northd`, `ovn_nb_db`, `ovn_sb_db`, `ovn_sb_db_relay` (new in 2025.1) | compute, control, network |
 | [Chrony](chrony.md) | none in 2025.2: no `roles/chrony`, no chrony play in `site.yml` | – | – |

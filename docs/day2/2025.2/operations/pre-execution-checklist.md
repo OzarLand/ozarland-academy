@@ -171,7 +171,7 @@ needs.
      inherits its play tags `haproxy`, `keepalived` and `loadbalancer` (`site.yml:141-144`; [Tags
      §4](../risk/tags.md#4-practical-consequences)).
    - `-t common` runs the common role (fluentd, kolla-toolbox, cron) in its own play. Service tags do not run common:
-     no 2025.2 role has a `meta` dependency on it (`site.yml:88-103`, `roles/common/tasks/main.yml:2`).
+     no 2025.2 role has a `meta` dependency on it (`site.yml:87-100`, `roles/common/tasks/main.yml:2`).
 8. **Rollback material.**
    - Previous `/etc/kolla/config`, `globals.yml`, `passwords.yml` and inventory under git.
    - Previous image tags still present locally: do not run `prune-images` before you are done. It runs
@@ -220,7 +220,7 @@ yet upgraded. Add these checks to §1 [CODE]:
    §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)). Podman
    hosts are not affected.
 4. **Upgrade every service before any `deploy` or `reconfigure`.** `openstack_release` defaults to `2025.2`
-   (`group_vars/all.yml:795-797`) and every image tag follows it (e.g. `roles/keystone/defaults/main.yml:98-100`). The
+   (`group_vars/all/common.yml:308-310`) and every image tag follows it (e.g. `roles/keystone/defaults/main.yml:98-100`). The
    check step compares the image (`module_utils/kolla_container_worker.py:75`), and the restart handler recreates a
    container whose image differs, pulling the image first when it is absent
    (`module_utils/kolla_docker_worker.py:352-372`). So a `deploy` or `reconfigure` moves every service that

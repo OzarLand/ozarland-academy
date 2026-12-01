@@ -185,7 +185,7 @@ check around a run and what stays open; the two service cards follow them.
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
   input entry: treat `enable_*` changes as fleet-wide changes; roll out with `--limit` batches; apply the `common` side
   deliberately with `-t common`. A `-t nova` run does not run the `common` play, which is tagged `common` only
-  (`site.yml:88-103`) [CODE].
+  (`site.yml:87-100`) [CODE].
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
   maintenance; batch with `--limit`; verify RabbitMQ cluster health first. The cell transport URLs list every host of
   the RPC and notification groups with user and password (`roles/nova-cell/defaults/main.yml:247-248`) and are written

@@ -796,7 +796,7 @@ command: podman image prune --force --filter 'label=kolla_version'
 - CLI, **renamed in 2025.1:** `mariadb-backup` passes `-e kolla_action=backup -e mariadb_backup_type={full|incremental}`
   (`--full` is the default) and `mariadb-recovery` passes `-e kolla_action=deploy`
   (`kolla_ansible/cli/commands.py:437-481`; names at `setup.cfg:71-72`). `common` is its own play in `site.yml`
-  (`site.yml:88-103`), and these two playbooks hold only the mariadb play, so `common` does not run. The playbooks
+  (`site.yml:87-100`), and these two playbooks hold only the mariadb play, so `common` does not run. The playbooks
   themselves are unchanged from 2024.1.
 - Neither playbook imports `gather-facts.yml`, and neither has `serial`. Implicit full fact gathering covers the
   **mariadb hosts only**.
@@ -806,7 +806,7 @@ command: podman image prune --force --filter 'label=kolla_version'
   Otherwise every task is skipped silently.
 - **Image-tag pitfall:** still does not apply in 2025.2. The backup container uses the image of the running `mariadb`
   container, or the configured mariadb image (`roles/mariadb/tasks/backup.yml:19-22`), and `openstack_tag` does not
-  depend on facts registered only in `site.yml` (`group_vars/all.yml:795-798`). See
+  depend on facts registered only in `site.yml` (`group_vars/all/common.yml:308-311`). See
   [Database operations](../../operations/database-operations.md) for the backup and recovery tasks themselves,
   including the changed 2025.1 backup layout.
 - CI: `mariadb-recovery` is tested with `--tags mariadb --skip-tags common` (`tests/test-mariadb.sh:21-25`).
@@ -939,8 +939,8 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
 | `kolla_ansible_setup_filter` / `kolla_ansible_setup_gather_subset` | `omit` (`group_vars/all/common.yml:10,16`; `globals.yml:19,25`) | Fact size and time per host. Biggest win on computes with many tap/qvo interfaces. |
 | `kolla_ansible_delegate_facts_hosts` | `groups['all']` (`group_vars/all/common.yml:22`) | **Since 2025.1.** The hosts whose facts a `--limit` run gathers by delegation ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |
 | `config_strategy` | `COPY_ALWAYS` (`group_vars/all/common.yml:178`; `globals.yml:43`) | Containers re-copy config at every start, so a container that starts again after a Docker restart or reboot applies pending rendered config ([§2.4](#24-blast-radius-of-a-restart)) |
-| `openstack_release` / `openstack_tag` / `openstack_tag_suffix` | `2025.2` / `<release>-<distro>-<distro version><suffix>` / `""` (`all.yml:795-798`; `globals.yml:49-55`, whose commented `openstack_release` and `openstack_tag` examples differ from the `all.yml` defaults) | Image tag. Does not depend on `site.yml`-only facts ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)). |
-| `docker_registry`, `docker_registry_insecure`, `docker_namespace` | `quay.io` / `no` / `openstack.kolla` (`all.yml:106-111`; `globals.yml:100-107`, whose commented `docker_namespace` example is `kolla`) | `insecure-registries` does not follow the registry: changing `docker_registry` rewrites daemon.json (and restarts Docker on every host at the next bootstrap-servers) only when `docker_registry_insecure` is true or a `docker_registry_ca` is set. Not used by the `podman` role ([§1.2](#12-task-by-task-installyml)). |
+| `openstack_release` / `openstack_tag` / `openstack_tag_suffix` | `2025.2` / `<release>-<distro>-<distro version><suffix>` / `""` (`group_vars/all/common.yml:308-311`; `globals.yml:49-55`, whose commented `openstack_release` and `openstack_tag` examples differ from the `all.yml` defaults) | Image tag. Does not depend on `site.yml`-only facts ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)). |
+| `docker_registry`, `docker_registry_insecure`, `docker_namespace` | `quay.io` / `no` / `openstack.kolla` (`group_vars/all/common.yml:28-33`; `globals.yml:100-107`, whose commented `docker_namespace` example is `kolla`) | `insecure-registries` does not follow the registry: changing `docker_registry` rewrites daemon.json (and restarts Docker on every host at the next bootstrap-servers) only when `docker_registry_insecure` is true or a `docker_registry_ca` is set. Not used by the `podman` role ([§1.2](#12-task-by-task-installyml)). |
 | `docker_registry_mirrors` / `docker_debug` | `[]` / `false` (`docker/defaults/main.yml:64,74`) | In daemon.json, so setting either means a restart |
 | `docker_log_max_file` / `docker_log_max_size` | `"5"` / `"50m"` (`group_vars/all/common.yml:45-46`) | daemon.json, so a change means a restart |
 | `docker_disable_default_iptables_rules` / `_network` / `ip_forward` | **`"yes"`** x3 (the last two follow the first, `group_vars/all/common.yml:40-42`) | daemon.json, so a change means a restart. The first also drops `iptables` from the Docker package list (`docker/defaults/main.yml:32`). |
@@ -963,7 +963,7 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
 | `enable_nova_ssh` | `yes` (`group_vars/all/nova.yml:6`) | nova_ssh container per compute (cold migration and resize) |
 | `enable_cells` | `no` (`group_vars/all/nova.yml:2`; `globals.yml:339`) | Cell sharding for scale, together with `--limit cellNN` (nova-cells guide) |
 | `openstack_service_workers` / `openstack_service_rpc_workers` | `min(vcpus,5)` / `min(vcpus,3)` (`group_vars/all/common.yml:325-326`) | Caps API and RPC workers on large controllers (46 references in 29 roles under `ansible/roles/`, grep; 49 in 2024.1) |
-| `database_max_pool_size` / `database_connection_recycle_time` | `1` / `10` (`all.yml:92-93`) | oslo.db pool per worker (used in the templates of 24 roles, grep, as in 2024.1) |
+| `database_max_pool_size` / `database_connection_recycle_time` | `1` / `10` (`group_vars/all/common.yml:364-365`, `group_vars/all/database.yml:8-9`) | oslo.db pool per worker (used in the templates of 24 roles, grep, as in 2024.1) |
 | `openstack_logging_debug` | `False` (`group_vars/all/common.yml:312`; `globals.yml:314`) | Log volume. Combine with docker log rotation. |
 | `enable_fluentd` / `enable_central_logging` | `yes` / `no` (`group_vars/all/fluentd.yml:2`, `group_vars/all/common.yml:250`) | Per-host fluentd container |
 | `set_sysctl` / `kolla_sysctl_conf_path` | `yes` / `/etc/sysctl.conf` (`group_vars/all/common.yml:370,373`) | Host sysctl writes from service `config-host.yml` (and the one bootstrap sysctl on RedHat) |
@@ -992,7 +992,7 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
 | H9 | Does `kolla-libvirt-guests.service` (optional) shut guests down on a Docker restart? | NOT AVAILABLE | `kolla-libvirt-guests-docker.service` has `Requires=docker.service`; `ExecStop` runs `libvirt-guests.sh shutdown` ([§2.4](#24-blast-radius-of-a-restart)) |
 | H10 | Does an option set both in the drop-in and in daemon.json make dockerd fail at the next restart? | NOT AVAILABLE | The role writes both files and restarts Docker only for daemon.json (or CA) changes ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)) |
 | H11 | Does `apparmor_parser -R` fail on an already-unloaded profile (second run)? | **Does not arise** (FACT): the task links the profile into `/etc/apparmor.d/disable/` and is skipped once that link exists | `apparmor_libvirt/tasks/remove-profile.yml:7-22`. Whether `apparmor_parser -R` fails on an unloaded profile remains NOT AVAILABLE, but the role does not run it twice ([§1.3](#13-task-by-task-post-installyml)) |
-| H12 | Do mariadb-backup and mariadb-recovery use a mismatched image tag? | **Does not apply** (FACT) | The backup uses the running mariadb container's image (`roles/mariadb/tasks/backup.yml:19-22`, `group_vars/all.yml:795-798`) ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)) |
+| H12 | Do mariadb-backup and mariadb-recovery use a mismatched image tag? | **Does not apply** (FACT) | The backup uses the running mariadb container's image (`roles/mariadb/tasks/backup.yml:19-22`, `group_vars/all/common.yml:308-311`) ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)) |
 | H13 | Is the backend TLS cert regenerated for new hosts? | **Answered from code** (FACT): no | `creates:` guards on the CSR and certificate steps ([§10](#10-certificatesyml-playbook-level)) |
 | H14 | Does `kolla-ansible bootstrap-servers --check --diff --limit X` preview daemon.json changes safely? | NOT AVAILABLE | The CLI passes `--check`/`--diff` through (`kolla_ansible/ansible.py:269-280`). In check mode `copy` reports changed (with a diff) without writing (ansible-core 2.19.15 `lib/ansible/plugins/action/copy.py:282,343-382`), the systemd module runs no action (`lib/ansible/modules/systemd.py:397,494`), and `command` tasks without `creates`/`removes` are skipped (`lib/ansible/modules/command.py:339-346`), except those marked `check_mode: false` such as the new `docker system info` (`docker/tasks/config.yml:62`); the collection modules used by the role (`ufw`, `selinux`, `sysctl`, `authorized_key`, `git_config`) are outside the sources |
 | H15 | Do running containers see `/etc/hosts` updates? | NOT AVAILABLE | The task edits the host's `/etc/hosts` only ([§3](#3-etchosts-generation)) |

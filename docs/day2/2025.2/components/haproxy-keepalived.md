@@ -14,7 +14,7 @@ role loadbalancer" play to the `loadbalancer` group (the network nodes of the ex
 and `haproxy_ssh` (only with `enable_letsencrypt`, default `no`) (`roles/loadbalancer/defaults/main.yml:2-36`,
 `group_vars/all.yml:836-837, :958, :913`). The same play holds 38 per-service `include_role … tasks_from:
 loadbalancer` tasks (39 in 2024.1: swift is gone), run only for `deploy`, `reconfigure`, `upgrade` and `config`
-(`site.yml:121-327`); each of them also carries its service tag. A service's `loadbalancer.yml` imports
+(`site.yml:147-348`); each of them also carries its service tag. A service's `loadbalancer.yml` imports
 `loadbalancer-config`, which renders the HAProxy frontend through `haproxy-config` and, with `enable_proxysql`, the
 ProxySQL users and rules through `proxysql-config` (`roles/loadbalancer-config/tasks/main.yml:2-8`). The `hacluster`
 role is a separate play and is not covered here; nor is the `letsencrypt` play (`site.yml:364-376`), except where it
@@ -30,7 +30,7 @@ evidence, what to check around a run and what stays open; the service card follo
 >   runs once, at the end of the loadbalancer play (`site.yml:340-345`), which carries only the play tags. So
 >   **`-t <service>` rewrites the service's frontend file but no longer restarts HAProxy**; the new frontend applies at
 >   the next run of the play with `-t haproxy`, `-t loadbalancer` or no tag ([F18](../reference/findings.md#f18)).
-> - **ProxySQL on by default:** `enable_proxysql: "yes"` (`group_vars/all.yml:958`), so the `mariadb` HAProxy frontend
+> - **ProxySQL on by default:** `enable_proxysql: "yes"` (`group_vars/all/proxysql.yml:2`), so the `mariadb` HAProxy frontend
 >   is skipped and database traffic goes through ProxySQL on the internal VIP
 >   (`roles/loadbalancer-config/defaults/main.yml:2`). New ProxySQL tuning defaults, and on single-node database shards
 >   a 10-second `shun_on_failures` delay (`roles/loadbalancer/defaults/main.yml:203-237`). The upgrade from a 2024.1
@@ -198,7 +198,7 @@ evidence, what to check around a run and what stays open; the service card follo
 - [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally notable behaviour", read against 2025.2: any change means a full restart of haproxy, never a reload, staged backups
   first and VIP holder last (R8 above); whether a haproxy restart causes VIP failover or a VIP outage is [NOT
   AVAILABLE]; keepalived priority depends on inventory order; stale frontends are never removed; `-t haproxy` does not
-  run `common` (`common` is its own play, `site.yml:88-103`); non-local bind is still set by the role, now through the
+  run `common` (`common` is its own play, `site.yml:87-100`); non-local bind is still set by the role, now through the
   `sysctl` role with the same values and the same `KOLLA_UNSET`/`KOLLA_SKIP` handling
   (`roles/loadbalancer/tasks/config-host.yml:8-18`, `roles/sysctl/tasks/main.yml:7-20`, with `set_sysctl`); VRRP router
   id collisions: `keepalived_virtual_router_id` still defaults to `51` (`group_vars/all/keepalived.yml:8`);

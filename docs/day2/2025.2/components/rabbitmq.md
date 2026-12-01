@@ -187,7 +187,7 @@ them.
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 9 and 10: the RabbitMQ cookie is fixed at
   bootstrap [CODE; consequences NOT AVAILABLE]; `kolla_toolbox` gets the new cookie only when the `common` play runs
   (an untagged run or `-t common`; `roles/common/templates/rabbitmq-erlang.cookie.j2:1`,
-  `roles/common/tasks/config.yml:32-40`, `site.yml:88-103`); recursive chown on data volumes at every start, the
+  `roles/common/tasks/config.yml:32-40`, `site.yml:87-100`); recursive chown on data volumes at every start, the
   RabbitMQ mnesia directory among them (`roles/rabbitmq/templates/rabbitmq.json.j2:59-70`) [CODE].
 
 ## Service card

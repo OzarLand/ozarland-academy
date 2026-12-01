@@ -121,7 +121,7 @@ The full per-play tag list is generated in [Generated inventory
 handlers, node types) are in [Components](../components/index.md). The output of `ansible-playbook --list-tags` against
 the real 2025.2 `site.yml`, produced with ansible-core 2.19.15, is in
 [list-tags-site.txt](../reference/listings/list-tags-site.txt). Per play it shows the *task tags* after inheritance:
-`common` is a tag of the common play only (`site.yml:88-103`; listing lines 98-99), and the letsencrypt play shows
+`common` is a tag of the common play only (`site.yml:87-100`; listing lines 98-99), and the letsencrypt play shows
 `TAGS: []` with task tag `letsencrypt` (listing lines 104-105).
 
 ---
@@ -149,7 +149,7 @@ the include's own parent (`lib/ansible/playbook/block.py:310-328`), of the role 
 (`block.py:329-350`) and of the play (`block.py:351-360`); `tags` is an `extend` attribute
 (`lib/ansible/playbook/taggable.py:42`). The included tasks are then filtered on those tags
 (`lib/ansible/plugins/strategy/linear.py:274`, `block.py:365-390`). Applied to Kolla 2025.2, where `common` is a
-play of its own with `tags: [common]` (`site.yml:88-103`) and its role's `include_tasks` carries no tag
+play of its own with `tags: [common]` (`site.yml:87-100`) and its role's `include_tasks` carries no tag
 (`roles/common/tasks/main.yml:1-2`):
 
 ```text
@@ -196,7 +196,7 @@ lines 106-109). [NOT AVAILABLE] To be confirmed by the community. The restart se
 ### 2.3 `include_role` + `tags: always` inside (the haproxy play) [CODE]
 
 The loadbalancer play (the "haproxy play" of Ussuri) holds per-service `include_role` statements, 38 in 2025.2
-(`site.yml:122-318`; 39 in 2024.1, swift's is gone), then the loadbalancer role's `check-containers`
+(`site.yml:148-339`; 39 in 2024.1, swift's is gone), then the loadbalancer role's `check-containers`
 (`:319-324`). The includes are dynamic too. Their own tags (`keystone`, `nova`, …) only select the include statement:
 the included role's blocks get the `include_role` as parent (ansible-core 2.19.15
 `lib/ansible/playbook/role_include.py:100, :107, :114`), which is skipped as in
@@ -206,7 +206,7 @@ single `import_role: loadbalancer-config` with `tags: always` (e.g. `roles/keyst
 `loadbalancer-config` imports `haproxy-config` (when `haproxy_config_install`, true for every project except `mariadb`
 with ProxySQL) and `proxysql-config` (when `enable_proxysql`, **now `yes` by default**)
 (`roles/loadbalancer-config/tasks/main.yml:2-8`, `roles/loadbalancer-config/defaults/main.yml:2`,
-`group_vars/all.yml:958`). nova-cell's file reaches the same role through `import_tasks: proxy_loadbalancer.yml`, a
+`group_vars/all/proxysql.yml:2`). nova-cell's file reaches the same role through `import_tasks: proxy_loadbalancer.yml`, a
 looped `include_tasks: cell_proxy_loadbalancer.yml` and then `import_role`
 (`roles/nova-cell/tasks/cell_proxy_loadbalancer.yml:3-12`), with `tags: always` at every level, so the effect is the
 same. Net effect: `-t <svc>` writes that service's HAProxy (and ProxySQL) config on all `loadbalancer` hosts, and,
@@ -331,7 +331,7 @@ destination is a plain mismatch (`set_configs.py:180-182`), so `--check` exits 1
 ([Predict and inspect a run](../operations/predict-a-run.md)).
 
 "common" means the `common` role (fluentd/cron/kolla_toolbox config, `kolla.target`, container check, `kolla_logs`
-volume). It runs only in the common play (`site.yml:88-103`), on the `cron`, `fluentd`, `kolla-logs` and
+volume). It runs only in the common play (`site.yml:87-100`), on the `cron`, `fluentd`, `kolla-logs` and
 `kolla-toolbox` groups, which are all children of `common` (`inventory/multinode:49-54, :202-212`). No other row runs
 it. A tag that selects a loadbalancer include rewrites that service's frontend but, in 2025.2, does not restart
 `haproxy` ([§2.2](#22-handlers-ignore-tags-code)).
@@ -339,8 +339,8 @@ it. A tag that selects a loadbalancer include rewrites that service's frontend b
 | Tag | Plays / roles selected | Tasks executed | Target hosts | Containers that can restart | Other side effects | Potential impact |
 |---|---|---|---|---|---|---|
 | *(no tag)* | all 71 plays ([Generated inventory §1](../reference/generated-inventory.md#1-plays-executed-by-siteyml-in-order)) | everything for `kolla_action` | all | all | all bootstrap/DB-sync containers, Keystone registration of all services | Full blast radius |
-| `common` | the common play (`site.yml:88-103`) | config (`kolla.target`, `config.json`, `fluentd.conf`, cron logrotate, toolbox files; with Podman, `/etc/tmpfiles.d/kolla.conf`, `roles/common/tasks/config.yml:42-52`), check-containers, `kolla_logs` volume, flush (`roles/common/tasks/deploy.yml:2-9`) [CODE] | every host of the `common` group (control, network, compute, storage, monitoring) | `fluentd`, `kolla_toolbox`, `cron` | – (changed in 2025.1: no fluentd image pull) | Every host at once unless `-e kolla_serial=N` on a command that accepts it; the containers are not on the VM or API path |
-| `haproxy` (also `keepalived`, `loadbalancer`: same play) | loadbalancer play (`site.yml:105-327`): loadbalancer role (config-host, config, check-containers, no flush), all 38 loadbalancer includes evaluated, but only those of enabled services run (each except placement's has a `when` on `enable_*` flags), then the loadbalancer `check-containers` step (not on `genconfig`); the whole block only with `enable_haproxy` and `kolla_action` in deploy/reconfigure/upgrade/config (`site.yml:340-348`) | sysctl (through the `sysctl` role), keepalived kernel module, `haproxy.cfg`, `keepalived.conf`, keepalived checks, ProxySQL config (on by default), the single external frontend map when enabled, certs, `haproxy-ssh` files with letsencrypt, the `services.d/*.cfg` of every enabled service (`roles/loadbalancer/tasks/config-host.yml`, `config.yml`) | `loadbalancer` hosts (network in `multinode`, `inventory/multinode:84-85`) | `haproxy`, `keepalived`, `proxysql`, `haproxy_ssh` (with `enable_letsencrypt`) | – | API and DB path interruption if anything changed; hosts without the VIP first, then the VIP holder ([§5](#5-role--handler-map-core-services)); whether the VIP moves is [NOT AVAILABLE] ([A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour)). The letsencrypt play is **not** selected (it carries only the role tag `letsencrypt`). **This is now the tag that applies frontend changes written by earlier `-t <svc>` runs** |
+| `common` | the common play (`site.yml:87-100`) | config (`kolla.target`, `config.json`, `fluentd.conf`, cron logrotate, toolbox files; with Podman, `/etc/tmpfiles.d/kolla.conf`, `roles/common/tasks/config.yml:42-52`), check-containers, `kolla_logs` volume, flush (`roles/common/tasks/deploy.yml:2-9`) [CODE] | every host of the `common` group (control, network, compute, storage, monitoring) | `fluentd`, `kolla_toolbox`, `cron` | – (changed in 2025.1: no fluentd image pull) | Every host at once unless `-e kolla_serial=N` on a command that accepts it; the containers are not on the VM or API path |
+| `haproxy` (also `keepalived`, `loadbalancer`: same play) | loadbalancer play (`site.yml:131-348`): loadbalancer role (config-host, config, check-containers, no flush), all 38 loadbalancer includes evaluated, but only those of enabled services run (each except placement's has a `when` on `enable_*` flags), then the loadbalancer `check-containers` step (not on `genconfig`); the whole block only with `enable_haproxy` and `kolla_action` in deploy/reconfigure/upgrade/config (`site.yml:340-348`) | sysctl (through the `sysctl` role), keepalived kernel module, `haproxy.cfg`, `keepalived.conf`, keepalived checks, ProxySQL config (on by default), the single external frontend map when enabled, certs, `haproxy-ssh` files with letsencrypt, the `services.d/*.cfg` of every enabled service (`roles/loadbalancer/tasks/config-host.yml`, `config.yml`) | `loadbalancer` hosts (network in `multinode`, `inventory/multinode:84-85`) | `haproxy`, `keepalived`, `proxysql`, `haproxy_ssh` (with `enable_letsencrypt`) | – | API and DB path interruption if anything changed; hosts without the VIP first, then the VIP holder ([§5](#5-role--handler-map-core-services)); whether the VIP moves is [NOT AVAILABLE] ([A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour)). The letsencrypt play is **not** selected (it carries only the role tag `letsencrypt`). **This is now the tag that applies frontend changes written by earlier `-t <svc>` runs** |
 | `<svc>` (e.g. `keystone`, `glance`, `cinder`, `heat`, `placement`; `horizon` differs, see below the table) | loadbalancer play (that service's include only) + the service play | `services.d/<svc>*.cfg` (and ProxySQL user/rules files); register, config, check-containers, bootstrap of the service | loadbalancer hosts + service hosts | the service's containers that changed (one at a time per container, all hosts of the play at once); **not `haproxy`** (changed in 2025.1, [§2.2](#22-handlers-ignore-tags-code)) | DB sync container, Keystone registration | Service API outage during the parallel restart of the changed containers. A changed frontend is **not applied** until a run with `-t haproxy` or no tag |
 | `letsencrypt` | loadbalancer letsencrypt include + the letsencrypt play (`site.yml:364-376`), both only with `enable_letsencrypt` (default `no`, `group_vars/all/letsencrypt.yml:2`) | haproxy-config for the letsencrypt frontend; letsencrypt role: config (`letsencrypt-webserver.conf`, lego files), check-containers, flush (`roles/letsencrypt/tasks/deploy.yml:2-7`, `config.yml:2-50`) | loadbalancer hosts; the letsencrypt play's hosts are `letsencrypt`, a child of `loadbalancer` (`inventory/multinode:189-190`) | `letsencrypt_webserver`, `letsencrypt_lego` | – | [NOT AVAILABLE] what a restart of the letsencrypt containers does to a certificate renewal in progress. `haproxy_ssh` is in the loadbalancer play, not under this tag |
 | `valkey` (new) | the valkey play (`site.yml:420-432`), only with `enable_valkey` | valkey role | `valkey` hosts | valkey containers | – | See [Tag index](tag-index.md) and [Components](../components/index.md) |
@@ -413,7 +413,7 @@ run](../operations/predict-a-run.md); [Kolla images
 
 ## 4. Practical consequences
 
-1. **Reconfiguring `common` is `-t common`.** `common` is its own play (`site.yml:88-103`) and no service play runs it
+1. **Reconfiguring `common` is `-t common`.** `common` is its own play (`site.yml:87-100`) and no service play runs it
    [CODE] ([§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code)). Changes to fluentd, cron or kolla_toolbox
    config reach a host only through:
    - `-t common`, on every host of the `common` group;
