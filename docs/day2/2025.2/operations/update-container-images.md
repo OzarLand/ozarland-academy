@@ -57,7 +57,7 @@ kolla-ansible upgrade -i multinode -t nova --limit 'compute[0:19]'   # split by 
   fluentd image is gone (`roles/common/tasks/config.yml` has no `kolla_container` task; it now installs
   `kolla.target`, `:54-58`). In `deploy`, `reconfigure` and `upgrade`, the RabbitMQ version check still starts a
   one-shot container from the configured rabbitmq image once the `rabbitmq` container exists
-  (`roles/rabbitmq/tasks/version-check.yml:19-37, :76`; `roles/rabbitmq/tasks/reconfigure.yml:2`), and
+  (`roles/rabbitmq/tasks/version-check.yml:19-38, :77`; `roles/rabbitmq/tasks/reconfigure.yml:2`), and
   `start_container` pulls an absent image first; **new in 2025.1**, the nova-cell role does the same with the
   `nova_libvirt` image on the first compute (`roles/nova-cell/tasks/version-check.yml:3-21, :80-98`).
 - After a `pull` that downloaded something, the next `deploy`, `reconfigure` or `upgrade` **recreates** the affected
@@ -142,7 +142,7 @@ family, the new default `nofile` ulimit has the same effect on most containers c
 | `-t nova pull` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because `common` is a separate play tagged `common` and no role declares it as a dependency (no `roles/*/meta` in 2025.2) | nothing | `site.yml:87-100`, `nova.yml:103-122, :125-147`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-18` (no `notify`) |
 | `-t nova deploy` after that pull (only the nova-compute image rebuilt) | – | nova_compute **recreated** on every compute; **changed in 2025.1:** nova_libvirt and nova_ssh are not restarted | recreate if the container differs, else restart (`module_utils/kolla_docker_worker.py:352-374`); the shared check step notifies `Restart <item> container` for the changed items only (`roles/nova-cell/tasks/check-containers.yml:2-3`, `roles/service-check-containers/tasks/main.yml:4-41`) |
 | New `openstack_tag`, `pull` | every host: 10 images per compute, 22 per controller, 12 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:22-109`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults; [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
-| New `openstack_tag`, `deploy` | the rabbitmq image (version check) and the `nova_libvirt` image (libvirt checks on the first compute) are pulled lazily if `pull` was not run; the others in the handlers | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, proxysql, MariaDB (33 % batches), RabbitMQ (33 % batches)… | `openstack_tag` is built from `openstack_release` (`group_vars/all/common.yml:308-311`) and every `<svc>_tag` defaults to it (e.g. `roles/nova/defaults/main.yml:112`); `module_utils/kolla_docker_worker.py:107-122`; `roles/mariadb/handlers/main.yml:59-65` + `mariadb.yml:18-35`, `roles/rabbitmq/handlers/main.yml:2-5` + `rabbitmq.yml:30-49`; `roles/rabbitmq/tasks/version-check.yml:19-37` |
+| New `openstack_tag`, `deploy` | the rabbitmq image (version check) and the `nova_libvirt` image (libvirt checks on the first compute) are pulled lazily if `pull` was not run; the others in the handlers | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, proxysql, MariaDB (33 % batches), RabbitMQ (33 % batches)… | `openstack_tag` is built from `openstack_release` (`group_vars/all/common.yml:308-311`) and every `<svc>_tag` defaults to it (e.g. `roles/nova/defaults/main.yml:112`); `module_utils/kolla_docker_worker.py:107-122`; `roles/mariadb/handlers/main.yml:59-65` + `mariadb.yml:18-35`, `roles/rabbitmq/handlers/main.yml:2-5` + `rabbitmq.yml:30-49`; `roles/rabbitmq/tasks/version-check.yml:19-38` |
 
 Image counts per host [CODE] (defaults of `group_vars/all.yml:831-958`, groups of `inventory/multinode`):
 
@@ -199,7 +199,7 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:163-167`).
     handlers restart the old `neutron_server` containers (kolla `docker/neutron/neutron-server/extend_start.sh:5-13`;
     `roles/neutron/tasks/deploy.yml:20-23`, `roles/neutron/tasks/bootstrap_service.yml:2-21`,
     `roles/neutron/defaults/main.yml:763`) [CODE]. `neutron_subprojects` lists neutron-fwaas, networking-sfc,
-    neutron-dynamic-routing, neutron-vpnaas, vmware-nsx and tap-as-a-service (`roles/neutron/defaults/main.yml:651-663`);
+    neutron-dynamic-routing, neutron-vpnaas, vmware-nsx and tap-as-a-service (`roles/neutron/defaults/main.yml:714-724`);
     none is enabled in the assumed deployment. [NOT AVAILABLE] Whether `upgrade head` then applies contract migrations
     under live old-version servers, and what that does to them.
 - **An OVS image change** recreates `openvswitch_vswitchd` on every OVS host simultaneously under `upgrade` (always

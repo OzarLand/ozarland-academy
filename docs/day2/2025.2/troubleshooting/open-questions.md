@@ -19,8 +19,9 @@ Q22 and Q23 are new in 2025.1.
 >   ([Questions](#questions)). [Q1](#q1) asks whether running VMs survive a `nova_libvirt` restart or recreate.
 > - **Since 2025.1:** [Q1](#q1) and [Q3](#q3) gain a part (virtlogd now runs in `nova_libvirt`; `ovs_wrapper` now
 >   runs the Open vSwitch daemons), [Q4](#q4) depends on the new `neutron_agents_wrappers`, [Q16](#q16) narrows
->   because quorum queues are now the only choice, and [Q20](#q20) and [Q21](#q21) now concern the step from 2024.1 to
->   2025.2.
+>   because quorum queues are now the only choice, and [Q20](#q20) concerns the step from 2024.1 to 2025.1.
+> - **Since 2025.2:** [Q19](#q19) gains the Redis, Venus, ironic-inspector and clustercheck containers, and
+>   [Q21](#q21) now concerns the RabbitMQ step from 4.0 to 4.1.
 > - **Since 2025.1:** what a `nova_libvirt` restart does to guest console logging now that virtlogd runs in the
 >   container ([Q22](#q22)), and whether the dropped-entry check really restarts a container on every run until it is
 >   recreated ([Q23](#q23)).
@@ -56,7 +57,7 @@ part. Q12 concerned Swift, which 2025.2 no longer deploys. The others are [NOT A
 | [Q18](#q18) | From 2024.1: which step creates the Keystone `service` role |
 | [Q19](#q19) | From 2024.1: containers of removed services left on hosts |
 | [Q20](#q20) | What else drifts on the first 2025.1 run of a 2024.1 cloud |
-| [Q21](#q21) | RabbitMQ version before the upgrade, and the step to 4.0 |
+| [Q21](#q21) | RabbitMQ version before the upgrade, and the step to 4.1 |
 | [Q22](#q22) | New in 2025.1: guest console logging across a `nova_libvirt` restart |
 | [Q23](#q23) | New in 2025.1: does a dropped `config.json` entry restart a container on every run? |
 
@@ -163,7 +164,7 @@ part. Q12 concerned Swift, which 2025.2 no longer deploys. The others are [NOT A
 |---|---|
 | **Question** | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
 | **Why it matters** | Ussuri allows 2.8. 2025.2 no longer runs Ansible 2.8 or 2.9: its Python package requires ansible-core 2.18 or 2.19 (`requirements.txt:14`; the 2024.1 shell script `tools/kolla-ansible` is gone), so the question becomes whether 2.18 and 2.19 behave the same |
-| **Status** | **Answered in part** [CODE]. [F2](../reference/findings.md#f2) no longer applies, whatever the Ansible version: `common` is its own play tagged `common` (`site.yml:87-100`). **Since 2025.1:** [F1](../reference/findings.md#f1) no longer holds either, also whatever the version, because the config tasks no longer notify and `service-check-containers` notifies only the items reported changed (`roles/service-check-containers/tasks/main.yml:34-41`; [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). The loop-notify behaviour itself is unchanged in ansible-core 2.19.15 (`lib/ansible/plugins/strategy/__init__.py:620-633`, `lib/ansible/executor/task_executor.py:772-773`), and the tag inheritance of dynamic includes is in `lib/ansible/playbook/block.py:310-360` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)). [NOT AVAILABLE] Whether ansible-core 2.18 has the same code: only 2.19.15 is in these sources |
+| **Status** | **Answered in part** [CODE]. [F2](../reference/findings.md#f2) no longer applies, whatever the Ansible version: `common` is its own play tagged `common` (`site.yml:87-100`). **Since 2025.1:** [F1](../reference/findings.md#f1) no longer holds either, also whatever the version, because the config tasks no longer notify and `service-check-containers` notifies only the items reported changed (`roles/service-check-containers/tasks/main.yml:34-41`; [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). The loop-notify behaviour itself is unchanged in ansible-core 2.19.15 (`lib/ansible/plugins/strategy/__init__.py:620-633`, `lib/ansible/executor/task_executor.py:772-773`), and the tag inheritance of dynamic includes is in `lib/ansible/playbook/block.py:293-364` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)). [NOT AVAILABLE] Whether ansible-core 2.18, which 2025.2 also accepts, behaves the same: the study reads 2.19.15 only |
 
 <a id="q11"></a>
 
@@ -205,7 +206,7 @@ part. Q12 concerned Swift, which 2025.2 no longer deploys. The others are [NOT A
 |---|---|
 | **Question** | Behaviour of the kolla images' `extend_start.sh` (what `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` run) |
 | **Why it matters** | [F5](../reference/findings.md#f5), [F15](../reference/findings.md#f15) |
-| **Status** | **Answered from the source** [CODE], see [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run). Still holds in 2025.2: Nova's bootstrap containers run with `KOLLA_UPGRADE` (`roles/nova/tasks/bootstrap_service.yml:10-11`, `roles/nova-cell/tasks/bootstrap_service.yml:10-11`): `api_db sync` + `db sync --local_cell` (nova-api, kolla `docker/nova/nova-api/extend_start.sh:16-20`), `db sync --local_cell` (nova-conductor, kolla `docker/nova/nova-conductor/extend_start.sh:9-12`), so Nova's online data migrations never run outside `upgrade`; the images' `KOLLA_BOOTSTRAP` branches are unreachable. Placement's `KOLLA_BOOTSTRAP` runs `db sync` + `online_data_migrations` on every deploy/reconfigure (`roles/placement/tasks/bootstrap_service.yml:11`, kolla `docker/placement/placement-api/extend_start.sh:5-9`). Glance adds `db_load_metadefs` (kolla `docker/glance/glance-api/extend_start.sh:5-9`). Heat creates `heat_user_domain`/`heat_domain_admin` only if the domain is absent, so a changed `heat_domain_admin_password` is never pushed to Keystone (kolla `docker/heat/heat-api/extend_start.sh:5-17`). neutron-server's `KOLLA_BOOTSTRAP` migrates neutron and every enabled subproject, the same list as the rolling upgrade (`roles/neutron/defaults/main.yml:651-663,702,708`). octavia-api's bootstrap runs `upgrade head` and `upgrade_persistence` (kolla `docker/octavia/octavia-api/extend_start.sh:5-9`). RabbitMQ writes the Erlang cookie only in its bootstrap container (kolla `docker/rabbitmq/extend_start.sh:7-18`). Agent, OVS and OVN images have no one-shot branch. **Since 2025.1:** every one-shot that runs `kolla_start` also runs `kolla_install_projects`, and two nova-libvirt one-shots, `libvirt_version_check` and `nova_libvirt_script_check`, replace `kolla_start` with their own command (`roles/nova-cell/tasks/version-check.yml:2-120`; [Kolla images §4.1](../concepts/kolla-images.md#41-one-shots-that-bypass-kolla_start)) |
+| **Status** | **Answered from the source** [CODE], see [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run). Still holds in 2025.2: Nova's bootstrap containers run with `KOLLA_UPGRADE` (`roles/nova/tasks/bootstrap_service.yml:10-11`, `roles/nova-cell/tasks/bootstrap_service.yml:10-11`): `api_db sync` + `db sync --local_cell` (nova-api, kolla `docker/nova/nova-api/extend_start.sh:16-20`), `db sync --local_cell` (nova-conductor, kolla `docker/nova/nova-conductor/extend_start.sh:9-12`), so Nova's online data migrations never run outside `upgrade`; the images' `KOLLA_BOOTSTRAP` branches are unreachable. Placement's `KOLLA_BOOTSTRAP` runs `db sync` + `online_data_migrations` on every deploy/reconfigure (`roles/placement/tasks/bootstrap_service.yml:11`, kolla `docker/placement/placement-api/extend_start.sh:5-9`). Glance adds `db_load_metadefs` (kolla `docker/glance/glance-api/extend_start.sh:5-9`). Heat creates `heat_user_domain`/`heat_domain_admin` only if the domain is absent, so a changed `heat_domain_admin_password` is never pushed to Keystone (kolla `docker/heat/heat-api/extend_start.sh:5-17`). neutron-server's `KOLLA_BOOTSTRAP` migrates neutron and every enabled subproject, the same list as the rolling upgrade (`roles/neutron/defaults/main.yml:714-724,763,769`). octavia-api's bootstrap runs `upgrade head` and `upgrade_persistence` (kolla `docker/octavia/octavia-api/extend_start.sh:5-9`). RabbitMQ writes the Erlang cookie only in its bootstrap container (kolla `docker/rabbitmq/extend_start.sh:7-18`). Agent, OVS and OVN images have no one-shot branch. **Since 2025.1:** every one-shot that runs `kolla_start` also runs `kolla_install_projects`, and two nova-libvirt one-shots, `libvirt_version_check` and `nova_libvirt_script_check`, replace `kolla_start` with their own command (`roles/nova-cell/tasks/version-check.yml:2-120`; [Kolla images §4.1](../concepts/kolla-images.md#41-one-shots-that-bypass-kolla_start)) |
 
 <a id="q15"></a>
 
@@ -263,8 +264,8 @@ part. Q12 concerned Swift, which 2025.2 no longer deploys. The others are [NOT A
 
 | | |
 |---|---|
-| **Question** | What happens to a container of a service that Kolla-Ansible no longer deploys, left on a host by an earlier release: `chrony`, the services removed in 2024.1, and, new in 2025.1, the Swift containers and `neutron_linuxbridge_agent`? |
-| **Why it matters** | 2025.2 has no `swift` or `chrony` role, and the linuxbridge agent is gone from the neutron services (`roles/neutron/defaults/main.yml`); the only `chrony` reference is the precheck that looks for an active host time daemon (`roles/prechecks/tasks/timesync_checks.yml:1-47`) [CODE]. So no tagged run stops, removes or checks those containers ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), row "removed services") |
+| **Question** | What happens to a container of a service that Kolla-Ansible no longer deploys, left on a host by an earlier release: `chrony`, the services removed in 2024.1, the Swift containers and `neutron_linuxbridge_agent` (removed in 2025.1), and, new in 2025.2, `redis`, `redis_sentinel`, `venus_api`, `venus_manager`, `ironic_inspector` and `mariadb_clustercheck`? |
+| **Why it matters** | 2025.2 has no `swift`, `chrony`, `redis` or `venus` role, the linuxbridge agent is gone from the neutron services and `ironic-inspector` from the ironic services (`roles/neutron/defaults/main.yml`, `roles/ironic/defaults/main.yml`); the upgrades of mariadb, neutron and ironic remove `mariadb_clustercheck`, `neutron_tls_proxy` and `ironic_inspector` (`roles/mariadb/tasks/upgrade.yml:24-33`, `roles/neutron/tasks/upgrade.yml:3-10`, `roles/ironic/tasks/upgrade.yml:3-8`), but nothing removes the other containers; the only `chrony` reference is the precheck that looks for an active host time daemon (`roles/prechecks/tasks/timesync_checks.yml:1-47`) [CODE]. So no tagged run stops, removes or checks those containers ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), row "removed services") |
 | **Status** | [NOT AVAILABLE] What such a container does on a host, for example Swift storage containers still serving after the upgrade |
 
 <a id="q20"></a>
@@ -276,19 +277,19 @@ part. Q12 concerned Swift, which 2025.2 no longer deploys. The others are [NOT A
 | | |
 |---|---|
 | **Question** | Besides the unit and `ulimits` changes of [F16](../reference/findings.md#f16), what makes containers differ on the first 2025.1 `deploy`, `reconfigure` or `deploy-containers` of a cloud deployed by 2024.1, for a container that the upgrade did not recreate? |
-| **Why it matters** | [F16](../reference/findings.md#f16): the unit text and, with Docker outside the Red Hat family, the default `ulimits` changed, and both are compared [CODE]. Other definitions changed too: the DHCP and L3 agents gain `KOLLA_IMAGE`, `KOLLA_NAME` and `KOLLA_NEUTRON_WRAPPERS` and a `cgroupns_mode` (`roles/neutron/defaults/main.yml:55-89`), and the commands of `nova_libvirt`, the Open vSwitch containers, `mariadb_clustercheck` and `fluentd` changed, which `--check` now reports ([Kolla images §3.1](../concepts/kolla-images.md#31-what-is-compared)) [CODE] |
+| **Why it matters** | [F16](../reference/findings.md#f16): the unit text and, with Docker outside the Red Hat family, the default `ulimits` changed, and both are compared [CODE]. Other definitions changed too: the DHCP and L3 agents gain `KOLLA_IMAGE`, `KOLLA_NAME` and `KOLLA_NEUTRON_WRAPPERS` and a `cgroupns_mode` (`roles/neutron/defaults/main.yml:83-116`), and the commands of `nova_libvirt`, the Open vSwitch containers, `mariadb_clustercheck` and `fluentd` changed, which `--check` now reports ([Kolla images §3.1](../concepts/kolla-images.md#31-what-is-compared)) [CODE] |
 | **Status** | [NOT AVAILABLE] Which containers a real upgrade leaves for that first run, and whether the new commands work with an image that the upgrade did not replace (the `nova_libvirt_script_check` one-shot guards only the nova-libvirt case) |
 
 <a id="q21"></a>
 
-### Q21 — RabbitMQ version before the upgrade, and the step to 4.0
+### Q21 — RabbitMQ version before the upgrade, and the step to 4.1
 
 **Re-asked for 2025.2.**
 
 | | |
 |---|---|
 | **Question** | Which RabbitMQ version does a cloud run before its first 2025.2 run, and does the version check let it through? |
-| **Why it matters** | `upgrade` runs the version check first (`roles/rabbitmq/tasks/upgrade.yml:2`), which fails unless the running version is at most one minor version behind the target, or the step is 3.13 to 4.0 or 4.1, and names the `rabbitmq-upgrade` step to run first (`roles/rabbitmq/tasks/version-check.yml:46-66`) [CODE]. The 2025.2 `rabbitmq` image pins RabbitMQ 4.0 (kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), the 2024.1 one pinned 3.13, and kolla 2025.2 also has a `rabbitmq-4-1` image [CODE] ([RabbitMQ](../components/rabbitmq.md#before-and-after-a-run)) |
+| **Why it matters** | `upgrade` runs the version check first (`roles/rabbitmq/tasks/upgrade.yml:2`), which fails unless the running version is at most one minor version behind the target, or the step is 3.13 to 4.0 or 4.1, and names the `rabbitmq-upgrade` step to run first (`roles/rabbitmq/tasks/version-check.yml:46-66`) [CODE]. The 2025.2 `rabbitmq` image pins RabbitMQ 4.1 (kolla `docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`, `docker/rabbitmq/Dockerfile.j2:27`); the 2025.1 one pinned 4.0, so the step from a 2025.1 cloud is 4.0 to 4.1, one minor version, which the check accepts [CODE] ([RabbitMQ](../components/rabbitmq.md#before-and-after-a-run)) |
 | **Status** | [NOT AVAILABLE] The running version is a property of each cloud, and the registry content is not in these sources |
 
 <a id="q22"></a>

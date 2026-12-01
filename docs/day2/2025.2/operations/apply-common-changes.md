@@ -44,7 +44,7 @@ kolla-ansible reconfigure -i multinode -t common --limit 'compute[0:49]'
 
 - The play targets the groups `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`, all children of `common`
   (control, network, compute, storage, monitoring) in the shipped inventory [CODE] (`site.yml:87-100`;
-  `inventory/multinode:49-54`, `:202-212`). It runs with `serial: kolla_serial` (`site.yml:92`), but **`reconfigure`
+  `inventory/multinode:49-54`, `:200-210`). It runs with `serial: kolla_serial` (`site.yml:92`), but **`reconfigure`
   always passes `kolla_serial=0`** (`kolla_ansible/cli/commands.py:128-141`, [F19](../reference/findings.md#f19)), so
   the play is batched only with `--limit`, or with `deploy -e kolla_serial=N`, which renders and applies the same
   ([F5](../reference/findings.md#f5); [Controlled batches](controlled-batches.md)). The play's `max_fail_percentage`
@@ -92,7 +92,7 @@ extending field, `lib/ansible/playbook/taggable.py:42`), and the included block 
     `roles/fluentd/templates/conf/input/13-uwsgi.conf.j2:2-5`; the input files enabled by `enable_nova`/`enable_nova_libvirt_container`,
     `enable_prometheus_fluentd_integration`, `enable_letsencrypt`, `enable_fluentd_systemd` (the journal) and, new,
     `enable_valkey` (`roles/common/tasks/config.yml:113-137`); the OVN log inputs when `enable_ovn`, on the OVN hosts
-    only, now with the SB relays (`roles/common/templates/conf/input/10-openvswitch.conf.j2:31-85`); the local syslog
+    only, now with the SB relays (`roles/fluentd/templates/conf/input/10-openvswitch.conf.j2:31-84`); the local syslog
     outputs of `syslog_facilities` (haproxy, and the glance and neutron TLS proxies, each only on its own hosts; swift
     is gone, `roles/common/defaults/main.yml:75-96`); the Elasticsearch (`elasticsearch_address` defined) and
     OpenSearch (`enable_opensearch` or an external `opensearch_address`) outputs, with `bulk_message_request_threshold`
@@ -147,7 +147,7 @@ extending field, `lib/ansible/playbook/taggable.py:42`), and the included block 
   - `enable_letsencrypt` adds an input to `fluentd.conf` on every fluentd host (`config.yml:130-131`); its logrotate
     template is not in the logrotate list (`roles/common/tasks/config.yml:178-228`), so `logrotate.conf` does not change;
   - `enable_ovn` changes `fluentd.conf` only on the hosts of the OVN groups
-    (`roles/common/templates/conf/input/10-openvswitch.conf.j2:31-85`).
+    (`roles/fluentd/templates/conf/input/10-openvswitch.conf.j2:31-84`).
 
   The changed common containers restart on every common host whose files changed at the next run that includes the
   common play: any run without tags, or a run with `-t common`. A tagged run such as `-t nova` does not trigger it

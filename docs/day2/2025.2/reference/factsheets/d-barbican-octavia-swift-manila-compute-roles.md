@@ -114,7 +114,7 @@ with no `kolla_action` guard any more.
 - MariaDB: `[database] connection`, with `connection_recycle_time`, `max_pool_size` and `max_retries = -1`
   (`ansible/roles/barbican/templates/barbican.conf.j2:18-22`). The DB is created via
   `kolla_toolbox mysql_db/mysql_user`, delegated to `groups['barbican-api'][0]`
-  (`ansible/roles/barbican/tasks/bootstrap.yml:2-36`). The login user is `barbican_database_shard_root_user`
+  (`ansible/roles/barbican/tasks/bootstrap.yml:2-38`). The login user is `barbican_database_shard_root_user`
   (`defaults/main.yml:65`), which is `root_shard_<id>` when `enable_proxysql` is set (the 2025.2 default).
 - RabbitMQ: `transport_url = {{ rpc_transport_url }}` (`barbican.conf.j2:16`) and the notifications transport
   (`barbican.conf.j2:77-84`). The notifications driver is `messagingv2` with topic `notifications` when
@@ -167,7 +167,7 @@ Default inventory: all five groups (`octavia-api`, `octavia-driver-agent`, `octa
 (`ansible/inventory/multinode:161-162,463-476`). The play still does not list `octavia-driver-agent`; with the default
 inventory its hosts are the same control hosts.
 
-### 2.2 Services (`ansible/roles/octavia/defaults/main.yml:2-57`)
+### 2.2 Services (`ansible/roles/octavia/defaults/main.yml:2-58`)
 
 `octavia_api` (haproxy `octavia_api`/`octavia_api_external` on port 9876, with `listen_port`, `tls_backend` and, on the
 external entry, `external_fqdn` and `octavia_api_public_port`, `:12-27`), `octavia_driver_agent`
@@ -184,7 +184,7 @@ Keystone: service type `load-balancer` (`defaults/main.yml:259-265`). User `octa
 - **deploy** (`tasks/deploy.yml:1-19`): register → **prepare.yml** when `octavia_auto_configure` (see 2.5) →
   **config-host.yml** (the health-manager interface when `octavia_network_type: tenant`, `tasks/config-host.yml:2-6`) →
   config → check-containers → clone (dev mode only) → bootstrap → flush. Bootstrap creates two databases and two users,
-  `octavia` and `octavia_persistence`, before the `bootstrap_octavia` container (`tasks/bootstrap.yml:2-74`;
+  `octavia` and `octavia_persistence`, before the `bootstrap_octavia` container (`tasks/bootstrap.yml:2-78`;
   `defaults/main.yml:81`).
 - **reconfigure** = deploy (`tasks/reconfigure.yml:2`), so the DB sync, keystone registration and, with
   `octavia_auto_configure`, the resource creation re-run.
@@ -254,7 +254,7 @@ The template consumes the IDs:
   the amphora provider (`ansible/group_vars/all/octavia.yml:4`). The `[task_flow]` section now loops over
   **`groups['valkey']`** when `enable_valkey` is set, else over `groups['redis']` when `enable_redis` is set
   (`octavia.conf.j2:168-186`), with the sentinel name hard-coded as `kolla` (`octavia.conf.j2:183`) and
-  `persistence_connection` to the `octavia_persistence` database (`octavia.conf.j2:185`). The precheck now accepts
+  `persistence_connection` to the `octavia_persistence` database (`octavia.conf.j2:179`). The precheck now accepts
   either backend (`tasks/precheck.yml:68-74`); both `enable_redis` and `enable_valkey` default to `"no"`
   (`ansible/group_vars/all.yml:959,965`), so **with the defaults, enabling octavia with the amphora provider still fails
   `prechecks` until one of them (or `enable_octavia_jobboard: no`) is set.** If neither is set and `prechecks` was not
@@ -379,7 +379,7 @@ joins both lists (`defaults/main.yml:267`). Each is gated by `enable_manila_back
 
 - **deploy** (`tasks/deploy.yml:1-14`): clone (dev) → register (keystone `share` and `sharev2`,
   `defaults/main.yml:289-301`) → config → check-containers → bootstrap (DB, then `bootstrap_manila`,
-  `tasks/bootstrap.yml:2-38`) → flush.
+  `tasks/bootstrap.yml:2-40`) → flush.
 - **reconfigure** = deploy (`tasks/reconfigure.yml:2`). **upgrade**: config → check-containers → bootstrap_service →
   flush (`tasks/upgrade.yml:2-9`).
 - **Since 2025.1:** `check-containers.yml` imports `service-check-containers` (`tasks/check-containers.yml:2-3`),
@@ -572,7 +572,7 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
   `no_path_retry`. Restarts run in the same handler step on all notified multipathd hosts of the batch: at
   `flush_handlers` the notified hosts switch to the handlers state (ansible-core 2.19.15
   `lib/ansible/plugins/strategy/__init__.py:930-950`), and the linear strategy inserts the play's handlers like tasks
-  for every such host (`lib/ansible/plugins/strategy/linear.py:87-88`); with serial 0 the batch is every host
+  for every such host (`lib/ansible/plugins/strategy/linear.py:92-93`); with serial 0 the batch is every host
   (`lib/ansible/executor/playbook_executor.py:294-296`).
 
 ### 5.4 collectd and telegraf
@@ -597,7 +597,7 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
 
 ### 5.5 prometheus (node-exporter, cadvisor, libvirt-exporter)
 
-- Play: `ansible/site.yml:431-452`. Hosts include `prometheus-node-exporter`, `prometheus-cadvisor` and
+- Play: `ansible/site.yml:452-471`. Hosts include `prometheus-node-exporter`, `prometheus-cadvisor` and
   `prometheus-libvirt-exporter`, which contain compute (`ansible/inventory/multinode:539-544,552-557,571-572`).
 - node_exporter: `pid_mode: host`, `/:/host:ro,rslave`, listens on `api_interface_address` and port 9100
   (`ansible/roles/prometheus/defaults/main.yml:31-36,420-425`;
@@ -784,7 +784,7 @@ Other group loops:
   `ansible/roles/nova/templates/nova.conf.j2:62` use `groups['glance-api'] | length` (the nova-cell `nova.conf.j2` has
   `num_retries = 3`, `ansible/roles/nova-cell/templates/nova.conf.j2:106`). Cinder coordination is, **changed in
   2025.2**, `valkey_connection_string`, `redis_connection_string` or an etcd URL on `kolla_internal_fqdn`, depending on
-  `cinder_coordination_backend` (`ansible/roles/cinder/templates/cinder.conf.j2:269-280`,
+  `cinder_coordination_backend` (`ansible/roles/cinder/templates/cinder.conf.j2:249-258`,
   `ansible/group_vars/all/cinder.yml:23`).
 - Host lists defined as **variables** rather than template loops: `rpc_transport_url`/`notify_transport_url`
   (`ansible/group_vars/all/common.yml:275,285`), `nova_cell_rpc/notify_transport_url`
@@ -801,7 +801,7 @@ In 2025.2 a changed file restarts its container through the container check (§5
 | File on compute (`/etc/kolla/...`) | Container restarted | Lists embedded | Evidence |
 |---|---|---|---|
 | `nova-compute/nova.conf` (and the other nova-cell compute services) | nova_compute, etc. (cross-ref) | cell rabbit rpc and notify | `ansible/roles/nova-cell/templates/nova.conf.j2:35,165`; `ansible/roles/nova-cell/defaults/main.yml:247-248` |
-| `neutron-openvswitch-agent/neutron.conf` (also ovn-metadata, ovn-agent; Linux Bridge is gone) | neutron agents (cross-ref) | rabbit rpc and notify, **memcached** | `ansible/roles/neutron/templates/neutron.conf.j2:44,100,103`; rendered for agent services at `ansible/roles/neutron/tasks/config.yml:73-103` |
+| `neutron-openvswitch-agent/neutron.conf` (also ovn-metadata, ovn-agent; Linux Bridge is gone) | neutron agents (cross-ref) | rabbit rpc and notify, **memcached** | `ansible/roles/neutron/templates/neutron.conf.j2:44,100,103`; rendered for agent services at `ansible/roles/neutron/tasks/config.yml:61-94` |
 | `neutron-ovn-metadata-agent/neutron_ovn_metadata_agent.ini` | ovn metadata agent (cross-ref) | OVN NB hosts and SB relays (or SB hosts) | `ansible/roles/neutron/templates/neutron_ovn_metadata_agent.ini.j2:17-18` |
 | OVS DB `external_ids:ovn-remote` (not a file) | none (live setting) | OVN SB relays (or SB hosts) | `ansible/roles/ovn-controller/tasks/setup-ovs.yml:13-45` |
 | `ceilometer-compute/ceilometer.conf`, `ceilometer-ipmi/ceilometer.conf` | ceilometer_compute, ceilometer_ipmi | rabbit rpc and notify, **memcached** | `ansible/roles/ceilometer/templates/ceilometer.conf.j2:6,21,45` |
@@ -823,7 +823,7 @@ controllers), then running deploy or reconfigure across the fleet:
 - makes the container check flag, and the handlers recreate or restart, ceilometer_compute, ceilometer_ipmi,
   zun_compute, zun_cni_daemon, cyborg_agent, the neutron agents, nova_compute (cross-ref) and others;
 - runs those restarts in the same handler step on all notified hosts of the batch (ansible-core 2.19.15
-  `lib/ansible/plugins/strategy/__init__.py:930-950`, `lib/ansible/plugins/strategy/linear.py:87-88`); with the
+  `lib/ansible/plugins/strategy/__init__.py:930-950`, `lib/ansible/plugins/strategy/linear.py:92-93`); with the
   default `kolla_serial` of `"0"` the batch is every host (`lib/ansible/executor/playbook_executor.py:294-296`), and
   the 2025.2 CLI no longer sets a serial of its own ([F19](../findings.md#f19)). **NOT AVAILABLE:** whether this
   causes a fleet-wide reconnect storm on RabbitMQ.

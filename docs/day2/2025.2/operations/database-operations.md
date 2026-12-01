@@ -45,7 +45,7 @@ started from the image of the running MariaDB container, or the configured image
 runs the role only when `enable_mariabackup` is on (default `no`, `group_vars/all/mariadb.yml:3`; `mariadb_backup.yml:8-11`).
 The backup's `my.cnf`, its `config.json` and the backup user are not created by the backup play: they come from the
 config and post-deploy steps of a deploy or reconfigure run with `enable_mariabackup: yes`
-(`roles/mariadb/tasks/config.yml:12-57`, `roles/mariadb/tasks/register.yml:36-72`, `mariadb.yml:82-86`) [CODE]. The
+(`roles/mariadb/tasks/config.yml:12-57`, `roles/mariadb/tasks/register.yml:38-76`, `mariadb.yml:82-86`) [CODE]. The
 backup schema (`mysql`) and the backup user's privileges are the same as in 2024.1
 (`roles/mariadb/defaults/main.yml:84`, `roles/mariadb/tasks/register.yml:52-53`,
 `roles/mariadb/tasks/register.yml:72-73`).
@@ -90,7 +90,7 @@ starts with `--wsrep-new-cluster` and is set primary; the others start, then the
   (`roles/mariadb/tasks/recover_cluster.yml:194`, `roles/mariadb/tasks/recover_cluster.yml:266`), so a disabled
   clustercheck is no longer started on recovery; the 2024.1 bug is fixed.
 - The final check queries the node's own address through `kolla_toolbox`, not the VIP, and first runs the
-  `service-check` role (`roles/mariadb/tasks/check.yml:1-22`): a recovery can end green while the VIP or ProxySQL does
+  `service-check` role (`roles/mariadb/tasks/check.yml:1-20`): a recovery can end green while the VIP or ProxySQL does
   not serve the database ([fact sheet B
   §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities),
   item 14). After a recovery, check a query through the VIP yourself.

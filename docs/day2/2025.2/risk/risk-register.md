@@ -231,7 +231,7 @@ to test whether its own host runs memcached (`roles/telegraf/templates/telegraf.
 | **Likelihood** | Certain |
 | **Severity** | High |
 | **Precautions** | Plan as a dataplane change, like R3: batch with `--limit` or `deploy -e kolla_serial=N`, network nodes one at a time; low-traffic window |
-| **Evidence** | [fact sheet B §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) item 2; [Memcached](../components/memcached.md); `roles/neutron/templates/neutron.conf.j2:100`, `roles/neutron/tasks/config.yml:73-103`; `roles/cinder/tasks/config.yml:90-103`, `roles/cinder/templates/cinder.conf.j2:135`; `roles/ceilometer/tasks/config.yml:172-185`, `roles/ceilometer/templates/ceilometer.conf.j2:45` |
+| **Evidence** | [fact sheet B §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) item 2; [Memcached](../components/memcached.md); `roles/neutron/templates/neutron.conf.j2:100`, `roles/neutron/tasks/config.yml:61-94`; `roles/cinder/tasks/config.yml:90-103`, `roles/cinder/templates/cinder.conf.j2:135`; `roles/ceilometer/tasks/config.yml:172-185`, `roles/ceilometer/templates/ceilometer.conf.j2:45` |
 
 <a id="r5"></a>
 
@@ -252,7 +252,7 @@ loop-notify.
 | **Likelihood** | Certain (neutron-server hosts only) |
 | **Severity** | Medium |
 | **Precautions** | Put server-only options in `neutron/neutron-server.conf` or `neutron/ml2_conf.ini`; agent options in `neutron/openvswitch_agent.ini`; check the rendered diff |
-| **Evidence** | `roles/neutron/tasks/config.yml:134-150` (`ml2_conf.ini`), `:146-158` (`openvswitch_agent.ini`), `roles/neutron/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:34-41`; [Reconfigure Neutron](../operations/reconfigure-neutron.md) |
+| **Evidence** | `roles/neutron/tasks/config.yml:125-144` (`ml2_conf.ini`), `:146-158` (`openvswitch_agent.ini`), `roles/neutron/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:34-41`; [Reconfigure Neutron](../operations/reconfigure-neutron.md) |
 
 <a id="r6"></a>
 
@@ -272,7 +272,7 @@ in child containers ([Neutron](../components/neutron.md)).
 | **Likelihood** | Certain (if HA flag) |
 | **Severity** | High |
 | **Precautions** | Restart network nodes one at a time; fail routers over first; set `neutron_l3_agent_failover_delay` to space the restarts |
-| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:6-22`; `group_vars/all/neutron.yml:7,10`; `roles/neutron/handlers/main.yml:112-179` (delay at `:106`, `:133`), `roles/neutron/defaults/main.yml:70-88`, `:626` |
+| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:6-22`; `group_vars/all/neutron.yml:7,10`; `roles/neutron/handlers/main.yml:112-179` (delay at `:151`, `:178`), `roles/neutron/defaults/main.yml:98-115`, `:689` |
 
 <a id="r7"></a>
 
@@ -353,7 +353,7 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 | **Likelihood** | Certain on upgrade |
 | **Severity** | Medium–High |
 | **Precautions** | Maintenance window; migrate the queues first ([R27](#r27)); check the running RabbitMQ version first ([R28](#r28)); watch for agent and compute services reported down |
-| **Evidence** | `roles/rabbitmq/tasks/upgrade.yml:1-10`, `roles/rabbitmq/tasks/feature-flags.yml:2-5`, `roles/rabbitmq/tasks/remove-ha-all-policy.yml:2-30`, `roles/rabbitmq/handlers/main.yml:2-5`, `rabbitmq.yml:30-49`, `roles/rabbitmq/tasks/restart_services.yml:10-49`; `roles/rabbitmq/defaults/main.yml:30`; kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`; `setup.cfg:50-77` (no `rabbitmq-upgrade`); [RabbitMQ](../components/rabbitmq.md); [fact sheet B §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities) |
+| **Evidence** | `roles/rabbitmq/tasks/upgrade.yml:1-10`, `roles/rabbitmq/tasks/feature-flags.yml:2-5`, `roles/rabbitmq/tasks/remove-ha-all-policy.yml:2-30`, `roles/rabbitmq/handlers/main.yml:2-5`, `rabbitmq.yml:30-49`, `roles/rabbitmq/tasks/restart_services.yml:10-49`; `roles/rabbitmq/defaults/main.yml:30`; kolla `docker/kolla-toolbox/apt_preferences_rabbitmq.ubuntu:1-3`; `setup.cfg:49-76` (no `rabbitmq-upgrade`); [RabbitMQ](../components/rabbitmq.md); [fact sheet B §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities) |
 
 <a id="r11"></a>
 
@@ -538,7 +538,7 @@ absolute `ansible_inventory_sources`, so an inventory in a subdirectory of `/etc
 | **Likelihood** | Certain |
 | **Severity** | Medium |
 | **Precautions** | Avoid during image-heavy operations |
-| **Evidence** | `roles/glance/tasks/bootstrap_service.yml:2-54`; `group_vars/all/glance.yml:9`, `group_vars/all/glance.yml:13`, `group_vars/all/glance.yml:17`, `:1321`; `roles/glance/defaults/main.yml:6`, `:90`; [Glance](../components/glance.md); [fact sheet C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) |
+| **Evidence** | `roles/glance/tasks/bootstrap_service.yml:2-56`; `group_vars/all/glance.yml:9`, `group_vars/all/glance.yml:13`, `group_vars/all/glance.yml:17`, `:1321`; `roles/glance/defaults/main.yml:6`, `:90`; [Glance](../components/glance.md); [fact sheet C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) |
 
 <a id="r21"></a>
 
@@ -595,7 +595,7 @@ only store was Swift falls back to the file store at its first 2025.2 run, with 
 | **Likelihood** | Certain |
 | **Severity** | Low (time), Medium (drift) |
 | **Precautions** | Enable fact caching (`ansible-tuning.rst`, section "Fact caching"), or narrow `kolla_ansible_delegate_facts_hosts` to the hosts whose facts the run needs (section "Delegated fact gathering"); follow up with a full run when cross-host config changed |
-| **Evidence** | `gather-facts.yml:34-62` (`:47`: each limited host loops over its share of `kolla_ansible_delegate_facts_hosts`), `group_vars/all/common.yml:22`; ansible-core 2.19.15 `lib/ansible/executor/task_executor.py:299,347` (loop items run one after another); `doc/source/user/ansible-tuning.rst:36-85`, `:164-203`; [fact sheet E §4](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#4-ansiblegather-factsyml-confirmed-and-its-cost-model) |
+| **Evidence** | `gather-facts.yml:34-62` (`:47`: each limited host loops over its share of `kolla_ansible_delegate_facts_hosts`), `group_vars/all/common.yml:22`; ansible-core 2.19.15 `lib/ansible/executor/task_executor.py:259,308-309` (loop items run one after another); `doc/source/user/ansible-tuning.rst:36-85`, `:164-203`; [fact sheet E §4](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#4-ansiblegather-factsyml-confirmed-and-its-cost-model) |
 
 <a id="r24"></a>
 
@@ -678,7 +678,7 @@ renders quorum queues, transient quorum queues and, by default, stream fanout.
 | **Likelihood** | Certain (2024.1 defaults) |
 | **Severity** | High |
 | **Precautions** | Run `prechecks` before the upgrade; migrate the remaining classic queues first, as the precheck message asks; then roll the messaging config out like R3. Setting the removed `om_enable_rabbitmq_*` variables does nothing |
-| **Evidence** | `group_vars/all/common.yml:293`; `roles/nova-cell/templates/nova.conf.j2:183-188`, `roles/neutron/templates/neutron.conf.j2:118-123`; `roles/rabbitmq/tasks/precheck.yml:108-162` (message at `:119-123`, tag at `:164`); `site.yml:76-85` (the prechecks play runs only for `kolla_action` `precheck`), `kolla_ansible/cli/commands.py:99-110`; [RabbitMQ](../components/rabbitmq.md) |
+| **Evidence** | `group_vars/all/common.yml:293`; `roles/nova-cell/templates/nova.conf.j2:183-188`, `roles/neutron/templates/neutron.conf.j2:118-123`; `roles/rabbitmq/tasks/precheck.yml:108-162` (message at `:119-123`, tag at `:162`); `site.yml:76-85` (the prechecks play runs only for `kolla_action` `precheck`), `kolla_ansible/cli/commands.py:99-110`; [RabbitMQ](../components/rabbitmq.md) |
 
 <a id="r28"></a>
 
@@ -698,7 +698,7 @@ which the failure message still names.
 | **Likelihood** | Low on the default images; Certain after a move to 4.1 |
 | **Severity** | High |
 | **Precautions** | Before the upgrade, read the running RabbitMQ version (`rabbitmqctl --version`); a cloud on 4.1 keeps `rabbitmq_image` on the `rabbitmq-4-1` image. Running the upgrade with `-t rabbitmq` first runs the same check, but before any other play. `--skip-tags rabbitmq-version-check` skips the check entirely |
-| **Evidence** | `roles/rabbitmq/tasks/deploy.yml:2`, `roles/rabbitmq/tasks/upgrade.yml:2`, `roles/rabbitmq/tasks/version-check.yml:2-83` (one-shot `:13-38`, asserts `:46-66` and `:68-75`, message `:65`, condition `:76`, `run_once` and tag `:80-81`), `:3-10` (facts task); `library/kolla_container_facts.py:277-281` (no `supports_check_mode`); ansible-core 2.19.15 `lib/ansible/module_utils/basic.py:452-453` (such a module is skipped under `--check`), `lib/ansible/plugins/strategy/__init__.py:562-566` (`run_once` failure marks every host failed), `lib/ansible/executor/playbook_executor.py:202-204`; `site.yml:518`, `:88-481` (earlier plays); `roles/rabbitmq/defaults/main.yml:30`; kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`, `docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:1-4`; `setup.cfg:50-77`; [RabbitMQ](../components/rabbitmq.md) |
+| **Evidence** | `roles/rabbitmq/tasks/deploy.yml:2`, `roles/rabbitmq/tasks/upgrade.yml:2`, `roles/rabbitmq/tasks/version-check.yml:2-84` (one-shot `:13-39`, asserts `:46-66` and `:68-75`, message `:65`, condition `:77`, `run_once` and tag `:80-81`), `:3-10` (facts task); `library/kolla_container_facts.py:277-281` (no `supports_check_mode`); ansible-core 2.19.15 `lib/ansible/module_utils/basic.py:452-453` (such a module is skipped under `--check`), `lib/ansible/plugins/strategy/__init__.py:562-566` (`run_once` failure marks every host failed), `lib/ansible/executor/playbook_executor.py:202-204`; `site.yml:518`, `:69-456` (earlier plays); `roles/rabbitmq/defaults/main.yml:30`; kolla `docker/kolla-toolbox/apt_preferences_rabbitmq.ubuntu:1-3`, `docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:1-4`; `setup.cfg:49-76`; [RabbitMQ](../components/rabbitmq.md) |
 
 <a id="r29"></a>
 
@@ -717,7 +717,7 @@ a frontend without restarting HAProxy.
 | **Likelihood** | High |
 | **Severity** | Medium (drift) |
 | **Precautions** | Copy `/etc/kolla/haproxy/services.d/` before the run and diff after; apply a frontend change deliberately with `-t haproxy` (staged restart, R8) |
-| **Evidence** | `kolla_ansible/cli/commands.py:113-125`; `site.yml:131-349` (final check at `:319-324`); e.g. `site.yml:229-233`; `roles/loadbalancer-config/tasks/main.yml:2-8`; `roles/haproxy-config/tasks/main.yml:2-22`; `roles/loadbalancer/handlers/main.yml:9-34` (`kolla_action != "config"` at `:16-17`); `roles/loadbalancer/templates/haproxy/haproxy.json.j2:17-18`; `roles/service-check-containers/tasks/main.yml:34-41`; [Predict and inspect a run](../operations/predict-a-run.md); [Reconfigure a single service](../operations/reconfigure-a-service.md) |
+| **Evidence** | `kolla_ansible/cli/commands.py:113-125`; `site.yml:131-349` (final check at `:340-345`); e.g. `site.yml:229-233`; `roles/loadbalancer-config/tasks/main.yml:2-8`; `roles/haproxy-config/tasks/main.yml:2-22`; `roles/loadbalancer/handlers/main.yml:9-34` (`kolla_action != "config"` at `:16-17`); `roles/loadbalancer/templates/haproxy/haproxy.json.j2:17-18`; `roles/service-check-containers/tasks/main.yml:34-41`; [Predict and inspect a run](../operations/predict-a-run.md); [Reconfigure a single service](../operations/reconfigure-a-service.md) |
 
 <a id="r30"></a>
 
@@ -736,7 +736,7 @@ longer creates the persistence database.
 | **Likelihood** | Certain (default) |
 | **Severity** | Medium |
 | **Precautions** | Before the upgrade, choose: `enable_valkey: yes` or `enable_redis: yes` (deployed by their own plays, before Octavia), or `enable_octavia_jobboard: no`; make sure `passwords.yml` has `octavia_persistence_database_password`; run `prechecks` |
-| **Evidence** | `group_vars/all/octavia.yml:4`, `:959`, `:965`, `:751`; `roles/octavia/templates/octavia.conf.j2:168-186` (sentinel name at `:183`); `roles/octavia/tasks/precheck.yml:68-74`; `roles/octavia/tasks/upgrade.yml:1-9`; `site.yml:385-411`; [Octavia](../components/octavia.md) |
+| **Evidence** | `group_vars/all/octavia.yml:4`, `:959`, `:965`, `:751`; `roles/octavia/templates/octavia.conf.j2:168-186` (sentinel name at `:183`); `roles/octavia/tasks/precheck.yml:68-74`; `roles/octavia/tasks/upgrade.yml:1-9`; `site.yml:406-432`; [Octavia](../components/octavia.md) |
 
 <a id="r31"></a>
 

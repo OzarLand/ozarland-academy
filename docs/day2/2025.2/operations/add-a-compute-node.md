@@ -50,7 +50,7 @@ Details in [§2](#2-add-a-compute-node).
 - `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited). Still holds
   in 2025.2: the file is written by the `openstack.kolla.etc_hosts` role, imported first by `openstack.kolla.baremetal`
   and run on the play hosts only (collection `roles/baremetal/tasks/main.yml:2-3`, `roles/etc_hosts/tasks/main.yml:2-4`,
-  `roles/etc_hosts/tasks/etc-hosts.yml:25-41`; `kolla-host.yml:4-14`). Live migration with `libvirt_tls`
+  `roles/etc_hosts/tasks/etc-hosts.yml:25-50`; `kolla-host.yml:4-14`). Live migration with `libvirt_tls`
   (hostname-based) and RabbitMQ name resolution may need a full `bootstrap-servers` run later ([fact sheet E
   §3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#3-etchosts-generation)).
 - **Not batched differently:** `deploy` accepts `-e kolla_serial=N`, but with one host in the limit nothing changes
@@ -65,7 +65,7 @@ task files:
   cron (`common`), iscsid (with Cinder and its iSCSI backend), openvswitch_db, openvswitch_vswitchd,
   neutron_openvswitch_agent, nova_libvirt, nova_ssh, nova_compute (`roles/common/defaults/main.yml:3-32`;
   `roles/iscsi/defaults/main.yml:3-6, :62-67`, `group_vars/all/iscsi.yml:2`, play `site.yml:489-502`;
-  `roles/openvswitch/defaults/main.yml:3-35`; `roles/neutron/defaults/main.yml:30-53`;
+  `roles/openvswitch/defaults/main.yml:3-35`; `roles/neutron/defaults/main.yml:60-81`;
   `roles/nova-cell/defaults/main.yml:5-23, :55-66`; groups in `inventory/multinode`). The count is the same as in
   2024.1 ([Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). The number of
@@ -117,12 +117,12 @@ task files:
 - **Not touched:** existing computes get no config writes or restarts; the first one runs the two one-shot containers,
   and all of them get the delegated `setup`. Controllers get no config writes or restarts, only delegated tasks: those
   listed above, the fact gathering (`setup` on all three controllers), and the Neutron DB and DB-user tasks (`mysql_db`,
-  `mysql_user` run through `kolla_toolbox`) on `control01` (`roles/neutron/tasks/bootstrap.yml:2-36`). The Nova plays
+  `mysql_user` run through `kolla_toolbox`) on `control01` (`roles/neutron/tasks/bootstrap.yml:2-38`). The Nova plays
   that target controllers (API and cell DB bootstrap, the `nova` role, the scheduler cell-cache refresh) have no host in
   the limit, so they do not run (`nova.yml:29-33, :67-71, :103-109, :152-156`).
 - **Run on compute004 but aimed at shared services:** the Neutron Keystone registration (`service-ks-register`) runs
   once, with no `delegate_to`, so through the `kolla_toolbox` of compute004 itself (`roles/neutron/tasks/deploy.yml:4`,
-  `roles/neutron/tasks/register.yml:2-8`, `roles/service-ks-register/tasks/main.yml:2-129`, `run_once` at `:133`).
+  `roles/neutron/tasks/register.yml:2-8`, `roles/service-ks-register/tasks/main.yml:2-133`, `run_once` at `:133`).
 - **Caveats:**
   - Existing hosts' `/etc/hosts` is not updated (`bootstrap-servers --limit`).
   - With `libvirt_tls: true` (hostname-based migration), the other computes' `/etc/hosts` lacks the new host until a

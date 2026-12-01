@@ -9,7 +9,7 @@ tags: [octavia, upgrade, one-shot, prechecks, dependencies, bugs, unknowns]
 This page is the starting point for Octavia, the `octavia` role: the containers `octavia_api`,
 `octavia_health_manager`, `octavia_housekeeping` and `octavia_worker`, plus `octavia_driver_agent` when
 `enable_octavia_driver_agent` (default: only with `neutron_plugin_agent: ovn`, `group_vars/all/octavia.yml:3`)
-(`roles/octavia/defaults/main.yml:2-57`), on the control
+(`roles/octavia/defaults/main.yml:2-58`), on the control
 nodes of the example inventory (`inventory/multinode:161-162`), selected by the tag `octavia` (`site.yml:999-1014`).
 **Still holds in 2025.2:** with `octavia_auto_configure` (default: true when `amphora` is in `octavia_provider_drivers`,
 which it is by default, `group_vars/all/octavia.yml:12`, `roles/octavia/defaults/main.yml:394`), `deploy` and `reconfigure`
@@ -30,7 +30,7 @@ jobboard by default (`group_vars/all/octavia.yml:4`), which needs Redis or, new 
   `valkey_sentinel_monitor_name` (`group_vars/all/valkey.yml:29`) but not an override of it.
 - **`upgrade` no longer creates the persistence database:** the two persistence tasks added to `upgrade.yml` for the
   2023.2 → 2024.1 path are gone (`roles/octavia/tasks/upgrade.yml:1-9`); `deploy` and `reconfigure` still create it
-  (`roles/octavia/tasks/bootstrap.yml:18-32`, `roles/octavia/tasks/bootstrap.yml:54-72`).
+  (`roles/octavia/tasks/bootstrap.yml:19-34`, `roles/octavia/tasks/bootstrap.yml:57-76`).
 - **The OVN driver agent always talks to the OVN SB database directly:** `ovn_sb_connection` in `octavia.conf` is
   `ovn_sb_connection_no_relay` (`roles/octavia/templates/octavia.conf.j2:33`, `group_vars/all/ovn.yml:15`), so it does not
   follow the new OVN SB relays ([OVN](ovn.md)).
@@ -65,7 +65,7 @@ check around a run and what stays open; the service card follows them.
   `octavia_persistence_database_password` is a key of `etc/kolla/passwords.yml:123`. The assert runs only in the
   precheck action: the role includes `<kolla_action>.yml` (`roles/octavia/tasks/main.yml:2`) and `prechecks` sets
   `kolla_action=precheck` (`kolla_ansible/cli/commands.py:106`); `deploy`, `reconfigure` and `upgrade` render the
-  `[task_flow]` section whether or not the Redis or Valkey play runs (`site.yml:385-411`). How Octavia behaves when
+  `[task_flow]` section whether or not the Redis or Valkey play runs (`site.yml:406-432`). How Octavia behaves when
   the jobboard points at hosts with no Redis or Valkey is [NOT AVAILABLE].
 - **The bootstrap container also runs `upgrade_persistence`** [CODE]: with `KOLLA_BOOTSTRAP`, the `octavia-api` image
   runs `octavia-db-manage upgrade head` then `octavia-db-manage upgrade_persistence` (kolla

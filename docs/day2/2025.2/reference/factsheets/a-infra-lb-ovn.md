@@ -85,8 +85,8 @@ Common mechanics that apply to every role below (all verified in code):
   - In ansible-core 2.18 a notification is first saved per host by name (ansible-core 2.19.15
     `lib/ansible/plugins/strategy/__init__.py:625-646`, `lib/ansible/executor/play_iterator.py:643-647`) and
     resolved to handlers at the flush (`lib/ansible/plugins/strategy/__init__.py:930-940`). A name reaches the handler of that exact name
-    and every handler that `listen`s to it (`lib/ansible/plugins/strategy/__init__.py:510-559`). At a flush, every host walks the play's
-    handler list in definition order and runs the handlers it was notified for (`lib/ansible/executor/play_iterator.py:198,424-443`); the
+    and every handler that `listen`s to it (`lib/ansible/plugins/strategy/__init__.py:478-531`). At a flush, every host walks the play's
+    handler list in definition order and runs the handlers it was notified for (`lib/ansible/executor/play_iterator.py:195,420-439`); the
     linear strategy keeps the hosts on the same handler (`lib/ansible/plugins/strategy/linear.py:50-93`). A notify sent
     by a handler while handlers run is applied at once (`lib/ansible/plugins/strategy/__init__.py:628-633`), so a handler defined later
     and notified that way runs in the same flush.
@@ -94,7 +94,7 @@ Common mechanics that apply to every role below (all verified in code):
   - Tags filter only the play's compiled task blocks and the blocks of non-handler includes (ansible-core 2.19.15
     `lib/ansible/executor/play_iterator.py:184-188`, `lib/ansible/plugins/strategy/linear.py:260-275`). The handler
     list is copied unfiltered (`lib/ansible/executor/play_iterator.py:195`) and handler selection has no tag check
-    (`lib/ansible/executor/play_iterator.py:424-443`). So under `-t <service>` the handlers listening to `Restart haproxy container` still
+    (`lib/ansible/executor/play_iterator.py:420-439`). So under `-t <service>` the handlers listening to `Restart haproxy container` still
     run, although they only carry the inherited play tags `haproxy`, `keepalived`, `loadbalancer`.
 
 ---
@@ -113,7 +113,7 @@ Common mechanics that apply to every role below (all verified in code):
 | certificates | separate playbook `ansible/certificates.yml:1-10` (`kolla-ansible certificates`, `kolla_ansible/cli/commands.py:187-195`) | `localhost` | none | none |
 
 - **Every play in scope also sets `max_fail_percentage`** (default 100), e.g. `site.yml:137-140`, `:444-447`,
-  `:626-629`, `:641-644`, `:657-660` (see common mechanics). The certificates play does not
+  `:646-649`, `:661-664`, `:677-680` (see common mechanics). The certificates play does not
   (`ansible/certificates.yml:7-10`).
 - **Pattern groups.** The `enable_*` pattern groups are created by `group_by` in `site.yml:20-74`:
   - loadbalancer line 48 (`enable_loadbalancer` = haproxy or keepalived or proxysql enabled, `group_vars/all/loadbalancer.yml:2`),
@@ -890,7 +890,7 @@ and a `permissions` entry for the log directory, but no `config_files`
 tasks have no host check of their own: they run on every host of the `ovn-db` play. Apart from the relay file, the
 entire configuration is on the command line:
 - **ovn-nb-db and ovn-sb-db** (`roles/ovn-db/templates/ovn-nb-db.json.j2:2`, `ovn-sb-db.json.j2:2`), commands from
-  `ovn_nb_command`/`ovn_sb_command` (`roles/ovn-db/defaults/main.yml:120-137`):
+  `ovn_nb_command`/`ovn_sb_command` (`roles/ovn-db/defaults/main.yml:120-135`):
   - `/usr/share/ovn/scripts/ovn-ctl run_nb_ovsdb --db-nb-addr=<api ip> --db-nb-cluster-local-addr=<api ip> <bootstrap args> …`.
   - The bootstrap args are set only by `bootstrap-initial.yml` (section 5.6). For a new cluster, every host except
     `groups['ovn-nb-db'][0]` gets `--db-nb-cluster-remote-addr=<api ip of groups['ovn-nb-db'][0]>`
@@ -1173,7 +1173,7 @@ from handlers**, i.e. when `ovsdpdk-db` restarts. It is not re-asserted on a pla
   `loadbalancer` and `letsencrypt`).
 - Usually the include is gated by `<role>_copy_certs`, e.g. `keystone_copy_certs` = `kolla_copy_ca_into_containers` or
   `keystone_enable_tls_backend` (`ansible/roles/keystone/tasks/config.yml:38-40`,
-  `ansible/roles/keystone/defaults/main.yml:256`).
+  `ansible/roles/keystone/defaults/main.yml:297`).
 - **loadbalancer gates on `loadbalancer_copy_certs`** (`roles/loadbalancer/tasks/config.yml:169-171`,
   `roles/loadbalancer/defaults/main.yml:203`), and imports the role with `project_name: mariadb`
   (`roles/loadbalancer/tasks/copy-certs.yml:60-65`), so its backend files are the `mariadb-*.pem` ones.

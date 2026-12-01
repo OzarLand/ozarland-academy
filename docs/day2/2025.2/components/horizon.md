@@ -14,7 +14,7 @@ a plain `false` (`group_vars/all/horizon.yml:23`) [CODE] ([Tags §3](../risk/tag
 
 **Since 2025.1** [CODE]:
 - **One `compress` attempt:** the image start script runs `manage.py compress --force` once, under `set -o errexit`
-  (kolla `docker/horizon/extend_start.sh:3`, `:244-248`); the 2024.1 loop of five attempts is gone. A failing
+  (kolla `docker/horizon/extend_start.sh:3`, `:235-239`); the 2024.1 loop of five attempts is gone. A failing
   `compress` now stops the start at the first failure (below).
 - **Restarts:** the config tasks notify nothing; `check-containers.yml` imports `service-check-containers`, which
   restarts `horizon` only when its configuration or definition changed
@@ -93,19 +93,19 @@ below the table). It does not run `common`: as in 2024.1, `common` is its own pl
     3. No task of the role removes older `local_settings` and `custom_local_settings` files from `/etc/kolla/horizon/` (no
      `state: absent` under `roles/horizon/`); they are not listed in `config.json`.
 - **Removed dashboards (since 2024.1)** [CODE]. The freezer, murano, sahara, senlin, solum and vitrage entries are
-  absent from the container environment (`ENABLE_*`, `roles/horizon/defaults/main.yml:9-25`) and from the policy list
+  absent from the container environment (`ENABLE_*`, `roles/horizon/defaults/main.yml:9-24`) and from the policy list
   (`roles/horizon/tasks/config.yml:16-38`), and the murano-dashboard clone and dev-mode volume are gone
   (`roles/horizon/tasks/clone.yml`, `roles/horizon/defaults/main.yml:129-134`). `ENABLE_FWAAS`, added in 2024.1, is driven by
   `enable_horizon_fwaas` = `enable_neutron_fwaas` (`roles/horizon/defaults/main.yml:12`, `group_vars/all/horizon.yml:6`).
     Changed in 2025.1: Kolla-Ansible now sets the image's venus switch, `ENABLE_VENUS` (above).
 - [fact sheet C §4.2][sheet-c-42]: enabling or disabling any service that has a horizon plugin (designate, octavia,
-  magnum, fwaas, …) changes the container environment (`ENABLE_<PLUGIN>`, `roles/horizon/defaults/main.yml:9-25`); the
+  magnum, fwaas, …) changes the container environment (`ENABLE_<PLUGIN>`, `roles/horizon/defaults/main.yml:9-24`); the
   horizon container is then recreated on the next deploy/reconfigure even if no horizon config changed [CODE].
 - [Kolla images §5.2](../concepts/kolla-images.md#52-horizon-static-assets): a recreate (new image, changed parameters)
   or a settings change makes the next start regenerate the static assets; a plain restart with unchanged settings does
   not [CODE]. The settings hash covers `/etc/openstack-dashboard/local_settings.d`, where the two kolla files now live
   (kolla `docker/horizon/extend_start.sh:198-216`). **Since 2025.1:** `manage.py compress --force` runs once
-  (`:244-248`); the script runs under `set -o errexit` (`:3`), so a failing `compress` ends the script at once.
+  (`:235-239`); the script runs under `set -o errexit` (`:3`), so a failing `compress` ends the script at once.
   `kolla_start` sources this script (kolla `docker/base/start.sh:23`), so the start fails before `kolla_httpd_setup`
   and httpd (kolla `docker/horizon/extend_start.sh:259`) [CODE]. [NOT AVAILABLE] How long such a start takes, and why
   `compress` would fail; to be confirmed by the community.

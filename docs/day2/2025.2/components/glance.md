@@ -18,7 +18,7 @@ the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all/
 
 **Since 2025.1** [CODE]:
 - **The Swift store is gone, with no check:** `glance_backend_swift` and the `swift` entry of `glance_backends` are
-  removed (`roles/glance/defaults/main.yml:224-239`), with the `[swift]` section, `glance-swift.conf` and its
+  removed (`roles/glance/defaults/main.yml:227-239`), with the `[swift]` section, `glance-swift.conf` and its
   `config.json` entry. `glance_backend_file` is now true unless Ceph, S3 or VMware is on (`group_vars/all/glance.yml:9`) and
   `glance_default_backend` is `vmware`, else the first Ceph entry, else `s3`, else `file`
   (`roles/glance/defaults/main.yml:250`). No precheck looks at `enable_swift` or at a 2024.1 `glance_backend_swift`
@@ -52,7 +52,7 @@ the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all/
   `memcache_security_strategy` is a variable (`roles/glance/templates/glance-api.conf.j2:40,51`). The four HAProxy
   backends add `option httpchk` (`roles/glance/defaults/main.yml:24,36,57,70`), which a `-t glance` run renders but no
   longer applies by restarting HAProxy ([F18](../reference/findings.md#f18)).
-- **Other:** `glance_copy_certs` drives the CA copy into the containers (`roles/glance/defaults/main.yml:308`); image
+- **Other:** `glance_copy_certs` drives the CA copy into the containers (`roles/glance/defaults/main.yml:305`); image
   names take `docker_image_name_prefix` (`roles/glance/defaults/main.yml:160,164`); the glance-api image adds
   `systemd-udev` (kolla `docker/glance/glance-api/Dockerfile.j2:10-16`).
 - **Still holds from 2024.1:** the per-cluster layout under `glance-api/ceph/` and the copy of that directory over
@@ -96,10 +96,10 @@ check around a run and what stays open; the service card follows them.
   §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) (row `glance-api`), [Kolla
   images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)
 - **Bootstrap one-shots** [CODE]: on deploy and reconfigure, the database and its user are created from the first
-  `glance-api` host unless `use_preconfigured_databases` (`roles/glance/tasks/bootstrap.yml:2-36`); then, on
+  `glance-api` host unless `use_preconfigured_databases` (`roles/glance/tasks/bootstrap.yml:2-38`); then, on
   `glance_api_hosts[0]`, the MariaDB global variable `log_bin_trust_function_creators` is set to 1, one
   `bootstrap_glance` container runs `run_once` with `KOLLA_BOOTSTRAP`, and the variable is set back to 0
-  (`roles/glance/tasks/bootstrap_service.yml:2-54`). The container runs `glance-manage db_sync`, then
+  (`roles/glance/tasks/bootstrap_service.yml:2-56`). The container runs `glance-manage db_sync`, then
   `glance-manage db_load_metadefs` (kolla `docker/glance/glance-api/extend_start.sh:5-9`).
 - **Handlers:** [Tags §5](../risk/tags.md#5-role--handler-map-core-services); changed in 2025.1, a change that concerns
   one container restarts only that container ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)).
@@ -155,7 +155,7 @@ check around a run and what stays open; the service card follows them.
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `glance`: global
   `log_bin_trust_function_creators` toggle on every deploy/reconfigure; file backend = single host; backend switches
   silently when another store is enabled. Status: all three still hold in 2025.2 [CODE]
-  (`roles/glance/tasks/bootstrap_service.yml:2-17`, `roles/glance/tasks/bootstrap_service.yml:39-54`;
+  (`roles/glance/tasks/bootstrap_service.yml:2-18`, `roles/glance/tasks/bootstrap_service.yml:40-56`;
   `group_vars/all/glance.yml:17`; `group_vars/all/glance.yml:9`, `roles/glance/defaults/main.yml:250`), with Ceph, S3 and VMware as the
   flags that turn the file store off; the Swift removal adds a silent switch to `file` for clouds that used Swift.
 - [Q12](../troubleshooting/open-questions.md#q12): "Glance backend switch on enabling Swift". Status in 2025.2: no
@@ -204,7 +204,7 @@ check around a run and what stays open; the service card follows them.
   rolling path stops `glance_api` on `glance_api_hosts[0]` after rendering its config, runs the `expand` and `migrate`
   one-shots there (`KOLLA_UPGRADE` with `GLANCE_DB_EXPAND` or `GLANCE_DB_MIGRATE`), renders the config of the other
   hosts, checks the containers and flushes the handlers, then runs `contract`
-  (`roles/glance/tasks/rolling_upgrade.yml:6-102`, kolla `docker/glance/glance-api/extend_start.sh:13-27`).
+  (`roles/glance/tasks/rolling_upgrade.yml:6-103`, kolla `docker/glance/glance-api/extend_start.sh:13-27`).
 - [fact sheet C §8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#8-not-available-list),
   "NOT AVAILABLE list", items 1 to 4: NOT AVAILABLE: whether an existing glance file-store image stays readable after
   `glance_backend_ceph: yes` is applied by reconfigure (and, new in 2025.1, what happens to Swift-stored images once the

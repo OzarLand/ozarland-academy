@@ -19,7 +19,7 @@ nothing unless the operator sets it ([Known limits and open points](#known-limit
 - **ProxySQL is the default database load balancer** (`enable_proxysql: "yes"`, `group_vars/all/proxysql.yml:2`; `"no"` in
   2024.1). `enable_mariadb_clustercheck` now defaults in the role to `'True' if mariadb_loadbalancer == 'haproxy' else
   'False'` (`roles/mariadb/defaults/main.yml:132`), so by default there is **no `mariadb_clustercheck` container**, and
-  `upgrade` removes an existing one when ProxySQL is the load balancer (`roles/mariadb/tasks/upgrade.yml:2-9`).
+  `upgrade` removes an existing one when ProxySQL is the load balancer (`roles/mariadb/tasks/upgrade.yml:25-32`).
 - **Restarts:** no config task notifies; `check-containers.yml` imports `service-check-containers`, which notifies
   `Restart mariadb container` for a changed container (`roles/mariadb/tasks/check-containers.yml:2-3`); the handlers
   still only sort the hosts into the restart groups.
@@ -63,7 +63,7 @@ them.
   "no"`) and does not set it in `globals.yml` moves to ProxySQL with its 2025.2 upgrade. The loadbalancer play renders
   and starts ProxySQL and removes the HAProxy `mariadb.cfg`
   ([fact sheet A, 1.4](../reference/factsheets/a-infra-lb-ovn.md#14-config-files-generated-ansibleroleshaproxytasksconfigyml)),
-  then the mariadb play removes `mariadb_clustercheck` (`roles/mariadb/tasks/upgrade.yml:2-9`). The monitor user is
+  then the mariadb play removes `mariadb_clustercheck` (`roles/mariadb/tasks/upgrade.yml:25-32`). The monitor user is
   created before ProxySQL starts, for this case (comment `roles/mariadb/tasks/loadbalancer.yml:10-16`, task `:18-40`)
   [CODE]. [NOT AVAILABLE] Whether client connections are cut during the switch; to be confirmed by the community.
 
@@ -103,7 +103,7 @@ them.
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 5 (health gates): before the run, check
   Galera: `wsrep_cluster_size`, `wsrep_local_state_comment=Synced`. Repeat after each batch. **Since 2025.1:**
   `kolla-ansible check -t mariadb` fails when a MariaDB container is missing, stopped or `unhealthy`, then runs
-  `SHOW DATABASES` on each node (`roles/mariadb/tasks/check.yml:1-22`); it does not test the VIP.
+  `SHOW DATABASES` on each node (`roles/mariadb/tasks/check.yml:1-20`); it does not test the VIP.
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 8 (rollback material): a MariaDB backup
   (`kolla-ansible mariadb-backup`), which needs `enable_mariabackup: yes` (default `no`, `group_vars/all/mariadb.yml:3`;
   [Database operations](../operations/database-operations.md)).
@@ -147,7 +147,7 @@ them.
   `kolla_max_fail_percentage`), the first failed node of a batch ends the run before the next batch, whatever the
   batch size (`lib/ansible/plugins/strategy/linear.py:340-348`, `lib/ansible/executor/playbook_executor.py:194-196`)
   [CODE]. **No longer holds in 2025.2:** "clustercheck started even when disabled": recovery now loops over the enabled,
-  mapped services only (`roles/mariadb/tasks/recover_cluster.yml:194`, `:217`). Whether the failed node is then still
+  mapped services only (`roles/mariadb/tasks/recover_cluster.yml:194`, `:266`). Whether the failed node is then still
   joining, and how large the quorum and availability risk is, [NOT AVAILABLE].
 - [Q6](../troubleshooting/open-questions.md#q6): "MariaDB rolling restart under load with a failure in wave 1: do later
   waves proceed?" Control flow answered from the source [CODE], as in the row above. [NOT AVAILABLE] Whether the
@@ -196,7 +196,7 @@ them.
   at every start, the MariaDB datadir among them (`roles/mariadb/templates/mariadb.json.j2:38-50`) [CODE]; MariaDB has
   no automatic Galera recovery.
 - [R20](../risk/risk-register.md#r20): a Glance reconfigure or deploy toggles the global MariaDB
-  `log_bin_trust_function_creators` 1→0 around db sync (`roles/glance/tasks/bootstrap_service.yml:2-54`) [CODE].
+  `log_bin_trust_function_creators` 1→0 around db sync (`roles/glance/tasks/bootstrap_service.yml:2-56`) [CODE].
   **Still holds in 2025.2.**
 
 ### Changed in 2025.1

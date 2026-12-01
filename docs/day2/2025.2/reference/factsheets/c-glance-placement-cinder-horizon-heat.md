@@ -76,7 +76,7 @@ coordination prechecks and a `block-storage` Keystone service, and every Glance,
 | Workers | `openstack_service_workers: "{{ [ansible_facts.processor_vcpus, 5] | min }}"`. The value is per host. | `ansible/group_vars/all/common.yml:325` |
 | Container checks | **Since 2025.1:** each role has a `check.yml` that imports the `service-check` role, which fails when an enabled container is missing, not running or reported unhealthy. The CLI has a `check` command that runs it with `kolla_action=check`. | e.g. `ansible/roles/glance/tasks/check.yml:2-4`; `ansible/roles/service-check/tasks/main.yml:3-40`; `kolla_ansible/cli/commands.py:495-506` |
 | HAProxy | Each role's `loadbalancer.yml` is applied from the **loadbalancer play** (`site.yml:131-348`, tags `haproxy`, `keepalived`, `loadbalancer`), whose task block only runs when `enable_haproxy` and `kolla_action in ['deploy','reconfigure','upgrade','config']`. **Since 2025.1:** a `-t <service>` run no longer restarts HAProxy ([F18](../findings.md#f18)). | `ansible/site.yml:131-147,344-348` |
-| TLS backend certs | **Since 2025.1:** `copy-certs.yml` (the `service-cert-copy` role) runs only when `<svc>_copy_certs` is true (`kolla_copy_ca_into_containers` or the service's `*_enable_tls_backend`). It copies the extra CA files, and the backend certificate and key only on hosts in the `tls-backend` group, each taken from the first file found among a per-host, a per-service and the global path. It notifies nothing: the container check decides the restart. | `ansible/roles/service-cert-copy/tasks/main.yml:2-45`; `ansible/roles/service-cert-copy/defaults/main.yml:4`; e.g. `ansible/roles/glance/tasks/config.yml:35-37`, `ansible/roles/glance/defaults/main.yml:308` |
+| TLS backend certs | **Since 2025.1:** `copy-certs.yml` (the `service-cert-copy` role) runs only when `<svc>_copy_certs` is true (`kolla_copy_ca_into_containers` or the service's `*_enable_tls_backend`). It copies the extra CA files, and the backend certificate and key only on hosts in the `tls-backend` group, each taken from the first file found among a per-host, a per-service and the global path. It notifies nothing: the container check decides the restart. | `ansible/roles/service-cert-copy/tasks/main.yml:2-45`; `ansible/roles/service-cert-copy/defaults/main.yml:4`; e.g. `ansible/roles/glance/tasks/config.yml:35-37`, `ansible/roles/glance/defaults/main.yml:305` |
 | Service-to-host mapping | `host_in_groups` (used only by glance) takes precedence over `group` in the filter `service_mapped_to_host`, on which `select_services_enabled_and_mapped_to_host` is built. That filter drives pull/stop/cert-copy and the container check. | `kolla_ansible/filters.py:59-85,99-109` |
 | Ansible forks | No `ansible.cfg` ships in the repo, so "all hosts restart together" really means up to `forks` hosts at once (Ansible default 5). **Since 2025.1:** the CLI has no `--forks` option, so `forks` comes from `ansible.cfg` or `ANSIBLE_FORKS`; the value in use is NOT AVAILABLE here. | `find . -name ansible.cfg` → none; `kolla_ansible/ansible.py:32-141`; ansible-core 2.19.15 `lib/ansible/config/base.yml:747-753`, `lib/ansible/executor/task_queue_manager.py:141,171-175` |
 | Container engine | The module dispatches to a Podman worker when `kolla_container_engine` is not `docker` (default `docker`). Cinder-volume and cinder-backup then mount `/run` without `:shared` plus the `run_default_volumes_podman` sub-mounts. This sheet reads the Docker path; Podman behaviour on a host is NOT AVAILABLE. | `ansible/group_vars/all/common.yml:217,69,81-88`; `ansible/roles/cinder/defaults/main.yml:48,58,184,202` |
@@ -169,7 +169,7 @@ and its `config.json` files and notifies the restart of each changed one
 | `glance-api/ceph/<cluster>.conf` | `merge_configs` of `{{node_custom_config}}/glance/<cluster>.conf` + `glance/glance-api/<cluster>.conf`, once per entry of `glance_ceph_backends` (default one entry, cluster `ceph_cluster`, pool `ceph_glance_pool_name`, user `ceph_glance_user`, `defaults/main.yml:241-247`) | `glance_backend_ceph` (`external_ceph.yml:14-23`) |
 | `glance-api/ceph/<cluster>.client.<user>.keyring` | **changed in 2025.1:** `template {{node_custom_config}}/glance/<cluster>.client.<user>.keyring`, the name built from each backend's `cluster` and `user`; the `ceph_glance_keyring` variable is gone. With the defaults the operator file is still `ceph.client.glance.keyring` | ceph (`external_ceph.yml:25-34`) |
 | policy file | first found of `supported_policy_format_list` in `{{node_custom_config}}/glance/` (`config.yml:16-33`, `:114-124`) | if found |
-| CA/TLS certs | `copy-certs.yml` → service-cert-copy (`config.yml:35-37`) | `glance_copy_certs` = `kolla_copy_ca_into_containers or glance_enable_tls_backend` (`defaults/main.yml:308`) |
+| CA/TLS certs | `copy-certs.yml` → service-cert-copy (`config.yml:35-37`) | `glance_copy_certs` = `kolla_copy_ca_into_containers or glance_enable_tls_backend` (`defaults/main.yml:305`) |
 | `glance-tls-proxy/glance-cert-and-key.pem` | `assemble` of `glance-(cert|key).pem` (`config.yml:39-49`) | TLS proxy enabled |
 | `<svc>/config.json` | `glance-api.json.j2`, `glance-tls-proxy.json.j2` (`config.yml:51-57`) | – |
 | `glance-api/glance-api.conf` | merge: `templates/glance-api.conf.j2` → `global.conf` → `glance.conf` → `glance/glance-api.conf` → `glance/<host>/glance-api.conf` (`config.yml:59-72`) | – |
@@ -207,11 +207,11 @@ recursive chown takes at container start with a big NFS-backed `glance_file_data
 
 | step | where | re-runs on reconfigure? |
 |---|---|---|
-| `mysql_db glance` | `ansible/roles/glance/tasks/bootstrap.yml:2-16`, run_once, delegate `groups['glance-api'][0]`, unless `use_preconfigured_databases` | yes (idempotent) |
-| `mysql_user glance` with password and `ALL` on `glance.*` | `bootstrap.yml:18-36` | yes. The task runs `mysql_user` through `kolla_toolbox`, which runs `ansible localhost -m mysql_user` inside the toolbox container (`ansible/library/kolla_toolbox.py:135-151`); the module comes from the `community.mysql` collection installed in that image (kolla `docker/kolla-toolbox/requirements.yml`). That collection's source is not among the studied trees, so whether each run resets the stored password when it differs is NOT AVAILABLE. |
-| **Set GLOBAL `log_bin_trust_function_creators=1`** | `ansible/roles/glance/tasks/bootstrap_service.yml:2-17`, logged in as `glance_database_shard_root_user` (`root_shard_<id>` with ProxySQL, the 2025.2 default; the DB root user otherwise, `defaults/main.yml:129`), unless `use_preconfigured_databases` | **yes, on every deploy/reconfigure** |
+| `mysql_db glance` | `ansible/roles/glance/tasks/bootstrap.yml:2-17`, run_once, delegate `groups['glance-api'][0]`, unless `use_preconfigured_databases` | yes (idempotent) |
+| `mysql_user glance` with password and `ALL` on `glance.*` | `bootstrap.yml:19-38` | yes. The task runs `mysql_user` through `kolla_toolbox`, which runs `ansible localhost -m mysql_user` inside the toolbox container (`ansible/library/kolla_toolbox.py:135-151`); the module comes from the `community.mysql` collection installed in that image (kolla `docker/kolla-toolbox/requirements.yml`). That collection's source is not among the studied trees, so whether each run resets the stored password when it differs is NOT AVAILABLE. |
+| **Set GLOBAL `log_bin_trust_function_creators=1`** | `ansible/roles/glance/tasks/bootstrap_service.yml:2-18`, logged in as `glance_database_shard_root_user` (`root_shard_<id>` with ProxySQL, the 2025.2 default; the DB root user otherwise, `defaults/main.yml:129`), unless `use_preconfigured_databases` | **yes, on every deploy/reconfigure** |
 | `bootstrap_glance` container, `KOLLA_BOOTSTRAP`: `glance-manage db_sync` then `glance-manage db_load_metadefs` (kolla `docker/glance/glance-api/extend_start.sh:5-9`) | `bootstrap_service.yml:20-38`, delegate `glance_api_hosts[0]` | **yes, so a schema sync runs on every reconfigure** |
-| Set `log_bin_trust_function_creators=0` | `bootstrap_service.yml:39-54` | yes |
+| Set `log_bin_trust_function_creators=0` | `bootstrap_service.yml:40-56` | yes |
 | Keystone: service `glance`/`image`, 2 endpoints (internal, public), user `glance` (admin in `service`) | `ansible/roles/glance/tasks/register.yml:2-7`; `defaults/main.yml:96-108` | yes (deploy/reconfigure); **not** on upgrade |
 
 **Oddity / risk:** the enable/db_sync/disable sequence is still not wrapped in `block/always`. If the bootstrap
@@ -228,7 +228,7 @@ reconfigure only adds registration, DB/user creation and the dev-mode clone (`de
 ### 1.7 Dependencies (from `templates/glance-api.conf.j2`)
 
 - **MariaDB** via the VIP (`glance-api.conf.j2:32-36`); **RabbitMQ**: `transport_url = rpc_transport_url` (`:25`) and
-  notifications (`:104-111`; topic `notifications` only if ceilometer, otherwise `driver = noop`,
+  notifications (`:95-102`; topic `notifications` only if ceilometer, otherwise `driver = noop`,
   `defaults/main.yml:113-117`). **Since 2025.1:** `[oslo_messaging_rabbit]` always writes `use_queue_manager = true`,
   `rabbit_quorum_queue = true` and `rabbit_transient_quorum_queue = true`, and `rabbit_stream_fanout` by default
   (`glance-api.conf.j2:104-116`; [F17](../findings.md#f17)).
@@ -254,7 +254,7 @@ reconfigure only adds registration, DB/user creation and the dev-mode clone (`de
 - **S3**: `[s3]` with `s3_store_host/access_key/secret_key/bucket` from `glance_backend_s3_*`, which default to the
   global `s3_url`, `s3_bucket`, `s3_access_key`, `s3_secret_key` (`glance-api.conf.j2:75-81`;
   `defaults/main.yml:149-152`; `group_vars/all/s3.yml:4-7`).
-- **Barbican** (`glance-api.conf.j2:131-136`), **osprofiler** (`:132-138`), **VMware** (`:83-90`), and
+- **Barbican** (`glance-api.conf.j2:131-136`), **osprofiler** (`:123-129`), **VMware** (`:83-90`), and
   `[cors] allowed_origin = {{ horizon_public_endpoint }}` (`:138-139`).
 - Cinder iSCSI flag toggles glance-api `/dev` and `iscsi_info`, and cinder iSCSI or `cinder_backend_ceph` toggles
   `privileged` (`defaults/main.yml:10,209-210`). How glance uses these mounts is NOT AVAILABLE.
@@ -291,10 +291,10 @@ reconfigure only adds registration, DB/user creation and the dev-mode clone (`de
 5. **Rolling upgrade** (`ansible/roles/glance/tasks/rolling_upgrade.yml`), unchanged in 2025.1 apart from the restart
    decision:
    - Sequence: config on host[0] (`rolling_upgrade.yml:7-8`) → **stop glance-api on host[0]** (`:10-11`,
-     `stop_service.yml`) → enable log_bin (`:13-28`) → `GLANCE_DB_EXPAND` (`:31-50`) → `GLANCE_DB_MIGRATE`, which
+     `stop_service.yml`) → enable log_bin (`:13-29`) → `GLANCE_DB_EXPAND` (`:31-50`) → `GLANCE_DB_MIGRATE`, which
      notifies restart (`:52-74`) → config on the other hosts (`:76-77`) → check-containers (`:79`) → **flush
      handlers**, so all glance-api containers restart in the same handler run (`:80-81`) → `GLANCE_DB_CONTRACT`
-     (`:83-102`) → disable log_bin (`:104-119`).
+     (`:83-102`) → disable log_bin (`:105-121`).
    - The `glance_upgrading` fact (`:2-4`, `:123-125`) is set but never read anywhere (dead code;
      `grep -rn glance_upgrading ansible/` finds only this file).
    - **Since 2025.1:** `upgrade` always runs with `kolla_serial=0` ([F19](../findings.md#f19)), so the 2024.1
@@ -382,7 +382,7 @@ placement container, and a change of it restarts placement-api through the conta
 
 ### 2.6 Bootstrap
 
-- `mysql_db placement` and `mysql_user` (`ansible/roles/placement/tasks/bootstrap.yml:2-36`) re-run on reconfigure.
+- `mysql_db placement` and `mysql_user` (`ansible/roles/placement/tasks/bootstrap.yml:2-38`) re-run on reconfigure.
 - `bootstrap_placement` with `KOLLA_BOOTSTRAP` (kolla image: `placement-manage db sync` then
   `placement-manage db online_data_migrations`, kolla `docker/placement/placement-api/extend_start.sh:5-9`) runs once,
   delegated to `groups['placement-api'][0]` (`ansible/roles/placement/tasks/bootstrap_service.yml:2-20`). **It re-runs
@@ -467,7 +467,7 @@ are served by a **separate `tgtd` container** from the `iscsi` role, which also 
 | upgrade | `config.yml` **only on `groups['cinder-api'][0]`** (`upgrade.yml:4-5`) → `bootstrap_service.yml` (db sync, new image, old services still running) (`:7`) → `config.yml` on all (`:9`) → `check-containers.yml` (`:11`) → flush, so **every cinder container that the check reports changed restarts in this flush**; with the new image that is every container on every host, cinder-volume and cinder-backup included; on upgrade a handler then pauses `cinder_rpc_version_startup_delay` (30 s) once (`:13-14`; `handlers/main.yml:71-81`; `defaults/main.yml:240`) → **`reload.yml`: `restart_container` of every enabled cinder container on the host again, "to remove RPC version pin"** (`upgrade.yml:16`; `ansible/roles/cinder/tasks/reload.yml:2-10`) → `KOLLA_OSM` online migrations (`upgrade.yml:18-36`). **Since 2025.1:** the 2024.1 `service-ks-register` step for the user's `service` role is gone. No `register.yml`, so services and endpoints are not refreshed: the new `block-storage` service appears only at the next deploy/reconfigure ([§3.6](#36-bootstrap)). `upgrade` always runs with `kolla_serial=0` ([F19](../findings.md#f19)). |
 | deploy-containers | check-containers |
 | pull / stop | helpers |
-| precheck | groups; API port free; **at least one backend enabled** unless `skip_cinder_backend_check` (`ansible/roles/cinder/tasks/precheck.yml:29-46`); **`vgs cinder-volumes`** on cinder-volume hosts if LVM (`:46-56`); **new in 2025.1:** a coordination backend is required when `cinder_backend_ceph` is on and `cinder-volume` has more than one host, unless `skip_cinder_backend_check` (`:58-66`); an assert on the four `cinder_backup_s3_*` variables when `cinder_backup_driver == "s3"` (`:68-78`); **new in 2025.1:** an assert on the Lightbits variables (`:80-88`), and the two `cinder_cluster_name` checks: set with more than one `cinder-volume` host, empty with one, both skipped by `cinder_cluster_skip_precheck` (`:90-113`; `defaults/main.yml:377-378`). |
+| precheck | groups; API port free; **at least one backend enabled** unless `skip_cinder_backend_check` (`ansible/roles/cinder/tasks/precheck.yml:29-44`); **`vgs cinder-volumes`** on cinder-volume hosts if LVM (`:46-56`); **new in 2025.1:** a coordination backend is required when `cinder_backend_ceph` is on and `cinder-volume` has more than one host, unless `skip_cinder_backend_check` (`:58-66`); an assert on the four `cinder_backup_s3_*` variables when `cinder_backup_driver == "s3"` (`:68-78`); **new in 2025.1:** an assert on the Lightbits variables (`:80-88`), and the two `cinder_cluster_name` checks: set with more than one `cinder-volume` host, empty with one, both skipped by `cinder_cluster_skip_precheck` (`:90-113`; `defaults/main.yml:377-378`). |
 | check | **new in 2025.1:** `service-check` (`ansible/roles/cinder/tasks/check.yml:2-4`) |
 | config | `config.yml` |
 
@@ -505,7 +505,7 @@ and changed in 2025.1, no `kolla_action != "config"` guard.
 
 ### 3.6 Bootstrap
 
-- `mysql_db cinder` and `mysql_user` run every deploy/reconfigure (`ansible/roles/cinder/tasks/bootstrap.yml:2-36`).
+- `mysql_db cinder` and `mysql_user` run every deploy/reconfigure (`ansible/roles/cinder/tasks/bootstrap.yml:2-38`).
 - `bootstrap_cinder` (`KOLLA_BOOTSTRAP`: `cinder-manage db sync`, kolla `docker/cinder/cinder-api/extend_start.sh:6-9`),
   run_once on `groups['cinder-api'][0]` (`ansible/roles/cinder/tasks/bootstrap_service.yml:2-20`). **It re-runs on
   every reconfigure.**
@@ -546,7 +546,7 @@ and changed in 2025.1, no `kolla_action != "config"` guard.
 - **Backup drivers**: ceph (`backup_ceph_conf = /etc/ceph/<cluster of cinder_backup_ceph_backend>.conf`, with the
   backup user and pool), nfs and s3 (`cinder.conf.j2:33-58`). **Removed in 2025.1:** the swift backup driver; with
   `cinder_backup_driver: swift` no `backup_driver` line is written ([Swift](../../components/swift.md)).
-- **Coordination**: valkey (new in 2025.1, and first in the default), redis or etcd (`cinder.conf.j2:269-281`). The etcd URL is
+- **Coordination**: valkey (new in 2025.1, and first in the default), redis or etcd (`cinder.conf.j2:249-259`). The etcd URL is
   `etcd3+<internal_protocol>://{{ kolla_internal_fqdn }}:{{ etcd_client_port }}?api_version=v3` (`cinder.conf.j2:258`), and the etcd
   role defines an internal HAProxy entry on `etcd_client_port` (`ansible/roles/etcd/defaults/main.yml:11-17`), so
   cinder reaches etcd through the internal VIP. Default `cinder_coordination_backend` is `''` unless valkey, redis or
@@ -631,7 +631,7 @@ and changed in 2025.1, no `kolla_action != "config"` guard.
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
-| horizon | `horizon` | horizon | true | **`environment`: 17 `ENABLE_<PLUGIN>` flags plus `FORCE_GENERATE`** (`defaults/main.yml:8-26`). **Since 2025.1:** `ENABLE_VENUS` is new (`defaults/main.yml:23`). There is **no host `/tmp` bind** and, unlike glance, cinder and heat, no `/dev/shm`: the volumes are config, dev-mode sources, localtime, timezone and logs (`defaults/main.yml:129-134`). Settings use `LOCAL_PATH = '/tmp'` (`templates/_9998-kolla-settings.py.j2:43`), which is therefore the container's own `/tmp`. HAProxy uses `balance roundrobin` when `enable_memcached` or `horizon_backend_database`, `balance source` otherwise (`defaults/main.yml:40`, `:61`; `enable_memcached: "yes"`, `group_vars/all/memcached.yml:2`, so `roundrobin` by default), and, new in 2025.1, `option httpchk` (`defaults/main.yml:41`, `:62`). Redirect frontends (`mode: redirect`, port 80) are added when internal or external TLS is on (`defaults/main.yml:43-50`, `:64-72`), and an `acme_client` backend is defined (`defaults/main.yml:73-76`); every frontend routes `/.well-known/acme-challenge/` to it (`defaults/main.yml:38`, `:50`, `:59`, `:72`). |
+| horizon | `horizon` | horizon | true | **`environment`: 17 `ENABLE_<PLUGIN>` flags plus `FORCE_GENERATE`** (`defaults/main.yml:8-25`). **Since 2025.1:** `ENABLE_VENUS` is new (`defaults/main.yml:23`). There is **no host `/tmp` bind** and, unlike glance, cinder and heat, no `/dev/shm`: the volumes are config, dev-mode sources, localtime, timezone and logs (`defaults/main.yml:129-134`). Settings use `LOCAL_PATH = '/tmp'` (`templates/_9998-kolla-settings.py.j2:43`), which is therefore the container's own `/tmp`. HAProxy uses `balance roundrobin` when `enable_memcached` or `horizon_backend_database`, `balance source` otherwise (`defaults/main.yml:40`, `:61`; `enable_memcached: "yes"`, `group_vars/all/memcached.yml:2`, so `roundrobin` by default), and, new in 2025.1, `option httpchk` (`defaults/main.yml:41`, `:62`). Redirect frontends (`mode: redirect`, port 80) are added when internal or external TLS is on (`defaults/main.yml:43-50`, `:64-72`), and an `acme_client` backend is defined (`defaults/main.yml:73-76`); every frontend routes `/.well-known/acme-challenge/` to it (`defaults/main.yml:38`, `:50`, `:59`, `:72`). |
 
 Because the plugin flags live in the container environment, and the container check compares `environment`
 ([§0](#0-cross-cutting-facts-apply-to-all-five-roles)), **enabling or disabling any service that has a horizon plugin**
@@ -688,7 +688,7 @@ code:
 
 - `horizon_backend_database: false` (`group_vars/all/horizon.yml:23`). Only when an operator sets it does deploy/reconfigure create the
   DB and user and run `bootstrap_horizon` (`KOLLA_BOOTSTRAP`: Django `manage.py migrate --noinput`, then exits; kolla
-  `docker/horizon/extend_start.sh:27-30`) (`ansible/roles/horizon/tasks/bootstrap.yml:2-38`,
+  `docker/horizon/extend_start.sh:27-30`) (`ansible/roles/horizon/tasks/bootstrap.yml:2-40`,
   `ansible/roles/horizon/tasks/bootstrap_service.yml:2-20`). In that case **the bootstrap re-runs on every
   reconfigure**.
 - There is no keystone registration at all.
@@ -724,7 +724,7 @@ code:
   `HORIZON_IMAGES_UPLOAD_MODE = 'direct'` at `_9998-kolla-settings.py.j2:130`), and whether anything is staged in
   `LOCAL_PATH`.
 - Image side (kolla `docker/horizon/extend_start.sh`): every start syncs each `ENABLE_<PLUGIN>` dashboard file into
-  `openstack_dashboard/local/enabled` (`extend_start.sh:32-46,224-240`). `manage.py collectstatic --noinput --clear` and
+  `openstack_dashboard/local/enabled` (`extend_start.sh:32-46,216-232`). `manage.py collectstatic --noinput --clear` and
   `compress --force` run **only** when `/var/lib/kolla/.settings.md5sum.txt` is missing, the md5 of `local_settings` +
   `custom_local_settings` + `local_settings.d` + (new in 2025.1) `themes` differs from it, a plugin file was just
   copied in or removed, or `FORCE_GENERATE=yes` (`extend_start.sh:38-45,198-215,235-239`). **Since 2025.1:** `compress` is run
@@ -755,12 +755,12 @@ code:
 ```
 - LB include: `site.yml:209-213`. `enable_heat: "{{ enable_openstack_core | bool }}"` (`group_vars/all/heat.yml:2`).
 
-### 5.2 `heat_services` (`ansible/roles/heat/defaults/main.yml:2-66`)
+### 5.2 `heat_services` (`ansible/roles/heat/defaults/main.yml:2-68`)
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
-| heat-api | `heat_api` | heat-api | true | Apache/mod_wsgi on 8004, HAProxy internal and external, each with `option httpchk` (new in 2025.1) (`defaults/main.yml:3-30`) |
-| heat-api-cfn | `heat_api_cfn` | heat-api-cfn | true | Apache/mod_wsgi on 8000, HAProxy internal and external, each with `option httpchk` (`defaults/main.yml:31-58`) |
+| heat-api | `heat_api` | heat-api | true | Apache/mod_wsgi on 8004, HAProxy internal and external, each with `option httpchk` (new in 2025.1) (`defaults/main.yml:3-31`) |
+| heat-api-cfn | `heat_api_cfn` | heat-api-cfn | true | Apache/mod_wsgi on 8000, HAProxy internal and external, each with `option httpchk` (`defaults/main.yml:32-60`) |
 | heat-engine | `heat_engine` | heat-engine | true | No haproxy, not privileged. Volumes are config, localtime, timezone, dev-mode source and logs, plus **`/dev/shm` always** (changed in 2025.1) (`defaults/main.yml:175-181`). |
 
 All three containers mount `/dev/shm` (`defaults/main.yml:167,174,181`), so the first 2025.2 run recreates them.
@@ -801,7 +801,7 @@ Three handlers: heat-api (`ansible/roles/heat/handlers/main.yml:2-14`), heat-api
 
 ### 5.6 Bootstrap
 
-- `mysql_db heat` and `mysql_user` (`ansible/roles/heat/tasks/bootstrap.yml:2-36`) run every deploy/reconfigure.
+- `mysql_db heat` and `mysql_user` (`ansible/roles/heat/tasks/bootstrap.yml:2-38`) run every deploy/reconfigure.
 - `bootstrap_heat` container (`ansible/roles/heat/tasks/bootstrap_service.yml:2-30`) gets `KOLLA_BOOTSTRAP` plus the
   **cloud admin credentials as env vars** (`OS_AUTH_URL`, `OS_USERNAME`, `OS_PASSWORD`, `OS_PROJECT_NAME`, …) and
   `HEAT_DOMAIN_ADMIN_PASSWORD` (`bootstrap_service.yml:10-22`). The image runs `heat-manage db_sync`, then
@@ -818,7 +818,7 @@ Three handlers: heat-api (`ansible/roles/heat/handlers/main.yml:2-14`), heat-api
   `openstack user create … --password` line goes to stderr with `HEAT_DOMAIN_ADMIN_PASSWORD` expanded. The module
   returns that stderr in the task result (`ansible/module_utils/kolla_docker_worker.py:411-415`), which Ansible prints
   on failure or with `-v` (ansible-core 2.19.15 `lib/ansible/plugins/callback/default.py:49-70,103-104`,
-  `lib/ansible/plugins/callback/__init__.py:210-212`), and the task sets no `no_log` (kolla `docker/base/start.sh:6`,
+  `lib/ansible/plugins/callback/__init__.py:264-266`), and the task sets no `no_log` (kolla `docker/base/start.sh:6`,
   `docker/heat/heat-api/extend_start.sh:12`;
   [Kolla images §2.2](../../concepts/kolla-images.md#22-kolla_start-step-by-step)).
 - Keystone: services `heat/orchestration` (`/v1/%(tenant_id)s`) and `heat-cfn/cloudformation` (`/v1`), each with 2

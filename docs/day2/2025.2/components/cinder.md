@@ -105,7 +105,7 @@ example is keystone ([Reconfigure a single service
   §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) (row `cinder-api`), [Kolla
   images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)
 - **Bootstrap one-shots** [CODE]: on deploy and reconfigure, the database and its user are created from the first
-  `cinder-api` host, unless `use_preconfigured_databases` (`roles/cinder/tasks/bootstrap.yml:2-36`), then one
+  `cinder-api` host, unless `use_preconfigured_databases` (`roles/cinder/tasks/bootstrap.yml:2-38`), then one
   `bootstrap_cinder` container runs, `run_once`, on that host with `KOLLA_BOOTSTRAP`
   (`roles/cinder/tasks/bootstrap_service.yml:2-20`), which runs `cinder-manage db sync` (kolla
   `docker/cinder/cinder-api/extend_start.sh:6-9`). `KOLLA_OSM` (`cinder-manage db online_data_migrations`, kolla
@@ -169,7 +169,7 @@ example is keystone ([Reconfigure a single service
   still does not hold as written: with `cinder_coordination_backend: etcd` (the default only when valkey and Redis are disabled and
   etcd enabled, `group_vars/all/cinder.yml:23`) the `backend_url` is
   `etcd3+<proto>://kolla_internal_fqdn:etcd_client_port?api_version=v3`, i.e. the internal VIP, where the etcd role has
-  a HAProxy frontend (`roles/cinder/templates/cinder.conf.j2:269-281`, `roles/etcd/defaults/main.yml:11-17`); the backup
+  a HAProxy frontend (`roles/cinder/templates/cinder.conf.j2:249-259`, `roles/etcd/defaults/main.yml:11-17`); the backup
   driver still defaults to `ceph` (`group_vars/all/cinder.yml:26`, `roles/cinder/templates/cinder.conf.j2:33-42`) while the
   Ceph files are written only with `cinder_backend_ceph` (`roles/cinder/tasks/config.yml:18-22`,
   `roles/cinder/templates/cinder-backup.json.j2:15-21`).

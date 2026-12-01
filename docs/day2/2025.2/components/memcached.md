@@ -49,7 +49,7 @@ service card follows them.
   §2](dependencies.md#2-infrastructure-components)
 - **Who reads the membership** [CODE]: the templates or defaults of 27 roles loop over `groups['memcached']` (28 in 2024.1; the swift role is gone). Example: `memcached_servers` in `neutron.conf`
   (`roles/neutron/templates/neutron.conf.j2:100`), which is rendered for the Open vSwitch agent too
-  (`roles/neutron/tasks/config.yml:73-103`).
+  (`roles/neutron/tasks/config.yml:61-94`).
 
 ### Evidence
 

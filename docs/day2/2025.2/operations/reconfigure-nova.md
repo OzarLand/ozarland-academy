@@ -157,8 +157,8 @@ sequenceDiagram
 
 Read from the 2025.2 code [CODE]: the loadbalancer includes render the frontends without notifying
 (`roles/nova/tasks/loadbalancer.yml:2-7`, `roles/haproxy-config/tasks/main.yml:2-21`); play 1 (`nova.yml:29-65`;
-`roles/nova/tasks/bootstrap.yml:2-56`, `roles/nova/tasks/map_cell0.yml:2-68`); play 2 (`nova.yml:67-100`;
-`roles/nova-cell/tasks/bootstrap.yml:2-43`, `roles/nova-cell/tasks/create_cells.yml:2-55`); play 3
+`roles/nova/tasks/bootstrap.yml:2-58`, `roles/nova/tasks/map_cell0.yml:2-68`); play 2 (`nova.yml:67-100`;
+`roles/nova-cell/tasks/bootstrap.yml:2-45`, `roles/nova-cell/tasks/create_cells.yml:2-55`); play 3
 (`nova.yml:103-122`; `roles/nova/tasks/deploy.yml:1-9`); play 4 (`nova.yml:125-147`;
 `roles/nova-cell/tasks/deploy.yml:1-40`, `roles/nova-cell/tasks/version-check.yml:2-120`,
 `roles/nova-cell/tasks/config.yml:53-110`, `roles/nova-cell/tasks/wait_discover_computes.yml:7-90`,

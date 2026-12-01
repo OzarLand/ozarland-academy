@@ -83,7 +83,7 @@ file):
 
 `common` does not run under `-t neutron`: it is its own play, tagged `common` only (`site.yml:87-100`). The bootstrap
 step always runs the Neutron DB and user/grant tasks (`mysql_db`/`mysql_user` via kolla_toolbox, run_once, delegated to
-neutron-server[0], skipped only with `use_preconfigured_databases`, `roles/neutron/tasks/bootstrap.yml:2-36`) [CODE],
+neutron-server[0], skipped only with `use_preconfigured_databases`, `roles/neutron/tasks/bootstrap.yml:2-38`) [CODE],
 so MariaDB must be reachable.
 
 **Still holds in 2025.2:** the `bootstrap_neutron` DB-sync container has no `when`, so it runs on every `reconfigure`
@@ -92,7 +92,7 @@ so MariaDB must be reachable.
 (`roles/neutron/defaults/main.yml:768`) is read only by `roles/neutron/tasks/upgrade.yml:21-25`. The container runs
 `neutron-db-manage --subproject neutron upgrade head`, then the same for each enabled subproject in
 `NEUTRON_BOOTSTRAP_SERVICES` (kolla `docker/neutron/neutron-server/extend_start.sh:5-13`;
-`roles/neutron/defaults/main.yml:651-663`, `:702`). What a no-op `upgrade head` does to a running neutron-server is
+`roles/neutron/defaults/main.yml:714-724`, `:763`). What a no-op `upgrade head` does to a running neutron-server is
 [NOT AVAILABLE].
 
 ## 3. What restarts [CODE]
@@ -104,9 +104,9 @@ copied into it by its `config.json`, which `kolla_set_configs --check` compares.
 
 | Change | Restarted | Source |
 |---|---|---|
-| `/etc/kolla/config/neutron/ml2_conf.ini` (meant for the server) | neutron_server only (controllers), plus neutron_infoblox_ipam_agent where enabled. **Since 2025.1:** no longer the other neutron containers of a host that runs neutron-server. `openvswitch_agent.ini` does not merge `ml2_conf.ini`, so the agents on computes and network nodes do not restart | `roles/neutron/tasks/config.yml:134-164`; `roles/neutron/tasks/check-containers.yml:2-3` |
+| `/etc/kolla/config/neutron/ml2_conf.ini` (meant for the server) | neutron_server only (controllers), plus neutron_infoblox_ipam_agent where enabled. **Since 2025.1:** no longer the other neutron containers of a host that runs neutron-server. `openvswitch_agent.ini` does not merge `ml2_conf.ini`, so the agents on computes and network nodes do not restart | `roles/neutron/tasks/config.yml:125-158`; `roles/neutron/tasks/check-containers.yml:2-3` |
 | `/etc/kolla/config/neutron/openvswitch_agent.ini` | neutron_openvswitch_agent on all computes and network nodes | `roles/neutron/tasks/config.yml:146-158` |
-| `/etc/kolla/config/neutron.conf` (also `global.conf`, `neutron/<host>/neutron.conf`) | every neutron container on every host (all but neutron_tls_proxy render `neutron.conf`) | `roles/neutron/tasks/config.yml:73-104` |
+| `/etc/kolla/config/neutron.conf` (also `global.conf`, `neutron/<host>/neutron.conf`) | every neutron container on every host (all but neutron_tls_proxy render `neutron.conf`) | `roles/neutron/tasks/config.yml:61-95` |
 | `/etc/kolla/config/neutron/<service>.conf`, e.g. `neutron/neutron-openvswitch-agent.conf` | that container only, on every host that runs it | `roles/neutron/tasks/config.yml:88` |
 | Files in `/etc/kolla/config/neutron/plugins/` | neutron_server, and neutron_openvswitch_agent on every host that runs one, computes included | `roles/neutron/tasks/config.yml:12-22`, `roles/neutron/tasks/config.yml:355-374` |
 | `/etc/kolla/config/neutron/fwaas_driver.ini`, with `enable_neutron_fwaas` | neutron_server and neutron_l3_agent (no per-host override file) | `roles/neutron/tasks/config.yml:248-264` |
@@ -114,7 +114,7 @@ copied into it by its `config.json`, which `kolla_set_configs --check` compares.
 | turning `enable_neutron_fwaas` or `enable_neutron_taas` on or off | every container that renders `neutron.conf` (its `service_plugins` gains `firewall_v2` or `taas`); TaaS also adds `taas` to the Open vSwitch agent `extensions`, FWaaS adds `fwaas_v2` to the L3 agent `extensions`; the next `bootstrap_neutron` migrates the subproject ([§2](#2-execution-and-targets)) | `roles/neutron/defaults/main.yml:781-811, :827-849`; `roles/neutron/templates/neutron.conf.j2:36`, `roles/neutron/templates/openvswitch_agent.ini.j2:9-10`, `roles/neutron/templates/l3_agent.ini.j2:17-18` |
 | `/etc/kolla/config/neutron/neutron_vpnaas.conf` | neutron_server and neutron_l3_agent, only with `enable_neutron_vpnaas` | `roles/neutron/tasks/config.yml:96-114`; `roles/neutron/templates/neutron-server.json.j2:2`, `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:18-22` |
 | **Since 2025.1:** `neutron_physical_networks`, or the number of bridges in `neutron_bridge_name` | neutron_server (`ml2_conf.ini`: `network_vlan_ranges`, `flat_networks`) and neutron_openvswitch_agent on every host (`bridge_mappings`); the `ovn-controller` chassis mappings follow the same variable under `-t ovn` | `group_vars/all/neutron.yml:37`; `roles/neutron/templates/ml2_conf.ini.j2:18`, `group_vars/all/common.yml:6`; `roles/neutron/templates/openvswitch_agent.ini.j2:18-19`; [OVN](../components/ovn.md) |
-| **Since 2025.1:** `neutron_agents_wrappers` on or off | neutron_dhcp_agent and neutron_l3_agent are recreated (environment, `pid_mode`, `cgroupns_mode`, engine socket volumes), and the L3 wrapper script changes | `roles/neutron/defaults/main.yml:54-90`, `:529-553`, `:646`; `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16` |
+| **Since 2025.1:** `neutron_agents_wrappers` on or off | neutron_dhcp_agent and neutron_l3_agent are recreated (environment, `pid_mode`, `cgroupns_mode`, engine socket volumes), and the L3 wrapper script changes | `roles/neutron/defaults/main.yml:82-117`, `:529-553`, `:646`; `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16` |
 | RabbitMQ/memcached membership change | every neutron container that renders `neutron.conf` (transport URLs, memcached list) | `group_vars/all/common.yml:275, :285`; `roles/neutron/templates/neutron.conf.j2:44, :100, :103`; [Change control-plane membership](change-control-plane-membership.md) |
 
 **First run of the 2025.2 code on a cloud deployed by 2024.1** [CODE]: expect most neutron containers to be recreated
@@ -122,15 +122,15 @@ or restarted, computes included, even with no operator change:
 
 - every neutron container's volume list now always has `/dev/shm` (2024.1 added it only with `om_enable_queue_manager`,
   default `false`), and the volume list is part of the container comparison
-  (`roles/neutron/defaults/main.yml:483-599`; `module_utils/kolla_container_worker.py:58-65`);
+  (`roles/neutron/defaults/main.yml:529-660`; `module_utils/kolla_container_worker.py:58-65`);
 - `neutron_dhcp_agent` and `neutron_l3_agent` get three new environment variables and an explicit `cgroupns_mode`
-  (`roles/neutron/defaults/main.yml:54-90`);
+  (`roles/neutron/defaults/main.yml:82-117`);
 - `neutron_metadata_agent` loses its healthcheck by default (`roles/neutron/defaults/main.yml:386-397`);
 - `neutron.conf` changes for every container that renders it: the queue options are unconditional
   ([F17](../reference/findings.md#f17)), `www_authenticate_uri` points to the public Keystone URL, and booleans are
-  written in lower case (`roles/neutron/templates/neutron.conf.j2:85`, `:131-144`);
+  written in lower case (`roles/neutron/templates/neutron.conf.j2:85`, `:122-138`);
 - with `kolla_copy_ca_into_containers` or the TLS backend, every agent's `config.json` gains a `ca-certificates` entry
-  (e.g. `roles/neutron/templates/neutron-openvswitch-agent.json.j2:37-43`; `roles/neutron/defaults/main.yml:938`);
+  (e.g. `roles/neutron/templates/neutron-openvswitch-agent.json.j2:37-43`; `roles/neutron/defaults/main.yml:929`);
 - and the systemd unit of every container written by 2024.1 is reported as drift at its first 2025.1 check
   ([F16](../reference/findings.md#f16)).
 
@@ -139,7 +139,7 @@ cloud whose images did not change recreates every agent on every compute at once
 
 **Handlers** [CODE]: one `recreate_or_restart_container` handler per container; **changed in 2025.1**, they are no
 longer skipped when `kolla_action` is `config` (no config task notifies any more), and the Linux Bridge handler is gone
-(`roles/neutron/handlers/main.yml:1-296`). The L3 agent handler is a chain: container facts, a `group_by` on whether
+(`roles/neutron/handlers/main.yml:1-330`). The L3 agent handler is a chain: container facts, a `group_by` on whether
 `neutron_l3_agent` runs, start of the stopped ones, a wait of `neutron_l3_agent_failover_delay` when both kinds exist,
 then the running ones (`roles/neutron/handlers/main.yml:112-179`). For the running ones, each host loops over the list
 of hosts with a running L3 agent and restarts only on its own item, with a pause of `neutron_l3_agent_failover_delay`

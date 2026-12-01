@@ -56,7 +56,7 @@ How the sheets were checked:
   - glance `log_bin_trust_function_creators` toggle: still there
     (`roles/glance/tasks/bootstrap_service.yml:2,13,40,51`);
   - Docker restart gate in `bootstrap-servers`: still in ansible-collection-kolla. `daemon.json` and the registry CA
-    notify `Restart docker` (ansible-collection-kolla `roles/docker/tasks/config.yml:9-53,138-148`), which restarts
+    notify `Restart docker` (ansible-collection-kolla `roles/docker/tasks/config.yml:9-53,141-154`), which restarts
     the daemon, or reloads it when `docker_systemd_reload` is set (default `false`)
     (ansible-collection-kolla `roles/docker/handlers/main.yml:2-8`, `roles/docker/defaults/main.yml:71`). A change
     to the systemd drop-in notifies `Reload docker service file`, which in turn notifies `Restart docker`
@@ -130,9 +130,9 @@ written. Re-read in kolla `21.3.0` [CODE]:
   `docker/glance/glance-api/extend_start.sh:5-9`). The heat bootstrap creates the heat domain and user only when the
   domain is absent (kolla `docker/heat/heat-api/extend_start.sh:5-17`). These three files are identical to 2024.1.
   Horizon runs `collectstatic` only when its settings hash is missing or differs, a dashboard plugin is added or
-  removed, or `FORCE_GENERATE=yes` (kolla `docker/horizon/extend_start.sh:32-46,203-248`). **Since 2025.1:** the
+  removed, or `FORCE_GENERATE=yes` (kolla `docker/horizon/extend_start.sh:32-46,195-239`). **Since 2025.1:** the
   hash now also covers `/etc/openstack-dashboard/themes` (`:205`), and `compress` runs once instead of being
-  retried up to five times (`:246`) ([Kolla images §5.2](../../concepts/kolla-images.md#52-horizon-static-assets));
+  retried up to five times (`:237`) ([Kolla images §5.2](../../concepts/kolla-images.md#52-horizon-static-assets));
 - sheet D: the swift images are not deployed by 2025.2 kolla-ansible, whose swift role is removed (see
   [sheet D §3](d-barbican-octavia-swift-manila-compute-roles.md#3-swift)). Config files are still copied into a
   container only at its start (kolla `docker/base/start.sh:11`, `docker/base/set_configs.py:559-575`); what changed in

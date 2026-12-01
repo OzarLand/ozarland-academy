@@ -71,7 +71,7 @@ selects the manila include of the loadbalancer play (`site.yml:244-248`) [CODE].
   is unchanged since 2024.1 apart from the shared container check. `reconfigure` imports
   `deploy` (`roles/manila/tasks/reconfigure.yml:2`), which runs clone (dev mode only), register, config,
   check-containers, bootstrap (DB and DB user, then `bootstrap_manila`), flush (`roles/manila/tasks/deploy.yml:2-14`,
-  `roles/manila/tasks/bootstrap.yml:2-38`). `upgrade` runs config, check-containers, `bootstrap_service.yml` and flush,
+  `roles/manila/tasks/bootstrap.yml:2-40`). `upgrade` runs config, check-containers, `bootstrap_service.yml` and flush,
   without register or DB creation (`roles/manila/tasks/upgrade.yml:2-9`) [CODE].
 - **External Ceph (multi-cluster layout since 2024.1)** [CODE]. With `enable_manila_backend_cephfs_native` or
   `_cephfs_nfs`, config
@@ -79,7 +79,7 @@ selects the manila include of the loadbalancer play (`site.yml:244-248`) [CODE].
   follows the multi-cluster layout:
     1. The Ceph backends are a list of their own, `manila_ceph_backends`, each with a `cluster` (default `ceph_cluster`,
      `"ceph"`) and a `share_name` (`roles/manila/defaults/main.yml:250-265`). `manila_enabled_backends` appends the enabled Ceph
-     backends after the other ones (`:264`), so `enabled_share_backends` lists them last
+     backends after the other ones (`:267`), so `enabled_share_backends` lists them last
      (`roles/manila/templates/manila-share.conf.j2:3`).
   2. A sub-directory `manila-share/ceph` is created (`roles/manila/tasks/external_ceph.yml:2-12`). For each enabled
      Ceph backend, `<cluster>.conf` is built by `merge_configs` from `/etc/kolla/config/manila/<cluster>.conf` and
