@@ -1,13 +1,14 @@
 ---
 title: Technical findings
-description: Findings F1 to F22 of the earlier studies re-checked against 22.2.0, plus eleven new 2026.1 findings, each with its status, evidence and why it matters.
+description: Findings F1 to F33 of the earlier studies re-checked against 23.0.0, plus five new 2026.2 findings, each with its status, evidence and why it matters.
 tags: [evidence, handlers, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, haproxy, docker, podman, systemd, rabbitmq, kolla-toolbox, prechecks, check]
 remember:
   - "Since 2025.1: the restart blast radius is per container. A nova-compute-only change restarts <code>nova_compute</code> alone; loop-notify amplification is left in one 2026.1 task only, the node exporters' <code>config.json</code>. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: <code>-t &lt;service&gt;</code> rewrites that service's HAProxy frontend but no longer restarts HAProxy, so the new frontend waits for a run of the loadbalancer play. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>, whatever you pass with <code>-e</code>; batch with <code>deploy -e kolla_serial=N</code>. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2026.1: every task that uses the <code>kolla_toolbox</code> module fails until the <code>kolla_toolbox</code> container runs the 2026.1 image, which has <code>ansible-runner</code>. <span class=\"ev ev-code\">CODE</span>"
-  - "Since 2026.1: <code>-t common</code> no longer reaches cron and fluentd, <code>genconfig</code> can restart three kinds of containers, and in 22.2.0 <code>kolla-ansible check</code> never reports an unhealthy container. <span class=\"ev ev-code\">CODE</span>"
+  - "Since 2026.1: <code>-t common</code> no longer reaches cron and fluentd, <code>genconfig</code> can restart three kinds of containers, and <code>kolla-ansible check</code> never reports an unhealthy container (still so in 23.0.0). <span class=\"ev ev-code\">CODE</span>"
+  - "Since 2026.2: the upgrade removes the <code>keystone</code> container on every Keystone host before <code>keystone_api</code> starts, every container is recreated at the first 2026.2 run, and a service password changed in <code>passwords.yml</code> no longer reaches Keystone by default. <span class=\"ev ev-code\">CODE</span>"
 quiz:
   - q: "In 2026.2, a config change touches one nova-compute container only. Which containers of that host restart?"
     options: ["Every container of that role on that host, as in 2024.1", "Only <code>nova_compute</code>, the container whose check reports a change"]
@@ -41,7 +42,7 @@ quiz:
 The study consolidates three things. This page holds the first:
 
 1. what was established and how (evidence level): the headline findings below;
-2. implementation limitations and bugs found in `22.2.0`: [Known bugs and
+2. implementation limitations and bugs found in `23.0.0`: [Known bugs and
    limitations](../troubleshooting/known-bugs-and-limitations.md);
 3. what the sources do not establish: [Open questions](../troubleshooting/open-questions.md) and [What is not
    known](../troubleshooting/what-is-not-known.md).
@@ -49,9 +50,10 @@ The study consolidates three things. This page holds the first:
 > [!NOTE]
 > **Key answers**
 >
-> - **Twenty-two headline findings ([F1–F22](#f1))**, first established on `ussuri-eol` (F16 and F17 on `2024.1-eom`,
->   F18 to F22 on `2025.1-eom`), re-checked against `22.2.0`, each with its 2026.1 evidence and why it matters, plus
->   **eleven new 2026.1 findings** ([F23](#f23) to [F33](#f33)) ([Headline findings](#headline-findings)).
+> - **Thirty-three headline findings ([F1–F33](#f1))**, first established on `ussuri-eol` (F16 and F17 on
+>   `2024.1-eom`, F18 to F22 on `2025.1-eom`, F23 to F33 on `22.2.0`), re-checked against `23.0.0`, each with its
+>   2026.2 evidence and why it matters, plus **five new 2026.2 findings** ([F34](#f34) to [F38](#f38))
+>   ([Headline findings](#headline-findings)).
 > - **Still hold in 2026.2:** same-tag image rebuilds ([F4](#f4)), `reconfigure` = `deploy` ([F5](#f5), now 53 of 54
 >   roles), global inputs in per-host files ([F6](#f6)), [F7](#f7) and [F10](#f10) (re-read in ansible-core 2.21.7),
 >   `--limit` not confining actions ([F8](#f8), with more delegated steps), sequential delegated facts ([F9](#f9), now
@@ -68,15 +70,21 @@ The study consolidates three things. This page holds the first:
 >   every run until it is recreated ([F21](#f21)); `ovs_wrapper` does not reach the Open vSwitch daemons on stop
 >   ([F22](#f22)). All five are read from the code and are left for the community to confirm.
 > - **Since 2026.1:** the `kolla_toolbox` module needs the 2026.1 toolbox image ([F23](#f23)); `genconfig` can restart
->   containers ([F24](#f24)); in 22.2.0 `kolla-ansible check` reports no unhealthy container and skips the node
->   exporters ([F25](#f25)); `prechecks` fails with the default image registry ([F26](#f26)); operator override
+>   containers ([F24](#f24)); `kolla-ansible check` reports no unhealthy container and skips the node
+>   exporters, still in 23.0.0 ([F25](#f25)); `prechecks` fails with the default image registry ([F26](#f26)); operator override
 >   templates render with `lstrip_blocks` ([F27](#f27)); `iscsid` is no longer enabled for iSCSI backends without LVM
->   ([F28](#f28)); `enable_letsencrypt: true` drops the ACME routes in 22.2.0 ([F29](#f29)); Galera no longer flushes
+>   ([F28](#f28)); `enable_letsencrypt: true` dropped the ACME routes in 22.2.0, no longer in 23.0.0 ([F29](#f29)); Galera no longer flushes
 >   the InnoDB log at each commit ([F30](#f30)); the `rsync` SST switch of the MariaDB upgrade is undone before any
 >   node restarts ([F31](#f31)); Nova cell mappings are never updated ([F32](#f32)); with LVM and another backend, Cinder hosts outside
 >   `cinder-volume` get no Ceph or Huawei files ([F33](#f33)). All eleven are read from the code
 >   (F28 and F32 also evaluated with ansible-core on a dummy local inventory) and are left for the community to
->   confirm.
+>   confirm; all but F29 still hold in 23.0.0.
+> - **Since 2026.2:** the upgrade removes the `keystone` container on every Keystone host at once before
+>   `keystone_api` starts ([F34](#f34)); every container is recreated at the first 2026.2 run, as the `/etc/localtime`
+>   mount is gone and `TZ` is added ([F35](#f35)); a service password changed in `passwords.yml` no longer reaches the
+>   Keystone user ([F36](#f36)); setting an availability zone in the inventory makes every run purge hosts from all AZ
+>   aggregates ([F37](#f37)); internal TLS with ProxySQL needs a `proxysql-ca.pem` ([F38](#f38)). All five are read
+>   from the code and are left for the community to confirm.
 
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence
 labels](../start/conventions.md#evidence-labels). The study rests only on reading source code; no run against a host is
@@ -112,15 +120,20 @@ Ansible source.
 | [F22](#f22) | `ovs_wrapper` does not stop the Open vSwitch daemons cleanly (since 2025.1) |
 | [F23](#f23) | The `kolla_toolbox` module needs the 2026.1 toolbox image (since 2026.1) |
 | [F24](#f24) | `genconfig` can restart containers (since 2026.1) |
-| [F25](#f25) | `kolla-ansible check` reports no unhealthy container and skips the node exporters (new in 22.2.0) |
+| [F25](#f25) | `kolla-ansible check` reports no unhealthy container and skips the node exporters (22.2.0 and 23.0.0) |
 | [F26](#f26) | `prechecks` fails with the default image registry (since 2026.1) |
 | [F27](#f27) | Operator override templates render with `lstrip_blocks` (since 2026.1) |
 | [F28](#f28) | `iscsid` is no longer enabled for iSCSI backends without LVM (since 2026.1) |
-| [F29](#f29) | `enable_letsencrypt: true` drops the ACME routes in HAProxy (new in 22.2.0) |
+| [F29](#f29) | `enable_letsencrypt: true` drops the ACME routes in HAProxy (22.2.0 only; no longer holds in 2026.2) |
 | [F30](#f30) | Galera no longer flushes the InnoDB log at each commit (since 2026.1) |
 | [F31](#f31) | The `rsync` SST switch of the MariaDB upgrade is undone before any node restarts (since 2026.1) |
 | [F32](#f32) | Nova cell mappings are never updated: `create_cell` always runs, `update_cell` never (new since 2025.2) |
 | [F33](#f33) | With LVM and another backend, Cinder hosts outside `cinder-volume` get no Ceph or Huawei files (since 2026.1) |
+| [F34](#f34) | The upgrade removes the `keystone` container on every Keystone host before `keystone_api` starts (since 2026.2) |
+| [F35](#f35) | Every container is recreated at the first 2026.2 run (`/etc/localtime` mount gone, `TZ` added) (since 2026.2) |
+| [F36](#f36) | A service password changed in `passwords.yml` no longer reaches the Keystone user (since 2026.2) |
+| [F37](#f37) | An availability zone set in the inventory makes every run purge hosts from all AZ aggregates (since 2026.2) |
+| [F38](#f38) | Internal TLS with ProxySQL needs `proxysql-ca.pem` in `kolla_certificates_dir` (since 2026.2) |
 
 <a id="f1"></a>
 
@@ -185,7 +198,7 @@ under a systemd unit whose `ExecStop` carries the graceful timeout, for Docker a
 | | |
 |---|---|
 | **Finding** | **`reconfigure` = `deploy`** for 53 of the 54 roles that have a `tasks/reconfigure.yml` (only bifrost has its own logic). A reconfigure re-runs Keystone registration, DB creation/grants and the DB-sync bootstrap containers of the services. `bootstrap_neutron` is imported without any condition and runs on every `deploy` and `reconfigure`; `neutron_enable_rolling_upgrade` is read only by `upgrade.yml`. No task tests `kolla_action == "reconfigure"` alone, so `deploy` and `reconfigure` run the same tasks, which is what makes `deploy -e kolla_serial=N` the batchable form of a reconfigure ([F19](#f19)) |
-| **Evidence** | [CODE] `roles/*/tasks/reconfigure.yml` (e.g. `roles/nova-cell/tasks/reconfigure.yml:2-3`); `roles/neutron/tasks/deploy.yml:27-28`, `roles/neutron/tasks/bootstrap.yml:40-41`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/tasks/upgrade.yml:22-28`, `roles/neutron/defaults/main.yml:808` ([Repository architecture §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)). One-shot containers counted from the code: `-t nova` starts 6 on `control01` when cell0 is mapped and the cell is unchanged (API DB sync, `map_cell0`, `list_cells` ×3, cell DB sync: `nova.yml:49-55`, `roles/nova/tasks/bootstrap.yml:58-62`, `roles/nova/tasks/map_cell0.yml:2-42, :83-85`, `roles/nova-cell/tasks/bootstrap.yml:45-49`, `create_cells.yml:2-5`, `discover_computes.yml:9-11,5-6`, `get_cell_settings.yml:2-21`), and **since 2025.1**, 2 more on the first compute, `libvirt_version_check` and `nova_libvirt_script_check` (`roles/nova-cell/tasks/version-check.yml:9-27,86-104`); on `reconfigure -t neutron` the neutron role starts one, `bootstrap_neutron`, on the first `neutron-server` host (`roles/neutron/tasks/bootstrap_service.yml:20-21`). [NOT AVAILABLE] Totals for a run without a tag, which depend on the enabled services |
+| **Evidence** | [CODE] `roles/*/tasks/reconfigure.yml` (e.g. `roles/nova-cell/tasks/reconfigure.yml:2-3`); `roles/neutron/tasks/deploy.yml:27-28`, `roles/neutron/tasks/bootstrap.yml:40-41`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/tasks/upgrade.yml:5-6` (rolling upgrade only, since 2026.2) ([Repository architecture §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)). One-shot containers counted from the code: `-t nova` starts 6 on `control01` when cell0 is mapped and the cell is unchanged (API DB sync, `map_cell0`, `list_cells` ×3, cell DB sync: `nova.yml:49-55`, `roles/nova/tasks/bootstrap.yml:58-62`, `roles/nova/tasks/map_cell0.yml:2-42, :83-85`, `roles/nova-cell/tasks/bootstrap.yml:45-49`, `create_cells.yml:2-5`, `discover_computes.yml:9-11,5-6`, `get_cell_settings.yml:2-21`), and **since 2025.1**, 1 more on the first compute, `libvirt_version_check` (`roles/nova-cell/tasks/version-check.yml:9-27`; 2 in 2026.1, with `nova_libvirt_script_check`); on `reconfigure -t neutron` the neutron role starts one, `bootstrap_neutron`, on the first `neutron-server` host (`roles/neutron/tasks/bootstrap_service.yml:20-21`). [NOT AVAILABLE] Totals for a run without a tag, which depend on the enabled services |
 | **Why it matters** | A "reconfigure" applies schema migrations if the image tag moved, for Neutron too (`neutron-db-manage … upgrade head` for neutron and each enabled subproject, kolla `kolla/docker/neutron/neutron-server/extend_start.sh:5-13`). There is never a "config only" path except `genconfig` + `deploy-containers` (`kolla_ansible/cli/commands.py:128-140`, `:264-275`) |
 
 <a id="f6"></a>
@@ -427,13 +440,14 @@ agents still come after it.
 
 ### F25 — `kolla-ansible check` reports no unhealthy container and skips the node exporters
 
-**New in 22.2.0** [CODE]; the first part is fixed on `stable/2026.1` after the tag.
+**New in 22.2.0, still in 23.0.0** [CODE]; the first part is fixed on `stable/2026.1` after 22.2.0 and on
+`stable/2026.2` after 23.0.0 (commit `6a25bc9`).
 
 | | |
 |---|---|
-| **Finding** | **In 22.2.0, `kolla-ansible check` still reports missing and stopped containers, but never an unhealthy one.** The unhealthy test looks for `value.Status` in the container facts, which hold the engine's inspect data, where the health is under `State.Health.Status`; the filter finds nothing, so the task never fails. 2025.1 read `value.State.Health.Status`; the 2026.1 lint rework changed it, and commit `15ce366` on `stable/2026.1` restores it after the tag. Separately, the new `prometheus-node-exporters` role has an empty `check.yml`, so `check` says nothing about `prometheus_node_exporter` and `prometheus_cadvisor` |
+| **Finding** | **In 22.2.0 and 23.0.0, `kolla-ansible check` still reports missing and stopped containers, but never an unhealthy one.** The unhealthy test looks for `value.Status` in the container facts, which hold the engine's inspect data, where the health is under `State.Health.Status`; the filter finds nothing, so the task never fails. 2025.1 read `value.State.Health.Status`; the 2026.1 lint rework changed it, and commit `15ce366` on `stable/2026.1` restores it after the tag. Separately, the new `prometheus-node-exporters` role has an empty `check.yml`, so `check` says nothing about `prometheus_node_exporter` and `prometheus_cadvisor` |
 | **Evidence** | [CODE] `roles/service-check/tasks/main.yml:12-24` (missing or not running), `:26-40` (unhealthy, filter at `:31-32`); `library/kolla_container_facts.py:168-179` (inspect data per container); `roles/prometheus-node-exporters/tasks/check.yml` (only `---`); `kolla_ansible/cli/commands.py:526-537` (`Check`) ([Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md)) |
-| **Why it matters** | A monitoring job or a post-change step that relies on `kolla-ansible check` passes on 22.2.0 while a container reports unhealthy. Until a release after 22.2.0, read the health with `docker ps` (or `podman ps`) and the `(unhealthy)` status. Check for the community: make one container's health check fail and run `kolla-ansible check` on 22.2.0 and on a later tag |
+| **Why it matters** | A monitoring job or a post-change step that relies on `kolla-ansible check` passes on 23.0.0 while a container reports unhealthy. Until a release after 23.0.0, read the health with `docker ps` (or `podman ps`) and the `(unhealthy)` status. Check for the community: make one container's health check fail and run `kolla-ansible check` on 23.0.0 and on a later tag |
 
 <a id="f26"></a>
 
@@ -443,7 +457,7 @@ agents still come after it.
 
 | | |
 |---|---|
-| **Finding** | **`kolla-ansible prechecks` fails when the images come from `quay.io/openstack.kolla`, which is the default**, unless `--use-test-images` is given. The message says those images are meant only for testing. `deploy` and `upgrade` do not run this check. The prechecks also require ansible-core 2.19 or 2.20 and refuse EL9 hosts |
+| **Finding** | **`kolla-ansible prechecks` fails when the images come from `quay.io/openstack.kolla`, which is the default**, unless `--use-test-images` is given. The message says those images are meant only for testing. `deploy` and `upgrade` do not run this check. The prechecks also require ansible-core 2.20 or 2.21 and, **since 2026.2**, refuse Debian bookworm and CentOS hosts |
 | **Evidence** | [CODE] `roles/prechecks/tasks/registry_checks.yml:2-8`, imported by `roles/prechecks/tasks/main.yml:31-32`; `group_vars/all/common.yml:28-29` (`docker_registry: "quay.io"`, `docker_namespace: "openstack.kolla"`); `kolla_ansible/cli/commands.py:109`, `:121` (`--use-test-images` sets `kolla_test_images`); `roles/prechecks/vars/main.yml:4-5` (ansible-core) |
 | **Why it matters** | A cloud that never set its own registry fails its first 2026.1 `prechecks`. The fix is a decision, not a flag: run your own registry or mirror, or accept test images explicitly with `--use-test-images` |
 
@@ -456,7 +470,7 @@ agents still come after it.
 | | |
 |---|---|
 | **Finding** | **`merge_configs` and `merge_yaml` now render each source file, the operator's overrides in `/etc/kolla/config/` included, with Jinja's `lstrip_blocks=True`**, and mark it as a trusted template for the ansible-core 2.19 templating engine. An override that uses indented `{% if %}` or `{% for %}` lines renders without the spaces before those tags. When the merged file differs from the one 2025.1 rendered, `kolla_set_configs --check` reports a change and the first 2026.1 run restarts the container |
-| **Evidence** | [CODE] `action_plugins/merge_configs.py:28-31` (`trust_as_template`), `:164`, `:174-177` (`lstrip_blocks=True`); `action_plugins/merge_yaml.py:31-34`, `:104`, `:114-117`; `requirements.txt:14` (ansible-core 2.19.1 to 2.20) |
+| **Evidence** | [CODE] `action_plugins/merge_configs.py:23` (`trust_as_template`; since 2026.2 imported without fallback), `:156`, `:164-169` (`lstrip_blocks=True`); `action_plugins/merge_yaml.py:25`, `:95`, `:103-108`; `requirements.txt:14` (ansible-core 2.20 to 2.21) |
 | **Why it matters** | A restart at the first 2026.1 run with no change made by the operator can come from this. Run `genconfig` and compare the rendered files with the 2025.1 ones before the upgrade ([Predict and inspect a run](../operations/predict-a-run.md)) |
 
 <a id="f28"></a>
@@ -476,13 +490,15 @@ cloud; to be confirmed by the community.
 
 ### F29 — `enable_letsencrypt: true` drops the ACME routes in HAProxy
 
-**New in 22.2.0** [CODE]; known upstream as bug 2164956, fixed on `stable/2026.1` after the tag.
+**New in 22.2.0; no longer holds in 2026.2** [CODE]: 23.0.0 tests `enable_letsencrypt | bool` in the redirect
+template (`roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:53`) and in the Horizon frontends
+(`roles/horizon/defaults/main.yml:37,49,58,71`). Known upstream as bug 2164956. The 22.2.0 analysis is kept below.
 
 | | |
 |---|---|
 | **Finding** | **22.2.0 tests `enable_letsencrypt == 'yes'` in the HAProxy redirect template and in the Horizon frontends, while the default is now the boolean `false`.** An operator who sets the boolean `true` (`true` or unquoted `yes` in YAML) gets no ACME exemption on the HTTP redirect frontends and no `acme_client_back` routing in the Horizon frontends, so HTTP-01 challenges do not reach the ACME client. The quoted string `"yes"` still matches, and the other tests of the variable use `| bool`, for which `"yes"` is true |
-| **Evidence** | [CODE] `roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:53`; `roles/horizon/defaults/main.yml:37,49,58,71`; `group_vars/all/letsencrypt.yml:2` (default `false`), `:8`, `:13` (`| bool`); commit `bbca0928b` introduced the string test after 2025.1, commit `9c408e5af` on `stable/2026.1` replaces it ([Horizon](../components/horizon.md)) |
-| **Why it matters** | Certificates issued through Let's Encrypt are not renewed, and the failure shows only when they expire. On 22.2.0, set `enable_letsencrypt: "yes"` (quoted) or take a later tag |
+| **Evidence** | [CODE] 22.2.0 `roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:53` and `roles/horizon/defaults/main.yml:37,49,58,71`, which 23.0.0 changes; `group_vars/all/letsencrypt.yml:2` (default `false`), `:8`, `:13` (`| bool`); commit `bbca0928b` introduced the string test after 2025.1, commit `9c408e5af` on `stable/2026.1` replaces it ([Horizon](../components/horizon.md)) |
+| **Why it matters** | Certificates issued through Let's Encrypt are not renewed, and the failure shows only when they expire. On 22.2.0, set `enable_letsencrypt: "yes"` (quoted) or take a later tag; 23.0.0 is not affected |
 
 <a id="f30"></a>
 
@@ -533,10 +549,70 @@ inventory, not on a cloud; what `nova-manage` does is left for the community to 
 | **Evidence** | [CODE] `roles/cinder/defaults/main.yml:44-47`, `:58-61` (the computed groups); `roles/cinder/tasks/config.yml:12-23` (the Huawei and Ceph includes, gated on `groups['cinder-volume']` and `groups['cinder-backup']`); `roles/cinder/tasks/external_ceph.yml:2-15` (the `ceph/` directories); `roles/cinder/templates/cinder-volume.json.j2:9-22` (the Huawei entries, `optional` false when Huawei is on, and the `ceph` entry without `optional`); `inventory/multinode:283-301` (the new groups); kolla `kolla/docker/base/set_configs.py:154-155`, `:237-238` (`MissingRequiredSource`); commit `df63282b3` ("cinder: Change default destination for cinder-volume/backup containers", the same change as [F28](#f28)). Unchanged on `stable/2026.1` when the tree was read |
 | **Why it matters** | The documented way to combine LVM with Ceph or Huawei (the `-multiple` groups) leaves the LVM storage hosts without the files of the other backend. An inventory where every host of the `-multiple` groups is also in `cinder-volume` and `cinder-backup` is not affected. Check for the community: with LVM and Ceph on and the example inventory, whether `cinder_volume` on a `storage` host starts, and what `/etc/kolla/cinder-volume/ceph/` holds there ([Cinder](../components/cinder.md)) |
 
+<a id="f34"></a>
+
+### F34 — The upgrade removes the `keystone` container on every Keystone host before `keystone_api` starts
+
+**Since 2026.2** [CODE]; the length of the outage is left for the community to confirm.
+
+| | |
+|---|---|
+| **Finding** | **The Keystone API container is renamed `keystone_api` (service `keystone-api`, image `keystone-api`, config directory `/etc/kolla/keystone-api/`, log file `keystone-api.log`), and `upgrade` starts by removing the old `keystone` container.** The removal is the first task of `upgrade.yml`; `upgrade` always runs with `kolla_serial=0`, so every Keystone host removes its `keystone` container at the same time, then renders the config and starts `keystone_api` through the handlers. Between the two, no Keystone API answers. Only `upgrade` removes the old container: a `deploy` with the 2026.2 code leaves `keystone` running, and the precheck skips its port test when either container exists |
+| **Evidence** | [CODE] `roles/keystone/tasks/upgrade.yml:2-8` (remove `keystone`, `ignore_missing`), `:10-14` (config, check-containers); `roles/keystone/defaults/main.yml:3-11` (`keystone-api`, `keystone_api`); `roles/keystone/templates/keystone.conf.j2:7` (log file); `roles/keystone/tasks/precheck.yml:22-33`; `roles/keystone/tasks/loadbalancer.yml:3-7` (old HAProxy file removed); `kolla_ansible/cli/commands.py:300` (`kolla_serial`) |
+| **Why it matters** | Every OpenStack API call that needs a token fails during that window, cloud-wide. Plan the Keystone step of the upgrade as an outage. Scripts, monitoring checks and log collection that name the `keystone` container or `keystone.log` must follow the new names. Check for the community: time the window on a three-node Keystone, and see what a `deploy` (not `upgrade`) does when `keystone` still holds the port ([R36](../risk/risk-register.md#r36), [Q26](../troubleshooting/open-questions.md#q26)) |
+
+<a id="f35"></a>
+
+### F35 — Every container is recreated at the first 2026.2 run
+
+**Since 2026.2** [CODE]; which containers, and how long it takes per host, is left for the community to confirm.
+
+| | |
+|---|---|
+| **Finding** | **No role mounts `/etc/localtime` into its containers any more, and `kolla_container` adds a `TZ` variable to every container**, read on the host from `/etc/timezone` or the `/etc/localtime` link, `UTC` otherwise. A container created by 2026.1 has the mount and no `TZ`, so `compare_container` finds both its volumes and its environment changed, and the container is recreated. After an upgrade the new images restart the containers anyway; the point matters for containers the upgrade does not reach (a service not upgraded, a `--limit` that left hosts out), which the next `deploy` or `reconfigure` recreates |
+| **Evidence** | [CODE] `module_utils/kolla_container_worker.py:726-740` (`_get_host_timezone`), `:742-749` (`TZ` injected unless set), `:484-495` (`compare_environment`); `module_utils/kolla_docker_worker.py:125-128` (`compare_volumes`); no `/etc/localtime` mount in `ansible/roles/` (54 files mounted it in 2026.1) |
+| **Why it matters** | A run believed to change nothing restarts every container of the hosts it reaches, nova-compute and the Open vSwitch and OVN containers included. Run the first 2026.2 `deploy` or `reconfigure` as a full restart, host by host ([R26](../risk/risk-register.md#r26)) |
+
+<a id="f36"></a>
+
+### F36 — A service password changed in `passwords.yml` no longer reaches the Keystone user
+
+**Since 2026.2** [CODE].
+
+| | |
+|---|---|
+| **Finding** | **`update_keystone_service_user_passwords` now defaults to `false`**, so the Keystone registration of each service sets the user's password only when it creates the user. A password changed in `passwords.yml` is written into the service's configuration by the next `reconfigure`, but the Keystone user keeps its old password |
+| **Evidence** | [CODE] `group_vars/all/keystone.yml:19`; `roles/service-ks-register/tasks/main.yml:81-85` (`update_password: always` only when the variable is true, else `on_create`); `roles/magnum/tasks/register.yml:35` (same rule) |
+| **Why it matters** | The 2026.1 default updated every service password at each run, which invalidated tokens; the new default avoids that, but a password rotation now breaks the service's authentication unless the operator sets `update_keystone_service_user_passwords: true` for the run that applies it |
+
+<a id="f37"></a>
+
+### F37 — An availability zone set in the inventory makes every run purge hosts from all AZ aggregates
+
+**Since 2026.2** [CODE]; the effect on a real cloud is left for the community to confirm.
+
+| | |
+|---|---|
+| **Finding** | **`nova-cell` now manages host aggregates from the inventory** (`nova_compute_availability_zone`, `nova_compute_aggregates`), on every `deploy` and `reconfigure`. As soon as one compute has an AZ, a task loops over every Nova aggregate that has an AZ and sets its hosts to those the current cell's inventory places in it, with `purge_hosts: true`: hosts added by hand, and hosts of another cell, are removed. Aggregates named in `nova_compute_aggregates` are also purged of hosts the inventory does not list. Nothing runs while both variables are unset |
+| **Evidence** | [CODE] `roles/nova-cell/tasks/aggregate.yml:2-5` (map from the cell's compute hosts), `:23-51` (purge of every AZ aggregate), `:53-71`, `:78-95` (`purge_hosts: true`); `kolla_ansible/nova_filters.py:138-169`; `roles/nova-cell/tasks/deploy.yml:52-53`; `roles/nova-cell/tasks/reconfigure.yml:2-3`; `roles/nova-cell/defaults/main.yml:537,542` |
+| **Why it matters** | On a cloud whose aggregates were made by hand, or with several cells, the first run with one AZ in the inventory can take hosts out of their zones, which changes where the scheduler places new instances. Put every AZ host in the inventory before setting the first one ([R37](../risk/risk-register.md#r37), [Q27](../troubleshooting/open-questions.md#q27)) |
+
+<a id="f38"></a>
+
+### F38 — Internal TLS with ProxySQL needs `proxysql-ca.pem`
+
+**Since 2026.2** [CODE].
+
+| | |
+|---|---|
+| **Finding** | **When database internal TLS is on (`kolla_enable_tls_internal` with ProxySQL) and certificates are not externally managed, the loadbalancer precheck fails unless `proxysql-ca.pem` exists in `kolla_certificates_dir`, and the config step always copies that file.** In 2026.1 the file was optional. With intermediate certificates it must hold the intermediate CA |
+| **Evidence** | [CODE] `roles/loadbalancer/tasks/precheck.yml:99-121`; `roles/loadbalancer/tasks/copy-certs.yml:34-45`; `group_vars/all/database.yml:11` (`database_enable_tls_internal`) |
+| **Why it matters** | A 2026.1 cloud with internal TLS must create the file before the upgrade, or the prechecks fail, and a run without prechecks fails at the copy |
+
 ## Related
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md) — implementation limitations and bugs
-  found in `22.2.0`
+  found in `23.0.0`
 - [Open questions](../troubleshooting/open-questions.md) — among them
   [Q4](../troubleshooting/open-questions.md#q4), which F12 refers to
 - [What is not known](../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic

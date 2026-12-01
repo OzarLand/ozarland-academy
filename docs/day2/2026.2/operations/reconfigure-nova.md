@@ -69,10 +69,9 @@ kolla-ansible reconfigure -i multinode -t nova
   `roles/nova-cell/tasks/discover_computes.yml:9-24`, `roles/nova/tasks/deploy.yml:1`]. **Since 2026.1
   ([F32](../reference/findings.md#f32)):** the `create_cell_nova` one-shot runs on every run, since its condition is
   always true, and `update_cell` never runs, even when the URLs changed (`roles/nova-cell/tasks/create_cells.yml:7-63`).
-  **Since 2025.1:** two
-  one-shots from the new `nova_libvirt` image on the first compute (`libvirt_version_check`,
-  `nova_libvirt_script_check`, `roles/nova-cell/tasks/version-check.yml:8-27`,
-  `roles/nova-cell/tasks/version-check.yml:85-104`), and a hypervisor list through `kolla_toolbox` on the first conductor
+  **Since 2025.1:** a
+  one-shot from the new `nova_libvirt` image on the first compute (`libvirt_version_check`,
+  `roles/nova-cell/tasks/version-check.yml:8-27`; **since 2026.2** without `nova_libvirt_script_check`), and a hypervisor list through `kolla_toolbox` on the first conductor
   for every compute (`roles/nova-cell/tasks/config.yml:63-78`) [CODE].
 - **Restarts:** only the containers whose check reports a change
   ([§3](#3-what-changes-per-type-of-change-code)): `check-containers.yml` imports `service-check-containers`, which

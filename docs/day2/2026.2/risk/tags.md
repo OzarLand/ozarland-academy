@@ -94,7 +94,7 @@ architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteym
 > - **New and removed tags:** **since 2026.1**, `logs`, `kolla_toolbox`, `cron`, `fluentd` and
 >   `prometheus-node-exporters`; `influxdb`, `kuryr`, `redis`, `telegraf`, `venus` and `zun` select nothing any more.
 >   Since 2025.1: `valkey` has a play of its own (`site.yml:432-443`), the `swift` tag selects nothing, and
->   `nova-libvirt-version-check` and `nova-libvirt-script-check` are tags inside the nova-cell role
+>   `nova-libvirt-version-check` is a tag inside the nova-cell role (**since 2026.2** without `nova-libvirt-script-check`)
 >   ([§1](#1-where-tags-are-defined), [Tag index](tag-index.md)).
 
 > **The single most important rule:** a tag name does **not** describe the work a run performs. What runs depends on:
@@ -117,7 +117,7 @@ architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteym
 | **Role-level tags** in `roles:` | `- { role: neutron, tags: neutron }` (`site.yml:704-705`). memcached has `tags: [memcache, memcached]` (`:456`); letsencrypt `tags: letsencrypt` (`:411-412`); valkey `tags: valkey` (`:437-438`); **since 2026.1**, prometheus-node-exporters `tags: [prometheus, prometheus-node-exporters]` (`:491-492`) | every task of the role. No role has a meta dependency (no role under `ansible/roles/` has a `meta/` directory), so nothing else is pulled in |
 | **Task-level tags on `include_role`** | loadbalancer block: `include_role: {name: nova, tasks_from: loadbalancer}` with `tags: [nova, nova-api]` (`site.yml:318-325`) | the include statement only; see [§2.3](#23-include_role--tags-always-inside-the-haproxy-play-code) |
 | **`tags: always`** | gather-facts and group_by plays (`gather-facts.yml:26,62`, `site.yml:71`). `import_role: loadbalancer-config` in every one of the 35 `loadbalancer.yml` files; nova-cell's reaches it through `import_tasks: proxy_loadbalancer.yml` → looped `include_tasks: cell_proxy_loadbalancer.yml` → `import_role`, with `tags: always` at every level (`roles/nova-cell/tasks/loadbalancer.yml:57,95,133`; `proxy_loadbalancer.yml:19`; `cell_proxy_loadbalancer.yml:13`). `roles/opensearch/tasks/register.yml:8`. `rabbitmq-upgrade.yml:17` | runs regardless of `--tags`, unless the enclosing dynamic include is skipped |
-| **Tags inside roles** | `roles/nova/tasks/stop.yml:8` (`tags: nova`). `roles/service-rabbitmq/tasks/main.yml:7-8` (`tags: [service-rabbitmq]`). `roles/service-images-pull/tasks/main.yml:17-18`, `roles/rabbitmq/tasks/precheck.yml:115` (`rabbitmq-ha-precheck`), `roles/rabbitmq/tasks/version-check.yml:5` (`rabbitmq-version-check`). **Since 2025.1:** `roles/nova-cell/tasks/version-check.yml:7` (`nova-libvirt-version-check`) and `:84` (`nova-libvirt-script-check`). `roles/cron/tasks/main.yml:2-3` carries no tag | – |
+| **Tags inside roles** | `roles/nova/tasks/stop.yml:8` (`tags: nova`). `roles/service-rabbitmq/tasks/main.yml:7-8` (`tags: [service-rabbitmq]`). `roles/service-images-pull/tasks/main.yml:17-18`, `roles/rabbitmq/tasks/precheck.yml:115` (`rabbitmq-ha-precheck`), `roles/rabbitmq/tasks/version-check.yml:5` (`rabbitmq-version-check`). **Since 2025.1:** `roles/nova-cell/tasks/version-check.yml:7` (`nova-libvirt-version-check`; the `nova-libvirt-script-check` tag of 2026.1 is gone in 2026.2). `roles/cron/tasks/main.yml:2-3` carries no tag | – |
 | **Other playbooks** | `kolla-host.yml:14-15` (`baremetal`, role `openstack.kolla.baremetal`), `mariadb-backup.yml:9-10`, `mariadb-recovery.yml:9-10` (`mariadb`; **since 2026.1**, the files are named with a hyphen), `bifrost.yml:5-6` (`bifrost`) | – |
 
 The full per-play tag list is generated in [Generated inventory
@@ -132,10 +132,10 @@ letsencrypt play shows `TAGS: []` with task tag `letsencrypt` (listing lines 86-
 
 ## 2. Ansible 2.9 semantics that Kolla relies on
 
-The heading keeps its Ussuri name for stable links. Kolla-Ansible 2026.2 installs with ansible-core 2.19 (from 2.19.1)
-to 2.20 (`requirements.txt:14`). **Since 2026.1:** the version is checked again at run time, by the prechecks
+The heading keeps its Ussuri name for stable links. Kolla-Ansible 2026.2 installs with ansible-core 2.20 or 2.21
+(`requirements.txt:14`). **Since 2026.1:** the version is checked again at run time, by the prechecks
 (`roles/prechecks/vars/main.yml:4-5`, `roles/prechecks/tasks/package_checks.yml:22-32`). Everything below is read in
-ansible-core 2.21.7. Whether ansible-core 2.19 behaves the same is [NOT AVAILABLE] (not studied).
+ansible-core 2.21.7. Whether ansible-core 2.20 behaves the same is [NOT AVAILABLE] (not studied).
 
 ### 2.1 Dynamic `include_tasks` and tag inheritance [CODE]
 
@@ -169,9 +169,9 @@ more; `roles/common/` holds only an unused template (`roles/common/templates/kol
 The filter applies `--skip-tags` too (`taggable.py:103-116`), and there a tag written inside an included file does
 work: the included task carries it, so `--skip-tags rabbitmq-version-check` drops the RabbitMQ version check
 (`roles/rabbitmq/tasks/version-check.yml:2-102`, imported at `roles/rabbitmq/tasks/deploy.yml:2-3`) while `--tags
-rabbitmq-version-check` alone runs nothing of it [CODE]. The same holds for the two nova-cell checks: their own
-failure messages tell you to skip `nova-libvirt-version-check` or `nova-libvirt-script-check`
-(`roles/nova-cell/tasks/version-check.yml:73-74,118-119`).
+rabbitmq-version-check` alone runs nothing of it [CODE]. The same holds for the nova-cell check: its own
+failure message tells you to skip `nova-libvirt-version-check` (`roles/nova-cell/tasks/version-check.yml:73-74`);
+**since 2026.2** the `nova-libvirt-script-check` of 2026.1 is gone.
 
 ### 2.2 Handlers ignore tags [CODE]
 
@@ -489,7 +489,7 @@ its own container only ([§2.4](#24-loop-notify-is-gone-since-20251-code)). The 
 | mariadb | Bootstrap MariaDB cluster (listen: first container, port, WSREP, then `mariadb_bootstrap_restart` group) → Restart MariaDB on existing cluster members (`group_by: mariadb_restart`) → Start MariaDB on new nodes (`group_by: mariadb_start`); **since 2026.1:** no clustercheck handler | the two `group_by` handlers now `listen` to `Restart mariadb container`, the name the shared check step notifies; the restart itself is in the `mariadb.yml` restart plays, `serial: "33%"`, waiting for port + WSREP `Synced` | `roles/mariadb/handlers/main.yml:2-74`, `mariadb.yml:19-55`, `roles/mariadb/tasks/restart_services.yml:2-53`, [B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order) |
 | rabbitmq | Restart rabbitmq container (`group_by: <project>_restart`) | the restart play drains the node (`rabbitmq_upgrade drain`), restarts it and waits with `rabbitmqctl wait`, `serial: "33%"` | `roles/rabbitmq/handlers/main.yml:2-4`, `rabbitmq.yml:31-51`, `roles/rabbitmq/tasks/restart_services.yml:10-51`, [B §2.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#25-handlers-ansiblerolesrabbitmqhandlersmainyml-in-definition-order) |
 | etcd | Bootstrap etcd on new cluster → Look up the cluster leader → Bootstrap etcd on new services → Upgrade etcd non-leaders (upgrade only) → Rolling restart of etcd non-leaders (`% 4` loop) → Restart etcd leader → Remove deleted members | every handler is an `include_tasks` with `listen`; the restart itself is `roles/etcd/tasks/restart_services.yml` (restart, wait for the client port, `etcdctl endpoint health`) | `roles/etcd/handlers/main.yml:1-68`, `roles/etcd/tasks/restart_services.yml:2-42` |
-| keystone | (Init keystone database upgrade, upgrade only) → Restart keystone-ssh → Restart keystone-fernet → Restart keystone → Restart keystone-httpd (since 2026.1) → (Finish keystone database upgrade, upgrade only) | all hosts at once | `roles/keystone/handlers/main.yml:5-106`, [B §3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-roleskeystonehandlersmainyml2-3) |
+| keystone | (Init keystone database upgrade, upgrade only) → Restart keystone-ssh → Restart keystone-fernet → Restart keystone-api (named `keystone` before 2026.2) → Restart keystone-httpd (since 2026.1) → (Finish keystone database upgrade, upgrade only) | all hosts at once | `roles/keystone/handlers/main.yml:5-106`, [B §3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-roleskeystonehandlersmainyml2-3) |
 | nova | Restart nova-super-conductor → nova-scheduler → nova-api → nova-metadata | skipped on upgrade when `nova_safety_upgrade` | `roles/nova/handlers/main.yml:2-68` |
 | nova-cell | Restart nova-conductor → novncproxy → spicehtml5proxy → serialproxy → nova-ssh → **nova-libvirt** (retries 5; with `libvirt_enable_sasl`, default `true`, notifies the two next) → Checking libvirt container is ready → Create libvirt SASL user → Reload libvirtd (host service, notified from `external_ceph.yml`) → nova-compute → nova-compute-ironic → fake → Wait for nova-compute services (upgrade only) | libvirt is restarted **before** nova-compute when both changed | `roles/nova-cell/handlers/main.yml:2-221`, `roles/nova-cell/defaults/main.yml:639` |
 | neutron | one handler per agent/server; L3 agent: stopped agents started first, then running agents in host-list order, each loop item preceded by a `neutron_l3_agent_failover_delay` pause (default `0`: no spacing, `roles/neutron/defaults/main.yml:703`) | L3 agent only | `roles/neutron/handlers/main.yml:112-179` |

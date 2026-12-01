@@ -68,11 +68,11 @@ formatting changed), and `site.yml` imports it after the Open vSwitch and OVN pl
   `kolla-ansible deploy -t nova -e kolla_serial=N`, which runs the same tasks ([F19](../reference/findings.md#f19);
   [Write config first, apply in controlled batches
   §1.2](../operations/controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure)).
-- **Two new checks before the cell role runs**, imported first by `roles/nova-cell/tasks/deploy.yml:6-7`: a libvirt
-  version check that fails the play on a downgrade of `nova_libvirt` (tag `nova-libvirt-version-check`), and a check
-  that the `nova_libvirt` image contains `kolla_nova_libvirt_start` (tag `nova-libvirt-script-check`); both start
-  one-shot containers from the new image, `run_once`, on the first compute
-  (`roles/nova-cell/tasks/version-check.yml:2-77`, `roles/nova-cell/tasks/version-check.yml:79-121`).
+- **A check before the cell role runs**, imported first by `roles/nova-cell/tasks/deploy.yml:6-7`: a libvirt
+  version check that fails the play on a downgrade of `nova_libvirt` (tag `nova-libvirt-version-check`); it starts a
+  one-shot container from the new image, `run_once`, on the first compute (`roles/nova-cell/tasks/version-check.yml:2-77`).
+  **Since 2026.2** the second check of 2026.1, that the image contains `kolla_nova_libvirt_start` (tag
+  `nova-libvirt-script-check`), is gone.
 - **virtlogd now runs inside `nova_libvirt`:** its command is `kolla_nova_libvirt_start`
   (`roles/nova-cell/templates/nova-libvirt.json.j2:2`), and `qemu.conf` sets `stdio_handler = "logd"`; `libvirtd.conf`
   adds `max_workers` and `max_client_requests` (`roles/nova-cell/templates/libvirtd.conf.j2:36-37`,
@@ -131,7 +131,7 @@ check around a run and what stays open; the two service cards follow them.
   rolling run on failures with `nova_cell_max_fail_percentage` or `kolla_max_fail_percentage`: [Write config first,
   apply in controlled batches §1.3](../operations/controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)
 - **Scenario (`nova-bootstrap`, `nova-reload`, `nova-online-data-migrations` (with their `-api-`/`-cell-` variants),
-  `nova-refresh-scheduler-cell-cache`, and the new `nova-libvirt-version-check` and `nova-libvirt-script-check`):** the
+  `nova-refresh-scheduler-cell-cache`, and `nova-libvirt-version-check`):** the
   plays themselves: [Nova deep dive §4](nova-deep-dive.md#4-the-nova-plays-step-by-step-ansiblenovayml)
 - **Add a compute:** [Add a compute node](../operations/add-a-compute-node.md)
 

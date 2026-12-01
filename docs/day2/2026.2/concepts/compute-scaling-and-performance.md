@@ -75,7 +75,7 @@ Which Kolla-Ansible 2026.2 operations grow with the number of compute nodes, why
 > **[NOT AVAILABLE]** are defined once, in [Evidence labels](../start/conventions.md#evidence-labels). Here
 > [NOT AVAILABLE] covers, for example, task-result totals and wall times. Citations that start with `lib/ansible/` are
 > read in ansible-core 2.21.7, the version studied for 2026.1 (`requirements.txt:14` accepts 2.19.1 to 2.20 and
-> `roles/prechecks/vars/main.yml:4-5` accepts 2.19 to 2.20; 2.19 is not studied).
+> `roles/prechecks/vars/main.yml:4-5` accepts 2.20 to 2.21; 2.20 is not studied).
 
 ---
 
@@ -131,9 +131,9 @@ tasks are counted at run time; the sources do not give them [NOT AVAILABLE].
     `roles/nova-cell/tasks/wait_discover_computes.yml:26-61`, `get_cell_settings.yml:2-21`,
     `discover_computes.yml:4-24`);
   - one `stat` of `vendordata.json` on the deploy host (`roles/nova-cell/tasks/config.yml:44-49`);
-  - **since 2025.1**, three version-check steps on the first compute itself: the one-shot `libvirt_version_check`
-    container, the image digest read through `service-image-info` and the one-shot `nova_libvirt_script_check`
-    container (`roles/nova-cell/tasks/version-check.yml:9-27,36-39,86-104`;
+  - two version-check steps on the first compute itself: the one-shot `libvirt_version_check` container and the
+    image digest read through `service-image-info` (`roles/nova-cell/tasks/version-check.yml:9-27,36-39`; **since
+    2026.2** the one-shot `nova_libvirt_script_check` container of 2026.1 is gone;
     `roles/service-image-info/tasks/main.yml:2-15`, `defaults/main.yml:3`).
 - The four plays that replace the `common` role are not part of a `-t nova` run: they have their own plays, tagged
   `common`, `logs`, `kolla_toolbox`, `cron` and `fluentd` (`site.yml:84-140`), and the nova-cell role has no `meta`
@@ -269,7 +269,7 @@ Scope legend:
 | `logs`, `kolla_toolbox`, `cron`, `fluentd` config + check (the 2025.1 `common` role) | `config.yml` and `check-containers.yml` of each role, `roles/logs/tasks/main.yml` | every host of the four plays (`site.yml:84-140`) | H × 21 invocations ([§2](#2-work-per-compute-host-read-from-the-task-files)) | N | 3 container checks (`docker exec` each) + 16 templates/files + the log volume and its link | `--limit` batches; any service tag (e.g. `-t nova`) skips the four plays. **Since 2026.1:** `-t common` runs only the `logs` and `kolla_toolbox` plays; `cron` and `fluentd` need their own tags (`site.yml:92-94`, `:107-109`, `:122-123`, `:137-138`) |
 | `nova-cell` config | `roles/nova-cell/tasks/config.yml` | computes + conductors | C × 24 invocations (19 in `config.yml`, 5 in `config-host.yml` with its `module-load` include, [§2](#2-work-per-compute-host-read-from-the-task-files)) | C | `merge_configs` renders `nova.conf.j2` **on the deploy host for every compute**; per-item template loops | Deploy-host CPU (more cores, fewer forks than cores × ~2); `--limit` |
 | **New:** hypervisor list for `compute_id` | `roles/nova-cell/tasks/config.yml:51-115` (list at `:63-78`) | each compute, **delegated to the first conductor** | C on one controller | C calls × ~C entries each | each call is an `ansible` run inside `kolla_toolbox` on control01 (`library/kolla_toolbox.py:371-435`; **since 2026.1:** each call is now five `exec_run` calls, at `:369`, `:290`, `:392`, `:323` and `:413`, plus one `put_archive` at `:307-310`, where 2025.1 made one `ansible localhost` exec), up to `forks` at once, and one Nova API request listing every hypervisor; no `run_once`, no `failed_when` | none in the code. `--limit` bounds the number of calls, not the size of each answer. Also runs in `genconfig` (`roles/nova-cell/tasks/main.yml:2-3` includes `config.yml`); a failed call fails that compute ([to be confirmed by the community](#to-be-confirmed-by-the-community)) |
-| **New:** libvirt version check | `roles/nova-cell/tasks/version-check.yml` | computes; first compute for the `run_once` steps | C (container facts) + D (two one-shot containers, one image read) | C | each one-shot container is created, run and removed on the first compute (`roles/nova-cell/tasks/version-check.yml:9-27,86-104`); the version read inside `nova_libvirt` runs only where the image differs (`roles/nova-cell/tasks/version-check.yml:51-62`) | skip with `--skip-tags nova-libvirt-version-check,nova-libvirt-script-check` (`roles/nova-cell/tasks/version-check.yml:7,84`) when you know the image is right; tag names from the [tag index](../risk/tag-index.md) |
+| **New:** libvirt version check | `roles/nova-cell/tasks/version-check.yml` | computes; first compute for the `run_once` steps | C (container facts) + D (one one-shot container, one image read; two containers in 2026.1) | C | the one-shot container is created, run and removed on the first compute (`roles/nova-cell/tasks/version-check.yml:9-27`); the version read inside `nova_libvirt` runs only where the image differs (`roles/nova-cell/tasks/version-check.yml:51-62`) | skip with `--skip-tags nova-libvirt-version-check` (`roles/nova-cell/tasks/version-check.yml:7`) when you know the image is right; tag names from the [tag index](../risk/tag-index.md) |
 | `nova-cell` check-containers | `check-containers.yml` → `service-check-containers` | computes | C×S (3 containers) | 3C `docker exec` | `kolla_set_configs --check` starts a Python process in each container | – |
 | Compute registration wait | `nova-cell/tasks/wait_discover_computes.yml` | first compute of each batch, delegated to conductor | D per batch | up to 21 attempts with 20 × 10 s of sleep per batch; **multiplied by the number of batches when `kolla_serial` is used** | waits until *all* computes of the batch appear in `compute service list` | Keep batches large for this play, or run it once at the end |
 | `discover_hosts --by-service` | `discover_computes.yml` | conductor[0] | D per batch | cell size (it scans services) | one nova-manage call per batch | – |

@@ -322,12 +322,12 @@ lower value is compared with the failures of the current batch only: ansible-cor
 
 **Since 2025.1: libvirt version checks** [CODE]. `deploy.yml` and `upgrade.yml` first import `version-check.yml`
 (`roles/nova-cell/tasks/deploy.yml:6-7`, `roles/nova-cell/tasks/upgrade.yml:2-3`). With the libvirt container enabled it
-starts two one-shot containers from the configured `nova_libvirt` image, `run_once` on the first compute: one reads
-`libvirtd --version`, the other looks for `/usr/local/bin/kolla_nova_libvirt_start` (`version-check.yml:9-27,86-104`).
-The run fails on every host (`any_errors_fatal`) when a compute whose `nova_libvirt` runs another image has a newer
-libvirt than the new image (`:51-77`), and fails when the image lacks the start script (`:106-121`). The two blocks
-carry the tags `nova-libvirt-version-check` and `nova-libvirt-script-check`, which the failure messages tell the
-operator to skip (`:7,84`). The one-shots run on the first compute even under `--limit`, because `run_once` with
+starts a one-shot container from the configured `nova_libvirt` image, `run_once` on the first compute, that reads
+`libvirtd --version` (`version-check.yml:9-27`). The run fails on every host (`any_errors_fatal`) when a compute whose
+`nova_libvirt` runs another image has a newer libvirt than the new image (`:51-77`). The block carries the tag
+`nova-libvirt-version-check`, which the failure message tells the operator to skip (`:7,73-74`). **Since 2026.2** the
+second one-shot of 2026.1, which looked for `/usr/local/bin/kolla_nova_libvirt_start` in the image (tag
+`nova-libvirt-script-check`), is gone. The one-shots run on the first compute even under `--limit`, because `run_once` with
 `delegate_to` targets that host ([Tags §2.5](../risk/tags.md#25-run_once-with-serial-code)).
 
 **Bootstrap one-shots** (unchanged). `nova_api_bootstrap` and `nova_cell_bootstrap` run with `KOLLA_UPGRADE` set on

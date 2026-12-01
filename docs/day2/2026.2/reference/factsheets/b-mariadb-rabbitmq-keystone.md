@@ -796,7 +796,7 @@ Relevant globals (`ansible/group_vars/all/`; in 2025.1 they were in the single `
 | 1 | Init keystone database upgrade | `init_upgrade_database` container, `KOLLA_UPGRADE`, `run_once`, only when `kolla_action == upgrade` and the host is `groups['keystone'][0]` | `roles/keystone/handlers/main.yml:5-27` |
 | 2 | Restart keystone-ssh container | `recreate_or_restart_container`. All notified hosts in the batch **in parallel** | `roles/keystone/handlers/main.yml:29-41` |
 | 3 | Restart keystone-fernet container | same | `roles/keystone/handlers/main.yml:43-55` |
-| 4 | Restart keystone container | same: **no rolling, no wait for port or health** | `roles/keystone/handlers/main.yml:57-69` |
+| 4 | Restart keystone-api container (since 2026.2; `keystone` before) | same: **no rolling, no wait for port or health** | `roles/keystone/handlers/main.yml:57-69` |
 | 5 | Restart keystone-httpd container | **Since 2026.1.** Same; notified only where federation is on | `roles/keystone/handlers/main.yml:71-83` |
 | 6 | Finish keystone database upgrade | `finish_upgrade_database`, `KOLLA_FINISH_UPGRADE`, `run_once`, `kolla_action == upgrade`. No host guard: it relies on being notified only on `groups['keystone'][-1]` (`roles/keystone/tasks/upgrade.yml:41-45`) | `roles/keystone/handlers/main.yml:85-106` |
 
