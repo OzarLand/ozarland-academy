@@ -269,7 +269,7 @@ Both should print nothing.
   image sets with identical software); the result is not a supported path.
 - **Do not edit Deployments, StatefulSets or image fields of service CRs by
   hand** to "help" the update: the operators overwrite them
-  (see [why manual changes are reverted](../concepts/03-operators-crds-and-reconciliation.md)).
+  (see [why manual changes are reverted](../../concepts/operators-crds-and-reconciliation.md)).
 - **Do not delete PVCs or the Galera/RabbitMQ custom resources** to unblock
   a stage. That turns a stalled update into data loss.
 - Deleting a failed Job is safe only for Jobs the operator recreates

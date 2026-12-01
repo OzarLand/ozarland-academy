@@ -1,35 +1,53 @@
 ---
 title: "Operators, CRDs and reconciliation"
-description: "The previous document covered the standard Kubernetes objects. None of them knows what Keystone is."
+description: "What an operator does, how the OpenStack operators are layered, and how a change of OpenStackControlPlane reaches a pod, read in the operator sources."
+tags: [operators, reconciliation, controlplane, webhooks, conditions]
+remember:
+  - "Write at the top (<code>OpenStackControlPlane</code>), read everywhere: the template of each section is copied whole into the service resource. <span class=\"ev ev-code\">CODE</span>"
+  - "A changed input changes the <code>CONFIG_HASH</code> of the pod template, and the pods roll; an unchanged one rolls nothing. <span class=\"ev ev-code\">CODE</span>"
+  - "A shared input (the password Secret, the CA bundle) is an input of every service that reads it: changing it rolls all of them. <span class=\"ev ev-code\">CODE</span>"
+  - "The bridge to OpenStack is one-way: a password changed in <code>osp-secret</code> never reaches the existing Keystone user. <span class=\"ev ev-code\">CODE</span>"
+quiz:
+  - q: "You edit <code>KeystoneAPI/keystone</code> directly. What happens to your change?"
+    options: ["It stays: the service resource is yours", "openstack-operator copies the Keystone template over it at its next reconcile"]
+    answer: 1
+    explain: "The template of the section is deep-copied into the spec of the service resource at every reconcile <span class=\"ev ev-code\">CODE</span>; on the lab within about three seconds <span class=\"ev ev-lab\">LAB</span>."
+    see: "the-operator-hierarchy-in-this-lab"
+  - q: "Does a configuration change restart only the pods of the service you changed?"
+    options: ["Always", "Yes for a section's own fields; a shared input such as <code>osp-secret</code> or the CA bundle rolls every service that reads it"]
+    answer: 1
+    explain: "Each service hashes its own inputs, and the password Secret and the CA bundle are inputs of many services <span class=\"ev ev-code\">CODE</span>."
+    see: "how-a-change-propagates"
+  - q: "You change the Nova password in <code>osp-secret</code>. Does the Keystone user <code>nova</code> get the new password?"
+    options: ["Yes, at the next reconcile of KeystoneService", "No: the operator finds the existing user and does not change its password"]
+    answer: 1
+    explain: "<code>CreateUser</code> in lib-common reuses an existing user and leaves its password (\"TODO support PWD change\") <span class=\"ev ev-code\">CODE</span>."
+    see: "kubernetes-resource-versus-openstack-resource"
+  - q: "In what order does the control plane operator create the services in a normal reconcile?"
+    options: ["It waits for each service to be ready before the next", "Infrastructure first (CAs, DNS, RabbitMQ, Galera, Memcached, OVN), then the services in a fixed order, without waiting for each to be ready"]
+    answer: 1
+    explain: "Each service step returns without requeue even when its resource is not ready yet, so all services are created in one pass <span class=\"ev ev-code\">CODE</span>."
+    see: "the-order-of-one-reconcile"
 ---
 
 # Operators, CRDs and reconciliation
 
-<img src="../../assets/images/S6-reconciliation.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Kest watch a brass arm place a crate back in its marked slot, below a wall plan that shows three crates in three slots.">
+The standard Kubernetes objects of the previous page do not know what Keystone is. This page explains the layer that
+does: the operators and their custom resources, as the `18-stable` build implements them.
 
-> Status: aligned with the lab deployed on 2026-11-12 (OKD 4.22.0-okd-scos.10, operators 18-stable); explanatory page, commands spot-checked against the validated guides
+> [!NOTE]
+> **Key answers**
+>
+> - **One pass, all services:** `OpenStackControlPlane` reconciles the infrastructure, then every enabled service, in a
+>   fixed order but without waiting for each to be ready [CODE] ([The order of one reconcile](#the-order-of-one-reconcile)).
+> - **Templates are copied whole:** a field of a service resource that the template also has is set back at every
+>   reconcile [CODE] ([The operator hierarchy](#the-operator-hierarchy-in-this-lab)).
+> - **Rolling is decided by a hash:** `CONFIG_HASH` in the pod template; a shared input such as `osp-secret` rolls every
+>   service that reads it [CODE] ([How a change propagates](#how-a-change-propagates)).
+> - **The bridge to OpenStack is one-way:** an existing Keystone user keeps its password [CODE]
+>   ([Kubernetes resource versus OpenStack resource](#kubernetes-resource-versus-openstack-resource)).
 
-## In short
-
-- A CRD adds a new object type to the Kubernetes API (`KeystoneAPI`, `Galera`,
-  `OpenStackControlPlane`...). A custom resource (CR) is one object of such a
-  type.
-- An operator is a program running in a pod. It watches CRs and, in a loop
-  that never stops, makes the cluster match their `spec`: this is
-  *reconciliation*. It reports what it sees in the CR `status` conditions.
-- Operators are layered: you edit one object, `OpenStackControlPlane`, and
-  the change goes down to service CRs, then to Deployments and StatefulSets,
-  then to pods.
-- **Write at the top, read everywhere.** A manual edit of anything below the
-  top is treated as drift and reverted.
-- A configuration change always restarts the pods of the affected service,
-  and only those.
-
-The [previous document](02-kubernetes-building-blocks.md) covered the standard
-Kubernetes objects. None of them knows what Keystone is. This document explains
-the layer that does: operators and their custom resources.
-
-Command blocks are **[READ-ONLY]** unless labelled otherwise.
+<img src="../assets/images/S6-reconciliation.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Kest watch a brass arm place a crate back in its marked slot, below a wall plan that shows three crates in three slots.">
 
 ## CRD and custom resource
 
@@ -104,19 +122,22 @@ create/update Deployment and Services            -> conditions DeploymentReady, 
 all of the above True?                           -> condition Ready
 ```
 
-Each step that cannot complete sets its condition to `False` with a message,
-and the function returns; it will run again when something it watches changes.
+Each step that cannot complete sets its condition to `False` with a message, and the function returns; it will run
+again when something it watches changes. For Keystone the steps are in
+`keystone-operator/internal/controller/keystoneapi_controller.go:1009-1468`, and the objects whose changes wake it are
+listed in `keystone-operator/internal/controller/keystoneapi_controller.go:400-412` [CODE].
 
 The set of conditions differs per service; read them from the CR rather than
 from memory. The full list seen on the lab is in
-[Inspect service status](../operations/01-inspect-service-status.md).
+[Inspect service status](../docs/operations/01-inspect-service-status.md).
 
 Two properties follow, and they explain most of the behaviour you will observe:
 
 - **Level-triggered, not edge-triggered.** The operator does not react to "the
   user changed X"; it reacts to "the world differs from the spec". It does not
   matter how the difference appeared (an edit, a crash, a deletion).
-- **Idempotent.** Reconciling an already-correct CR changes nothing.
+- **Idempotent.** Reconciling an already-correct CR changes nothing: the objects are written with `CreateOrPatch`,
+  which sends nothing when they already match (`lib-common/modules/common/deployment/deployment.go:59-68`) [CODE].
 
 ## Status conditions: the operator talking to you
 
@@ -147,7 +168,12 @@ What you find on the `OpenStackControlPlane` CR:
   `OpenStackControlPlaneNovaReady`...
 - For services with a Route, an `OpenStackControlPlaneExpose<Service>Ready`
   condition.
-- No condition at all for a disabled service.
+- No condition at all for a disabled service: disabling removes them
+  (`openstack-operator/internal/openstack/keystone.go:36-37`) [CODE].
+
+The `Ready` condition itself is set at the end of every pass: true when all the other conditions are true, otherwise a
+copy of the highest-priority one that is not
+(`openstack-operator/internal/controller/core/openstackcontrolplane_controller.go:190-214`) [CODE].
 
 Besides `True` and `False`, a condition can be `Unknown`: the operator has not
 reached that step yet, so look at an earlier one.
@@ -156,7 +182,7 @@ reached that step yet, so look at an earlier one.
 
 Operators are layered. From the outside in (OLM, the OKD component that
 installs the operators, is described in
-[OKD in brief](07-okd-in-brief.md#operator-lifecycle-manager)):
+[OKD in brief](okd-in-brief.md#operator-lifecycle-manager)):
 
 ```text
 Operator Lifecycle Manager (OLM, part of OKD)
@@ -192,9 +218,35 @@ The single rule that keeps you out of trouble:
 
 > **Write at the top (`OpenStackControlPlane`), read everywhere.**
 
-Service CRs are themselves managed objects: `openstack-operator` owns them and
-overwrites their `spec` from the control plane CR (within about three seconds
-on the lab).
+Service CRs are themselves managed objects: `openstack-operator` owns them
+(`openstack-operator/internal/openstack/keystone.go:155`) and copies the whole template of the section into their
+`spec` at every reconcile (`openstack-operator/internal/openstack/keystone.go:130-138`) [CODE]. On the lab a manual edit
+was overwritten within about three seconds [LAB: 2026-11-11].
+
+## The order of one reconcile
+
+One reconcile of `OpenStackControlPlane` runs these steps in this order
+(`openstack-operator/internal/controller/core/openstackcontrolplane_controller.go:141-409`) [CODE]:
+
+1. Add the finalizer on a new object and return (`:229-233`).
+2. Find or create the `OpenStackVersion` and wait until it is initialized, so that every image is known (`:234-288`).
+3. Create the `OpenStackBackupConfig` of the control plane (`:290-301`).
+4. If no minor update is in progress, run the normal reconcile (`:303-315`); otherwise run the update sequence of
+   [OpenStack version and minor update](../docs/lifecycle/01-openstack-version-and-minor-update.md) (`:317-408`).
+
+The normal reconcile (`:470-760`) handles the infrastructure first: CAs, DNS, RabbitMQ, Galera, Memcached and the OVN
+databases (`:520-562`). It then sets the condition `OpenStackControlPlaneInfrastructureReady` (`:564-598`). With the
+annotation `core.openstack.org/deployment-stage: infrastructure-only` it stops there (`:601-604`). Otherwise it goes on
+with Keystone, Placement, Glance, Cinder, Neutron, Nova, Heat, Ironic, the OpenStack client, Manila, Horizon,
+Telemetry, Barbican, Redis, Octavia, Designate, Swift, the test operator, Instance HA and Watcher (`:606-747`).
+
+A step stops the pass only on an error or an explicit requeue. A service that is not ready yet does neither: its step
+mirrors the condition of the service resource and returns (`openstack-operator/internal/openstack/keystone.go:176-200`)
+[CODE]. So all the enabled services are created in the first pass, and they come up in parallel; the order above is the
+order of creation, not a chain of waits.
+
+A disabled section is a step too: its service resource is deleted (`openstack-operator/internal/openstack/keystone.go:32-39`)
+[CODE]. See [Enable a service](../docs/operations/05-enable-a-service.md).
 
 ## How a change propagates
 
@@ -256,27 +308,29 @@ hash of the inputs into the pod template (`CONFIG_HASH` environment variable):
 when the configuration changes, the hash changes, the template changes, and
 Kubernetes performs a rolling replacement.
 
-**A configuration change is therefore always a pod restart of the affected
-service**, and only of that service.
+**A configuration change is therefore always a pod restart of the services whose inputs changed.** For a field of one
+section, that is the service of that section. An input shared by several services rolls all of them: the password
+Secret and the CA bundle are hashed into the inputs of each service that reads them
+(`keystone-operator/internal/controller/keystoneapi_controller.go:934-936,979-980`) [CODE].
 
-Verification from inside the new pod (for Nova the snippet is mounted as
-`/etc/nova/nova.conf.d/02-nova-override.conf`):
+Verification from inside the new pod (for Nova the snippet is copied to `/etc/nova/nova.conf.d/02-nova-override.conf`,
+`nova-operator/templates/nova/metadata/config/nova-metadata-config.json:17-18`) [CODE]:
 
 ```bash
 oc exec -n openstack nova-api-0 -c nova-api-api -- grep -r '^debug' /etc/nova/nova.conf.d/
 ```
 
-One limit to remember: the operator does not validate the content of
-`customServiceConfig`. A wrong value is accepted and shows up later as a pod
+One limit to remember: the operator does not validate the content of `customServiceConfig`. It is copied as text into
+`custom.conf` (`keystone-operator/internal/controller/keystoneapi_controller.go:1537-1540`) [CODE]. A wrong value is accepted and shows up later as a pod
 that does not start or an API that fails; see
-[Pod pending or crash loop](../troubleshooting/pod-pending-or-crashloop.md).
+[Pod pending or crash loop](../docs/troubleshooting/pod-pending-or-crashloop.md).
 
 ## Why manual edits of managed objects do not stick
 
 Because reconciliation is level-triggered, an operator treats your manual edit
 of an object it owns as drift:
 
-| You do | What happens (observed on the lab) |
+| You do | What happens on the lab [LAB: 2026-11-11] |
 |---|---|
 | `oc delete pod keystone-<hash>` | The ReplicaSet creates a replacement at once. This is the normal way to restart one pod |
 | `oc scale deployment keystone --replicas=2` | Back to the CR value in under a second |
@@ -298,12 +352,12 @@ cases are worse than an immediate revert:
 Manual edits are therefore not only ineffective but dangerous: they create a
 state that nobody declared and that disappears at an unpredictable moment. The
 experiments are in
-[Manual changes reverted](../troubleshooting/manual-changes-reverted.md).
+[Manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md).
 
-There is no general "pause reconciliation" switch. Scaling an operator
-Deployment to zero does not hold either: it comes back within seconds, because
-the `OpenStack` initialization resource owns it. The supported way to stop one
-operator is `operatorOverrides` with `replicas: 0` in that resource, an
+There is no general "pause reconciliation" switch. Scaling an operator Deployment to zero does not hold either: it
+came back within seconds on the lab [LAB: 2026-11-11], because the `OpenStack` initialization resource owns it. The
+way to stop one operator is `operatorOverrides` with `replicas: 0` in that resource
+(`openstack-operator/api/operator/v1beta1/openstack_types.go:179-195`) [CODE], an
 emergency measure (nothing repairs that service meanwhile), not an operating
 procedure.
 
@@ -400,13 +454,17 @@ any `openstack endpoint create` in a playbook.
 The bridge is one-way: the operator does not watch the Keystone database. Two
 consequences:
 
-- On the lab an endpoint URL changed with `openstack endpoint set` stayed
-  wrong for minutes and was only put back when the operator reconciled the
-  `KeystoneEndpoint` again.
-- Changing a service password in `osp-secret` re-renders the configuration
-  but does not change the Keystone user
-  ([Passwords and secrets](../operations/07-passwords-and-secrets.md)).
+- On the lab an endpoint URL changed with `openstack endpoint set` stayed wrong for minutes and was only put back when
+  the operator reconciled the `KeystoneEndpoint` again [LAB: 2026-11-11]. The controller of `KeystoneService` watches
+  only its own resources (`keystone-operator/internal/controller/keystoneservice_controller.go:252-256`) [CODE].
+- Changing a service password in `osp-secret` re-renders the configuration but does not change the Keystone user:
+  `CreateUser` finds the existing user and keeps it as it is (`lib-common/modules/openstack/user.go:58-61`, "TODO
+  support PWD change") [CODE]
+  ([Passwords and secrets](../docs/operations/07-passwords-and-secrets.md)).
 
----
+## Related
 
-**Previous:** [Kubernetes building blocks](02-kubernetes-building-blocks.md) · **Next:** [Configuration, secrets and data](04-configuration-secrets-and-data.md)
+- [Configuration, secrets and data](configuration-secrets-and-data.md) — what the inputs of a service are
+- [Control plane and data plane](control-plane-and-data-plane.md) — the half that is not reconciled continuously
+- [Manual changes reverted](../docs/troubleshooting/manual-changes-reverted.md) — the experiments behind the table above
+- [Inspect service status](../docs/operations/01-inspect-service-status.md) — the conditions, service by service

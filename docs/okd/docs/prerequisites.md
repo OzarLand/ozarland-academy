@@ -181,4 +181,4 @@ terraform version
 
 The guides assume you operate OpenStack already (services, configuration
 files, RabbitMQ, Galera, Neutron/OVN basics). No Kubernetes experience is
-assumed; start with [concepts/](concepts/index.md).
+assumed; start with [concepts/](../concepts/index.md).

@@ -1,28 +1,47 @@
 ---
 title: "Kubernetes building blocks, seen through OpenStack"
-description: "Every command block on this page is [READ-ONLY]."
+description: "The Kubernetes objects of the openstack namespace, each shown on a real OpenStack service of the lab, with its Kolla-Ansible counterpart."
+tags: [kubernetes, pods, jobs, services, storage]
+remember:
+  - "Every object has a <code>spec</code> (desired state) and a <code>status</code> (observed state, written by a controller)."
+  - "A pod is replaced, never repaired: a Deployment or a StatefulSet recreates it from its template."
+  - "The operators delete their finished Jobs after 10 minutes unless <code>preserveJobs</code> is true. <span class=\"ev ev-code\">CODE</span>"
+  - "<code>ownerReferences</code> name the parent of an object: change the top of the chain, not the children."
+quiz:
+  - q: "Which object plays the part of HAProxy for the internal endpoints?"
+    options: ["A Route", "A Service, with a MetalLB address when compute nodes must reach it", "A DaemonSet"]
+    answer: 1
+    explain: "A Service is a stable address in front of the pods; a <code>LoadBalancer</code> Service gets an address from MetalLB, which is what compute nodes use."
+    see: "service"
+  - q: "A <code>keystone-db-sync</code> Job succeeded an hour ago. Why is it gone?"
+    options: ["It failed and was cleaned up", "The operator sets a TTL of 10 minutes on its finished Jobs unless <code>preserveJobs</code> is true"]
+    answer: 1
+    explain: "With <code>preserveJobs: false</code>, the default, the Job gets <code>ttlSecondsAfterFinished</code> of 10 minutes <span class=\"ev ev-code\">CODE</span>."
+    see: "job"
+  - q: "Why do the Nova services run as StatefulSets?"
+    options: ["For a persistent volume", "For a stable pod name, used as the service host in OpenStack"]
+    answer: 1
+    explain: "The pod name is the <code>host</code> of the service in <code>openstack compute service list</code>, so it must survive a restart <span class=\"ev ev-lab\">LAB</span>."
+    see: "statefulset"
 ---
 
 # Kubernetes building blocks, seen through OpenStack
 
-> Status: aligned with the lab deployed on 2026-11-12 (OKD 4.22.0-okd-scos.10, operators 18-stable); explanatory page, commands spot-checked against the validated guides
+This page introduces the standard Kubernetes object types of the `openstack` namespace, each shown on a real OpenStack
+service of the lab, with its Kolla-Ansible counterpart.
 
-## In short
+> [!NOTE]
+> **Key answers**
+>
+> - **Desired versus observed:** `spec` is written by you or an operator, `status` only by a controller
+>   ([The shape of every Kubernetes object](#the-shape-of-every-kubernetes-object)).
+> - **Jobs do not stay:** the operators set a TTL of 10 minutes on their finished Jobs unless `preserveJobs` is true
+>   [CODE] ([Job](#job)).
+> - **What the lab runs:** four Deployments, no DaemonSet in `openstack`, seven volume claims on twelve local volumes
+>   [LAB: 2026-11-12] ([Deployment](#deployment), [PersistentVolumeClaim](#persistentvolumeclaim-persistentvolume-storageclass)).
+> - **Follow `ownerReferences` up:** the chain ends at an object you wrote ([ownerReferences](#ownerreferences-who-created-this-object)).
 
-- This page introduces the standard Kubernetes object types you will meet in
-  the `openstack` namespace, each shown on a real OpenStack service.
-- Every object has a `spec` (desired state, written by you or an operator)
-  and a `status` (observed state, written by a controller).
-- A pod is disposable: it is replaced, never repaired. A Deployment
-  (stateless services) or a StatefulSet (stable name and volume) recreates it.
-- A Service gives pods a stable address, as HAProxy does in Kolla; a Route
-  publishes it outside the cluster over HTTPS.
-- Configuration and passwords live in Secrets, data on volumes claimed
-  through PVCs.
-- `ownerReferences` tell you who created an object: change the top of the
-  chain, not the children.
-
-Every command block on this page is **[READ-ONLY]**.
+Every command block on this page is read-only.
 
 | Object | Kolla-Ansible analogy | Section |
 |---|---|---|
@@ -118,9 +137,9 @@ oc rollout history deployment/keystone
 Between a Deployment and its pods sits a `ReplicaSet` (one per template
 revision); you see it in `ownerReferences` but rarely act on it.
 
-The lab has four Deployments in the `openstack` namespace: `keystone`,
-`placement`, `neutron` and `dnsmasq-dns`. Horizon would be a fifth when
-enabled ([Enable a service](../operations/05-enable-a-service.md)).
+The lab has four Deployments in the `openstack` namespace: `keystone`, `placement`, `neutron` and `dnsmasq-dns`
+[LAB: 2026-11-12]. Horizon would be a fifth when
+enabled ([Enable a service](../docs/operations/05-enable-a-service.md)).
 
 ## StatefulSet
 
@@ -141,15 +160,14 @@ is exactly what a StatefulSet guarantees. RabbitMQ (`rabbitmq-server`), the
 OVN databases (`ovsdbserver-nb`, `ovsdbserver-sb`) and `ovn-northd`, Glance
 (`glance-default-single`), Memcached and all Nova services also run as
 StatefulSets. For Nova the reason is the stable pod name rather than a volume:
-the pod name is used as the service `host` in OpenStack, so
-`openstack compute service list` keeps showing the same `nova-scheduler-0`
-after a restart.
+the pod name is used as the service `host` in OpenStack, so `openstack compute service list` keeps showing the same
+`nova-scheduler-0` after a restart [LAB: 2026-11-11].
 
 ## DaemonSet
 
 A DaemonSet runs one pod on every (selected) node. It suits per-node agents.
 
-The `openstack` namespace of the lab has **no** DaemonSet: the OVN controller
+The `openstack` namespace of the lab has **no** DaemonSet [LAB: 2026-11-12]: the OVN controller
 runs only on the compute node, as a podman container, not on the OKD node.
 The example to look at is the MetalLB **speaker**, the per-node agent that
 answers ARP for the service addresses on the OpenStack networks.
@@ -182,14 +200,17 @@ In Kolla these steps are Ansible tasks hidden inside `deploy` or `upgrade`.
 Here they are objects with their own logs, which makes a failed database
 migration easy to locate.
 
-On the lab the db-sync and bootstrap Jobs are deleted once they have
-succeeded. At rest `oc get jobs` lists only:
+The operators delete their Jobs once they have finished: unless the service sets `preserveJobs: true` (default
+`false`, `keystone-operator/api/v1beta1/keystoneapi_types.go:153-156`), `lib-common` gives the Job a
+`ttlSecondsAfterFinished` of 10 minutes (`lib-common/modules/common/job/job.go:97-124`) [CODE]. Kubernetes applies
+that TTL to Jobs that completed and to Jobs that failed, so set `preserveJobs: true` before you investigate a failing
+migration. At rest `oc get jobs` lists only:
 
 - the hourly `keystone-cron-<n>` Job, created by the CronJob `keystone-cron`
   (a CronJob creates a Job on a schedule, like a cron entry);
 - the data plane Jobs, named `<service>-<deployment>-<nodeset>`.
 
-A db-sync Job that fails stays, with its logs.
+Whether the operator creates a failed db-sync Job again once its TTL has removed it is [NOT AVAILABLE].
 
 ## Service
 
@@ -225,7 +246,7 @@ On the lab:
 
 | MetalLB address | LoadBalancer Services |
 |---|---|
-| 172.17.0.80 (internalapi) | The six internal API Services, which differ by port, like an internal VIP: `keystone-internal`, `glance-default-internal`, `neutron-internal`, `nova-internal`, `nova-metadata-internal`, `placement-internal` |
+| 172.17.0.80 (internalapi) [LAB] | The six internal API Services, which differ by port, like an internal VIP: `keystone-internal`, `glance-default-internal`, `neutron-internal`, `nova-internal`, `nova-metadata-internal`, `placement-internal` |
 | 172.17.0.85 and 172.17.0.86 (internalapi) | `rabbitmq` and `rabbitmq-cell1` |
 | 192.168.122.80 (ctlplane) | `dnsmasq-dns` |
 
@@ -233,7 +254,7 @@ A LoadBalancer Service also keeps a cluster IP, which is what pods use. The
 OVN southbound database is not a LoadBalancer Service: compute nodes reach
 its pod directly on its internalapi network attachment. Both mechanisms are
 explained in
-[Control plane and data plane](06-control-plane-and-data-plane.md#networks).
+[Control plane and data plane](control-plane-and-data-plane.md#networks).
 
 A Service with no endpoint address has no *ready* pod matching the selector:
 no backend, like an HAProxy backend with all servers down.
@@ -277,7 +298,7 @@ oc get secret keystone-config-data -o jsonpath='{.data.custom\.conf}' | base64 -
 ```
 
 Details are in
-[Configuration, secrets and data](04-configuration-secrets-and-data.md).
+[Configuration, secrets and data](configuration-secrets-and-data.md).
 
 ## PersistentVolumeClaim, PersistentVolume, StorageClass
 
@@ -290,10 +311,10 @@ is stored on a volume obtained through three objects:
 | `PersistentVolume` (PV) | The actual piece of storage bound to one claim. Cluster-scoped | The Cinder volume |
 | `StorageClass` | How PVs are provisioned (which provisioner, which parameters) | A Cinder volume type |
 
-The lab has no provisioner: its StorageClass `local-storage` matches claims
-with twelve PVs created in advance, each a directory on the OKD node.
+The lab has no provisioner: its StorageClass `local-storage` matches claims with twelve PVs created in advance, each a
+directory on the OKD node (`lab/deployment/okd/storage/persistentvolume.yaml.tmpl:1-20`) [CODE].
 
-OpenStack example: the seven claims of the lab, two for Galera, two for
+OpenStack example: the seven claims of the lab [LAB: 2026-11-12], two for Galera, two for
 RabbitMQ, two for the OVN databases and one for the Glance image store.
 
 ```bash
@@ -310,7 +331,7 @@ the service CR never becomes ready.
 Deleting a pod does **not** delete its PVC. What happens to the data when a
 PVC is deleted depends on the reclaim policy of the volume: the lab uses
 `Retain`, so the directory stays and the PV becomes `Released`. See the
-[storage runbook](../troubleshooting/storage.md).
+[storage runbook](../docs/troubleshooting/storage.md).
 
 ## Labels and selectors
 
@@ -352,7 +373,7 @@ oc get galera openstack \
 The chain stops at an object you wrote yourself. Anything below it is
 *managed*: change the top, not the children. The full walk, up to the operator
 responsible, is in
-[Operators, CRDs and reconciliation](03-operators-crds-and-reconciliation.md).
+[Operators, CRDs and reconciliation](operators-crds-and-reconciliation.md).
 
 ## Events
 
@@ -391,13 +412,16 @@ Keystone in the lab is the sum of:
 |---|---|---|
 | Custom resource | `KeystoneAPI/keystone` | Desired state of the service (next document) |
 | Secret | `keystone-config-data` | Rendered configuration |
-| Job | `keystone-db-sync`, `keystone-bootstrap` | Schema migration and initial bootstrap; deleted after success |
+| Job | `keystone-db-sync`, `keystone-bootstrap` | Schema migration and initial bootstrap; deleted 10 minutes after they finish [CODE] |
 | CronJob | `keystone-cron` | Hourly maintenance Job |
 | Deployment | `keystone` | Keeps the API pods running |
 | Pod | `keystone-<hash>` | The running `keystone-api` container |
 | Service | `keystone-internal` (MetalLB), `keystone-public` (ClusterIP) | Stable addresses for the pods |
 | Route | `keystone-public` | Public HTTPS entry point |
 
----
+## Related
 
-**Previous:** [From Kolla-Ansible to operators](01-from-kolla-to-operators.md) · **Next:** [Operators, CRDs and reconciliation](03-operators-crds-and-reconciliation.md)
+- [Operators, CRDs and reconciliation](operators-crds-and-reconciliation.md) — the custom resources above these
+  objects, and the operators that write them
+- [Configuration, secrets and data](configuration-secrets-and-data.md) — what the Secrets and volumes of a service hold
+- [From Kolla-Ansible to operators](from-kolla-to-operators.md) — the translation table

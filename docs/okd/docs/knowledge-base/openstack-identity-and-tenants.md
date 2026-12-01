@@ -77,7 +77,7 @@ also trusts the lab certificate authorities. Kolla-Ansible equivalent:
 
 **See also**: [Inspect service status](../operations/01-inspect-service-status.md),
 [Passwords and secrets](../operations/07-passwords-and-secrets.md),
-[Configuration, secrets and data](../concepts/04-configuration-secrets-and-data.md)
+[Configuration, secrets and data](../../concepts/configuration-secrets-and-data.md)
 
 ### Which endpoint do I use from where: public Route or internal service?
 
@@ -127,7 +127,7 @@ equivalent: `kolla_external_vip_address` versus `kolla_internal_vip_address`.
 
 **See also**: [Architecture](../architecture.md),
 [DNS and routing](../troubleshooting/dns-and-routing.md),
-[From Kolla to operators](../concepts/01-from-kolla-to-operators.md)
+[From Kolla to operators](../../concepts/from-kolla-to-operators.md)
 
 ### Where is the TLS certificate authority and how do I export it?
 

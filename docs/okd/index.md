@@ -121,7 +121,7 @@ check when it fails — in the [installation guide](docs/installation/index.md).
 | [Prerequisites](docs/prerequisites.md) | Quota, features and pre-flight checks |
 | [Versions and status](docs/versions.md) | Selected versions, compatibility reasoning, what is tested, limitations |
 | [Installation](docs/installation/index.md) | Seven explained steps from empty project to running cloud |
-| [Concepts](docs/concepts/index.md) | Kubernetes, OKD and operators explained to OpenStack operators |
+| [Concepts](concepts/index.md) | Kubernetes, OKD and operators explained to OpenStack operators |
 | [Operations](docs/operations/index.md) | Day-2 guide: status, logs, restarts, configuration changes |
 | [Troubleshooting](docs/troubleshooting/index.md) | Runbooks by symptom, with fault reproduction |
 | [Lifecycle](docs/lifecycle/index.md) | Updates, operator upgrades, backup and restore, OKD maintenance |
@@ -133,10 +133,10 @@ check when it fails — in the [installation guide](docs/installation/index.md).
 
 | Phase | Goal | Material |
 |---|---|---|
-| 1. Understand the architecture | How OKD hosts OpenStack; operators, CRDs, reconciliation | [Architecture](docs/architecture.md), [Concepts](docs/concepts/index.md), installation steps 3–6 |
+| 1. Understand the architecture | How OKD hosts OpenStack; operators, CRDs, reconciliation | [Architecture](docs/architecture.md), [Concepts](concepts/index.md), installation steps 3–6 |
 | 2. Operate OpenStack | Inspect, read logs, restart, reconfigure, troubleshoot | [Operations](docs/operations/index.md), [Troubleshooting](docs/troubleshooting/index.md) |
 | 3. Manage the lifecycle | Updates, operator upgrades, backup, rollback limits | [Lifecycle](docs/lifecycle/index.md) |
-| 4. Deepen OKD skills | Cluster networking, storage, scheduling, upgrades | [OKD in brief](docs/concepts/07-okd-in-brief.md), [OKD upgrade](docs/lifecycle/07-okd-upgrade.md), [node and OKD runbook](docs/troubleshooting/node-and-okd.md) |
+| 4. Deepen OKD skills | Cluster networking, storage, scheduling, upgrades | [OKD in brief](concepts/okd-in-brief.md), [OKD upgrade](docs/lifecycle/07-okd-upgrade.md), [node and OKD runbook](docs/troubleshooting/node-and-okd.md) |
 
 The order is deliberate: the lab keeps the OKD layer minimal so that the
 first weeks are spent on OpenStack operations.
@@ -179,7 +179,7 @@ what it does not:
 
 - **The model, mapped to what you know.** Most Kolla-Ansible actions have a
   counterpart (configuration, restart, backup, upgrade): see the
-  [translation table](docs/concepts/01-from-kolla-to-operators.md). The
+  [translation table](concepts/from-kolla-to-operators.md). The
   biggest difference is that the operators keep reconciling the desired state,
   so a manual edit of a ConfigMap is reverted
   ([manual changes reverted](docs/troubleshooting/manual-changes-reverted.md)).

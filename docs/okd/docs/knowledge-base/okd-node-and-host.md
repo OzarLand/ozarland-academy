@@ -174,7 +174,7 @@ operator patches; here the host is part of the product.
 - The kubelet package is named `openshift-kubelet` (`rpm -q kubelet`
   answers "not installed").
 
-**See also**: [OKD in brief](../concepts/07-okd-in-brief.md),
+**See also**: [OKD in brief](../../concepts/okd-in-brief.md),
 [OKD upgrade](../lifecycle/07-okd-upgrade.md)
 
 ### What does a MachineConfig contain, and what would changing one do?

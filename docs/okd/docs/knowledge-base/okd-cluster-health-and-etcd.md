@@ -90,7 +90,7 @@ Kolla image tag, except that here the platform is one versioned unit.
 - The feature set `OKD` is the default of this distribution, not a
   customisation.
 
-**See also**: [OKD in brief](../concepts/07-okd-in-brief.md),
+**See also**: [OKD in brief](../../concepts/okd-in-brief.md),
 [OKD upgrade](../lifecycle/07-okd-upgrade.md)
 
 ### What are the 34 cluster operators for, and which ones matter to OpenStack?
@@ -168,7 +168,7 @@ equivalent: none, the closest is the list of containers
   has 34 because every capability is enabled.
 
 **See also**: [Node and OKD troubleshooting](../troubleshooting/node-and-okd.md),
-[OKD in brief](../concepts/07-okd-in-brief.md)
+[OKD in brief](../../concepts/okd-in-brief.md)
 
 ### How do I read the Degraded and Progressing messages of an operator?
 

@@ -924,4 +924,4 @@ certificates. Kolla-Ansible equivalent: `kolla-ansible destroy --limit`.
 - Earlier deployments that named the node keep existing; they are
   history, not state, and can be deleted.
 
-**See also**: [Control plane and data plane](../concepts/06-control-plane-and-data-plane.md).
+**See also**: [Control plane and data plane](../../concepts/control-plane-and-data-plane.md).

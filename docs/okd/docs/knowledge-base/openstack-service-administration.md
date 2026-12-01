@@ -97,7 +97,7 @@ you write in `customServiceConfig` lands in the last file of the
   Nova have `defaultConfigOverwrite`; Glance has
   `customServiceConfigSecrets` instead.
 
-**See also**: [Configuration, secrets and data](../concepts/04-configuration-secrets-and-data.md),
+**See also**: [Configuration, secrets and data](../../concepts/configuration-secrets-and-data.md),
 [Change service configuration](../operations/04-change-service-configuration.md),
 [Manual changes reverted](../troubleshooting/manual-changes-reverted.md)
 
@@ -439,7 +439,7 @@ endpoints.
   `ServiceNotFound` traceback in the Keystone log before the client
   retries by ID. It is noise, not an incident.
 
-**See also**: [Operators, CRDs and reconciliation](../concepts/03-operators-crds-and-reconciliation.md),
+**See also**: [Operators, CRDs and reconciliation](../../concepts/operators-crds-and-reconciliation.md),
 [Reconciliation not progressing](../troubleshooting/reconciliation-not-progressing.md),
 [Manual changes reverted](../troubleshooting/manual-changes-reverted.md)
 
@@ -757,7 +757,7 @@ equivalent: `/etc/kolla/config/nova/nova-api.conf` and
 
 **See also**: [Change service configuration](../operations/04-change-service-configuration.md),
 [Logs](../operations/02-logs.md),
-[Operators, CRDs and reconciliation](../concepts/03-operators-crds-and-reconciliation.md)
+[Operators, CRDs and reconciliation](../../concepts/operators-crds-and-reconciliation.md)
 
 ### How do I give a service CPU and memory requests and limits?
 

@@ -111,7 +111,7 @@ network directly.
   rely on path MTU discovery; if a transfer hangs while small requests
   work, test with `ping -M do -s 1314`.
 
-**See also**: [OKD in brief](../concepts/07-okd-in-brief.md),
+**See also**: [OKD in brief](../../concepts/okd-in-brief.md),
 [Network troubleshooting](../troubleshooting/network.md)
 
 ### There are two OVN deployments on the node: how do I tell them apart?
@@ -209,7 +209,7 @@ containers).
 
 **See also**:
 [OpenStack networking with OVN](openstack-networking-ovn.md),
-[Control plane and data plane](../concepts/06-control-plane-and-data-plane.md)
+[Control plane and data plane](../../concepts/control-plane-and-data-plane.md)
 
 ### What are `br-ex` and the secondary interfaces of the node?
 

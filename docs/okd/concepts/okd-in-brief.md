@@ -1,31 +1,49 @@
 ---
 title: "OKD in brief"
-description: "This document contains the minimum you need to know about OKD in order to operate OpenStack on it (phases 1 to 3 of the learning roadmap)."
+description: "The minimum to know about OKD to operate OpenStack on it: cluster health, appliance nodes, OLM, Routes, SCCs, and what the single-node lab implies."
+tags: [okd, olm, routes, scc, nodes]
+remember:
+  - "Check the cluster before OpenStack: <code>oc get nodes</code> and <code>oc get clusteroperators</code>."
+  - "Nodes are appliances: a <code>MachineConfig</code> change rewrites the node and reboots it."
+  - "The lab Subscription is <code>Manual</code>: an operator upgrade waits for an approved InstallPlan; the script approves only the first one. <span class=\"ev ev-code\">CODE</span>"
+  - "The lab is a single node: a node reboot stops the whole OpenStack control plane; instances on the compute node keep running. <span class=\"ev ev-lab\">LAB</span>"
+quiz:
+  - q: "A newer OpenStack operator bundle appears in the catalog. What happens on the lab?"
+    options: ["OLM upgrades the operators at once", "OLM creates an InstallPlan that waits for your approval"]
+    answer: 1
+    explain: "The lab Subscription sets <code>installPlanApproval: Manual</code> <span class=\"ev ev-code\">CODE</span>; the deployment script approves only the initial plan."
+    see: "operator-lifecycle-manager"
+  - q: "You approve an operator upgrade. Do the OpenStack service images change?"
+    options: ["Yes, with the operators", "No: they change when you set <code>targetVersion</code> on <code>OpenStackVersion</code>"]
+    answer: 1
+    explain: "Operator upgrade and service update are two steps; the second one is driven by <code>OpenStackVersion</code> <span class=\"ev ev-code\">CODE</span>."
+    see: "operator-lifecycle-manager"
+  - q: "Public OpenStack endpoints fail while every pod is Ready. What do you check first?"
+    options: ["The Galera pods", "The <code>*.apps</code> DNS name and the <code>ingress</code> cluster operator"]
+    answer: 1
+    explain: "Every Route depends on the wildcard name and the ingress router; on the lab that DNS is served by the bastion <span class=\"ev ev-lab\">LAB</span>."
+    see: "routes-and-dns"
 ---
 
 # OKD in brief
 
-> Status: aligned with the lab deployed on 2026-11-12 (OKD 4.22.0-okd-scos.10, operators 18-stable); explanatory page, commands spot-checked against the validated guides
+This page holds the minimum you need to know about OKD to operate OpenStack on it. It is intentionally short.
+Cluster networking, storage, scheduling, monitoring and OKD upgrades in depth are left to the sources listed in
+[Where to go next](#where-to-go-next).
 
-## In short
+OKD itself was not read in source for this study: its facts are lab observations [LAB] or general platform behaviour.
+The OpenStack side of each topic carries its own citations. Every command block is read-only unless its text says
+otherwise.
 
-- OKD is Kubernetes with integrated additions: an immutable node OS, cluster
-  operators, the Operator Lifecycle Manager (OLM), Routes, and the `oc` CLI.
-- Check the cluster before OpenStack: `oc get nodes` and
-  `oc get clusteroperators` take ten seconds.
-- Nodes are appliances: you do not edit files on them, and a node
-  configuration change reboots the node.
-- The lab is a single-node cluster: a node reboot is a full outage of the
-  OpenStack control plane, while instances on the compute node keep running.
-- OLM installs and upgrades the OpenStack operators; the lab requires a
-  manual approval for each operator upgrade.
-
-This document contains the minimum you need to know about OKD in order to
-operate OpenStack on it (phases 1 to 3 of the learning roadmap). It is
-intentionally short. Cluster networking, storage, scheduling, monitoring and
-OKD upgrades in depth belong to Phase 4.
-
-Command blocks are **[READ-ONLY]** unless labelled otherwise.
+> [!NOTE]
+> **Key answers**
+>
+> - **Cluster first:** nodes and cluster operators take ten seconds to check ([Is the cluster itself healthy?](#is-the-cluster-itself-healthy)).
+> - **Nodes are appliances:** a node configuration change reboots the node ([Nodes are appliances](#nodes-are-appliances)).
+> - **Single node:** a reboot was a full control plane outage of about six minutes on the lab [LAB: 2026-11-11]
+>   ([What OKD is](#what-okd-is)).
+> - **Two upgrade steps:** OLM upgrades the operators after a manual approval; `OpenStackVersion` updates the services
+>   [CODE] ([Operator Lifecycle Manager](#operator-lifecycle-manager)).
 
 ## What OKD is
 
@@ -44,8 +62,7 @@ from. Compared with plain Kubernetes it adds, already integrated:
 
 The lab is a **single-node** cluster: one machine is at the same time the
 Kubernetes control plane and the only worker. There is no redundancy; a node
-reboot is a full outage of the OpenStack control plane (about six minutes on
-the lab, see [OKD maintenance impact](../lifecycle/06-okd-maintenance-impact.md)).
+reboot is a full outage of the OpenStack control plane (about six minutes on the lab [LAB: 2026-11-11], see [OKD maintenance impact](../docs/lifecycle/06-okd-maintenance-impact.md)).
 
 ## `oc` and `kubectl`
 
@@ -85,8 +102,7 @@ oc get pods -A | grep -Ev 'Running|Completed'   # anything unhealthy, cluster-wi
 
 **Cluster operators** are to OKD what the service operators are to OpenStack:
 one per platform function (`kube-apiserver`, `etcd`, `network`, `ingress`,
-`dns`, `machine-config`, `storage`...; 34 on the lab), each reporting
-conditions. A degraded `ingress` operator explains unreachable public
+`dns`, `machine-config`, `storage`...; 34 on the lab [LAB: 2026-11-12]), each reporting conditions. A degraded `ingress` operator explains unreachable public
 OpenStack endpoints; a degraded `network` or `dns` operator explains almost
 anything.
 
@@ -125,13 +141,13 @@ oc get machineconfig
 
 For this lab it means:
 
-- Do not hand-edit files on the node; changes are overwritten or flag the node
-  as degraded.
+- Do not hand-edit files on the node; changes are overwritten or flag the node as degraded (documented behaviour of
+  the Machine Config Operator; not exercised on the lab).
 - Anything that produces a new MachineConfig (some operators, some network
   configuration, an OKD upgrade) reboots the single node, hence a temporary
   outage of the OpenStack control plane. Running instances on the compute node
-  keep running, but no API is available meanwhile. A MachineConfig change was
-  not exercised on the lab; a plain node reboot was.
+  keep running, but no API is available meanwhile. A MachineConfig change was not exercised on the lab, so its duration is [NOT AVAILABLE]; a plain node reboot was
+  [LAB: 2026-11-11].
 
 Access to a node for diagnosis. The command starts a temporary privileged pod
 on the node; what you do inside decides whether it stays read-only:
@@ -166,7 +182,7 @@ oc get subscription,installplan,csv -n openstack-operators
 
 The chain for the OpenStack operators, from the catalog to the operator pods
 (the objects observed on the lab are listed in
-[OLM and operators](../knowledge-base/okd-olm-and-operators.md)):
+[OLM and operators](../docs/knowledge-base/okd-olm-and-operators.md)):
 
 ```mermaid
 flowchart TD
@@ -178,18 +194,23 @@ flowchart TD
     init -->|"creates"| ops["Deployments of openstack-operator<br/>and of the service operators"]
 ```
 
-The lab sets `installPlanApproval: Manual` on the OpenStack operator's
-Subscription, so that an operator upgrade happens only when you approve the
-InstallPlan. The deployment script approves the first one only.
+The `OpenStack` resource is what the init Deployment reconciles: it applies the CRDs and RBAC once per operator image,
+then the Deployments of the operators
+(`openstack-operator/internal/controller/operator/openstack_controller.go:574-596`) [CODE].
+
+The lab sets `installPlanApproval: Manual` on the OpenStack operator's Subscription
+(`lab/deployment/openstack/operators/operators.yaml.tmpl:36-41`), so that an operator upgrade happens only when you
+approve the InstallPlan. The deployment script approves the first one only, and only while no CSV is installed
+(`lab/scripts/bastion/05-openstack-operators.sh:26-35`) [CODE].
 
 Remember the two-step model: approving an InstallPlan upgrades the
 **operators**; the OpenStack **service** images change only when you set
-`targetVersion` on the `OpenStackVersion` CR.
+`targetVersion` on the `OpenStackVersion` CR, which runs the update in a fixed order
+(`openstack-operator/internal/controller/core/openstackversion_controller.go:262-471`) [CODE].
 
-What the lab observed (no newer bundle was offered, so no real operator
-upgrade took place) is in
-[Operator upgrade](../lifecycle/02-operator-upgrade.md) and
-[Minor update](../lifecycle/01-openstack-version-and-minor-update.md).
+What the lab observed (no newer bundle was offered, so no real operator upgrade took place [LAB: 2026-11-12]) is in
+[Operator upgrade](../docs/lifecycle/02-operator-upgrade.md) and
+[Minor update](../docs/lifecycle/01-openstack-version-and-minor-update.md).
 
 ## Routes and DNS
 
@@ -203,10 +224,10 @@ usable:
 | `api-int.<cluster-domain>` | The node itself |
 | `*.apps.<cluster-domain>` | Every Route, therefore every public OpenStack endpoint |
 
-In the lab the three names are served by dnsmasq on the bastion and are only
-resolvable from the lab networks. If that DNS stops, `oc` and the public
+In the lab the three names are served by dnsmasq on the bastion and are only resolvable from the lab networks
+[LAB: 2026-11-12]. If that DNS stops, `oc` and the public
 endpoints fail while everything is healthy inside the cluster
-([DNS and routing](../troubleshooting/dns-and-routing.md)).
+([DNS and routing](../docs/troubleshooting/dns-and-routing.md)).
 
 Inside the cluster, services talk to each other through Service names
 (`<svc>.<namespace>.svc`), served by the cluster's own DNS.
@@ -228,9 +249,9 @@ oc get pod <pod> -n <namespace> -o jsonpath='{.metadata.annotations.openshift\.i
 ```
 
 This matters mostly when installing third-party components from upstream
-manifests written for plain Kubernetes: the lab grants `privileged` to the
-MetalLB speaker and `nonroot-v2` to its controller for this reason
-([platform services](../installation/03-platform-services.md)).
+manifests written for plain Kubernetes: the lab grants `privileged` to the MetalLB speaker and `nonroot-v2` to its controller for this reason
+(`lab/scripts/bastion/04-platform-services.sh:106-108`) [CODE]
+([platform services](../docs/installation/03-platform-services.md)).
 
 ## OKD versus Red Hat OpenShift: what affects this lab
 
@@ -240,13 +261,15 @@ MetalLB speaker and `nonroot-v2` to its controller for this reason
 | Pull secret | No Red Hat subscription; a placeholder pull secret is enough to install | Images hosted on `registry.redhat.io` cannot be pulled |
 | Operator catalogs | Community catalog only; Red Hat's certified operator catalog is not usable | cert-manager and MetalLB are installed from their upstream release manifests; node interfaces are configured at installation time, without the NMState operator |
 | Storage operator | No packaged LVM Storage operator | The lab uses pre-created local volumes and the StorageClass `local-storage` |
-| OpenStack operator | Upstream `openstack-k8s-operators` builds | Upstream is developed and tested against OpenShift, not OKD. What worked and what had to be adapted is in [versions and validation status](../versions.md) |
+| OpenStack operator | Upstream `openstack-k8s-operators` builds | Upstream is developed and tested against OpenShift, not OKD. What worked and what had to be adapted is in [versions and validation status](../docs/versions.md) |
 | Support and documentation | Community | OpenShift documentation is largely applicable, and so is the downstream documentation of the same OpenStack operators, with the caveats above |
 
-One concrete example of the registry difference: Telemetry needs an image
-hosted on a registry that requires a vendor account, so the lab disables it.
+One concrete example of the registry difference: Telemetry needs an image hosted on a registry that requires a vendor
+account, so the lab disables it (`lab/deployment/openstack/controlplane/openstackcontrolplane.yaml.tmpl:254-257`)
+[CODE].
 The alternative is to override that image in the `OpenStackVersion` CR
-(`spec.customContainerImages`).
+(`spec.customContainerImages`, `openstack-operator/api/core/v1beta1/openstackversion_types.go:47`) [CODE]; that
+alternative was not tried.
 
 ## Starting and stopping the lab cluster
 
@@ -255,35 +278,32 @@ A cluster is not a set of containers you can freeze at will:
 - Internal certificates are rotated on a schedule, and the first ones issued
   at installation are valid 24 hours only: keep a new cluster running for its
   first day. After a long shutdown a node may come back with pending
-  certificate signing requests to approve (`oc get csr`); after the short
-  clean stop done on the lab there was none.
+  certificate signing requests to approve (`oc get csr`); after the short clean stop done on the lab there was none [LAB: 2026-11-11].
 - Always shut the node down cleanly rather than powering off the virtual
   machine. An unclean stop was not tried on the lab.
 - When the node returns, Kubernetes restarts everything, and the OpenStack
-  operators reconcile: Galera bootstraps itself, then the services follow. On
-  the lab the control plane was `True` again about three minutes after the
-  virtual machine was started. Watching `oc get pods -n openstack -w` and the
+  operators reconcile: Galera bootstraps itself, then the services follow. On the lab the control plane was `True` again about three minutes after the virtual machine was started
+  [LAB: 2026-11-11]. Watching `oc get pods -n openstack -w` and the
   control plane conditions during a cold start is one of the most instructive
   exercises of the lab.
 
 The procedure and its measurements are in
-[OKD maintenance impact](../lifecycle/06-okd-maintenance-impact.md).
+[OKD maintenance impact](../docs/lifecycle/06-okd-maintenance-impact.md).
 
 ## Collecting diagnostics
 
-**[CHANGE]** Starts a temporary namespace and collection pod, pulls an image,
-and writes a local directory. Nothing in the OpenStack deployment is modified.
+This command is not read-only, though it changes nothing in OpenStack: it starts a temporary namespace and
+collection pod, pulls an image, and writes a local directory.
 
 ```bash
 # OpenStack-specific bundle: CRs, logs and service state
 oc adm must-gather --image=quay.io/openstack-k8s-operators/openstack-must-gather
 ```
 
-On the lab the collection took about two and a half minutes and produced
-about 70 MB. The archive contains configuration and may contain sensitive
-data: review before sharing. See [Logs](../operations/02-logs.md).
+On the lab the collection took about two and a half minutes and produced about 70 MB [LAB: 2026-11-12]. The archive contains configuration and may contain sensitive
+data: review before sharing. See [Logs](../docs/operations/02-logs.md).
 
-## Where Phase 4 goes next
+## Where to go next
 
 | Topic | Starting points |
 |---|---|
@@ -291,8 +311,11 @@ data: review before sharing. See [Logs](../operations/02-logs.md).
 | Storage | CSI drivers, StorageClasses, volume binding modes, reclaim policies |
 | Scheduling and resources | Requests and limits, QoS classes, eviction, taints and tolerations, `nodeSelector` |
 | Monitoring | The built-in Prometheus stack, alerts, `oc adm top`, events |
-| Lifecycle | `oc adm upgrade`, cluster operator upgrade order, MachineConfig rollouts, etcd backup and restore, certificate rotation; start with [OKD upgrade](../lifecycle/07-okd-upgrade.md) |
+| Lifecycle | `oc adm upgrade`, cluster operator upgrade order, MachineConfig rollouts, etcd backup and restore, certificate rotation; start with [OKD upgrade](../docs/lifecycle/07-okd-upgrade.md) |
 
----
+## Related
 
-**Previous:** [Control plane and data plane](06-control-plane-and-data-plane.md) · **Up:** [Concepts index](index.md) · **Next:** [Operations guide](../operations/index.md)
+- [Control plane and data plane](control-plane-and-data-plane.md) — what runs on OKD and what does not
+- [OKD node maintenance](../docs/lifecycle/06-okd-maintenance-impact.md) — the reboot and the cold start, measured
+- [Operator upgrade](../docs/lifecycle/02-operator-upgrade.md) — the InstallPlan approval
+- [Node and OKD runbook](../docs/troubleshooting/node-and-okd.md) — when the layer underneath fails

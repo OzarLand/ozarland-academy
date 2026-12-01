@@ -30,7 +30,7 @@ catalog, how to read operator logs and restart an operator without
 touching the services, how to tune or switch off individual operators,
 what resource types they own, and what they leave behind. The concepts
 are in
-[Operators, CRDs and reconciliation](../concepts/03-operators-crds-and-reconciliation.md).
+[Operators, CRDs and reconciliation](../../concepts/operators-crds-and-reconciliation.md).
 Commands run on the bastion as the cluster administrator.
 
 ## Entries
@@ -115,7 +115,7 @@ there is no running component that corresponds to OLM.
 
 **See also**:
 [OpenStack operators installation](../installation/04-openstack-operators.md),
-[Operators, CRDs and reconciliation](../concepts/03-operators-crds-and-reconciliation.md)
+[Operators, CRDs and reconciliation](../../concepts/operators-crds-and-reconciliation.md)
 
 ### Is the catalog pinned to a digest, and how do I move a running lab from a tag to a digest?
 
@@ -478,7 +478,7 @@ switches; there is no object per database account or endpoint.
 
 **See also**:
 [How do I let someone read OpenStack resources](okd-access-and-security.md),
-[The control plane custom resource](../concepts/03-operators-crds-and-reconciliation.md)
+[The control plane custom resource](../../concepts/operators-crds-and-reconciliation.md)
 
 ### What garbage accumulates (old ReplicaSets, Jobs, completed pods), and what may I clean?
 

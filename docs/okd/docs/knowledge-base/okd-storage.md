@@ -131,7 +131,7 @@ implicitly; here they are explicit objects with a life cycle.
 
 **See also**: [Storage troubleshooting](../troubleshooting/storage.md),
 [Platform services](../installation/03-platform-services.md),
-[Configuration, secrets and data](../concepts/04-configuration-secrets-and-data.md)
+[Configuration, secrets and data](../../concepts/configuration-secrets-and-data.md)
 
 ### Where is each claim's data on the node, and how big is it really?
 

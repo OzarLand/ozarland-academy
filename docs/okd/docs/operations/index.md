@@ -40,7 +40,7 @@ When something is broken rather than merely to be changed, go to the
 |---|---|
 | The lab is deployed and `tests/smoke-test.sh` passes | [Installation, step 7](../installation/07-verification.md) |
 | A shell on the bastion, in the repository directory, with `oc project openstack` done | [Conventions](#conventions) |
-| The vocabulary: operator, custom resource, condition, reconciliation | [Concepts guide](../concepts/index.md) |
+| The vocabulary: operator, custom resource, condition, reconciliation | [Concepts guide](../../concepts/index.md) |
 
 ## Pages
 

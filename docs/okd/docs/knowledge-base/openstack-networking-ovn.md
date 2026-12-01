@@ -305,7 +305,7 @@ controller.
 
 **See also**: [Network troubleshooting](../troubleshooting/network.md),
 [Inspect service status](../operations/01-inspect-service-status.md),
-[Control plane and data plane](../concepts/06-control-plane-and-data-plane.md)
+[Control plane and data plane](../../concepts/control-plane-and-data-plane.md)
 
 ### What do the OVN northbound and southbound databases show for a project network?
 
@@ -380,7 +380,7 @@ agents, namespaces and iptables.
   argument it fails.
 
 **See also**: [Network troubleshooting](../troubleshooting/network.md),
-[Operators, CRDs and reconciliation](../concepts/03-operators-crds-and-reconciliation.md)
+[Operators, CRDs and reconciliation](../../concepts/operators-crds-and-reconciliation.md)
 
 ### How do I trace a packet through OVN without sending it?
 
@@ -570,7 +570,7 @@ floating IPs).
 (two chassis did not fail over, three did),
 [Data plane changes](../operations/08-dataplane-changes.md),
 [Data plane troubleshooting](../troubleshooting/dataplane.md),
-[Control plane and data plane](../concepts/06-control-plane-and-data-plane.md)
+[Control plane and data plane](../../concepts/control-plane-and-data-plane.md)
 
 ### What does the compute node look like from the Open vSwitch side?
 

@@ -71,7 +71,7 @@ and are reachable from the bastion and from the lab networks only.
 
 ## Where to go next
 
-1. [../concepts/](../concepts/index.md) — if you skipped it.
+1. [../concepts/](../../concepts/index.md) — if you skipped it.
 2. [../operations/](../operations/index.md) — the Day-2 guide; start with
    `01-inspect-service-status.md`.
 3. [../troubleshooting/](../troubleshooting/index.md) — runbooks, several

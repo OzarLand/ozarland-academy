@@ -85,7 +85,7 @@ recovers by itself.
   `oc api-resources | grep openstack.org` lists new kinds such as
   `KeystoneAPI` or `Galera`. A CRD teaches the Kubernetes API a new kind; a
   custom resource (CR) is an object of that kind. Details in
-  [../concepts/03-operators-crds-and-reconciliation.md](../concepts/03-operators-crds-and-reconciliation.md).
+  [../concepts/03-operators-crds-and-reconciliation.md](../../concepts/operators-crds-and-reconciliation.md).
 - **One operator per service.** When Keystone misbehaves in step 5, the
   controller to read is `keystone-operator-controller-manager`.
 - **Version pinning.** `OPENSTACK_OPERATOR_INDEX` in `lab.env` selects the

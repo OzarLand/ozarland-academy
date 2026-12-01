@@ -72,7 +72,7 @@ seconds and reports every object as unchanged.
 
   After step 5 some will be `Bound` to claims such as
   `mysql-db-openstack-galera-0`. See
-  [../concepts/02-kubernetes-building-blocks.md](../concepts/02-kubernetes-building-blocks.md).
+  [../concepts/02-kubernetes-building-blocks.md](../../concepts/kubernetes-building-blocks.md).
 - **Security Context Constraints (SCC).** OKD refuses by default pods that
   want host networking or a fixed UID. Upstream manifests written for plain
   Kubernetes often need an explicit SCC grant, which is what the two

@@ -159,7 +159,7 @@ the operator records them under its own release version in
 `availableVersion`. `targetVersion` selects which recorded set is copied to
 `status.containerImages`; the `OpenStackControlPlane` controller then passes
 those images to each service resource, and the usual rollout happens
-(see [operators and reconciliation](../concepts/03-operators-crds-and-reconciliation.md)).
+(see [operators and reconciliation](../../concepts/operators-crds-and-reconciliation.md)).
 
 An admission webhook (`vopenstackversion-v1beta1.kb.io`) rejects a
 `targetVersion` that is neither the available version nor one of the

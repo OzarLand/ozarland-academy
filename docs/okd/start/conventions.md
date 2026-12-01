@@ -65,7 +65,7 @@ disagree, the page says so and both stay.
 
 The generic contract of the Kubernetes API (a `get`, `list`, `watch` or `describe` changes no object; a Deployment
 replaces its pods when its pod template changes) is not labelled: it is the frame the operators are written for, and
-the [Concepts](../docs/concepts/index.md) introduce it.
+the [Concepts](../concepts/index.md) introduce it.
 
 ## Sources
 

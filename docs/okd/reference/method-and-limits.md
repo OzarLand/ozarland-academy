@@ -80,7 +80,7 @@ their evidence.
   operators render it.
 - **Services the lab does not deploy.** Cinder, Swift, Horizon, Heat, Barbican, Octavia, Manila, Ironic, Designate,
   Telemetry and Watcher are disabled in the lab. Their operators are not read; the
-  [services not deployed](../docs/concepts/05-service-lifecycle-reference.md) are only named.
+  [services not deployed](../concepts/service-lifecycle-reference.md) are only named.
 - **One lab.** Every [LAB] statement comes from one deployment on one host cloud, behind an HTTPS proxy, with KVM on the
   compute node, one OKD node and one Galera replica. A timing is the timing of that lab. High availability, the QEMU
   emulation path, an unclean stop and the OKD upgrade were not run.

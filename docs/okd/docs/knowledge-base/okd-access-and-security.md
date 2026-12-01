@@ -269,7 +269,7 @@ Kolla-Ansible equivalent: none; a Unix account that can read
   diagnosis.
 
 **See also**: [OpenStack identity](openstack-identity-and-tenants.md),
-[Configuration, secrets and data](../concepts/04-configuration-secrets-and-data.md)
+[Configuration, secrets and data](../../concepts/configuration-secrets-and-data.md)
 
 ### How do I let read-only users see the OpenStack custom resources?
 
@@ -341,7 +341,7 @@ Kolla-Ansible equivalent: none.
   OpenStackControlPlane is full control of the cloud.
 
 **See also**:
-[Operators, CRDs and reconciliation](../concepts/03-operators-crds-and-reconciliation.md),
+[Operators, CRDs and reconciliation](../../concepts/operators-crds-and-reconciliation.md),
 [OLM and operators](okd-olm-and-operators.md)
 
 ### How do I remove a user or the identity provider cleanly?
@@ -484,7 +484,7 @@ comparable to the operators' ServiceAccounts.
   are expected, and they do not edit specs.
 
 **See also**: [OLM and operators](okd-olm-and-operators.md),
-[From Kolla to operators](../concepts/01-from-kolla-to-operators.md)
+[From Kolla to operators](../../concepts/from-kolla-to-operators.md)
 
 ### Under which security context do the OpenStack pods run?
 
