@@ -12,8 +12,8 @@ question.
 ## The documentation in one picture
 
 The parts are ordered the way the lab is meant to be learned: understand,
-build, operate, repair, maintain. The knowledge base and the contribution
-workspace come after, and feed on what was observed on the running lab.
+build, operate, repair, maintain. The knowledge base comes after, and
+feeds on what was observed on the running lab.
 
 ```mermaid
 flowchart LR
@@ -36,11 +36,9 @@ flowchart LR
         kb["Knowledge base"]
         versions["Versions and status"]
     end
-    contrib["Upstream contributions"]
     understand --> build --> run --> maintain
     run --> kb
     maintain --> kb
-    kb --> contrib
 ```
 
 ## What each part answers
@@ -56,8 +54,6 @@ flowchart LR
 | [Lifecycle](lifecycle/index.md) | How do updates, backups, restores and maintenance work? | 7 pages | 1 day with the lab |
 | [Knowledge base](knowledge-base/index.md) | How exactly did the lab behave when we did X? | Tested question-and-answer entries | On demand |
 | [Versions and status](versions.md) | Which versions, what is tested, what is not? | Tables | 10 min |
-| [Upstream contributions](../contributions/index.md) | What could be sent back upstream, and how? | Method and candidate topics | 1 h |
-| [Publication readiness](publication-readiness.md) | Is the repository fit to be made public? | Review report | 10 min |
 
 ## Three reading paths
 
@@ -90,7 +86,7 @@ flowchart LR
 | 3 | Day-2 operations | Operations 1 to 9, with the lab |
 | 4 | Failures | Troubleshooting runbooks; reproduce the safe faults |
 | 5 | Lifecycle | Minor update, backup and restore, maintenance impact |
-| Later | Depth and upstream | Knowledge base by topic, open questions, contributions |
+| Later | Depth | Knowledge base by topic, open questions |
 
 ## I have a precise question
 
@@ -107,7 +103,6 @@ flowchart LR
 | Reboot or patch the OKD node | [Maintenance impact](lifecycle/06-okd-maintenance-impact.md), [node maintenance drills](knowledge-base/okd-node-maintenance.md) |
 | See what is still unexplained | [Open questions](knowledge-base/open-questions.md) |
 | Know the current state of the lab | [Lab state](knowledge-base/lab-state.md) |
-| Prepare a contribution upstream | [Contribution workspace](../contributions/index.md) |
 
 ## Conventions used everywhere
 

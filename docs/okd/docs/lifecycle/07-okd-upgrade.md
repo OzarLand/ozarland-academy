@@ -127,8 +127,7 @@ oc -n openstack get openstackversion openstack \
   > - *Observed on the lab, unchanged:* with the update source and the
   >   channel shown above, the cluster is offered no update.
   > - *Read upstream, not on the cluster:*
-  >   [contribution topic 11](../../contributions/topics/11-okd-update-service-docs.md)
-  >   records that OKD has had its own update service since September 2026
+  >   OKD has had its own update service since September 2026
   >   (`updates.okd.io`, channels `stable-5.0` and `candidate-5.0`), and
   >   that a cluster installed with 4.22 keeps the previous settings: the
   >   release controller as update source and the channel `stable-scos-4`.
@@ -307,9 +306,8 @@ it survived a node reboot and a full restart of the lab.
   duration, and above all the behaviour of the OpenStack operators,
   cert-manager and MetalLB on the next Kubernetes version.
 - Pointing the cluster at the newer OKD update service, and what
-  `oc adm upgrade` then offers, was not tested. The upstream reading is in
-  [contribution topic 11](../../contributions/topics/11-okd-update-service-docs.md)
-  and summarised in the note of section 3.
+  `oc adm upgrade` then offers, was not tested. The upstream reading is
+  summarised in the note of section 3.
 
 ---
 

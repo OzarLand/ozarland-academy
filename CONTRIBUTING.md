@@ -317,6 +317,11 @@ make docs-build           # unit tests, strict build into site/, checks on the b
 make docs-serve           # live preview of one site, to read the page as the site shows it
 ```
 
+A change to the lab of the OKD module (its scripts, manifests and Terraform under `docs/okd/`) also passes
+`make -C docs/okd lint` (ShellCheck, yamllint, ruff, the offline rendering of the templates, `terraform fmt` and
+`validate`), which [.github/workflows/okd-lab.yml](.github/workflows/okd-lab.yml) runs on every pull request that
+changes `docs/okd/`.
+
 `make docs-check STRICT=1` and `make docs-build STRICT=1` report the warnings as errors (for example a missing
 `description`). The rules of both checks are listed in [tools/site/README.md](tools/site/README.md).
 

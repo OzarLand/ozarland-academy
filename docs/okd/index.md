@@ -126,8 +126,6 @@ check when it fails — in the [installation guide](docs/installation/index.md).
 | [Troubleshooting](docs/troubleshooting/index.md) | Runbooks by symptom, with fault reproduction |
 | [Lifecycle](docs/lifecycle/index.md) | Updates, operator upgrades, backup and restore, OKD maintenance |
 | [Knowledge base](docs/knowledge-base/index.md) | Tested answers to day-to-day OpenStack and OKD administration questions, cheat sheet, open questions |
-| [Upstream contributions](contributions/index.md) | Method, candidate subjects with evidence and journal for contributing back to the operators and OKD |
-| [Publication readiness](docs/publication-readiness.md) | Review of secrets, history, licensing and open points before a public release |
 
 ## Learning roadmap
 
@@ -206,11 +204,6 @@ what it does not:
   lesson, and re-test the numbers on the release you run.
 - **One environment.** Everything was validated on one deployment, on one host
   cloud ([known limitations](docs/versions.md#known-limitations)).
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Corrections from operators running
-the lab on other clouds are especially welcome.
 
 ## Acknowledgements
 

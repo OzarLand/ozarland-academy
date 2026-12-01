@@ -97,8 +97,7 @@ being able to explain, and what they could not test.
   Still open: the side effects of each setting (the controller of
   OVN 24.03 blocks its main loop for minutes while it resolves),
   several nameservers, other outage lengths, and setting it through
-  the NodeSet variables; details in
-  [contribution topic 05](../../contributions/topics/05-ovn-agents-stuck-after-dns-outage.md).
+  the NodeSet variables.
 - **The node shutdown takes 2 min 30 with a silent gap of 84 seconds**,
   and the journal of the previous boot shows `kubepods-burstable.slice:
   A process of this unit has been killed by the OOM killer` near the
