@@ -98,9 +98,9 @@ Read in the 2025.2 sources and compared with 2024.1 [CODE]:
   config files that can change: `config.json`, `fluentd.conf`, the cron `logrotate.conf` and the kolla_toolbox files,
   on every host of `common` [CODE] (`roles/common/tasks/config.yml:60-289`); safe on its own: "yes; the way to push
   common config fleet-wide".
-- **First 2025.2 run after the upgrade** [CODE]: the fluentd `config.json` changes source file (`fluentd.conf` instead
+- **First 2025.1 run after the upgrade** [CODE]: the fluentd `config.json` changes source file (`fluentd.conf` instead
   of `td-agent.conf`, `roles/fluentd/templates/fluentd.json.j2:5-6`), and the systemd unit text of every container
-  changed ([F16](../reference/findings.md#f16)), so all three common containers restart at their first 2025.2 check,
+  changed ([F16](../reference/findings.md#f16)), so all three common containers restart at their first 2025.1 check,
   on every host of the play at once unless batched. The `td-agent.conf` written by 2024.1 stays in
   `/etc/kolla/fluentd/`; no task removes it.
 
@@ -115,7 +115,7 @@ Read in the 2025.2 sources and compared with 2024.1 [CODE]:
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": **no longer holds in 2025.2**. A change for one common
   container restarts that container only (`roles/service-check-containers/tasks/main.yml:34-41`) [CODE].
 - [F16](../reference/findings.md#f16): a common container whose systemd unit was written by 2024.1 code is reported as
-  changed at its first 2025.2 check; with Docker on Debian or Ubuntu the new default `nofile` ulimit recreates it
+  changed at its first 2025.1 check; with Docker on Debian or Ubuntu the new default `nofile` ulimit recreates it
   [CODE].
 - [Q10](../troubleshooting/open-questions.md#q10) compares Ansible 2.8.20 and 2.9.27 and does not cover
   ansible-core 2.19.15; for 2025.2, F1 and F2 are settled by the code cited in the items above.
@@ -185,7 +185,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
   `-t common` work in 2025.2
 - [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard) —
   the `common_run` guard (gone since 2023.1) and the global `fluentd` and `cron` configs
-- [Findings F16](../reference/findings.md#f16) — the first 2025.2 check of a container whose unit 2024.1 wrote
+- [Findings F16](../reference/findings.md#f16) — the first 2025.1 check of a container whose unit 2024.1 wrote
 - [Why a small change creates a large workload](../risk/small-change-large-workload.md) — `enable_<new service>: yes`
   changes fluentd/logrotate on every host
 - [Components](index.md) — the other component pages

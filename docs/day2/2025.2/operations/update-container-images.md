@@ -131,7 +131,7 @@ from `docker_graceful_timeout: 60` (`group_vars/all/common.yml:55, :67`).
 **Since 2025.1:** the unit template adds `PartOf=kolla.target`, and `compare_container` compares the whole unit
 file (`module_utils/kolla_systemd_worker.py:20-40, :155-168`). A container recreated from a new image gets the new
 unit when it is created (`module_utils/kolla_docker_worker.py:342-350`), and a restart rewrites it (`:450-470`); a
-container that no 2025.2 run has created, recreated or restarted yet is reported as changed at its first 2025.2 check
+container that no 2025.2 run has created, recreated or restarted yet is reported as changed at its first 2025.1 check
 if its unit was written by 2024.1 code ([F16](../reference/findings.md#f16)). With Docker on hosts outside the Red Hat
 family, the new default `nofile` ulimit has the same effect on most containers created by 2024.1
 ([Predict and inspect a run §2](predict-a-run.md#2-the-first-20251-run-on-a-cloud-deployed-by-20241)).
@@ -235,7 +235,7 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:163-167`).
   [R17](../risk/risk-register.md#r17) (`prune-images`) and [R7](../risk/risk-register.md#r7) (`openvswitch_vswitchd`
   restart or recreate)
 - [Technical findings](../reference/findings.md) — [F4](../reference/findings.md#f4) (same-tag rebuilds are not picked
-  up), [F16](../reference/findings.md#f16) (the first 2025.2 check of a container whose unit 2024.1 wrote) and
+  up), [F16](../reference/findings.md#f16) (the first 2025.1 check of a container whose unit 2024.1 wrote) and
   [F19](../reference/findings.md#f19) (`upgrade` and `reconfigure` cannot be batched)
 - [Open vSwitch](../components/openvswitch.md) — service card and where to look for the OVS image change of §4
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run, including "Pull

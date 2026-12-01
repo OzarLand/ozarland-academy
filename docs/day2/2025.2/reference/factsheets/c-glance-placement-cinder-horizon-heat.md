@@ -67,7 +67,7 @@ coordination prechecks and a `block-storage` Keystone service, and every Glance,
 | Who notifies a restart | **Since 2025.1.** The config tasks have no `notify` (except Placement's Apache virtual host, [§2.4](#24-config-files-ansiblerolesplacementtasksconfigyml)). `check-containers.yml` = `import_role: service-check-containers`, which runs `compare_container` for each enabled, mapped service and notifies `Restart <key> container` for each changed one. The handlers lost their `kolla_action != "config"` guard, since `genconfig` no longer notifies anything. | `ansible/roles/glance/tasks/check-containers.yml:2-3` (identical in placement/cinder/horizon/heat); `ansible/roles/service-check-containers/tasks/main.yml:4-41`; [Tags §2.4](../../risk/tags.md#24-loop-notify-is-gone-in-20251-code) |
 | Bootstrap container | `kolla_container action=start_container, detach: False, restart_policy: oneshot`. With Docker, a one-shot container gets no systemd unit and is started directly; the module waits for exit, then stops and removes it (`remove_on_exit` defaults to True), before it reports a non-zero exit. Nothing guards it with "already bootstrapped", so it **runs on every deploy/reconfigure**. | `ansible/library/kolla_container.py:293,312`; `ansible/module_utils/kolla_docker_worker.py:349-350,390-424`; e.g. `ansible/roles/glance/tasks/bootstrap_service.yml:20-38` |
 | Restart semantics | Handlers use `recreate_or_restart_container` and pass `common_options: docker_common_options`, which carries `graceful_timeout: docker_graceful_timeout` (**60 s**) and `container_engine: kolla_container_engine`. Long-running containers run under a systemd unit `kolla-<name>-container.service` whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`; restarts and stops go through systemd `RestartUnit`/`StopUnit`. With Docker, SIGTERM is sent, then SIGKILL if the container is still running after 60 s. No role here overrides it. | `ansible/group_vars/all/common.yml:55,58-69`; `ansible/module_utils/kolla_systemd_worker.py:20-41,107-126`; `ansible/module_utils/kolla_docker_worker.py:352-374,426-470`; `ansible/library/kolla_container.py:366` |
-| First 2025.2 check | The unit template changed again (`PartOf=kolla.target`) and the unit text is part of `compare_container`, so the first 2025.2 check of a container whose unit 2024.1 wrote reports it as changed and restarts it ([F16](../findings.md#f16)). The new unconditional `/dev/shm` volume of the Glance, Cinder and Heat containers changes their volume list too. | `ansible/module_utils/kolla_systemd_worker.py:27,155-168`; e.g. `ansible/roles/glance/defaults/main.yml:207,216` |
+| First 2025.1 check | The unit template changed again (`PartOf=kolla.target`) and the unit text is part of `compare_container`, so the first 2025.1 check of a container whose unit 2024.1 wrote reports it as changed and restarts it ([F16](../findings.md#f16)). The new unconditional `/dev/shm` volume of the Glance, Cinder and Heat containers changes their volume list too. | `ansible/module_utils/kolla_systemd_worker.py:27,155-168`; e.g. `ansible/roles/glance/defaults/main.yml:207,216` |
 | Network | With Docker, all containers run with `network_mode: host`, so the container hostname is the node hostname (this matters for cinder `host`). | `ansible/module_utils/kolla_docker_worker.py:287` |
 | Empty volume strings | Volume lists still contain `''` entries (timezone, dev-mode). `generate_volumes` skips empty entries, so the places that pass lists without `reject('equalto','')` are harmless. **Since 2025.1:** the `/dev/shm` entry is no longer conditional, so it is never empty. | `ansible/module_utils/kolla_container_worker.py:412-414` |
 | Shared endpoints | `database_address: "{{ kolla_internal_fqdn }}"` (DB is reached through the VIP). `rpc_transport_url` / `notify_transport_url` enumerate **every** host in the rabbit groups. | `ansible/group_vars/all/common.yml:361,275,285` |
@@ -273,7 +273,7 @@ reconfigure only adds registration, DB/user creation and the dev-mode clone (`de
    A related doc mismatch, still present: the guide says ceph is enabled "automatically" (`glance-guide.rst:42`), but
    the default is `glance_backend_ceph: "no"` (`group_vars/all/glance.yml:10`).
 2. **Removed in 2025.1, the Swift store, with no check:** on a cloud that ran `enable_swift` with no other store, the
-   first 2025.2 run turns `file` into the default store, shrinks `glance_api_hosts` to the first `glance-api` host and
+   first 2025.1 run turns `file` into the default store, shrinks `glance_api_hosts` to the first `glance-api` host and
    stops `glance-api` nowhere else: the other hosts keep their old containers, which no longer appear in the HAProxy
    members ([Swift](../../components/swift.md), [Glance](../../components/glance.md)). NOT AVAILABLE: what Glance does
    with images whose locations point at the removed `swift` store.
@@ -364,7 +364,7 @@ reconfigure only adds registration, DB/user creation and the dev-mode clone (`de
 | policy | `{{node_custom_config}}/placement/` (`config.yml:12-29`, `:104-113`) | – |
 | certs | service-cert-copy (`config.yml:31-33`) | – |
 
-The first 2025.2 run on a cloud that kept the default therefore changes `config.json` (the command and the file list),
+The first 2025.1 run on a cloud that kept the default therefore changes `config.json` (the command and the file list),
 drops the Apache virtual host from it and adds the uWSGI file, so the container check recreates `placement_api`
 ([Placement](../../components/placement.md)). NOT AVAILABLE: whether a 2024.1 override of `placement-api-wsgi.conf`
 still matters (it is only read with the `apache` provider).
@@ -636,7 +636,7 @@ and changed in 2025.1, no `kolla_action != "config"` guard.
 Because the plugin flags live in the container environment, and the container check compares `environment`
 ([§0](#0-cross-cutting-facts-apply-to-all-five-roles)), **enabling or disabling any service that has a horizon plugin**
 (designate, octavia, magnum, …) changes the env. The horizon container is then **recreated** on the next
-deploy/reconfigure even if no horizon config changed. On the first 2025.2 run the new `ENABLE_VENUS` flag alone changes
+deploy/reconfigure even if no horizon config changed. On the first 2025.1 run the new `ENABLE_VENUS` flag alone changes
 the environment of a container created by 2024.1.
 
 ### 4.3 Task flow

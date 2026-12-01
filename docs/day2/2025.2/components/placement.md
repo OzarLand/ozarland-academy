@@ -18,7 +18,7 @@ the DB sync and the online data migrations on every deploy and reconfigure ([Com
   The container command becomes `uwsgi /etc/placement/placement-api-uwsgi.ini`
   (`roles/placement/templates/placement-api.json.j2:3`), the role renders `placement-api-uwsgi.ini` through the shared
   `service-uwsgi-config` role (`roles/placement/tasks/config.yml:76-92`) and skips the Apache virtual host
-  (`roles/placement/tasks/config.yml:58-74`). On the first 2025.2 run the `config.json` and the new uWSGI file change,
+  (`roles/placement/tasks/config.yml:58-74`). On the first 2025.1 run the `config.json` and the new uWSGI file change,
   so `placement_api` restarts on every placement host. Setting `placement_wsgi_provider: apache` keeps the 2024.1
   Apache path.
 - **Log files:** with uWSGI, `placement-api-error.log` and `placement-api-access.log` are no longer written (they come

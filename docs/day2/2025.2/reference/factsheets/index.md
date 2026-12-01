@@ -38,7 +38,7 @@ To go from a service or a tag to the right sheet section, use the [service index
 > - **The stop timeout is 60 s in 2025.2 too:** a stop uses `docker_graceful_timeout` (60 s), through each container's
 >   systemd unit written by the `kolla_container` module; the Ussuri effective timeout of 10 s does not apply
 >   ([F3](../findings.md#f3)). The unit text changed again in 2025.2 (it gains `PartOf=kolla.target`), which makes the
->   first 2025.2 check restart a container whose unit 2024.1 wrote ([F16](../findings.md#f16)).
+>   first 2025.1 check restart a container whose unit 2024.1 wrote ([F16](../findings.md#f16)).
 > - **Since 2025.1:** the loop-notify context the sheets did not repeat no longer applies to Kolla's own
 >   restarts ([Tags §2.4][docs-03-loop-notify]), and `upgrade` and `reconfigure` can no longer be batched at all
 >   ([F19](../findings.md#f19)).
@@ -58,7 +58,7 @@ How the sheets were checked:
   - Docker restart gate in `bootstrap-servers`: still in ansible-collection-kolla. `daemon.json` and the registry CA
     notify `Restart docker` (ansible-collection-kolla `roles/docker/tasks/config.yml:9-53,138-148`), which restarts
     the daemon, or reloads it when `docker_systemd_reload` is set (default `false`)
-    (ansible-collection-kolla `roles/docker/handlers/main.yml:10-15`, `roles/docker/defaults/main.yml:71`). A change
+    (ansible-collection-kolla `roles/docker/handlers/main.yml:2-8`, `roles/docker/defaults/main.yml:71`). A change
     to the systemd drop-in notifies `Reload docker service file`, which in turn notifies `Restart docker`
     (`roles/docker/tasks/config.yml:89-125`, `roles/docker/handlers/main.yml:2-8`). `daemon.json` can carry
     `docker_debug` (`roles/docker/tasks/config.yml:46`, default `false` at `roles/docker/defaults/main.yml:74`);
@@ -152,7 +152,7 @@ statements in the sheets are **NOT AVAILABLE**. See [Kolla images](../../concept
 read for looped tasks. The Ansible behaviour is unchanged in ansible-core 2.19.15 [CODE]: every executed item carries
 the task's `notify` (`lib/ansible/executor/task_executor.py:772-773`), an item whose `when` is false returns before it
 is set (`:511-515`), the task counts as changed when any item changed (`:136-140`), and the strategy then saves the
-notifications of every item (`lib/ansible/plugins/strategy/__init__.py:640-653`). In 2024.1 this meant that "restarts
+notifications of every item (`lib/ansible/plugins/strategy/__init__.py:612-625`). In 2024.1 this meant that "restarts
 container X if its config changed" had to be read as "restarts all containers of that role on that host". **In 2025.2
 Kolla no longer relies on it:** the config tasks no longer notify, and `service-check-containers` notifies only the
 containers whose comparison changed, so a sheet statement "restarts container X if its config changed" can be read

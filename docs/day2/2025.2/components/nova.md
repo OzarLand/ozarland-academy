@@ -118,9 +118,9 @@ check around a run and what stays open; the two service cards follow them.
   [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows
   `nova-cell`
 - **Risks (`nova-cell`):** [R1](../risk/risk-register.md#r1)
-- **First 2025.2 run after 2024.1:** [F16](../reference/findings.md#f16) (changed systemd unit text and `ulimits`),
+- **First 2025.1 run after 2024.1:** [F16](../reference/findings.md#f16) (changed systemd unit text and `ulimits`),
   [F17](../reference/findings.md#f17) (queue settings), [F20](../reference/findings.md#f20) (`compute_id`), and the
-  row "First 2025.2 run on a compute deployed by 2024.1" of [Nova deep dive
+  row "First 2025.1 run on a compute deployed by 2024.1" of [Nova deep dive
   §2.4](nova-deep-dive.md#24-operational-dependencies-what-restarts-what)
 - **What the tag executes (`nova-bootstrap`, `nova-reload`, `nova-online-data-migrations` (with their `-api-`/`-cell-`
   variants) and `nova-refresh-scheduler-cell-cache`):** [Tags
@@ -269,7 +269,7 @@ check around a run and what stays open; the two service cards follow them.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": Nova's bootstrap
   containers run with `KOLLA_UPGRADE` (schema sync, no online data migrations outside `upgrade`) [CODE], as in Q14
   above.
-- [F16](../reference/findings.md#f16), holds again in 2025.2: the first 2025.2 check of a Nova container whose unit
+- [F16](../reference/findings.md#f16), holds again in 2025.2: the first 2025.1 check of a Nova container whose unit
   2024.1 wrote reports drift, so on a compute `nova_compute`, `nova_libvirt` and `nova_ssh` all restart at that first
   run, each through its own check (`module_utils/kolla_systemd_worker.py:155-168`,
   `module_utils/kolla_container_worker.py:58-65`) [CODE].
@@ -286,7 +286,7 @@ check around a run and what stays open; the two service cards follow them.
 - Risk items whose VM impact refers to R1: [R12](../risk/risk-register.md#r12), changing `openstack_tag` / `*_tag` and
   running `deploy` instead of `upgrade`; [R13](../risk/risk-register.md#r13), a rebuilt image pushed under the same tag;
   [R14](../risk/risk-register.md#r14), a `bootstrap-servers` re-run on a live host: a Docker restart (`restarted` unless
-  `docker_systemd_reload`, default `false`; ansible-collection-kolla `roles/docker/handlers/main.yml:10-15`,
+  `docker_systemd_reload`, default `false`; ansible-collection-kolla `roles/docker/handlers/main.yml:2-8`,
   `roles/docker/defaults/main.yml:71`) stops every container, `nova_libvirt` and OVS included [CODE];
   [R15](../risk/risk-register.md#r15), `kolla-ansible stop`, stops the Nova cell containers on the targeted hosts
   through `service-stop` (`roles/nova-cell/tasks/stop.yml:2-6`) [CODE].

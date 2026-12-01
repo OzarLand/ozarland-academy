@@ -90,7 +90,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   `neutron_ovn_availability_zones` when set; elsewhere the key is removed
   (`roles/ovn-controller/tasks/setup-ovs.yml:19-26`, `:48`) [CODE]. **Since 2025.1:** several zones are now
   joined with `:` (`:24`); 2024.1 joined them with `,`, the separator of the options themselves, so a host with two
-  or more zones gets a different value at the first 2025.2 run. Availability-zone hints belong in
+  or more zones gets a different value at the first 2025.1 run. Availability-zone hints belong in
   `neutron_ovn_availability_zones` (`group_vars/all/neutron.yml:62`), not in a manual value. Bridge mappings are removed on
   hosts that are neither network nodes nor covered by `computes_need_external_bridge` (`:46`) [CODE].
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (A): any change to the
@@ -118,7 +118,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   3 times, and **new**, run against the local unix socket (`roles/ovn-db/tasks/deploy.yml:2-22`,
   `roles/ovn-db/tasks/bootstrap-initial.yml:35-67`, `roles/ovn-db/tasks/bootstrap-db.yml:25-31`, `:50-56`) [CODE].
   What `set-connection` does to established client connections is [NOT AVAILABLE].
-- **First 2025.2 check after an upgrade from 2024.1:** the systemd unit text changed ([F16](../reference/findings.md#f16)),
+- **First 2025.1 check after an upgrade from 2024.1:** the systemd unit text changed ([F16](../reference/findings.md#f16)),
   and the DB containers gain an `environment` (`OVN_NB_DB`, `OVN_SB_DB`, `roles/ovn-db/defaults/main.yml:7-9, :17-18,
   :26-27`), which `compare_container` compares, so every OVN DB container of the batch is restarted, all members at
   once [CODE]. `ovn-northd`'s command also changes (`--ovnsb-db` is now the cluster list without relays,

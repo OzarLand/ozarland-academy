@@ -74,9 +74,9 @@ independently of restarts, closes the page.
 | One container-engine option (`docker_graceful_timeout`, `docker_client_timeout`, `docker_restart_policy`, `docker_restart_policy_retry`) | the value goes into `docker_common_options`, which every container task passes, and into the systemd unit text of every container. `compare_container` compares the whole unit file with the rendered one, so the next check of every long-running container reports it as changed and its restart handler restarts it, rewriting the unit. One-shot containers have no unit. A `docker_restart_policy` change between `unless-stopped` and `always` renders the same `Restart=always` and changes nothing | `group_vars/all/common.yml:55`, `group_vars/all/common.yml:58-69`; `library/kolla_container.py:357-389`; `module_utils/kolla_systemd_worker.py:20-40`, `:57-80`, `:155-168`, `:173-186`; `module_utils/kolla_container_worker.py:32`, `:58-65`; `module_utils/kolla_docker_worker.py:450-470`; [F16](../reference/findings.md#f16) |
 
 > [!NOTE]
-> The first 2025.2 `deploy` or `reconfigure` after an upgrade from 2024.1 is a large workload with no operator change
+> The first 2025.1 `deploy` or `reconfigure` after an upgrade from 2024.1 is a large workload with no operator change
 > at all [CODE]: the 2025.2 unit template adds `PartOf=kolla.target`, so every container whose unit 2024.1 wrote is
-> reported as changed at its first 2025.2 check, and on Docker hosts outside the Red Hat family the new default `nofile`
+> reported as changed at its first 2025.1 check, and on Docker hosts outside the Red Hat family the new default `nofile`
 > ulimits make most containers be recreated ([F16](../reference/findings.md#f16);
 > `module_utils/kolla_systemd_worker.py:20-40`, `:155-168`; `group_vars/all/common.yml:101-124`); and every messaging service
 > now renders the queue manager, transient quorum queues and stream fanout (`group_vars/all/common.yml:293`; e.g.

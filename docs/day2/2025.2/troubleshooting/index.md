@@ -240,7 +240,7 @@ The checks that the study names before and after a run, as links. This page adds
 | Page | What it lists |
 |---|---|
 | [Pre-execution checklist](../operations/pre-execution-checklist.md) | Know the diff, health gates, workload gates, scope and rollback material, before every production run. |
-| [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20251-run-on-a-cloud-deployed-by-20241) | What to settle and check before the first 2025.2 run on a cloud deployed by 2024.1. |
+| [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20251-run-on-a-cloud-deployed-by-20241) | What to settle and check before the first 2025.1 run on a cloud deployed by 2024.1. |
 | [Predict and inspect a run](../operations/predict-a-run.md) | The commands that show what a run would target, render and restart. |
 | [Reconfigure a single service §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure) | Verification before and after a service run. |
 | [Reconfigure Nova §6](../operations/reconfigure-nova.md#6-operational-risks-and-verification) | Verification before and after a Nova run. |

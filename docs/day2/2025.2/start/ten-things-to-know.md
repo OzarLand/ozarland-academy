@@ -81,14 +81,14 @@ for the community to confirm.
    ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [Apply `common`
    changes](../operations/apply-common-changes.md)) [CODE]. Changed in 2025.1: the common config step no longer pulls
    the fluentd image.
-7. **Global settings land in per-host files, and the first 2025.2 run changes some of them everywhere.** `enable_*`,
+7. **Global settings land in per-host files, and the first 2025.1 run changes some of them everywhere.** `enable_*`,
    RabbitMQ/memcached membership and passwords end up in compute-side configs, so small central changes cause
    fleet-wide restarts ([F6](../reference/findings.md#f6), [Why a small change creates a large
    workload](../risk/small-change-large-workload.md)). On a cloud deployed by 2024.1, code changes restart containers
    whose operator config did not change ([Predict and inspect a run
    §2](../operations/predict-a-run.md#2-the-first-20251-run-on-a-cloud-deployed-by-20241)) [CODE]:
    - **the systemd unit text** ([F16](../reference/findings.md#f16)): the 2025.2 template adds `PartOf=kolla.target`
-     (`module_utils/kolla_systemd_worker.py:27`) and the whole unit file is compared (`:155-168`), so the first 2025.2
+     (`module_utils/kolla_systemd_worker.py:27`) and the whole unit file is compared (`:155-168`), so the first 2025.1
      check of a container whose unit 2024.1 wrote reports drift;
    - **the default ulimits**, with Docker outside the Red Hat family (`group_vars/all/common.yml:101-124`);
    - **quorum queues only** ([F17](../reference/findings.md#f17)): classic queues must be migrated before the run

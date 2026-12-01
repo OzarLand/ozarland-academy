@@ -95,7 +95,7 @@ selects the manila include of the loadbalancer play (`site.yml:244-248`) [CODE].
     4. Changed in 2025.1, the Ceph file tasks notify nothing (`roles/manila/tasks/external_ceph.yml:14-36`); a changed
      file restarts `manila_share` through the container check.
 - **Containers** [CODE]: `manila_share` and `manila_data` mount `/run` as `/run:/run:shared` under Docker
-  (`roles/manila/defaults/main.yml:169`, `roles/manila/defaults/main.yml:193`), as in 2024.1. On the first 2025.2
+  (`roles/manila/defaults/main.yml:169`, `roles/manila/defaults/main.yml:193`), as in 2024.1. On the first 2025.1
   run the containers are recreated for `/dev/shm` (Changed in 2025.1 above), and a container that no 2025.2 run has
   recreated yet is also flagged by the changed systemd unit text ([F16](../reference/findings.md#f16)).
 - [fact sheet D §4.1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#41-plays): in the

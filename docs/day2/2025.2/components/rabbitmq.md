@@ -66,7 +66,7 @@ them.
   `roles/*/templates`; e.g. `roles/nova/templates/nova.conf.j2:151-156`, `roles/nova-cell/templates/nova.conf.j2:183-188`,
   `roles/neutron/templates/neutron.conf.j2:118-123`) [CODE]. A 2024.1 cloud with the 2024.1 defaults already had
   quorum queues, but not the queue manager, transient quorum queues or stream fanout (2024.1
-  `group_vars/all/common.yml:270-280`). Its first 2025.2 run that renders configs therefore changes the messaging config of
+  `group_vars/all/common.yml:270-280`). Its first 2025.1 run that renders configs therefore changes the messaging config of
   those services, computes included, and restarts them. [NOT AVAILABLE] What oslo.messaging does with the existing
   classic `reply_` queues and fanout exchanges when the services restart with these options; to be confirmed by the
   community.

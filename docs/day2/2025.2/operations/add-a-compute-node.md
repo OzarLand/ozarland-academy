@@ -128,7 +128,7 @@ task files:
   - With `libvirt_tls: true` (hostname-based migration), the other computes' `/etc/hosts` lacks the new host until a
     full `bootstrap-servers` run, which carries its own Docker-restart risk ([R14](../risk/risk-register.md#r14)): the
     collection `docker` role still notifies `Restart docker` from its config tasks (collection
-    `roles/docker/tasks/config.yml:52-53, :153-154`, handler `roles/docker/handlers/main.yml:10-15`). The `podman`
+    `roles/docker/tasks/config.yml:52-53, :153-154`, handler `roles/docker/handlers/main.yml:2-8`). The `podman`
     role has no handlers (its role directory holds only `defaults/` and `tasks/`). [NOT AVAILABLE] Whether live
     migration to the new compute fails meanwhile ([fact sheet E
     §3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#3-etchosts-generation)).

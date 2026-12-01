@@ -86,9 +86,9 @@ service card follows them.
      `module_utils/kolla_container_worker.py:58-89`), plus the systemd unit text. The healthcheck is
      `healthcheck_listen memcached <memcached_port>` (`roles/memcached/defaults/main.yml:36-43`), so a port change also
      changes a compared parameter.
-- **First 2025.2 check of a container that 2024.1 created** [CODE]: the systemd unit text changed again
+- **First 2025.1 check of a container that 2024.1 created** [CODE]: the systemd unit text changed again
   ([F16](../reference/findings.md#f16)), so a memcached container that no 2025.2 run has recreated or restarted yet is
-  restarted at its first 2025.2 `deploy`/`reconfigure` (recreated with Docker on Debian or Ubuntu, for the new default
+  restarted at its first 2025.1 `deploy`/`reconfigure` (recreated with Docker on Debian or Ubuntu, for the new default
   `nofile` ulimit), on all memcached hosts at once (the play's `serial`, below).
 
 ### Known limits and open points

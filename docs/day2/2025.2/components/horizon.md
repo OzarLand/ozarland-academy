@@ -124,7 +124,7 @@ below the table). It does not run `common`: as in 2024.1, `common` is its own pl
 - [R24](../risk/risk-register.md#r24), container stop timeout: the stop goes through the container's systemd unit,
   whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:33`), with `docker_graceful_timeout` 60 s (`group_vars/all/common.yml:55`).
-  Precautions: drain long operations before restarts; raise `docker_graceful_timeout` if needed. The first 2025.2 check
+  Precautions: drain long operations before restarts; raise `docker_graceful_timeout` if needed. The first 2025.1 check
   of a container whose unit 2024.1 wrote reports drift ([F16](../reference/findings.md#f16)).
 
 ### Known limits and open points

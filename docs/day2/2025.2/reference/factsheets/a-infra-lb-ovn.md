@@ -64,7 +64,7 @@ Common mechanics that apply to every role below (all verified in code):
   `/usr/bin/<engine> stop <name> -t <graceful_timeout>` (`module_utils/kolla_systemd_worker.py:33`), and
   `graceful_timeout` keeps the `common_options` value, `docker_graceful_timeout: 60` (`library/kolla_container.py:311`, `:357-389`; `ansible/group_vars/all/common.yml:55,67`) ([R24](../../risk/risk-register.md#r24)).
 - **Since 2025.1, unit text:** the unit template changed again (`PartOf=kolla.target`), and `compare_container` compares the whole unit text
-  (`module_utils/kolla_container_worker.py:58-65`, `module_utils/kolla_systemd_worker.py:155-168`). The first 2025.2 check of a container whose unit 2024.1 wrote reports drift, and the restart handler runs ([F16](../findings.md#f16)). This applies to every container of this sheet that no 2025.2 run has recreated or restarted yet.
+  (`module_utils/kolla_container_worker.py:58-65`, `module_utils/kolla_systemd_worker.py:155-168`). The first 2025.1 check of a container whose unit 2024.1 wrote reports drift, and the restart handler runs ([F16](../findings.md#f16)). This applies to every container of this sheet that no 2025.2 run has recreated or restarted yet.
 - **There is no "reload" path in the roles in scope.** The haproxy image still ships a reload helper,
   `kolla_ensure_haproxy_latest_config` (kolla `docker/haproxy/haproxy/Dockerfile.j2:17,21`,
   `docker/haproxy/haproxy/ensure_latest_config.sh:5-14`), but kolla-ansible 2025.2 never calls it (grep finds no caller). The helper would not reload haproxy here anyway: it signals `haproxy-systemd-wrapper` (`:11`), which `haproxy_run.sh` does not start: it `exec`s `/usr/sbin/haproxy` itself (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:42`). **Since 2024.1:**
@@ -83,7 +83,7 @@ Common mechanics that apply to every role below (all verified in code):
   - With the default serial 0, a handler restarts that container on **every host of the play at the same time**
     (unless the handler itself selects hosts, as the loadbalancer handlers do, section 1.5).
   - In ansible-core 2.18 a notification is first saved per host by name (ansible-core 2.19.15
-    `lib/ansible/plugins/strategy/__init__.py:653-674`, `lib/ansible/executor/play_iterator.py:643-647`) and
+    `lib/ansible/plugins/strategy/__init__.py:625-646`, `lib/ansible/executor/play_iterator.py:643-647`) and
     resolved to handlers at the flush (`lib/ansible/plugins/strategy/__init__.py:930-940`). A name reaches the handler of that exact name
     and every handler that `listen`s to it (`lib/ansible/plugins/strategy/__init__.py:510-559`). At a flush, every host walks the play's
     handler list in definition order and runs the handlers it was notified for (`lib/ansible/executor/play_iterator.py:198,424-443`); the
@@ -974,7 +974,7 @@ There is no `run_once`, `serial` or rolling logic.
   under serial 0 (`roles/ovn-db/handlers/main.yml:2-28`). That covers the command line (the IP or the bootstrap args),
   an image change on upgrade, the unit-text drift after an upgrade from 2024.1 ([F16](../findings.md#f16)) and,
   **new in 2025.1**, the `environment` the DB containers and northd gain, which `compare_container` compares
-  (`roles/service-check-containers/tasks/main.yml:19`): on the first 2025.2 run, every NB, SB and northd container is
+  (`roles/service-check-containers/tasks/main.yml:19`): on the first 2025.1 run, every NB, SB and northd container is
   expected to restart. [NOT AVAILABLE] that it does on a real cloud; to be confirmed by the community.
   - NOT AVAILABLE: whether RAFT loses quorum, how the neutron-server OVN driver, the relays and ovn-northd reconnect,
     and whether the data plane keeps its installed flows while the SB is unreachable.
@@ -1035,7 +1035,7 @@ There is no `run_once`, `serial` or rolling logic.
   inventory carried over from 2024.1 has no `ovn-sb-db-relay` group, while `enable_ovn_sb_db_relay` is on by default;
   what the first run then does is NOT AVAILABLE from the code beyond those Jinja lookups.
 - **(I) Upgrade order, new in 2025.1.** The `ovn-controller` play (`site.yml:655`) runs before the `ovn-db` play
-  (`site.yml:669`). On the first 2025.2 run, setup-ovs sets `ovn-remote` to a relay on every chassis before the
+  (`site.yml:669`). On the first 2025.1 run, setup-ovs sets `ovn-remote` to a relay on every chassis before the
   `ovn-db` play has created the relays. How long the chassis stay without a Southbound connection, and what that does
   to the data plane, is NOT AVAILABLE, to be confirmed by the community. Setting `enable_ovn_sb_db_relay: no` for
   the upgrade run keeps the 2024.1 connection.

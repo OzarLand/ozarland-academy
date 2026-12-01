@@ -75,7 +75,7 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
   `passwords.yml`, `globals.yml`, `globals.d`, `kolla-build.conf`, `config`, `certificates` and the entries equal to
   one of those inventory paths (`tools/cleanup-host:65, :72-97`) [CODE]. ansible-core makes every `-i` path absolute and
   normalised, relative to the current directory and without resolving symlinks (ansible-core 2.19.15
-  `lib/ansible/cli/__init__.py:445`, `lib/ansible/utils/path.py:30-62`, `lib/ansible/utils/vars.py:213-232`). So a
+  `lib/ansible/cli/__init__.py:445`, `lib/ansible/utils/path.py:29-61`, `lib/ansible/utils/vars.py:213-232`). So a
   relative `-i multinode` given from `/etc/kolla` now keeps `/etc/kolla/multinode`; an inventory inside a
   subdirectory of `/etc/kolla` (for example `/etc/kolla/inventory/hosts`) matches no entry, and that entry is removed.
   Without `-i` the CLI passes `<configdir>/ansible/inventory/all-in-one` (`kolla_ansible/ansible.py:144-152`), which

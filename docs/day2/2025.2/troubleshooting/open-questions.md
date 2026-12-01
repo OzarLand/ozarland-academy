@@ -55,7 +55,7 @@ part. Q12 concerned Swift, which 2025.2 no longer deploys. The others are [NOT A
 | [Q17](#q17) | From 2024.1: real order of the staged etcd restarts |
 | [Q18](#q18) | From 2024.1: which step creates the Keystone `service` role |
 | [Q19](#q19) | From 2024.1: containers of removed services left on hosts |
-| [Q20](#q20) | What else drifts on the first 2025.2 run of a 2024.1 cloud |
+| [Q20](#q20) | What else drifts on the first 2025.1 run of a 2024.1 cloud |
 | [Q21](#q21) | RabbitMQ version before the upgrade, and the step to 4.0 |
 | [Q22](#q22) | New in 2025.1: guest console logging across a `nova_libvirt` restart |
 | [Q23](#q23) | New in 2025.1: does a dropped `config.json` entry restart a container on every run? |
@@ -163,7 +163,7 @@ part. Q12 concerned Swift, which 2025.2 no longer deploys. The others are [NOT A
 |---|---|
 | **Question** | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
 | **Why it matters** | Ussuri allows 2.8. 2025.2 no longer runs Ansible 2.8 or 2.9: its Python package requires ansible-core 2.18 or 2.19 (`requirements.txt:14`; the 2024.1 shell script `tools/kolla-ansible` is gone), so the question becomes whether 2.18 and 2.19 behave the same |
-| **Status** | **Answered in part** [CODE]. [F2](../reference/findings.md#f2) no longer applies, whatever the Ansible version: `common` is its own play tagged `common` (`site.yml:87-100`). **Since 2025.1:** [F1](../reference/findings.md#f1) no longer holds either, also whatever the version, because the config tasks no longer notify and `service-check-containers` notifies only the items reported changed (`roles/service-check-containers/tasks/main.yml:34-41`; [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). The loop-notify behaviour itself is unchanged in ansible-core 2.19.15 (`lib/ansible/plugins/strategy/__init__.py:648-661`, `lib/ansible/executor/task_executor.py:772-773`), and the tag inheritance of dynamic includes is in `lib/ansible/playbook/block.py:310-360` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)). [NOT AVAILABLE] Whether ansible-core 2.18 has the same code: only 2.19.15 is in these sources |
+| **Status** | **Answered in part** [CODE]. [F2](../reference/findings.md#f2) no longer applies, whatever the Ansible version: `common` is its own play tagged `common` (`site.yml:87-100`). **Since 2025.1:** [F1](../reference/findings.md#f1) no longer holds either, also whatever the version, because the config tasks no longer notify and `service-check-containers` notifies only the items reported changed (`roles/service-check-containers/tasks/main.yml:34-41`; [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). The loop-notify behaviour itself is unchanged in ansible-core 2.19.15 (`lib/ansible/plugins/strategy/__init__.py:620-633`, `lib/ansible/executor/task_executor.py:772-773`), and the tag inheritance of dynamic includes is in `lib/ansible/playbook/block.py:310-360` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)). [NOT AVAILABLE] Whether ansible-core 2.18 has the same code: only 2.19.15 is in these sources |
 
 <a id="q11"></a>
 
@@ -269,13 +269,13 @@ part. Q12 concerned Swift, which 2025.2 no longer deploys. The others are [NOT A
 
 <a id="q20"></a>
 
-### Q20 — What else drifts on the first 2025.2 run of a 2024.1 cloud
+### Q20 — What else drifts on the first 2025.1 run of a 2024.1 cloud
 
 **Re-asked for 2025.2.**
 
 | | |
 |---|---|
-| **Question** | Besides the unit and `ulimits` changes of [F16](../reference/findings.md#f16), what makes containers differ on the first 2025.2 `deploy`, `reconfigure` or `deploy-containers` of a cloud deployed by 2024.1, for a container that the upgrade did not recreate? |
+| **Question** | Besides the unit and `ulimits` changes of [F16](../reference/findings.md#f16), what makes containers differ on the first 2025.1 `deploy`, `reconfigure` or `deploy-containers` of a cloud deployed by 2024.1, for a container that the upgrade did not recreate? |
 | **Why it matters** | [F16](../reference/findings.md#f16): the unit text and, with Docker outside the Red Hat family, the default `ulimits` changed, and both are compared [CODE]. Other definitions changed too: the DHCP and L3 agents gain `KOLLA_IMAGE`, `KOLLA_NAME` and `KOLLA_NEUTRON_WRAPPERS` and a `cgroupns_mode` (`roles/neutron/defaults/main.yml:55-89`), and the commands of `nova_libvirt`, the Open vSwitch containers, `mariadb_clustercheck` and `fluentd` changed, which `--check` now reports ([Kolla images §3.1](../concepts/kolla-images.md#31-what-is-compared)) [CODE] |
 | **Status** | [NOT AVAILABLE] Which containers a real upgrade leaves for that first run, and whether the new commands work with an image that the upgrade did not replace (the `nova_libvirt_script_check` one-shot guards only the nova-libvirt case) |
 

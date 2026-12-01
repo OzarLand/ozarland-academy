@@ -54,7 +54,7 @@ Keystone URL. The CLI is the Python `kolla_ansible/cli/commands.py`: the command
 | Graceful stop | Effective stop timeout is **60 s** (`docker_graceful_timeout`), passed through `docker_common_options` (`library/kolla_container.py:311,357-389`; `group_vars/all/common.yml:55,67`). With Docker, a container with a systemd unit is stopped and restarted through that unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>` (`module_utils/kolla_docker_worker.py:450-470`; `module_utils/kolla_systemd_worker.py:33`). For MariaDB the image still runs `dumb-init` without `--single-child`, and its comment says that mysqld_safe ignores SIGTERM and that TERM is then sent to all subprocesses, including mysqld (kolla `docker/mariadb-server/Dockerfile.j2:75-86`). NOT AVAILABLE: the dumb-init and mysqld_safe behaviour itself, and so whether mysqld shuts down cleanly within the 60 s | `group_vars/all/common.yml:55` |
 | Bootstrap containers | `kolla_container` defaults `remove_on_exit: True`, so `detach: False` bootstrap/upgrade containers are stopped and removed after they exit. With Docker they use `restart_policy: oneshot` and get no systemd unit. Containers started with a `BOOTSTRAP` label are later recreated because `compare_labels` sees a difference | `library/kolla_container.py:312`; `module_utils/kolla_docker_worker.py:349-350,391-393,416-418`; `module_utils/kolla_container_worker.py:167-179` |
 | `compare_environment` | Checks only that the *desired* env keys exist with equal values. Extra env vars on the running container (for example `BOOTSTRAP_ARGS`) are not detected; labels are what force the recreate | `module_utils/kolla_container_worker.py:304-315` |
-| First 2025.2 check | The systemd unit template changed again (`PartOf=kolla.target`) and the unit text is part of `compare_container`, so the first 2025.2 check of a container whose unit 2024.1 wrote reports it as changed ([F16](../findings.md#f16)). For MariaDB and RabbitMQ that notification only fills the restart groups, so the restart is batched by the restart plays; for Keystone it restarts the containers through the handlers (3.5) | `module_utils/kolla_systemd_worker.py:155-168`; `module_utils/kolla_container_worker.py:58-65` |
+| First 2025.1 check | The systemd unit template changed again (`PartOf=kolla.target`) and the unit text is part of `compare_container`, so the first 2025.1 check of a container whose unit 2024.1 wrote reports it as changed ([F16](../findings.md#f16)). For MariaDB and RabbitMQ that notification only fills the restart groups, so the restart is batched by the restart plays; for Keystone it restarts the containers through the handlers (3.5) | `module_utils/kolla_systemd_worker.py:155-168`; `module_utils/kolla_container_worker.py:58-65` |
 | Handler order | Ansible runs handlers in the order they are **defined in `handlers/main.yml`**, not in notify order: at a flush each host walks a copy of the play's handler list and runs those it was notified for. Under the default `linear` strategy each handler is queued on every notified host before the results are awaited. This matters for the keystone handlers and for the order in which the mariadb `group_by` handlers fill their groups | ansible-core 2.19.15 `lib/ansible/executor/play_iterator.py:193-198,424-443`, `lib/ansible/plugins/strategy/linear.py:131,195,216` |
 | Loadbalancer config | The loadbalancer play (`site.yml:131-348`; hosts `loadbalancer` + `&enable_loadbalancer_True`, `serial: kolla_serial`) runs `include_role ... tasks_from: loadbalancer` for each service. `loadbalancer-config` now renders the HAProxy fragment and, with `enable_proxysql`, the ProxySQL users and rules of the service | `site.yml:131-136`; `roles/loadbalancer-config/tasks/main.yml:2-8` |
 | Batch semantics of `serial: "33%"` | The batch size is `int(0.33 × N)`, at least 1, where N is the number of hosts the restart play targets: 1 host per batch up to 6 hosts, 2 for 7 to 9, 3 for 10 to 12. If every host of a batch fails, the playbook stops and later batches do not run; if only some fail, the next batch runs (with the default `max_fail_percentage` of 100) | ansible-core 2.19.15 `lib/ansible/executor/playbook_executor.py:179-204,269-309`, `lib/ansible/utils/helpers.py:23-32` |
@@ -78,7 +78,7 @@ DB, cache and MQ dependencies, and before every service that registers with Keys
 | `Start mariadb services` | `mariadb.yml:36-52` | `mariadb_start` + `&enable_mariadb_True` | `mariadb` | **`"33%"`** | same task file, hosts grouped by handler 6 |
 | `Restart bootstrap mariadb service` | `mariadb.yml:54-68` | `mariadb_bootstrap_restart` + `&enable_mariadb_True` | `mariadb` | none | the first-bootstrap host only (handler 4) |
 | `Apply mariadb post-configuration` | `mariadb.yml:70-92` | `mariadb` + `&enable_mariadb_True` | `mariadb` | none | `post-deploy.yml` (`register.yml`, `check.yml`) for deploy/reconfigure/upgrade; `post-upgrade.yml` for upgrade |
-| `Recover mariadb` | `mariadb_recovery.yml:1-13` | `mariadb` (no `enable_` intersection) | `mariadb` | none | play var `mariadb_recover: true`; role `when: enable_mariadb`. Sets no `gather_facts`, so the implicit fact gathering applies (ansible-core 2.19.15 `lib/ansible/executor/play_iterator.py:283-298`). The CLI (`kolla-ansible mariadb-recovery`) passes `kolla_action=deploy` (`kolla_ansible/cli/commands.py:470-481`). The playbook has no restart plays |
+| `Recover mariadb` | `mariadb_recovery.yml:1-13` | `mariadb` (no `enable_` intersection) | `mariadb` | none | play var `mariadb_recover: true`; role `when: enable_mariadb`. Sets no `gather_facts`, so the implicit fact gathering applies (ansible-core 2.19.15 `lib/ansible/executor/play_iterator.py:279-294`). The CLI (`kolla-ansible mariadb-recovery`) passes `kolla_action=deploy` (`kolla_ansible/cli/commands.py:470-481`). The playbook has no restart plays |
 | `Backup MariaDB` | `mariadb_backup.yml:1-11` | `mariadb` | `mariadb` | none | role `when: enable_mariabackup`. The CLI (`kolla-ansible mariadb-backup`, `--full` by default or `--incremental`) passes `kolla_action=backup` and `mariadb_backup_type` (`kolla_ansible/cli/commands.py:437-467`) |
 
 Every play of the table also sets `max_fail_percentage` (section 0). **2024.1 form:** `mariadb_recovery` and
@@ -227,8 +227,8 @@ Notable `galera.cnf.j2` contents:
 - `wsrep_sst_method=mariabackup` and `wsrep_sst_auth={{ database_user }}:{{ database_password }}` (root credentials)
   (`:2,44-45`); `max_connections=10000` (`:49`). There is no `wsrep_notify_cmd`.
 
-**First 2025.2 run (FACT plus reasoning):** the 2024.1 `galera.cnf` had no `innodb_log_file_size` and the 2024.1
-command was `mysqld_safe`, so the compare reports every `mariadb` container changed on the first 2025.2 run that renders
+**First 2025.1 run (FACT plus reasoning):** the 2024.1 `galera.cnf` had no `innodb_log_file_size` and the 2024.1
+command was `mysqld_safe`, so the compare reports every `mariadb` container changed on the first 2025.1 run that renders
 these files, besides the unit drift of section 0. On `upgrade` the image changes anyway. The restart is the batched one
 of 1.5. NOT AVAILABLE: how long MariaDB takes to start with a changed redo log size, and the disk it uses.
 
@@ -493,10 +493,10 @@ and notifies `Restart rabbitmq container`.
 **Oddity, still harmless:** the override paths are hard-coded to `/etc/kolla/config/rabbitmq/...` and do not include
 `{{ project_name }}`; with a single broker they apply to `rabbitmq` (`config.yml:29-30`).
 
-**`definitions.json` on the first 2025.2 run (FACT plus reasoning):** a 2024.1 cloud with the default
+**`definitions.json` on the first 2025.1 run (FACT plus reasoning):** a 2024.1 cloud with the default
 `om_enable_rabbitmq_high_availability: false` rendered `"policies":[]` from the `{% else %}` branch; the 2025.2 template
 renders the same line without the `{% if %}` around it (`roles/rabbitmq/templates/definitions.json.j2:13`). NOT AVAILABLE: whether the
-whitespace of the two renderings is identical, and so whether this file alone reports a change; on the first 2025.2 run
+whitespace of the two renderings is identical, and so whether this file alone reports a change; on the first 2025.1 run
 the unit drift of section 0 restarts the brokers anyway, batched.
 
 ### 2.5 Handlers (`ansible/roles/rabbitmq/handlers/main.yml`), in definition order
@@ -584,7 +584,7 @@ the batches, which follows the order in which `group_by` added the hosts
 7. The precheck runs `getent` for every rabbit host on every rabbit host, so it does N² lookups (`precheck.yml:62-78`).
 8. **Quorum, transient quorum and stream fanout are always on ([F17](../findings.md#f17)).** A 2024.1 cloud with the
    2024.1 defaults had quorum queues but **not** transient quorum queues or stream fanout: `om_enable_queue_manager`
-   was `false`, which turned both off (2024.1 `group_vars/all/common.yml:270-280`). On its first 2025.2 run every service
+   was `false`, which turned both off (2024.1 `group_vars/all/common.yml:270-280`). On its first 2025.1 run every service
    renders `use_queue_manager = true`, `rabbit_transient_quorum_queue = true` and, by default, `rabbit_stream_fanout =
    true` (`keystone.conf.j2:62-77`; `group_vars/all/common.yml:293`), so its config changes and it restarts. The precheck then
    fails on that cloud's classic `reply_` queues and non-stream `_fanout` queues while they exist
@@ -834,7 +834,7 @@ All of these are `run_once` per batch, except the cron generator, which runs on 
    and HAProxy now checks the backends over HTTP (`:21,32`), but the handlers do not wait for either. NOT AVAILABLE:
    whether other services keep validating cached tokens via memcached during the restart. **Since 2025.1:** a
    rolling `reconfigure` is no longer possible, since `kolla_serial` is forced to 0 ([F19](../findings.md#f19)); only a
-   `deploy -e kolla_serial=N -t keystone` still restarts batch by batch. On the first 2025.2 run the same all-at-once
+   `deploy -e kolla_serial=N -t keystone` still restarts batch by batch. On the first 2025.1 run the same all-at-once
    restart follows from the unit-template drift ([F16](../findings.md#f16)) and from the changed `keystone.conf`
    (`keystone.conf.j2:62-77`), unless the upgrade already recreated the containers.
 2. **What restarts keystone indirectly.** `keystone.conf` embeds every memcached host and every rabbitmq host

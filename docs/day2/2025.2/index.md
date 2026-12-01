@@ -60,7 +60,7 @@ situation](start/find-it-fast.md#start-from-a-situation).
 
 ## New in 2025.1
 
-What changes for an operator with 2025.2, and what a cloud deployed by 2024.1 meets on its first 2025.2 run, each with
+What changes for an operator with 2025.2, and what a cloud deployed by 2024.1 meets on its first 2025.1 run, each with
 the section that gives the evidence. The study reads the code only: what a lab run has not confirmed is left for the
 community to confirm, and feedback is welcome through an issue on the repository.
 
@@ -101,7 +101,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 ## Before any production run
 
 - [Pre-execution checklist](operations/pre-execution-checklist.md) — the eight checks to make before every production
-  run, and what to add on the first 2025.2 run after 2024.1
+  run, and what to add on the first 2025.1 run after 2024.1
 - [Predict and inspect a run](operations/predict-a-run.md) — the commands that show what a run would target, render
   and restart
 - [Ten things to know before a production run](start/ten-things-to-know.md) — ten points, most of them with the

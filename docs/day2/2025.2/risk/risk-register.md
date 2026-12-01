@@ -269,7 +269,7 @@ in child containers ([Neutron](../components/neutron.md)).
 | **Likelihood** | Certain (if HA flag) |
 | **Severity** | High |
 | **Precautions** | Restart network nodes one at a time; fail routers over first; set `neutron_l3_agent_failover_delay` to space the restarts |
-| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:6-22`; `group_vars/all/neutron.yml:7,10`; `roles/neutron/handlers/main.yml:67-134` (delay at `:106`, `:133`), `roles/neutron/defaults/main.yml:70-88`, `:626` |
+| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:6-22`; `group_vars/all/neutron.yml:7,10`; `roles/neutron/handlers/main.yml:112-179` (delay at `:106`, `:133`), `roles/neutron/defaults/main.yml:70-88`, `:626` |
 
 <a id="r7"></a>
 
@@ -302,7 +302,7 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 
 | | |
 |---|---|
-| **Operation / trigger** | HAProxy, ProxySQL or keepalived config change applied by a run that includes the loadbalancer play's final check (`-t haproxy`, `-t loadbalancer`, `-t keepalived` or no tag): any service frontend, certs, `haproxy.cfg`, ProxySQL users or backends; also the first 2025.2 run on a 2024.1 cloud: new unit text ([R26](#r26)), new TLS settings, `haproxy_run.sh` and layer-7 checks |
+| **Operation / trigger** | HAProxy, ProxySQL or keepalived config change applied by a run that includes the loadbalancer play's final check (`-t haproxy`, `-t loadbalancer`, `-t keepalived` or no tag): any service frontend, certs, `haproxy.cfg`, ProxySQL users or backends; also the first 2025.1 run on a 2024.1 cloud: new unit text ([R26](#r26)), new TLS settings, `haproxy_run.sh` and layer-7 checks |
 | **What actually happens** | the containers are **stopped and started** (never reloaded). The handlers first find which host holds `kolla_internal_vip_address`; every backup host stops and restarts its changed containers (all backups at once) and waits for `haproxy_monitor_port` and the ProxySQL admin port; then the VIP holder does the same. On a haproxy-only change keepalived is not stopped, so the VIP stays on a node whose haproxy is down until it is back. Every stop and start handler is skipped under `kolla_action` `config` ([R29](#r29)). Last, `Restart haproxy-ssh container` (Let's Encrypt only) runs on every host at once. [NOT AVAILABLE] Whether the keepalived track script moves the VIP during the master restart, and for how long the APIs and the database are unreachable |
 | **Blast radius** | all APIs; **all DB traffic** when ProxySQL restarts (`enable_proxysql` defaults to `yes`, and ProxySQL then serves `database_address`) |
 | **VM impact** | none directly; [NOT AVAILABLE] whether nova/neutron get DB errors while ProxySQL restarts |
@@ -322,7 +322,7 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 
 | | |
 |---|---|
-| **Operation / trigger** | MariaDB config change or image change; the first 2025.2 run on a 2024.1 cloud ([R26](#r26)) |
+| **Operation / trigger** | MariaDB config change or image change; the first 2025.1 run on a 2024.1 cloud ([R26](#r26)) |
 | **What actually happens** | `restart mariadb` puts running nodes in group `mariadb_restart` and new nodes in `mariadb_start`. The `Restart mariadb services` play then restarts them in batches of `int(33% × hosts)` or at least 1 (one node at a time for 3 nodes); each node waits for its port and for WSREP `Synced`. If every host of a batch fails, ansible-core stops the playbook, so later batches are not restarted. ProxySQL gives one writer per shard, weight 100 for the first host of the shard; in HAProxy mode the single active backend is the first host of the default shard. [NOT AVAILABLE] In which order `group_by` places the hosts, hence whether the writer restarts first |
 | **Blast radius** | DB cluster |
 | **VM impact** | none directly |
@@ -426,7 +426,7 @@ the containerd image store it rewrites `/etc/containerd/config.toml` and restart
 | **Likelihood** | Medium |
 | **Severity** | Critical |
 | **Precautions** | Run only with `--limit` on new hosts, or `-e kolla_serial=1` (the command passes no serial of its own); diff `daemon.json` first; check whether the host uses the containerd image store |
-| **Evidence** | `kolla-host.yml:4-14`; `kolla_ansible/cli/commands.py:158-170`; ansible-collection-kolla `roles/baremetal/tasks/install.yml:3-32`, `roles/baremetal/tasks/post-install.yml:21-28`, `roles/baremetal/defaults/main.yml:25-30`, `roles/packages/tasks/main.yml:14-22`, `roles/packages/defaults/main.yml:22-31`, `roles/docker/tasks/config.yml:9-55` (flush at `:55`), `:57-63` (`docker system info`), `:69-87` (containerd), `roles/docker/handlers/main.yml:10-15`, `roles/docker/defaults/main.yml:71`, `roles/docker_sdk/defaults/main.yml:33-38`; `tests/upgrade.sh:16-20`; [fact sheet E §0](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#0-most-important-findings) items 1 and 7 |
+| **Evidence** | `kolla-host.yml:4-14`; `kolla_ansible/cli/commands.py:158-170`; ansible-collection-kolla `roles/baremetal/tasks/install.yml:3-32`, `roles/baremetal/tasks/post-install.yml:21-28`, `roles/baremetal/defaults/main.yml:25-30`, `roles/packages/tasks/main.yml:14-22`, `roles/packages/defaults/main.yml:22-31`, `roles/docker/tasks/config.yml:9-55` (flush at `:55`), `:57-63` (`docker system info`), `:69-87` (containerd), `roles/docker/handlers/main.yml:2-8`, `roles/docker/defaults/main.yml:71`, `roles/docker_sdk/defaults/main.yml:33-38`; `tests/upgrade.sh:16-20`; [fact sheet E §0](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#0-most-important-findings) items 1 and 7 |
 
 <a id="r15"></a>
 
@@ -666,7 +666,7 @@ renders quorum queues, transient quorum queues and, by default, stream fanout.
 
 | | |
 |---|---|
-| **Operation / trigger** | The first 2025.2 `upgrade`, `deploy` or `reconfigure` on a cloud upgraded from 2024.1; also `kolla-ansible prechecks` on such a cloud |
+| **Operation / trigger** | The first 2025.1 `upgrade`, `deploy` or `reconfigure` on a cloud upgraded from 2024.1; also `kolla-ansible prechecks` on such a cloud |
 | **What actually happens** | every service template that renders `[oslo_messaging_rabbit]` (26 templates in 24 roles) now writes `use_queue_manager`, `rabbit_quorum_queue`, `rabbit_transient_quorum_queue` and, while `om_enable_rabbitmq_stream_fanout` keeps its default, `rabbit_stream_fanout`: on a cloud that ran the 2024.1 defaults (quorum queues already on) the config still changes, so those services restart when their plays run, computes included, with the reach of R3. When a `rabbitmq` container exists, `prechecks` asserts with no switch that every non-`reply_`, non-fanout queue and every `reply_` queue is a quorum queue, and that fanout queues are streams; it fails while classic queues exist, and its message calls the migration manual and says it may take several hours. `upgrade`, `deploy` and `reconfigure` do not run these checks. [NOT AVAILABLE] What oslo.messaging does with existing classic transient queues when the services restart with the new options |
 | **Blast radius** | all hosts that run a messaging service |
 | **VM impact** | `nova_compute` and neutron agent restarts; [NOT AVAILABLE] their effect on VMs |

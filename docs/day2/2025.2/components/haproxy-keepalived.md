@@ -108,7 +108,7 @@ evidence, what to check around a run and what stays open; the service card follo
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `haproxy`:
   the restart handlers run only when the final check finds a container changed (`site.yml:340-345`,
   `roles/service-check-containers/tasks/main.yml:34-41`) [CODE]; with a change, prefer a window. Prerequisites: facts of every backend host; certificates if TLS is on and Let's Encrypt does not manage them (`roles/loadbalancer/tasks/precheck.yml:58-94`).
-- **First 2025.2 run on a 2024.1 cloud:** expect the restart handlers. `compare_container` reports a unit file written
+- **First 2025.1 run on a 2024.1 cloud:** expect the restart handlers. `compare_container` reports a unit file written
   by 2024.1 ([F16](../reference/findings.md#f16)), and the rendered files change (TLS settings, `haproxy_run.sh`,
   the ProxySQL check script, layer-7 checks in most frontends, CA entries in `config.json`); the shared check then
   notifies `Restart <name> container` for each changed container, which starts the staged sequence below for
@@ -259,7 +259,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 - [MariaDB/Galera](mariadb.md) — HAProxy sends DB traffic to one active backend
 - [Deployment execution flow](../concepts/deployment-execution-flow.md) — where the loadbalancer and letsencrypt plays
   run, and why the loadbalancer role flushes its handlers only at the end of its play
-- [Technical findings](../reference/findings.md) — [F16](../reference/findings.md#f16), the first 2025.2 check of a
+- [Technical findings](../reference/findings.md) — [F16](../reference/findings.md#f16), the first 2025.1 check of a
   container whose unit 2024.1 wrote; [F18](../reference/findings.md#f18), `-t <service>` no longer restarts HAProxy
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — the checks before every production run
 - [Components](index.md) — the other component pages

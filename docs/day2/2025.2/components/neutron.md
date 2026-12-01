@@ -27,7 +27,7 @@ tagged `common` (`site.yml:87-100`).
   `Restart <service> container` for each changed container. An `ml2_conf.ini` change restarts `neutron_server` only,
   not the other neutron containers of its host ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code);
   [F1](../reference/findings.md#f1) no longer holds).
-- **The first 2025.2 run recreates most neutron containers**, even with no operator change: every neutron container
+- **The first 2025.1 run recreates most neutron containers**, even with no operator change: every neutron container
   now always mounts `/dev/shm` (2024.1 only with `om_enable_queue_manager`, default `false`), the DHCP and L3 agents
   get new environment variables (`KOLLA_IMAGE`, `KOLLA_NAME`, `KOLLA_NEUTRON_WRAPPERS`) and an explicit
   `cgroupns_mode`, and the metadata agent's healthcheck is now off by default
@@ -52,7 +52,7 @@ tagged `common` (`site.yml:87-100`).
   `register.yml` on deploy and reconfigure (`roles/neutron/tasks/upgrade.yml:1-8`,
   `roles/neutron/tasks/register.yml:2-8`, `roles/neutron/defaults/main.yml:906-909`).
 - **Still holds in 2025.2:** `bootstrap_neutron` on every deploy and reconfigure ([F5](../reference/findings.md#f5));
-  the L3 agent handler chain with `neutron_l3_agent_failover_delay` (`roles/neutron/handlers/main.yml:67-134`); the
+  the L3 agent handler chain with `neutron_l3_agent_failover_delay` (`roles/neutron/handlers/main.yml:112-179`); the
   ML2 plugin check at the start of deploy and upgrade (`roles/neutron/tasks/deploy.yml:2`,
   `roles/neutron/tasks/upgrade.yml:19`).
 
@@ -75,7 +75,7 @@ check around a run and what stays open; the service card follows them.
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `neutron`
 - **Risks:** [R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7);
   membership changes: [R3](../risk/risk-register.md#r3), [R4](../risk/risk-register.md#r4)
-- **First 2025.2 run after 2024.1:** [Reconfigure Neutron §3](../operations/reconfigure-neutron.md#3-what-restarts-code),
+- **First 2025.1 run after 2024.1:** [Reconfigure Neutron §3](../operations/reconfigure-neutron.md#3-what-restarts-code),
   paragraph "First run of the 2025.2 code"; [F16](../reference/findings.md#f16), [F17](../reference/findings.md#f17)
 
 ### Dependencies
@@ -118,7 +118,7 @@ check around a run and what stays open; the service card follows them.
   unchanged apart from the container facts call and the new `pid_mode`/`cgroupns_mode` options: stopped L3 agents are
   started first, then each host loops over the hosts with a running L3 agent and restarts its own container on its own
   item, with a pause of `neutron_l3_agent_failover_delay` seconds (default `0`) between items
-  (`roles/neutron/handlers/main.yml:67-134`, `roles/neutron/defaults/main.yml:689`; ansible-core 2.19.15
+  (`roles/neutron/handlers/main.yml:112-179`, `roles/neutron/defaults/main.yml:689`; ansible-core 2.19.15
   `lib/ansible/executor/task_executor.py:289-291`) [CODE]. Only the hosts where the L3 agent's check reported a change
   run the chain.
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a

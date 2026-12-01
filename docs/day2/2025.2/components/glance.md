@@ -23,7 +23,7 @@ the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all/
   `glance_default_backend` is `vmware`, else the first Ceph entry, else `s3`, else `file`
   (`roles/glance/defaults/main.yml:250`). No precheck looks at `enable_swift` or at a 2024.1 `glance_backend_swift`
   (no match for `swift` under `roles/glance/`, `roles/prechecks/` or `group_vars/all.yml`). A cloud whose images were
-  in Swift therefore gets, on its first 2025.2 run, a Glance whose default store is `file`, on the first `glance-api`
+  in Swift therefore gets, on its first 2025.1 run, a Glance whose default store is `file`, on the first `glance-api`
   host only, and with no `swift` store configured ([Swift](swift.md)). What then happens to the images whose
   locations are in Swift is service-side: [NOT AVAILABLE], to be confirmed by the community.
 - **Ceph: user and pool per backend:** each entry of `glance_ceph_backends` now carries `cluster` (default

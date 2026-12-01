@@ -117,7 +117,7 @@ extending field, `lib/ansible/playbook/taggable.py:42`), and the included block 
   (`roles/service-check-containers/tasks/main.yml:4-41`; [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)).
   The config tasks notify nothing. `compare_container` runs `kolla_set_configs --check` in the container, which now
   also compares the `command` ([Kolla images §3.1](../concepts/kolla-images.md#31-what-is-compared)).
-  - **First 2025.2 run after 2024.1:** every common container is reported as changed by its unit file
+  - **First 2025.1 run after 2024.1:** every common container is reported as changed by its unit file
     ([F16](../reference/findings.md#f16)), and is recreated with Docker on Debian or Ubuntu for the new default
     `nofile` ulimit. fluentd also differs by its `config.json` (new source file name) [CODE].
   - A `permissions`-only change of `config.json` is still not seen by the check ([Kolla images
@@ -184,7 +184,7 @@ extending field, `lib/ansible/playbook/taggable.py:42`), and the included block 
   Whether VMs, APIs, networking or storage are affected ([§3](#3-how-common-actually-reaches-hosts)).
 - **Risks:** [R2](../risk/risk-register.md#r2) (fleet-wide restarts after an `enable_*` change),
   [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a reconfigure; in 2025.2 `-t common` does reconfigure,
-  see [§2](#2-the-tag-does-nothing)), [F16](../reference/findings.md#f16) (first 2025.2 check after 2024.1).
+  see [§2](#2-the-tag-does-nothing)), [F16](../reference/findings.md#f16) (first 2025.1 check after 2024.1).
 - **Verification:**
   - before: `genconfig`, then `docker exec -u root <c> /usr/local/bin/kolla_set_configs --check; echo $?` in each of
     `fluentd`, `cron` and `kolla_toolbox` (`podman exec` with Podman). 1 in one of them = that container will restart;

@@ -389,7 +389,7 @@ Podman, the worker returns "changed" when the container is not running, then run
 so in 2025.2 a memcached setting change written by `genconfig` is applied by the next `deploy-containers`,
 `deploy` or `reconfigure`; in 2024.1 `deploy-containers` never applied it. A change confined to the `permissions` list of `config.json` is still not
 compared: the check path runs only the command check and the file check (`set_configs.py:655-657`), not
-`handle_permissions` (`:347`). [NOT AVAILABLE] Which existing containers report a command difference at the first 2025.2
+`handle_permissions` (`:347`). [NOT AVAILABLE] Which existing containers report a command difference at the first 2025.1
 run (to be confirmed by the community).
 
 An `optional` file that newly appears, and whose destination does not exist in the container yet, counts as drift:

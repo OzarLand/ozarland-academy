@@ -1,13 +1,13 @@
 ---
 title: Pre-execution checklist
-description: In 2025.2, the eight checks to make before every production run of kolla-ansible, and what to add on the first 2025.2 run after 2024.1.
+description: In 2025.2, the eight checks to make before every production run of kolla-ansible, and what to add on the first 2025.1 run after 2024.1.
 tags: [genconfig, kolla-set-configs, serial, max-fail-percentage, pull, limit, mariadb-backup, prechecks, quorum-queues, systemd, risk]
 remember:
   - "Before every production run: know the diff, the restart set and the batch size; pull first; health gates and workload gates; scope; rollback material."
   - "Run <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code>: it writes config and, apart from two narrow cases, restarts no container. Then diff <code>/etc/kolla/&lt;service&gt;/</code> against the previous version. <span class=\"ev ev-code\">CODE</span>"
   - "Changed in 2025.1: only the containers that drifted restart, and a service tag no longer restarts HAProxy. <span class=\"ev ev-code\">CODE</span>"
   - "Changed in 2025.1: <code>reconfigure</code> and <code>upgrade</code> always run every host at once (<code>kolla_serial=0</code>); batch with <code>deploy -e kolla_serial=N</code> or <code>--limit</code>. mariadb and rabbitmq restart with a fixed <code>serial: \"33%\"</code>, etcd has no <code>serial</code>, and with the default <code>max_fail_percentage</code> of 100 a failed host only drops out, unless every host of a batch fails. <span class=\"ev ev-code\">CODE</span>"
-  - "First 2025.2 run after 2024.1: classic RabbitMQ queues must be gone, units without <code>PartOf=kolla.target</code> restart, Docker containers outside the Red Hat family are recreated for the new ulimits, and a <code>deploy</code> or <code>reconfigure</code> moves every service that <code>kolla-ansible upgrade</code> has not reached to its 2025.2 image. <span class=\"ev ev-code\">CODE</span>"
+  - "First 2025.1 run after 2024.1: classic RabbitMQ queues must be gone, units without <code>PartOf=kolla.target</code> restart, Docker containers outside the Red Hat family are recreated for the new ulimits, and a <code>deploy</code> or <code>reconfigure</code> moves every service that <code>kolla-ansible upgrade</code> has not reached to its 2025.2 image. <span class=\"ev ev-code\">CODE</span>"
 impact: [writes-config]
 scenarios:
   - title: "Live migrations still running on the target hosts"
@@ -38,7 +38,7 @@ scenarios:
         verdict: "avoid"
         why: "Step 8 says it directly: do not <code>prune-images</code> before you are done. It prunes Kolla images by their <code>kolla_version</code> label; which ones it removes depends on the prune defaults of Docker or Podman <span class=\"ev ev-na\">NOT AVAILABLE</span>."
     see: "1-the-checklist"
-  - title: "Prechecks fail on the first 2025.2 run"
+  - title: "Prechecks fail on the first 2025.1 run"
     situation: "You moved the deployment host to Kolla-Ansible 2025.2. Your 2024.1 cloud kept classic mirrored queues with <code>om_enable_rabbitmq_high_availability: true</code>. <code>kolla-ansible prechecks -i multinode</code> fails on \"Check if RabbitMQ quorum queues need to be configured\", naming a non-quorum queue. A colleague proposes to run <code>prechecks</code> again with <code>--skip-tags rabbitmq-ha-precheck</code>, which passes, and to go ahead."
     ask: "What would you do?"
     choices:
@@ -79,7 +79,7 @@ quiz:
 
 What to check before running `kolla-ansible` against a production cloud, read in Kolla-Ansible `21.3.0`. The
 checklist of [§1](#1-the-checklist) applies to every production run;
-[§2](#2-first-20251-run-on-a-cloud-deployed-by-20241) adds what the first 2025.2 run on a cloud deployed by 2024.1
+[§2](#2-first-20251-run-on-a-cloud-deployed-by-20241) adds what the first 2025.1 run on a cloud deployed by 2024.1
 needs.
 
 > [!NOTE]
@@ -89,7 +89,7 @@ needs.
 >   pull first; health gates and workload gates; scope; rollback material (steps 1 to 8 of [§1](#1-the-checklist)).
 > - **Since 2025.1:** only drifted containers restart; a service tag no longer restarts HAProxy; `reconfigure` and
 >   `upgrade` cannot be batched with `kolla_serial` ([F19](../reference/findings.md#f19)) [CODE].
-> - **First 2025.2 run after 2024.1:** classic RabbitMQ queues must be migrated first; the systemd unit text changed;
+> - **First 2025.1 run after 2024.1:** classic RabbitMQ queues must be migrated first; the systemd unit text changed;
 >   with Docker outside the Red Hat family, the default ulimits changed; a `deploy` or `reconfigure` moves every
 >   service that `kolla-ansible upgrade` has not reached to its 2025.2 image. Run untagged `prechecks`, migrate the
 >   queues, upgrade first, and list the affected containers before the run [CODE]
@@ -185,7 +185,7 @@ needs.
      (`roles/mariadb/tasks/config.yml:12-57`). Otherwise the command skips silently: check that a backup file was
      produced.
 
-## 2. First 2025.2 run on a cloud deployed by 2024.1
+## 2. First 2025.1 run on a cloud deployed by 2024.1
 
 On the first `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that the 2025.2 code runs, changes in the code
 restart or recreate containers even when the operator changed nothing, and the image tag changes for every service not

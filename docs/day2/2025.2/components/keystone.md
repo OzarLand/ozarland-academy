@@ -27,7 +27,7 @@ dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-se
   `kolla-ansible check` now fails when one of the three containers is missing, stopped or unhealthy
   (`roles/keystone/tasks/check.yml:2-4`).
 - **Other services authenticate users against the public URL:** `www_authenticate_uri` is now `keystone_public_url`
-  in 25 template lines of 23 roles (2024.1 used `keystone_internal_url`), so the first 2025.2 run changes the
+  in 25 template lines of 23 roles (2024.1 used `keystone_internal_url`), so the first 2025.1 run changes the
   configuration of every API service that has a `[keystone_authtoken]` section ([fact sheet B §3.10][sheet-b-310]).
 - **Messaging:** `keystone.conf` always renders `use_queue_manager = true`, `rabbit_quorum_queue = true` and
   `rabbit_transient_quorum_queue = true` (`roles/keystone/templates/keystone.conf.j2:63,72,77`), and the `keystone`
@@ -98,7 +98,7 @@ check around a run and what stays open; the service card follows them.
   definition order (`roles/keystone/handlers/main.yml:29-69`), each on all keystone hosts at once [CODE]. Nothing waits
   for the API or the healthcheck before registration runs. The details are in [fact sheet B
   §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities).
-- The first 2025.2 run after an upgrade from 2024.1 changes `keystone.conf` (messaging options) and the container
+- The first 2025.1 run after an upgrade from 2024.1 changes `keystone.conf` (messaging options) and the container
   units ([F16](../reference/findings.md#f16)), and the `www_authenticate_uri` change touches every API service: expect
   all keystone containers, and the API containers of the other services, to restart once [CODE]. [NOT AVAILABLE] What
   clients see in the `WWW-Authenticate` header after the change; to be confirmed by the community.

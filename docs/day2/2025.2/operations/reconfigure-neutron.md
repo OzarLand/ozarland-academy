@@ -131,7 +131,7 @@ or restarted, computes included, even with no operator change:
   written in lower case (`roles/neutron/templates/neutron.conf.j2:85`, `:131-144`);
 - with `kolla_copy_ca_into_containers` or the TLS backend, every agent's `config.json` gains a `ca-certificates` entry
   (e.g. `roles/neutron/templates/neutron-openvswitch-agent.json.j2:37-43`; `roles/neutron/defaults/main.yml:938`);
-- and the systemd unit of every container written by 2024.1 is reported as drift at its first 2025.2 check
+- and the systemd unit of every container written by 2024.1 is reported as drift at its first 2025.1 check
   ([F16](../reference/findings.md#f16)).
 
 In an `upgrade` the new images recreate the containers anyway. [NOT AVAILABLE] Whether the first 2025.2 `deploy` of a
@@ -141,10 +141,10 @@ cloud whose images did not change recreates every agent on every compute at once
 longer skipped when `kolla_action` is `config` (no config task notifies any more), and the Linux Bridge handler is gone
 (`roles/neutron/handlers/main.yml:1-296`). The L3 agent handler is a chain: container facts, a `group_by` on whether
 `neutron_l3_agent` runs, start of the stopped ones, a wait of `neutron_l3_agent_failover_delay` when both kinds exist,
-then the running ones (`roles/neutron/handlers/main.yml:67-134`). For the running ones, each host loops over the list
+then the running ones (`roles/neutron/handlers/main.yml:112-179`). For the running ones, each host loops over the list
 of hosts with a running L3 agent and restarts only on its own item, with a pause of `neutron_l3_agent_failover_delay`
 seconds (default `0`, `roles/neutron/defaults/main.yml:689`) before every item but the first
-(`roles/neutron/handlers/main.yml:112-134`; ansible-core 2.19.15 `lib/ansible/executor/task_executor.py:289-291`).
+(`roles/neutron/handlers/main.yml:157-179`; ansible-core 2.19.15 `lib/ansible/executor/task_executor.py:289-291`).
 With the default `0` nothing spaces the restarts.
 
 ## 4. Impact on networking

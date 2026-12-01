@@ -30,7 +30,7 @@ scenarios:
     choices:
       - text: "Run it at any time: with no other change, only the keystone container restarts."
         verdict: "avoid"
-        why: "The first 2025.2 check reports drift on every keystone container: its image (the 2025.2 tag), its unit that 2024.1 wrote, without <code>PartOf=kolla.target</code> (F16), and, with Docker outside the Red Hat family, its ulimits. Keystone would be recreated on all its hosts at once on the 2025.2 image, without its upgrade tasks."
+        why: "The first 2025.1 check reports drift on every keystone container: its image (the 2025.2 tag), its unit that 2024.1 wrote, without <code>PartOf=kolla.target</code> (F16), and, with Docker outside the Red Hat family, its ulimits. Keystone would be recreated on all its hosts at once on the 2025.2 image, without its upgrade tasks."
       - text: "Run <code>kolla-ansible upgrade</code> (keystone included) first, in its own window; then plan the reconfigure, check the <code>services.d/keystone.cfg</code> diff, and apply a frontend change with <code>-t haproxy</code> afterwards."
         verdict: "best"
         why: "A <code>reconfigure</code> compares the image too, so it would move keystone to the 2025.2 image through the deploy path, without the database upgrade handlers of <code>roles/keystone/tasks/upgrade.yml</code> <span class=\"ev ev-code\">CODE</span>. The upgrade also writes the new units. A changed frontend is not applied by <code>-t keystone</code> in 2025.2, so it needs its own <code>-t haproxy</code> run (§3)."
@@ -63,7 +63,7 @@ after the gather-facts and group_by plays, which run on all hosts, the loadbalan
 (it rewrites the service's frontend file, and, **changed in 2025.1**, restarts nothing) and the service play on the
 service hosts (the service's containers that drifted restart). As in 2024.1, `common` is its own play, tagged `common`
 only, so a service tag does not run it. The page also says what a narrow tag touches besides the service, and what
-changes on the first 2025.2 run of a cloud deployed by 2024.1.
+changes on the first 2025.1 run of a cloud deployed by 2024.1.
 
 The scenario sections are written for the [assumed deployment](index.md#assumed-deployment); the page uses the
 [conventions of the command sections](index.md#conventions-used-by-the-command-sections), the definition of
@@ -79,7 +79,7 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 > - **HAProxy ([§3](#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure)):** changed in 2025.1, a service
 >   tag rewrites the frontend file but never restarts HAProxy; the new frontend is applied by the next run with
 >   `-t haproxy` (or no tag), backups first and the VIP holder last.
-> - **First 2025.2 run on a 2024.1 cloud:** a service that `kolla-ansible upgrade` has not reached drifts on every
+> - **First 2025.1 run on a 2024.1 cloud:** a service that `kolla-ansible upgrade` has not reached drifts on every
 >   host: its image tag changes, and the reconfigure skips the role's upgrade tasks; the systemd unit text changed
 >   ([F16](../reference/findings.md#f16)); with Docker outside the Red Hat family the default ulimits changed. Upgrade
 >   it first.
@@ -199,7 +199,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
    restarts, on all hosts at once (`kolla_serial=0`). Keystone is the exception in order: it registers last
    ([§1.1](#11-reconfigure-a-single-service)).
 
-**First 2025.2 run on a cloud deployed by 2024.1** [CODE]:
+**First 2025.1 run on a cloud deployed by 2024.1** [CODE]:
 
 - If `kolla-ansible upgrade` has not reached the service, its image changes: `openstack_release` defaults to `2025.2`
   (`group_vars/all/common.yml:308-310`), the check compares the image (`module_utils/kolla_container_worker.py:75`), and the

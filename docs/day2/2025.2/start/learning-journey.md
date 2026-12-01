@@ -44,7 +44,7 @@ challenges:
     - q: "In 2025.2, what changed in the systemd unit <code>kolla-&lt;name&gt;-container.service</code>, and why does it matter on the first run?"
       options: ["Nothing changed", "The template adds <code>PartOf=kolla.target</code>; the whole unit text is compared, so a unit written by 2024.1 counts as drift and its container restarts", "The unit now reloads the service instead of restarting it"]
       answer: 1
-      explain: "F16 <span class=\"ev ev-code\">CODE</span>: <code>compare_container</code> compares the whole unit text, so the first 2025.2 check of a container whose unit 2024.1 wrote reports a change, and the handler restarts it after rewriting the unit."
+      explain: "F16 <span class=\"ev ev-code\">CODE</span>: <code>compare_container</code> compares the whole unit text, so the first 2025.1 check of a container whose unit 2024.1 wrote reports a change, and the handler restarts it after rewriting the unit."
       see: "concepts/repository-architecture/#6-custom-modules--container-lifecycle-via-kolla_container"
     - q: "You change only the <code>command</code> in a service's <code>config.json</code> and run <code>genconfig</code>, then <code>deploy-containers</code>. Is the new command applied?"
       options: ["No: the check never compares the command", "Yes: in 2025.2 <code>kolla_set_configs --check</code> reports a command that differs from <code>/run_command</code>, so the container restarts", "Only after a host reboot"]
@@ -62,7 +62,7 @@ challenges:
       answer: 1
       explain: "F18 <span class=\"ev ev-code\">CODE</span>: the HAProxy restart comes only from the loadbalancer play's final check, which runs with <code>-t haproxy</code>, <code>-t loadbalancer</code>, <code>-t keepalived</code> or no tag. Until then the change stays pending, and any such run applies it."
       see: "operations/reconfigure-a-service/#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure"
-    - q: "Before the first 2025.2 run, how can you list on a host the containers that will restart because of the changed systemd unit text (F16)?"
+    - q: "Before the first 2025.1 run, how can you list on a host the containers that will restart because of the changed systemd unit text (F16)?"
       options: ["<code>kolla_set_configs --check</code> in each container: exit 1 marks them", "<code>grep -L PartOf=kolla.target /etc/systemd/system/kolla-*-container.service</code>: each unit without that line differs from the 2025.2 template", "<code>kolla-ansible genconfig</code>, then a diff of <code>/etc/kolla/</code>"]
       answer: 1
       explain: "The 2025.2 template adds <code>PartOf=kolla.target</code> and the whole unit file is compared, so each unit without that line is drift <span class=\"ev ev-code\">CODE</span>. <code>kolla_set_configs --check</code> does not show it, and the unit is not under <code>/etc/kolla/</code>."
@@ -84,7 +84,7 @@ challenges:
       explain: "Common's cron logrotate config lists services by their <code>enable_*</code> flags <span class=\"ev ev-code\">CODE</span>. Only the <code>common</code> play renders it, and that play is tagged <code>common</code> only, so enabling a service with <code>-t &lt;svc&gt;</code> leaves it stale until <code>-t common</code> or an untagged run."
       see: "risk/tags/#4-practical-consequences"
     - q: "A 2024.1 cloud still has classic RabbitMQ queues. What does the 2025.2 code allow?"
-      options: ["Keeping them with <code>om_enable_rabbitmq_high_availability</code>", "Nothing else than quorum queues: the classic queues must be migrated before the first 2025.2 run", "Converting them during the first run"]
+      options: ["Keeping them with <code>om_enable_rabbitmq_high_availability</code>", "Nothing else than quorum queues: the classic queues must be migrated before the first 2025.1 run", "Converting them during the first run"]
       answer: 1
       explain: "F17, R27 <span class=\"ev ev-code\">CODE</span>: quorum queues are the only choice in 2025.2. What oslo.messaging does with existing classic queues, and how long a manual migration takes, is <span class=\"ev ev-na\">NOT AVAILABLE</span> (Q16)."
       see: "risk/risk-register/#r27"
@@ -131,7 +131,7 @@ from the easiest to the most detailed. You do not need to read everything at onc
 ## Where this journey starts
 
 This study reads the sources of one tag, Kolla-Ansible 2025.2. It describes what the move to 2025.2 does to a cloud
-that 2024.1 deployed, so several quiz items, and the "first 2025.2 run" items of [Ten things to
+that 2024.1 deployed, so several quiz items, and the "first 2025.1 run" items of [Ten things to
 know](ten-things-to-know.md), start from such a cloud. If your first cloud is new, for example the 2026.1 lab of the
 Academy's [Quick lab](../../../lab/variants/openstack-cloud/), you have no 2024.1 cloud and no earlier run to compare
 with: those items are not about your cloud, and the study does not cover 2026.1.

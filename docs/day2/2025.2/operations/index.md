@@ -30,7 +30,7 @@ CLI is a Python program, and its options follow the sub-command (`kolla-ansible 
 >   apply in controlled batches §1.2](controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure)).
 >   Every play sets `max_fail_percentage`, default 100, which never stops a play early; lower it to stop a rolling run
 >   on failures ([§1.3](controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
-> - **First 2025.2 run on a cloud deployed by 2024.1:** expect restarts whose operator config did not change: the
+> - **First 2025.1 run on a cloud deployed by 2024.1:** expect restarts whose operator config did not change: the
 >   systemd unit text changed and, with Docker outside the Red Hat family, the default ulimits
 >   ([F16](../reference/findings.md#f16)); classic RabbitMQ queues must be migrated first
 >   ([R27](../risk/risk-register.md#r27)); with OVN, the chassis move to the Southbound relays
@@ -112,7 +112,7 @@ drift, 1 is drift, and any other non-zero code fails the task (`module_utils/kol
 ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
 Changed in 2025.1, the check also reports a command that differs from `/run_command` and a dropped `config.json` entry
 ([F14](../reference/findings.md#f14), [F21](../reference/findings.md#f21)). The unit-file comparison is what makes the
-first 2025.2 check report drift for a container whose unit 2024.1 wrote ([F16](../reference/findings.md#f16)).
+first 2025.1 check report drift for a container whose unit 2024.1 wrote ([F16](../reference/findings.md#f16)).
 
 ## Code guarantees and environment dependence
 

@@ -100,9 +100,9 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   the check of the next `deploy`, `reconfigure` or `deploy-containers`, also after a separate `genconfig`, and restarts
   `tgtd` ([Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 1). In 2024.1 only the
   notification of the `config.json` task applied it, and `deploy-containers` after `genconfig` did not.
-- **First 2025.2 check of a container that 2024.1 created** [CODE]: the systemd unit text changed again
+- **First 2025.1 check of a container that 2024.1 created** [CODE]: the systemd unit text changed again
   ([F16](../reference/findings.md#f16)), so a container that no 2025.2 run has recreated or restarted yet is reported as
-  changed and restarted at its first 2025.2 `deploy`/`reconfigure` check; with Docker on Debian or Ubuntu the new
+  changed and restarted at its first 2025.1 `deploy`/`reconfigure` check; with Docker on Debian or Ubuntu the new
   default `nofile` ulimit recreates it instead.
 
 ### Known limits and open points

@@ -50,8 +50,8 @@ Common facts used throughout:
   `rabbit_transient_quorum_queue` are always rendered in the `[oslo_messaging_rabbit]` section of the barbican,
   octavia, manila, ceilometer, zun, cyborg and masakari templates (for example
   `ansible/roles/barbican/templates/barbican.conf.j2:86-98`), and the `/dev/shm` volume is no longer conditional: the
-  first 2025.2 run changes these configs and recreates the containers ([F17](../findings.md#f17)). The systemd unit
-  template changed again (`PartOf=kolla.target`), so the first 2025.2 check of a container whose unit 2024.1 wrote
+  first 2025.1 run changes these configs and recreates the containers ([F17](../findings.md#f17)). The systemd unit
+  template changed again (`PartOf=kolla.target`), so the first 2025.1 check of a container whose unit 2024.1 wrote
   reports a difference ([F16](../findings.md#f16)).
 
 ---
@@ -891,7 +891,7 @@ Status against 2025.2 in each item.
     every deploy/reconfigure (bootstrap containers are removed on exit by default,
     `ansible/library/kolla_container.py:312`). Still present.
 16. kuryr: `capability_scope = local` since 2024.1 (`ansible/roles/kuryr/templates/kuryr.conf.j2:6`); **new in
-    2025.2,** an `[oslo_concurrency]` section changes kuryr.conf again on the first 2025.2 run (5.8).
+    2025.2,** an `[oslo_concurrency]` section changes kuryr.conf again on the first 2025.1 run (5.8).
 
 ## 8. NOT AVAILABLE list
 

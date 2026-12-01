@@ -406,7 +406,7 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
   `ExecStop=/usr/bin/<engine> stop <name> -t <graceful_timeout>` and `Restart=always` for `unless-stopped`
   (`module_utils/kolla_systemd_worker.py:20-40,51-59`; `docker_restart_policy`, `group_vars/all/common.yml:49`). **Changed
   in 2025.2:** the unit also carries `PartOf=kolla.target` (`:27`), a target the `common` role installs
-  (`roles/common/tasks/config.yml:54-58`), so the first 2025.2 check of a container whose unit 2024.1 wrote reports a
+  (`roles/common/tasks/config.yml:54-58`), so the first 2025.1 check of a container whose unit 2024.1 wrote reports a
   difference ([F16](../findings.md#f16)). NOT AVAILABLE: whether those units bring the containers back after the daemon restarts
   (systemd and Docker behaviour). FACT: the Docker path sets no container `StopTimeout` (grep for
   `stop_timeout|StopTimeout` in `library/` and `module_utils/` finds only the Podman worker,
@@ -679,7 +679,7 @@ Cost model, with N = the length of `kolla_ansible_delegate_facts_hosts`, by defa
     is `[ "$dir" == "$inventory" ]` (77) against `$dir` = `/etc/kolla/<name>`. **Since 2025.1:** the list now
     comes from Ansible's `ansible_inventory_sources` (`cleanup_host.yml:16`), not from the CLI. ansible-core turns each
     `-i` path into an absolute, normalised path relative to the current directory, without resolving symlinks
-    (ansible-core 2.19.15 `lib/ansible/cli/__init__.py:445`, `lib/ansible/utils/path.py:30-62`), and exposes the list as
+    (ansible-core 2.19.15 `lib/ansible/cli/__init__.py:445`, `lib/ansible/utils/path.py:29-61`), and exposes the list as
     `ansible_inventory_sources` (`lib/ansible/utils/vars.py:213-232`). So a relative `-i multinode` given from
     `/etc/kolla` now protects `/etc/kolla/multinode`; an inventory inside a subdirectory such as
     `/etc/kolla/inventory/hosts` still matches no entry, and that entry is removed. Without `-i` the CLI passes
