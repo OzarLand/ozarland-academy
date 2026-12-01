@@ -1,36 +1,34 @@
 ---
 title: Chrony
-description: Where the study covers chrony (role chrony), whose play reaches every host with the default inventory and so serves to push common changes, and its open points.
-tags: [chrony, fluentd, cron, kolla-toolbox, tags, risk, dependencies, unknowns]
+description: Where the study covers chrony (role chrony), whose play reaches every host with the default inventory, the Victoria timesync precheck when it is disabled, and its open points.
+tags: [chrony, tags, prechecks, risk, dependencies, unknowns]
 ---
 
 # Chrony
 
 This page is the starting point for chrony, the `chrony` role: one container, `chrony`, on the compute, control,
-monitoring, network and storage nodes of the example inventory, selected by the tag `chrony`. Its play is the first play
-for every host ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), row `chrony`), and `-t chrony` is
-the recommended way to push `common` changes ([Apply `common` changes (fluentd, cron, kolla_toolbox)
-§3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts)). The lists below say where the study
-covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open;
-the service card follows them.
+monitoring, network and storage nodes of the example inventory, selected by the tag `chrony`. Its play is the first
+service play after the common play (`site.yml:111-136`; [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table),
+row `chrony`). In Ussuri `-t chrony` also ran `common` and was the way to push `common` changes; in Victoria it runs
+chrony only, and `-t common` pushes `common` changes ([Apply `common` changes (fluentd, cron, kolla_toolbox)
+§3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts)). New in Victoria, when `enable_chrony` is
+`no` the prechecks require every host outside the `deployment` group to report a synchronised clock with
+`timedatectl status` (`roles/prechecks/tasks/main.yml:5-8`, `roles/prechecks/tasks/timesync_checks.yml:2-14`) [CODE].
+The lists below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to
+check around a run and what stays open; the service card follows them.
 
 ## Where to look
 
 ### Operate
 
-- **Scenario:** [Apply `common` changes (fluentd, cron, kolla_toolbox)
-  §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts) (the way to push `common` changes)
-- **Command:** [Apply `common` changes (fluentd, cron, kolla_toolbox)
-  §1.1](../operations/apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox)
 - [Command quick lookup by tag](../operations/command-quick-lookup.md), row `-t chrony reconfigure`: hosts touched with
-  the default inventory: all hosts; can restart, only if drift is detected: chrony + common (fluentd, cron, toolbox);
-  typical duration driver: the number of hosts.
+  the default inventory: all hosts; can restart, only if drift is detected: chrony.
 
 ### Impact and risk
 
 - **What the tag executes (`chrony`):** [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) and [Tags
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `chrony`
-- **Risks:** through `common`: [R2](../risk/risk-register.md#r2), [R25](../risk/risk-register.md#r25)
+- **Risks:** none of its own in the [Risk register](../risk/risk-register.md); in Ussuri it carried [R2](../risk/risk-register.md#r2) through `common`, which no longer holds in Victoria
 
 ### Dependencies
 
@@ -45,17 +43,11 @@ the service card follows them.
 ### Before and after a run
 
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `chrony`:
-  safe on its own "yes; also the cheapest way to push common config fleet-wide"; prerequisite: VIP up for the chrony
-  clients.
-- [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), row `chrony`: the containers that can restart,
-  only if a change is detected, are chrony, fluentd, cron and kolla_toolbox.
-- [Apply `common` changes (fluentd, cron, kolla_toolbox)
-  §1.1](../operations/apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox):
-  `-t chrony reconfigure` also reconfigures chrony on those hosts. If `enable_chrony` is `no`, use any service tag whose
-  play covers the hosts, e.g. `-t openvswitch` for network and compute hosts.
-- [Apply `common` changes (fluentd, cron, kolla_toolbox)
-  §4](../operations/apply-common-changes.md#4-sequence-risks-and-verification): the verification before and after, for
-  `fluentd`, `cron` and `kolla_toolbox`.
+  prerequisite: VIP up for the chrony clients.
+- [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), row `chrony`: the only container that can
+  restart, if a change is detected, is chrony.
+- With `enable_chrony: no`, run `kolla-ansible prechecks` only once the host clocks are synchronised by the host's own
+  time service: the timesync precheck fails otherwise (`roles/prechecks/tasks/timesync_checks.yml:8-14`) [CODE].
 
 ### Known limits and open points
 
@@ -102,9 +94,8 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 ## Related
 
-- [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md) —
-  `-t chrony reconfigure`, the command that pushes `common` changes
-- [Common: fluentd, cron, kolla_toolbox](common.md) — the containers that a `-t chrony` run also checks
+- [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md) — why `-t chrony` no
+  longer pushes `common` changes in Victoria
 - [HAProxy + Keepalived](haproxy-keepalived.md) — in the example inventory `chrony-server` is the haproxy group, and the
   VIP is the internal time source
 - [Component dependencies §5](dependencies.md#5-compute-node-dependency-summary) — the global inputs of a compute's

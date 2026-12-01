@@ -66,9 +66,8 @@ the service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`: restart instead of
-  reload; stale `services.d` files never removed; keepalived priority from inventory order; upgrade "Stopping all slave
-  keepalived" without an `enable_keepalived` guard and with raw interface names. Status: [CODE]; effect of the upgrade
-  bugs [NOT AVAILABLE].
+  reload; stale `services.d` files never removed; keepalived priority from inventory order. The Ussuri upgrade task
+  "Stopping all slave keepalived" and its two likely bugs are gone in Victoria. Status: [CODE].
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), second row `site.yml`: placement
   haproxy include lacks `when: enable_placement`. Status: [CODE].
 - [Q5](../troubleshooting/open-questions.md#q5): "HAProxy restart: VIP behaviour". Status: [NOT AVAILABLE].
@@ -76,17 +75,19 @@ the service card follows them.
   known](../troubleshooting/what-is-not-known.md#control-plane-haproxy-mariadb-rabbitmq-keystone-memcached-heat), row
   "HAProxy restart": the sources do not establish whether keepalived drops or moves the VIP, and for how long; whether
   the node goes to FAULT; whether established connections are cut; whether nova and neutron get DB errors and instance
-  metadata requests fail meanwhile; how HAProxy treats backends that are not up yet on a first deploy; the effect of the
-  haproxy upgrade bugs.
+  metadata requests fail meanwhile; how HAProxy treats backends that are not up yet on a first deploy.
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored" [CODE]:
   [NOT AVAILABLE] whether services started by a shell wrapper that does not `exec` them (e.g. `neutron-l3-agent`,
   `haproxy`) receive SIGTERM at all.
 - [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally
-  notable behaviour", items (A) to (I): any change means a full restart of haproxy on all haproxy nodes at once, never a
-  reload; whether a haproxy restart causes VIP failover or a VIP outage is NOT AVAILABLE; keepalived priority depends on
-  inventory order; stale frontends are never removed; `-t haproxy` also runs `common` on haproxy hosts; upgrade
-  "Stopping all slave keepalived containers"; things that run on every deploy, reconfigure and upgrade; non-local bind
-  is needed; VRRP router id collisions.
+  notable behaviour", items (A) to (I): any change means a full restart of haproxy, never a reload, in Victoria on the
+  backups first and then on the VIP holder ([fact sheet A](../reference/factsheets/a-infra-lb-ovn.md) §1.5);
+  whether a haproxy restart causes VIP failover or a VIP outage is NOT AVAILABLE; keepalived priority depends on
+  inventory order; stale frontends are never removed; (E) and (F) of Ussuri no longer hold; things that run on every
+  deploy, reconfigure and upgrade; non-local bind is needed; VRRP router id collisions.
+- [fact sheet A](../reference/factsheets/a-infra-lb-ovn.md) §2.2:
+  the per-service files now use the split frontend/backend template by default, so the first Victoria run rewrites them
+  all.
 - [fact sheet A §2.4](../reference/factsheets/a-infra-lb-ovn.md#24-notable), "Notable" for the `haproxy-config` role:
   stale files are not removed; the file of a service whose `enabled` is false is left as it was; file name; facts are
   required; precedence.

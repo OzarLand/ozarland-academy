@@ -7,8 +7,8 @@ tags: [memcached, kolla-set-configs, inventory, risk, dependencies, bugs, unknow
 # Memcached
 
 This page is the starting point for memcached, the `memcached` role: one container, `memcached`, on the control nodes of
-the example inventory, selected by the tags `memcached` and `memcache`. Unlike most roles, it has no `common` dependency
-([fact sheet A §3.8](../reference/factsheets/a-infra-lb-ovn.md#38-operationally-notable)). The lists below say where the
+the example inventory, selected by the tags `memcached` and `memcache`. In Ussuri it was one of the few roles without a `common`
+dependency; in Victoria no role has one ([fact sheet A §3.8](../reference/factsheets/a-infra-lb-ovn.md#38-operationally-notable)). The lists below say where the
 study covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays
 open; the service card follows them.
 
@@ -68,7 +68,7 @@ open; the service card follows them.
 - [fact sheet A §3.8](../reference/factsheets/a-infra-lb-ovn.md#38-operationally-notable), "Operationally notable", four
   items: all memcached instances restart at once; adding or removing a memcached host is expensive; tag aliases differ
   (`-t memcache` reconfigures the container but not its haproxy file, only `-t memcached` does both); memcached has no
-  `common` dependency.
+  `common` dependency (in Victoria no role has one).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 14: memcached has no data volume and no
   persistence option [CODE]; whether every restart therefore empties the cache is [NOT AVAILABLE: memcached semantics].
 

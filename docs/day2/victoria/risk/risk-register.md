@@ -63,7 +63,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 > [!NOTE]
 > **Key answers**
 >
-> - **25 risks (R1–R25)**, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
+> - **25 risks (R1–R25)**, [R25](#r25) no longer holding in Victoria, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
 >   precautions and evidence ([Matrix](#matrix)).
 > - **Rated Critical:** [R7](#r7) (`openvswitch_vswitchd` restart or recreate), [R12](#r12) (changing the image tag and
 >   running `deploy` instead of `upgrade`), [R14](#r14) (`bootstrap-servers` re-run on a live host), [R15](#r15)
@@ -110,7 +110,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 | [R22](#r22) | Inventory reordering | Medium | High |
 | [R23](#r23) | Any run with `--limit` on a large inventory | Certain | Low (time), Medium (drift) |
 | [R24](#r24) | Effective container stop timeout is 10 s | Certain | Medium |
-| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Certain | Low–Medium (surprise) |
+| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron (no longer holds in Victoria) | – | – |
 
 <a id="r1"></a>
 
@@ -134,15 +134,15 @@ before running them. Ratings are relative to a production cloud with running VMs
 
 | | |
 |---|---|
-| **Operation / trigger** | Enabling or disabling a service that has a logrotate or fluentd input entry (`enable_X` for most OpenStack services, e.g. barbican) in `globals.yml`, then running any play that includes `common` |
-| **What actually happens** | `td-agent.conf` and `logrotate.conf` render differently on **every host** → `fluentd`, `cron` **and `kolla_toolbox`** restart (loop-notify) on every host where a play that runs `common` executes: the whole fleet for an untagged run, only the tagged service's hosts for a tagged run (`-t nova` with the `multinode` inventory: the `control` and `compute` hosts, which the `nova.yml` plays target; the others keep the old files until a later run includes `common` there). Nova/Cinder/Glance configs gain sections (e.g. `[barbican]`) → those services restart too. Flags in neither list (e.g. `enable_prometheus`, `enable_ovn`, `enable_openvswitch`, `enable_memcached`, `enable_placement`, `enable_redis`) leave both files unchanged |
-| **Blast radius** | fleet-wide (untagged run); the service's hosts (tagged run) |
+| **Operation / trigger** | Enabling or disabling a service that has a logrotate or fluentd input entry (`enable_X` for most OpenStack services, e.g. barbican) in `globals.yml`, then running the common play (an untagged run or `-t common`) |
+| **What actually happens** | `td-agent.conf` and `logrotate.conf` render differently on **every host** → `fluentd`, `cron` **and `kolla_toolbox`** restart (loop-notify) on every host of the common play, the whole fleet unless `--limit`. In Victoria a service-tagged run (`-t barbican deploy`, `-t nova`) no longer runs `common`, so the files stay stale on every host until the next untagged or `-t common` run, which then restarts the common containers everywhere at once. Nova/Cinder/Glance configs gain sections (e.g. `[barbican]`) → those services restart too. Flags in neither list (e.g. `enable_prometheus`, `enable_ovn`, `enable_openvswitch`, `enable_memcached`, `enable_placement`, `enable_redis`) leave both files unchanged |
+| **Blast radius** | fleet-wide (the common play covers every node type of the example inventory) |
 | **VM impact** | fluentd, cron and kolla_toolbox are none of the containers that [Tags §3.1](tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) traces to running VMs [CODE]; [NOT AVAILABLE] whether their restart affects VMs another way ([Apply `common` changes (fluentd, cron, kolla_toolbox) §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts)); Nova restarts as R1 |
 | **API impact** | the services whose configs changed restart (stop up to 10 s, then start; [R24](#r24)); [NOT AVAILABLE] how long their APIs are unavailable, and whether the fluentd, cron and kolla_toolbox restarts affect APIs ([Apply `common` changes (fluentd, cron, kolla_toolbox) §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts)) |
 | **Likelihood** | High |
 | **Severity** | Medium–High |
-| **Precautions** | Treat `enable_*` changes as fleet-wide changes. Roll out with `--limit` batches |
-| **Evidence** | `roles/common/tasks/config.yml:109-245`, `roles/common/defaults/main.yml:126-206`, `roles/common/tasks/check-containers.yml:2-17` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); `roles/nova-cell/templates/nova.conf.j2:235-240`; `site.yml:142-143`, `nova.yml:29-132`, `inventory/multinode:133-134,292-314` |
+| **Precautions** | Treat `enable_*` changes as fleet-wide changes. Push them with `-t common reconfigure --limit` batches right after the change, rather than leaving them to the next untagged run |
+| **Evidence** | `roles/common/tasks/config.yml:109-245`, `roles/common/defaults/main.yml:126-206`, `roles/common/tasks/check-containers.yml:2-17` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); `roles/nova-cell/templates/nova.conf.j2:235-240`; `site.yml:111-122`, `inventory/multinode:48-53,271-282` |
 
 <a id="r3"></a>
 
@@ -231,14 +231,14 @@ before running them. Ratings are relative to a production cloud with running VMs
 | | |
 |---|---|
 | **Operation / trigger** | HAProxy config change (any service frontend, certs, `haproxy.cfg`) |
-| **What actually happens** | `haproxy` **restarted** (never reloaded) on all haproxy hosts at once; [NOT AVAILABLE] whether keepalived drops or moves the VIP, and for how long |
+| **What actually happens** | `haproxy` **restarted** (never reloaded). In Ussuri on all haproxy hosts at once; in Victoria the handlers restart the hosts that do not hold the VIP first, wait until their haproxy answers on the monitor port, then restart the VIP holder's (`roles/haproxy/handlers/main.yml:9-153`). With no VIP holder among the notified hosts (external load balancer, or the VIP holder outside the batch) all restart at once. [NOT AVAILABLE] whether keepalived drops or moves the VIP while the holder's haproxy restarts, and for how long |
 | **Blast radius** | all APIs + **all DB traffic** (DB address is the VIP) |
 | **VM impact** | none directly; [NOT AVAILABLE] whether nova/neutron get DB errors while haproxy restarts |
 | **API impact** | yes |
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
-| **Precautions** | `ANSIBLE_SERIAL=1` for haproxy changes; `--skip-tags haproxy` when you don't intend to change frontends |
-| **Evidence** | [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
+| **Precautions** | `--skip-tags haproxy` when you don't intend to change frontends; `ANSIBLE_SERIAL=1` still serialises the restarts, at the cost of making every play serial |
+| **Evidence** | [fact sheet A §1.5 and §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
 
 <a id="r9"></a>
 
@@ -500,17 +500,22 @@ before running them. Ratings are relative to a production cloud with running VMs
 
 ### R25 — `-t common` believed to reconfigure fluentd/cron
 
+**No longer holds in Victoria** [CODE]: `common` is a play of its own tagged `common` (`site.yml:111-122`), so
+`-t common reconfigure` does reconfigure fluentd, cron and kolla_toolbox ([Apply `common`
+changes](../operations/apply-common-changes.md)). The row is kept for the numbering; the Victoria risk is the reverse
+one, a service-tagged run that no longer pushes `common` changes ([R2](#r2)).
+
 | | |
 |---|---|
 | **Operation / trigger** | `-t common` believed to reconfigure fluentd/cron |
-| **What actually happens** | **no-op** → config drift remains and is applied unexpectedly later by an unrelated service run |
-| **Blast radius** | – |
-| **VM impact** | – |
-| **API impact** | – |
-| **Likelihood** | Certain |
-| **Severity** | Low–Medium (surprise) |
-| **Precautions** | Use `-t chrony` (all hosts) or a service tag; verify with `docker exec … kolla_set_configs --check` |
-| **Evidence** | `roles/common/tasks/main.yml:1-10`; [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
+| **What actually happens** | In Victoria, what the operator expects: the common play runs on every host of its groups and restarts the common containers whose files changed (loop-notify: all three on such a host) |
+| **Blast radius** | every host of the common play, unless `--limit` |
+| **VM impact** | as [R2](#r2) |
+| **API impact** | as [R2](#r2) |
+| **Likelihood** | – |
+| **Severity** | – |
+| **Precautions** | Batch with `--limit`; verify with `docker exec … kolla_set_configs --check` |
+| **Evidence** | `site.yml:111-122`; `roles/common/tasks/main.yml:1-2`; [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
 
 ## Heat map (likelihood × severity)
 
@@ -532,7 +537,6 @@ quadrantChart
   R14 bootstrap servers rerun: [0.4, 0.88]
   R16 destroy: [0.05, 0.98]
   R11 pull: [0.9, 0.15]
-  R25 common tag noop: [0.88, 0.3]
   R24 10s stop timeout: [0.95, 0.5]
 ```
 

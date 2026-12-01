@@ -1,15 +1,16 @@
 ---
 title: "Common: fluentd, cron, kolla_toolbox"
-description: Where the study covers the common role (fluentd, cron, kolla_toolbox), from why -t common is a no-op and how its changes reach hosts to risks and open points.
+description: Where the study covers the common role (fluentd, cron, kolla_toolbox), from its own play and the -t common tag to how its changes reach hosts, risks and open points.
 tags: [fluentd, cron, kolla-toolbox, tags, loop-notify, kolla-set-configs, risk, dependencies, bugs, unknowns]
 ---
 
 # Common: fluentd, cron, kolla_toolbox
 
 This page is the starting point for the `common` role: the containers `fluentd`, `kolla_toolbox` and `cron`, on the
-compute, control, monitoring, network and storage nodes of the example inventory. The role is a meta dependency of 68
-roles (not `memcached`, `multipathd` or the helper roles): it runs in the first play that reaches each host and inherits
-the tag of that play, and `-t common` alone is a no-op. The lists below say where the study covers how to operate it,
+compute, control, monitoring, network and storage nodes of the example inventory. In Victoria the role is no longer a
+meta dependency of the service roles: it runs in a play of its own, tagged `common`, on the hosts of the `cron`,
+`fluentd`, `kolla-logs` and `kolla-toolbox` groups (`site.yml:111-122`). `-t common` runs it, and a service tag such
+as `-t nova` no longer does. The lists below say where the study covers how to operate it,
 its impact, its dependencies and the evidence, what to check around a run and what stays open; the service card follows
 them.
 
@@ -24,8 +25,8 @@ them.
 ### Impact and risk
 
 - **What the tag executes (`common`):** [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) and [Tags
-  §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `common`; why it
-  is a no-op: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)
+  §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `common`; the
+  tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)
 - **Risks:** [R25](../risk/risk-register.md#r25), [R2](../risk/risk-register.md#r2)
 
 ### Dependencies
@@ -38,7 +39,8 @@ them.
 ### Evidence
 
 - **Fact sheet:** – (see [Repository architecture
-  §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard))
+  §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard), which records that the
+  guard is gone)
 - **Image side:** [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) (rows `fluentd`, `cron`,
   `kolla-toolbox`)
 - **Also:** [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md); handlers:
@@ -46,31 +48,31 @@ them.
 
 ### Before and after a run
 
-- [Pre-execution checklist](../operations/pre-execution-checklist.md), step 7 (scope): never use `-t common` expecting
-  it to do something.
-- [R25](../risk/risk-register.md#r25), precautions: use `-t chrony` (all hosts) or a service tag; verify with
-  `docker exec … kolla_set_configs --check`.
-- [R2](../risk/risk-register.md#r2), precautions: treat `enable_*` changes as fleet-wide changes; roll out with
-  `--limit` batches.
+- [Pre-execution checklist](../operations/pre-execution-checklist.md), step 7 (scope): `-t common` is the way to push
+  `common` changes; a service tag does not push them.
+- [R25](../risk/risk-register.md#r25) no longer holds in Victoria: `-t common` reconfigures fluentd, cron and
+  kolla_toolbox. Verify with `docker exec … kolla_set_configs --check`.
+- [R2](../risk/risk-register.md#r2), precautions: treat `enable_*` changes as fleet-wide changes; roll out the
+  common play with `-t common --limit` batches.
 - [Apply `common` changes (fluentd, cron, kolla_toolbox)
   §4](../operations/apply-common-changes.md#4-sequence-risks-and-verification), verification: before, `genconfig`, then
   `kolla_set_configs --check` in each of `fluentd`, `cron` and `kolla_toolbox` (1 in any of them = all three will
   restart, by loop-notify); the check does not cover image or volume changes. After, `docker ps` shows fresh start
   times, `docker logs fluentd` has no parse errors and logs still reach the configured output.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `common`:
-  config files that can change: none (no-op) [CODE]; safe on its own: "safe but does nothing".
+  config files that can change: `td-agent.conf`, `logrotate.conf` and the common `config.json` files [CODE]; restarts
+  fluentd, cron and kolla_toolbox together on every host whose files changed (loop-notify).
 
 ### Known limits and open points
 
-- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `common`: `-t common` no-op
-  ([F2](../reference/findings.md#f2)). Status: [CODE].
-- [F2](../reference/findings.md#f2), "`-t common` is a no-op": tags on the dynamic `include_tasks` do not propagate to
-  the included tasks [CODE]. Why it matters: `common` changes (fluentd/cron/toolbox) are applied by whatever run first
-  reaches the host, often unexpectedly.
+- [F2](../reference/findings.md#f2), "`-t common` is a no-op": no longer holds in Victoria [CODE]. `common` is a play of
+  its own; its changes are applied by the next untagged run or `-t common` run that reaches the host, and never by a
+  service-tagged run.
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": a change for one container restarts every container of
   that role on that host [CODE].
-- [Q10](../troubleshooting/open-questions.md#q10), answered from the source [CODE]: the code that produces
-  [F1](../reference/findings.md#f1) and [F2](../reference/findings.md#f2) is the same in Ansible 2.8.20 and 2.9.27.
+- An inventory carried over from Ussuri has no `common`, `cron`, `fluentd`, `kolla-logs` or `kolla-toolbox` group;
+  what a run does with it is [NOT AVAILABLE] (to be confirmed by the community) ([Repository architecture
+  §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)).
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files [CODE].
 - [What is not known](../troubleshooting/what-is-not-known.md#running-vms-and-compute-hosts): the sources do not
@@ -110,12 +112,10 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 - [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md) — the commands that
   push `common` changes, what restarts and how to verify
-- [Chrony](chrony.md) — `-t chrony` reaches every host (chrony runs everywhere by default) and is the recommended way to
-  push `common` changes
-- [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) — the tag semantics that make
-  `-t common` a no-op
+- [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) — the tag semantics: the included
+  tasks of the common play inherit the play tag `common`
 - [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard) —
-  the `common_run` guard and the global `fluentd` and `cron` configs
+  the common play that replaced the `common_run` guard, and the global `fluentd` and `cron` configs
 - [Why a small change creates a large workload](../risk/small-change-large-workload.md) — `enable_<new service>: yes`
   changes fluentd/logrotate on every host
 - [Components](index.md) — the other component pages
