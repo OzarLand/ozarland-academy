@@ -146,8 +146,9 @@ For this lab it means:
 - Anything that produces a new MachineConfig (some operators, some network
   configuration, an OKD upgrade) reboots the single node, hence a temporary
   outage of the OpenStack control plane. Running instances on the compute node
-  keep running, but no API is available meanwhile. A MachineConfig change was not exercised on the lab, so its duration is [NOT AVAILABLE]; a plain node reboot was
-  [LAB: 2026-11-11].
+  keep running, but no API is available meanwhile. On the lab a MachineConfig was applied and removed: two full rolls,
+  each a reboot and a control plane outage of about six minutes [LAB: 2026-11-12]
+  ([OKD node maintenance](../docs/knowledge-base/okd-node-maintenance.md)).
 
 Access to a node for diagnosis. The command starts a temporary privileged pod
 on the node; what you do inside decides whether it stays read-only:

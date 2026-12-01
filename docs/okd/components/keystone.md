@@ -1,6 +1,6 @@
 ---
 title: "Keystone"
-description: "The study of Keystone on OKD: keystone-operator, its reconcile steps, Fernet keys rotated without restart, the catalog resources, and passwords that do not follow."
+description: "The study of Keystone on OKD: keystone-operator, its reconcile steps, Fernet keys rotated without restart, the catalog, and passwords that do not follow."
 tags: [keystone, fernet, catalog, passwords, jobs, cronjob]
 ---
 

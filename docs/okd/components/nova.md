@@ -1,6 +1,6 @@
 ---
 title: "Nova"
-description: "The study of Nova on OKD: nova-operator, explicit cells, StatefulSets with stable names, the compute configuration Secret, manual host discovery and the cell purge."
+description: "The study of Nova on OKD: nova-operator, explicit cells, StatefulSets with stable names, the compute configuration Secret, manual host discovery, cell purge."
 tags: [nova, cells, compute, discovery, dataplane, cronjob]
 ---
 

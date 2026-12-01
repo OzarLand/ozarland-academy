@@ -63,9 +63,9 @@ as [LAB] with their date.
 | 1 | Removal of the contribution workspace | done 2026-12-01 |
 | 2 | Sources, LAB label, change map, conventions, method, glossary | done 2026-12-01 |
 | 3 | Concepts | done 2026-12-01 |
-| 4 | Components A: openstack-operator, Galera, RabbitMQ, Memcached, OVN, dependencies |  |
-| 5 | Components B: Keystone, Glance, Placement, Nova, Neutron, services not deployed |  |
-| 6 | Components C: data plane, OKD platform, fact sheets |  |
+| 4 | Components A: openstack-operator, Galera, RabbitMQ, Memcached, OVN, dependencies | done 2026-12-01 |
+| 5 | Components B: Keystone, Glance, Placement, Nova, Neutron, services not deployed | done 2026-12-01 |
+| 6 | Components C: data plane, OKD platform, components index (the index table replaces separate fact sheets) | done 2026-12-01 |
 | 7 | Operations (with Lifecycle and the cheat sheet) |  |
 | 8 | Risk and impact |  |
 | 9 | Troubleshooting and Installation |  |
