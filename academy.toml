@@ -127,9 +127,10 @@ tag = "2023.1-eol"
 
 [[module.release]]
 id = "2023.2"
-status = "planned"
+status = "available"
 openstack = "2023.2 Bobcat"
 kolla_ansible = "17.x"
+tag = "2023.2-eol"
 
 [[module.release]]
 id = "2024.1"
