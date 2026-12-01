@@ -33,7 +33,7 @@ the DB sync and the online data migrations on every deploy and reconfigure ([Com
   `kolla/docker/placement` directory).
 - **HAProxy check:** both backends add `http-check expect status 200` to `option httpchk GET /`
   (`roles/placement/defaults/main.yml:21-22`, `:32-33`).
-- **Database:** TLS to the database (`roles/placement/defaults/main.yml:158`, `:164`).
+- **Database:** TLS to the database (`roles/placement/defaults/main.yml:158`, `:163`).
 - **First 2026.1 run:** `placement_api` is recreated for the new image; on Debian and Ubuntu its volume list loses
   `/etc/timezone`.
 

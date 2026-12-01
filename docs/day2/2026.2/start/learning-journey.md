@@ -66,7 +66,7 @@ challenges:
       options: ["<code>kolla_set_configs --check</code> in each container: exit 1 marks them", "Read the mounts of each container with <code>docker inspect</code> and list those that still mount <code>/etc/timezone</code>", "<code>kolla-ansible genconfig</code>, then a diff of <code>/etc/kolla/</code>"]
       answer: 1
       explain: "The volume list is a container parameter, compared by <code>compare_container</code> <span class=\"ev ev-code\">CODE</span>. <code>kolla_set_configs --check</code> compares only the config files and the command, and <code>genconfig</code> writes no container definition."
-      see: "operations/predict-a-run/#2-the-first-20261-run-on-a-cloud-deployed-by-20251"
+      see: "operations/predict-a-run/#2-the-first-20262-run-on-a-cloud-deployed-by-20261"
     - q: "You run <code>kolla-ansible deploy -i multinode -t nova -e kolla_serial=1</code> with the three <code>multinode</code> controllers. How many times does the <code>run_once</code> API DB sync run?"
       options: ["Once: it is <code>run_once</code>", "Three times: a <code>run_once</code> task runs once per batch of its play, and each batch is one controller", "Never: DB sync runs only on <code>upgrade</code>"]
       answer: 1

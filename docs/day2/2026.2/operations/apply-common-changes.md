@@ -44,7 +44,7 @@ kolla-ansible reconfigure -i multinode -t cron,fluentd --limit 'compute[0:49]'
 
 - The four plays target the groups `kolla_logs`, `kolla_toolbox`, `cron` and `fluentd` (the last also
   `&enable_fluentd_True`), all children of `common` (control, network, compute, storage, monitoring) in the shipped
-  inventory [CODE] (`site.yml:84-140`; `inventory/multinode:49-54`, `:187-197`). Each runs with
+  inventory [CODE] (`site.yml:84-140`; `inventory/multinode:49-54`, `:183-193`). Each runs with
   `serial: kolla_serial` (`site.yml:87`, `:102`, `:117`, `:132`), but **`reconfigure` always passes `kolla_serial=0`**
   (`kolla_ansible/cli/commands.py:143-155`, [F19](../reference/findings.md#f19)), so the plays are batched only with
   `--limit`, or with `deploy -e kolla_serial=N`, which renders and applies the same ([F5](../reference/findings.md#f5);
@@ -135,7 +135,7 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
     recreated ([Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)).
   - cron: log rotation is delayed.
   - kolla_toolbox: Kolla's own tasks use it through the `kolla_toolbox` module, which fails when the container is not
-    running (`library/kolla_toolbox.py:256-265`) or, **since 2026.1**, has no `ansible-runner` (`:369-376`) [CODE]. Its
+    running (`library/kolla_toolbox.py:256-265`) or, **since 2026.1**, has no `ansible-runner` (`:385-392`) [CODE]. Its
     command exits 0 on TERM or QUIT (kolla `kolla/docker/kolla-toolbox/kolla_toolbox.sh:3-16`).
   - **VM and API impact:** [NOT AVAILABLE]. None of the three is a container that [Tags
     §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) traces to running
@@ -183,7 +183,7 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
   `deploy -e kolla_serial=N` ([§1.1](#11-apply-common-changes-fluentd-cron-kolla_toolbox)).
 - **Interruption:** one stop/start per changed container. A restart goes through the container's systemd unit and a
   recreate stops it through the unit when one exists; the unit's `ExecStop` is `<engine> stop <name> -t
-  <graceful_timeout>`, with `docker_graceful_timeout: 60` (`module_utils/kolla_docker_worker.py:432-448`, `:455-475`;
+  <graceful_timeout>`, with `docker_graceful_timeout: 60` (`module_utils/kolla_docker_worker.py:432-448`, `:456-476`;
   `module_utils/kolla_systemd_worker.py:33`; `group_vars/all/common.yml:55,67`; [Repository architecture
   §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)). A recreate
   pulls the image first when it is absent (`module_utils/kolla_docker_worker.py:358-380`). Log shipping pauses, cron

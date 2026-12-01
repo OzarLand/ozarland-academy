@@ -211,7 +211,7 @@ errata](#verification-and-errata), above:
   bugs found in `22.2.0`, among them the corrected RabbitMQ behaviour
 - [Tags §2.4][docs-03-loop-notify] — loop-notify, and why it no longer drives Kolla's restarts in 2026.1
 - [What is not known](../../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic
-- [2025.1 fact sheet index](../../../2025.1/reference/factsheets/) — the same corrections with their 2025.1 status
+- [2026.1 fact sheet index](../../../2026.1/reference/factsheets/) — the same corrections with their 2026.1 status
 
 [sheet-b-310]: b-mariadb-rabbitmq-keystone.md#310-runtime-dependency-of-other-services-on-keystone-grep-across-ansiblerolestemplates
 [docs-03-loop-notify]: ../../risk/tags.md#24-loop-notify-is-gone-since-20251-code

@@ -58,4 +58,4 @@ tables, the per-role fact sheets, the Ansible listings, and the method and limit
   [Q1–Q25](../troubleshooting/open-questions.md#q1)
 - [What is not known](../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic
 - [Find it fast](../start/find-it-fast.md) — typical operator questions and the section that answers them
-- [Reference (2025.1)](../../2025.1/reference/) — the same pages for the previous release
+- [Reference (2026.1)](../../2026.1/reference/) — the same pages for the previous release

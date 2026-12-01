@@ -45,7 +45,7 @@ the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all/
   (`roles/glance/defaults/main.yml:204-206`), which then had no `[cinder]` section at all.
 - **Removed:** the VMware store (`glance_backend_vmware`, the `[vmware]` section; `group_vars/all/glance.yml:9`,
   `roles/glance/defaults/main.yml:221`).
-- **Database:** per-shard root user and TLS to the database (`roles/glance/defaults/main.yml:103-114`, `:250`, `:255`;
+- **Database:** per-shard root user and TLS to the database (`roles/glance/defaults/main.yml:103-114`, `:256`, `:261`;
   `roles/glance/templates/glance-api.conf.j2:30`).
 - **First 2026.1 run:** `glance_api` is recreated (new image and command); on Debian and Ubuntu its volume list loses
   `/etc/timezone` (`roles/glance/defaults/main.yml:177-185`); `glance-api.conf` gets the prefetch of 50

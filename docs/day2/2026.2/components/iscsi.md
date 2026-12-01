@@ -71,7 +71,7 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   `tgtd_interface_address` (default `api_interface_address`, `roles/iscsi/defaults/main.yml:22`), used for the tgtd
   portal (`roles/iscsi/templates/tgtd.json.j2:2`) and the port precheck (`roles/iscsi/tasks/precheck.yml:19-29`).
 - **Role diff 2025.1 → 2026.1** [CODE]: the image names are built from `docker_image_url`
-  (`roles/iscsi/defaults/main.yml:29`, `:33`); neither container mounts `/etc/timezone` any more (`:40-56`); and
+  (`roles/iscsi/defaults/main.yml:29`, `:33`); neither container mounts `/etc/timezone` any more (`:40-55`; since 2026.2 not `/etc/localtime` either); and
   `enable_iscsid_for_cinder` uses the new cinder host groups (`:60-73`, upstream commit `df63282b3`, which moves the
   default `cinder-volume` and `cinder-backup` hosts to the `cinder` group unless the LVM backend is on,
   `inventory/multinode:280-301`) ([F28](../reference/findings.md#f28)).

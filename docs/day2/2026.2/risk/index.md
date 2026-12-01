@@ -26,9 +26,9 @@ change can create a large workload. Ratings are relative to a production cloud w
 
 <div class="grid cards" markdown>
 
-- **[Risk register](risk-register.md)** — the rated risks, with the IDs R1–R33 of the earlier studies kept and R34–R35
-  new (services upgraded before the 2026.1 `kolla_toolbox`, no `iscsid` on the computes for an iSCSI backend without
-  LVM), each with what actually happens, its blast radius, VM and API impact, likelihood, severity, precautions and
+- **[Risk register](risk-register.md)** — the rated risks, with the IDs R1–R35 of the earlier studies kept and R36–R37
+  new (Keystone down while `upgrade` replaces `keystone` with `keystone_api`, Nova aggregates purged once an
+  availability zone is set in the inventory), each with what actually happens, its blast radius, VM and API impact, likelihood, severity, precautions and
   evidence, and whether it still applies to 2026.2 (a risk that no longer applies stays listed with the reason).
 - **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible 2026.2, and what each
   important tag executes: on which hosts, and which containers can restart. Loop-notify is gone, and a service tag no
@@ -50,4 +50,4 @@ change can create a large workload. Ratings are relative to a production cloud w
   operation pages, among them `critical`
 - [Compute scaling §5](../concepts/compute-scaling-and-performance.md#5-why-a-small-change-becomes-a-large-workload) —
   the work multiplier and the restart multiplier
-- [Risk and impact (2025.1)](../../2025.1/risk/) — the same pages for the previous release
+- [Risk and impact (2026.1)](../../2026.1/risk/) — the same pages for the previous release

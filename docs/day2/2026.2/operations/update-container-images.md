@@ -131,11 +131,11 @@ from `docker_graceful_timeout: 60` (`group_vars/all/common.yml:55,67`).
 
 **Since 2025.1:** the unit template adds `PartOf=kolla.target`, and `compare_container` compares the whole unit
 file (`module_utils/kolla_systemd_worker.py:20-40,161-174`). A container recreated from a new image gets the new
-unit when it is created (`module_utils/kolla_docker_worker.py:348-356`), and a restart rewrites it (`:455-475`); a
+unit when it is created (`module_utils/kolla_docker_worker.py:348-356`), and a restart rewrites it (`:456-476`); a
 container that no 2025.1 run has created, recreated or restarted yet is reported as changed at its first 2026.1 check
 if its unit was written by 2024.1 code ([F16](../reference/findings.md#f16)). With Docker on hosts outside the Red Hat
 family, the new default `nofile` ulimit has the same effect on most containers created by 2024.1
-([Predict and inspect a run §2](predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251)).
+([Predict and inspect a run §2](predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261)).
 
 | Case | Who downloads | What restarts | Source |
 |---|---|---|---|
@@ -252,4 +252,4 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:162-166`).
   §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container) — how
   `kolla_container` decides to pull an image and to recreate a container, with Docker and with Podman
 - [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-since-20251-code) — why only the changed container restarts in 2026.1
-- [2025.1 update container images](../../2025.1/operations/update-container-images/) — the same page for 2025.1
+- [2026.1 update container images](../../2026.1/operations/update-container-images/) — the same page for 2026.1

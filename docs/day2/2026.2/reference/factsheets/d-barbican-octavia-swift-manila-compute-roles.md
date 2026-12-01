@@ -169,7 +169,7 @@ with no `kolla_action` guard any more.
 | Play | Lines | Hosts | Tags |
 |---|---|---|---|
 | loadbalancer include | `ansible/site.yml:334-339` | loadbalancer | `octavia` |
-| Apply role octavia | `ansible/site.yml:962-976` | `octavia-api`, `octavia-health-manager`, `octavia-housekeeping`, `octavia-worker`, `&enable_octavia_True` | `octavia`; serial `kolla_serial` default `"0"` (`:971`) |
+| Apply role octavia | `ansible/site.yml:962-976` | `octavia-api`, `octavia-health-manager`, `octavia-housekeeping`, `octavia-worker`, `&enable_octavia_True` | `octavia`; serial `kolla_serial` default `"0"` (`:970`) |
 
 Default inventory: all five groups (`octavia-api`, `octavia-driver-agent`, `octavia-health-manager`,
 `octavia-housekeeping`, `octavia-worker`) are children of `octavia`, which is `control`
@@ -358,7 +358,7 @@ community.
 | Play | Lines | Hosts | Tags |
 |---|---|---|---|
 | loadbalancer include | `ansible/site.yml:277-282` | loadbalancer | `manila` |
-| **Apply role neutron** | `ansible/site.yml:685-705` | includes **`manila-share`** (`:698`) and `compute` (`:697`) | `neutron` |
+| **Apply role neutron** | `ansible/site.yml:685-705` | includes **`manila-share`** (`:697`) and `compute` (`:696`) | `neutron` |
 | Apply role manila | `ansible/site.yml:779-793` | `manila-api`, `manila-data`, `manila-share`, `manila-scheduler`, `&enable_manila_True` | `manila` |
 
 Default inventory: `manila-share` is a child of **`network`** (`ansible/inventory/multinode:326-327`). The other groups
@@ -617,7 +617,7 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
   [CODE reasoning]. Per-host only.
 - telegraf: **removed in 2026.1** with influxdb (release note `drop-influxdb-telegraf-53da82866d55c3e5.yaml`: "Existing
   users need to remove telegraf containers and their configuration manually"). The 2025.1 study of the role is in the
-  [2025.1 fact sheet D, §5.4](../../../2025.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/#54-collectd-and-telegraf).
+  [2026.1 fact sheet D, §5.4](../../../2026.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/#54-collectd-and-telegraf).
   The old `telegraf` container on every host and its `/etc/kolla/telegraf/` stay until removed by hand.
 
 ### 5.5 prometheus (node-exporter, cadvisor, libvirt-exporter, openstack-network-exporter)
@@ -690,7 +690,7 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
 been dropped due to the service being broken in 2026.1"). There is no `zun` role, play, group or `enable_zun`, and
 Horizon loses `ENABLE_ZUN`; `enable_placement` no longer looks at zun (`ansible/group_vars/all/placement.yml:2`). The
 2025.1 study of the role is in the
-[2025.1 fact sheet D, §5.7](../../../2025.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/#57-zun-zun-compute-zun-cni-daemon).
+[2026.1 fact sheet D, §5.7](../../../2026.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/#57-zun-zun-compute-zun-cni-daemon).
 What a cloud that ran Zun under 2025.1 still carries after the upgrade, since no 2026.1 task looks at it [CODE]: the
 `zun_compute` and `zun_cni_daemon` containers on the computes and the API containers on the controllers, on their
 2025.1 images; their `/etc/kolla/zun-*` files (`zun.conf` holds the zun database password); the HAProxy frontend files
@@ -703,7 +703,7 @@ of the 2026.1 collection rewrites the Docker unit without that listener; to be c
 **Removed in 2026.1** with zun (same release note). The `kuryr` container on every compute, its
 `/usr/lib/docker/plugins/kuryr/kuryr.spec` and the Keystone `kuryr` user stay until removed by hand; no 2026.1 task
 looks at them [CODE]. The 2025.1 study is in the
-[2025.1 fact sheet D, §5.8](../../../2025.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/#58-kuryr).
+[2026.1 fact sheet D, §5.8](../../../2026.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/#58-kuryr).
 
 ### 5.9 cyborg (agent)
 
@@ -942,7 +942,7 @@ To be confirmed by the community. None of these points was run on a lab.
 - [verification and errata for all sheets](index.md#verification-and-errata)
 - [service index](../../components/index.md)
 - [everything marked NOT AVAILABLE](../../troubleshooting/what-is-not-known.md)
-- [2025.1 fact sheet D](../../../2025.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/) — the
+- [2026.1 fact sheet D](../../../2026.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/) — the
   previous release, including telegraf, zun and kuryr
 - [2024.1 fact sheet D](../../../2024.1/reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/) — the full
   Swift study

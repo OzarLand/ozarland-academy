@@ -52,7 +52,7 @@ dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-se
 - **Federation in its own container:** with `enable_keystone_federation`, uWSGI listens on `127.0.0.1` and a socket port
   (`keystone_wsgi_socket_port`, `roles/keystone/defaults/main.yml:319`), and Apache with the OIDC module runs in the
   new `keystone_httpd` container from the `httpd` image, configured by `httpd-keystone.conf` and its overrides
-  (`roles/keystone/defaults/main.yml:47-54`, `:116-118`; `roles/keystone/tasks/config.yml:152-165`). The federation
+  (`roles/keystone/defaults/main.yml:47-54`, `:114-116`; `roles/keystone/tasks/config.yml:152-165`). The federation
   files move to `/etc/kolla/keystone-httpd/federation` (`roles/keystone/defaults/main.yml:265`).
 - **HAProxy health checks:** both keystone backends check `GET /healthcheck` and expect status 200
   (`roles/keystone/defaults/main.yml:20-23`, `:32-35`); the container health check calls the same path

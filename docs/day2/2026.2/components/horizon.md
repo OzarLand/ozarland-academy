@@ -26,7 +26,7 @@ a plain `false` (`group_vars/all/horizon.yml:22`) [CODE] ([Tags §3](../risk/tag
 - **uWSGI instead of Apache:** the container runs `uwsgi /etc/horizon/horizon-uwsgi.ini`
   (`roles/horizon/templates/horizon.json.j2:2`), rendered by `service-uwsgi-config` with
   `openstack_dashboard.wsgi:application`, `horizon_wsgi_processes` workers and `horizon_wsgi_threads` threads (default
-  1) (`roles/horizon/defaults/main.yml:28`, `:150-151`, `roles/horizon/tasks/config.yml:51-67`). The Apache virtual
+  1) (`roles/horizon/defaults/main.yml:28`, `:149-150`, `roles/horizon/tasks/config.yml:51-67`). The Apache virtual
   host `horizon.conf` and its override path (`/etc/kolla/config/horizon/horizon.conf` and the per-host variant) are
   gone, so an operator override there (timeouts, request size, headers) is no longer read, with no warning; the image
   start script no longer sources `kolla_httpd_setup` (kolla `kolla/docker/horizon/extend_start.sh`, diff with 2025.1).
@@ -42,9 +42,9 @@ a plain `false` (`group_vars/all/horizon.yml:22`) [CODE] ([Tags §3](../risk/tag
   (`:41-55`). In 2025.1 memcached was used whenever the `memcached` group was not empty, valkey never. So turning
   valkey on, for any service, moves the Horizon sessions [CODE]. [NOT AVAILABLE] Whether users are then logged out,
   and what Horizon shows when valkey is unreachable; to be confirmed by the community.
-- **Let's Encrypt:** the ACME routes of the frontends depend on `enable_letsencrypt == 'yes'`
-  (`roles/horizon/defaults/main.yml:37`, `:49`, `:58`, `:71`), which a boolean `true` does not match
-  ([F29](../reference/findings.md#f29)).
+- **Let's Encrypt:** **since 2026.2** the ACME routes of the frontends test `enable_letsencrypt | bool`
+  (`roles/horizon/defaults/main.yml:37`, `:49`, `:58`, `:71`), so the boolean `true` works; 22.2.0 tested
+  `== 'yes'` ([F29](../reference/findings.md#f29), no longer holds).
 - **Removed:** `ENABLE_VENUS` and `ENABLE_ZUN`, with the Venus and Zun roles (`roles/horizon/defaults/main.yml:9-23`).
 - **First 2026.1 run:** `horizon` is recreated (new image, new command, environment without the two variables) and
   regenerates its static assets; on Debian and Ubuntu its volume list loses `/etc/timezone`.
@@ -177,7 +177,7 @@ below the table). It does not run the plays that replace `common` in 2026.1 (`lo
   `roles/horizon/templates/_9998-kolla-settings.py.j2:6-55` [CODE]; NOT AVAILABLE: whether a horizon restart or a
   memcached restart logs users out); image side: when `collectstatic` and `compress` run (NOT AVAILABLE: how long they
   take); Horizon config is independent of host count except for the memcached list (the `groups[...]` lookups of
-  the settings template are `groups['valkey']` and `groups['memcached']`, `_9998-kolla-settings.py.j2:28`, `:47`) [CODE].
+  the settings template are `groups['valkey']` and `groups['memcached']`, `_9998-kolla-settings.py.j2:28`, `:46`) [CODE].
 - [fact sheet C §8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#8-not-available-list), item 9:
   NOT AVAILABLE: Horizon restart: session survival (memcached, or valkey in 2026.1) and start-up duration.
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 14: memcached has no data volume and no

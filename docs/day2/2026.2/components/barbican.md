@@ -34,7 +34,7 @@ comes from `passwords.yml` (`etc/kolla/passwords.yml:46`, rendered as `kek` in
   now served by uWSGI with `barbican_enable_tls_backend` (`roles/barbican/tasks/config.yml:36-52`).
 - **Health checks:** both HAProxy backends check `GET /healthcheck` with an expected 200, and the API healthcheck calls
   `/healthcheck` (`roles/barbican/defaults/main.yml:21`, `:32`, `:112`).
-- **Database:** TLS to the database (`roles/barbican/defaults/main.yml:230`, `:238`;
+- **Database:** TLS to the database (`roles/barbican/defaults/main.yml:230`, `:235`;
   `roles/barbican/templates/barbican.conf.j2:19`).
 - **First 2026.1 run:** the three containers are recreated (new images, new API command); on Debian and Ubuntu the
   volume lists lose `/etc/timezone` (`roles/barbican/defaults/main.yml:147-162`); `barbican.conf` gets the prefetch

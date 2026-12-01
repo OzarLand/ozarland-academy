@@ -92,7 +92,7 @@ for the community to confirm.
    fleet-wide restarts ([F6](../reference/findings.md#f6), [Why a small change creates a large
    workload](../risk/small-change-large-workload.md)). On a cloud deployed by 2025.1, code changes restart or recreate
    containers whose operator config did not change ([Predict and inspect a run
-   §2](../operations/predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251),
+   §2](../operations/predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261),
    [R26](../risk/risk-register.md#r26)) [CODE]:
    - **the `/etc/timezone` volume is gone** from the container definitions (for example
      `roles/memcached/defaults/main.yml:33-34`), so on Debian and Ubuntu every container that 2025.1 created differs
@@ -107,7 +107,7 @@ for the community to confirm.
    not reached still runs a 2025.1 image: `openstack_release` defaults to `2026.1` (`group_vars/all/common.yml:309`),
    so a `deploy` or `reconfigure` recreates it on the 2026.1 image without the role's upgrade tasks. Upgrade
    `kolla_toolbox` first, then the services, and list the affected containers ([Pre-execution checklist
-   §2](../operations/pre-execution-checklist.md#2-first-20261-run-on-a-cloud-deployed-by-20251)).
+   §2](../operations/pre-execution-checklist.md#2-first-20262-run-on-a-cloud-deployed-by-20261)).
 8. **`deploy` never pulls an image that is already present.** Rebuilt images under the same tag need `pull`
    (`module_utils/kolla_docker_worker.py:382-384`; Podman `module_utils/kolla_podman_worker.py:814-816`). A tag
    change applied with `deploy` recreates the entire fleet at once ([Update container
@@ -140,4 +140,4 @@ for the community to confirm.
 - [Technical findings](../reference/findings.md) — the headline findings, each with its evidence
   ([F23](../reference/findings.md#f23) to [F33](../reference/findings.md#f33) are since 2026.1 or 22.2.0)
 - [Operations](../operations/index.md) — the operation pages, each with its commands
-- [Ten things to know (2025.1)](../../2025.1/start/ten-things-to-know/) — the same page for the previous release
+- [Ten things to know (2026.1)](../../2026.1/start/ten-things-to-know/) — the same page for the previous release

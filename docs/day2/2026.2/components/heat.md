@@ -34,7 +34,7 @@ Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `kolla/docker/heat/heat-
 - **Bootstrap credentials:** the `bootstrap_heat` container and the stack-owner role grant use `keystone_admin_user`,
   `keystone_admin_password` and `keystone_admin_project` instead of `openstack_auth`
   (`roles/heat/tasks/bootstrap_service.yml:15-19`, `roles/heat/defaults/main.yml:259-262`).
-- **Database:** TLS to the database (`roles/heat/defaults/main.yml:270`, `:278`).
+- **Database:** TLS to the database (`roles/heat/defaults/main.yml:270`, `:275`).
 - **First 2026.1 run:** the three containers are recreated (new images, new commands for the two APIs); on Debian and
   Ubuntu the volume lists lose `/etc/timezone` (`roles/heat/defaults/main.yml:173-187`); `heat.conf` gets the
   prefetch of 50 ([RabbitMQ](rabbitmq.md)).

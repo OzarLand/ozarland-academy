@@ -27,10 +27,10 @@ and `cinder-backup` use the `-lvm` or `-multiple` groups: `inventory/multinode:1
 **Since 2026.1** [CODE]:
 
 - **`cinder-volume` and `cinder-backup` move to the controllers in the example inventory.** Both groups now inherit
-  from `cinder`, that is `control`, instead of `storage` (`inventory/multinode:280-281`, `:300-301`; 2025.1
+  from `cinder`, that is `control`, instead of `storage` (`inventory/multinode:280-281`, `:293-294`; 2025.1
   `inventory/multinode:283-290`), and four new groups serve the LVM backend: `cinder-volume-lvm` and
   `cinder-backup-lvm` (`storage`), `cinder-volume-multiple` and `cinder-backup-multiple` (`cinder` and `storage`)
-  (`inventory/multinode:283-288`, `:303-308`). The service's group is now computed: `-multiple` with LVM and another
+  (`inventory/multinode:283-288`, `:296-301`). The service's group is now computed: `-multiple` with LVM and another
   backend, `-lvm` with LVM alone, the plain group otherwise (`roles/cinder/defaults/main.yml:44-47`, `:58-61`; release
   note `move-cinder-volume-b4ee8e4378ea6828.yaml`). An inventory kept from 2025.1 keeps `cinder-volume` on its storage
   hosts; with LVM on, it lacks the new groups and the service precheck fails on the missing group
@@ -64,7 +64,7 @@ and `cinder-backup` use the `-lvm` or `-multiple` groups: `inventory/multinode:1
 - **Removed:** the VMware VMDK and vStorage backends (2025.1 `roles/cinder/templates/cinder.conf.j2:193-212`) and the
   Redis coordination backend; the coordination backend is valkey or etcd (`group_vars/all/cinder.yml:84`,
   `roles/cinder/templates/cinder.conf.j2:277-286`, `roles/cinder/tasks/precheck.yml:60-68`).
-- **Database:** per-shard root user and TLS to the database (`roles/cinder/defaults/main.yml:87-98`, `:347`, `:352`;
+- **Database:** per-shard root user and TLS to the database (`roles/cinder/defaults/main.yml:87-98`, `:350`, `:355`;
   `roles/cinder/templates/cinder.conf.j2:123`).
 - **First 2026.1 run:** the containers are recreated for the new images; on Debian and Ubuntu the volume lists lose
   `/etc/timezone` (`roles/cinder/defaults/main.yml:184-211`), and `cinder.conf` gets the prefetch of 50

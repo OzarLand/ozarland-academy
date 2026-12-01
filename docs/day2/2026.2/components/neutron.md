@@ -39,7 +39,7 @@ plays tagged `common` plus their own tag (`site.yml:84-140`).
   `roles/neutron/tasks/config.yml:415-417`); `neutron_rpc_server`, `neutron_periodic_worker` and, with ML2/OVN,
   `neutron_ovn_maintenance_worker` run from the neutron-server image on the hosts of the new groups
   `neutron-rpc-server`, `neutron-periodic-worker` and `neutron-ovn-maintenance-worker`
-  (`roles/neutron/defaults/main.yml:35-61`; `inventory/multinode:253-257`, `:273-274`). The release note calls it the
+  (`roles/neutron/defaults/main.yml:35-61`; `inventory/multinode:253-257`, `:266-267`). The release note calls it the
   upstream deployment model (`releasenotes/notes/neutron-uwsgi-5ac29b1403c02554.yaml`).
 - **The inventory needs the new groups.** A 2025.1 inventory has none of them; `prechecks` fails with "Ansible inventory
   does not contain the expected group" (`roles/service-precheck/tasks/main.yml:2-16`). Without prechecks, the
@@ -50,19 +50,19 @@ plays tagged `common` plus their own tag (`site.yml:84-140`).
 - **`neutron_tls_proxy` is gone:** with backend TLS, uWSGI terminates TLS itself and the HAProxy `neutron_server`
   frontends are always enabled, with `tls_backend` set (`roles/neutron/defaults/main.yml:14-34`). Both backends check
   `GET /healthcheck` and expect status 200, and so does the container healthcheck
-  (`roles/neutron/defaults/main.yml:21-22`, `:472-476`).
+  (`roles/neutron/defaults/main.yml:21-22`, `:470-474`).
 - **Agent wrappers are on by default:** `neutron_agents_wrappers` is now `"yes"` (`roles/neutron/defaults/main.yml:723`;
   `releasenotes/notes/neutron-agent-wrappers-by-default-c48bc7c00fcca011.yaml`), and the OVN metadata agent gets them
   too (`roles/neutron/defaults/main.yml:156-170`). The DHCP, L3 and OVN metadata agents then run dnsmasq, haproxy,
   keepalived and radvd in sibling containers through the container engine socket, with `pid_mode: host` and
-  `cgroupns_mode: host` (`roles/neutron/defaults/main.yml:84-118`, `:576-598`). Set `neutron_agents_wrappers: "no"` to
+  `cgroupns_mode: host` (`roles/neutron/defaults/main.yml:84-118`, `:574-594`). Set `neutron_agents_wrappers: "no"` to
   keep the 2025.1 behaviour.
 - **New `neutron_ovn_vpn_agent`** for VPNaaS with ML2/OVN, group `neutron-ovn-vpn-agent`, with `pid_mode: host` and a
-  set of added capabilities (`roles/neutron/defaults/main.yml:209-231`, `:842`).
+  set of added capabilities (`roles/neutron/defaults/main.yml:209-231`, `:815`).
 - **Removed:** `neutron_legacy_iptables` and its `KOLLA_LEGACY_IPTABLES` variable
   (`releasenotes/notes/drop-legacy-iptables-1979f67a924d4da1.yaml`), and the VMware NSX and DVS plugin options.
 - **Database TLS:** with `database_enable_tls_internal`, the database URL gets `?ssl_ca=` and the bootstrap tasks the
-  CA (`roles/neutron/defaults/main.yml:923`, `:970`).
+  CA (`roles/neutron/defaults/main.yml:923`, `:928`).
 
 **Since 2025.1** [CODE]:
 
@@ -95,7 +95,7 @@ plays tagged `common` plus their own tag (`site.yml:84-140`).
 - **Agent wrappers, new and off by default in 2025.1** (on by default in 2026.2, above): with `neutron_agents_wrappers:
   "yes"` (`roles/neutron/defaults/main.yml:723`) the DHCP and L3 agents run dnsmasq, haproxy, keepalived and radvd in child
   containers through the container engine socket, with `pid_mode: host` and `cgroupns_mode: host`
-  (`roles/neutron/defaults/main.yml:67-117`, `:576-598`; kolla `kolla/docker/neutron/neutron-l3-agent/extend_start.sh:31-37`),
+  (`roles/neutron/defaults/main.yml:67-117`, `:574-594`; kolla `kolla/docker/neutron/neutron-l3-agent/extend_start.sh:31-37`),
   and the L3 wrapper skips `neutron-netns-cleanup` (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`).
 - **ML2/OVN:** neutron-server keeps talking to the SB cluster (`ovn_sb_connection_no_relay`,
   `roles/neutron/templates/ml2_conf.ini.j2:40`), while the OVN metadata and OVN agents follow the new SB relays
@@ -283,7 +283,7 @@ check around a run and what stays open; the service card follows them.
   [CODE].
 - [Component dependencies §4](dependencies.md#4-networking-components-ml2ovs-default-ml2ovn-optional), "Runtime
   facts" [CODE]: the L3 agent wrapper runs a namespace cleanup on start (unless the agent wrappers are on);
-  `/run/netns` is shared with the host (`roles/neutron/defaults/main.yml:588`, `:592`, `:630`).
+  `/run/netns` is shared with the host (`roles/neutron/defaults/main.yml:588`, `:588`, `:621`).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 8 and 12: the contract-step traps of the
   Neutron upgrade [CODE]; the L3 agent wrapper does not `exec` the agent, and [NOT AVAILABLE] whether SIGTERM then
   reaches only bash, so that the agent is killed without a graceful shutdown.

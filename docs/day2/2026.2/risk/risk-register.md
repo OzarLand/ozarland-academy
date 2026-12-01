@@ -6,8 +6,8 @@ remember:
   - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16) and, since 2025.1, <code>migrate-container-engine</code> (R31)."
   - "Since 2025.1 (R1): a config change touching nova-compute restarts <code>nova_compute</code> only, on every affected compute, all at once with the default serial 0; loop-notify no longer restarts <code>nova_libvirt</code> and <code>nova_ssh</code> with it. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1 (R32): <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>, whatever you pass with <code>-e</code>; batch with <code>deploy -e kolla_serial=N</code> or <code>--limit</code>. <span class=\"ev ev-code\">CODE</span>"
-  - "R26 in 2026.1: on Debian and Ubuntu hosts every container that 2025.1 created loses its <code>/etc/timezone</code> volume and is recreated, and the messaging services render a new prefetch, so the first 2026.1 run restarts or recreates most of the cloud. <span class=\"ev ev-code\">CODE</span>"
-  - "Since 2026.1: R34, an upgrade that reaches other services before <code>kolla_toolbox</code> runs its 2026.1 image fails in their Keystone and database tasks; R35, an iSCSI backend without LVM no longer gets <code>iscsid</code> on the computes. <span class=\"ev ev-code\">CODE</span>"
+  - "R26 in 2026.2: every container that 2026.1 created loses its <code>/etc/localtime</code> mount and gains a <code>TZ</code> variable, so the first 2026.2 run recreates the whole cloud, on every OS family. <span class=\"ev ev-code\">CODE</span>"
+  - "Since 2026.2: R36, <code>upgrade</code> removes <code>keystone</code> on every Keystone host before <code>keystone_api</code> starts, so Keystone is down cloud-wide for a while; R37, one availability zone set in the inventory makes every <code>deploy</code> and <code>reconfigure</code> purge hosts from all AZ aggregates. <span class=\"ev ev-code\">CODE</span>"
 scenarios:
   - title: "A new image tag on a running cloud"
     situation: "You must move your production cloud from 2025.1 to 2026.1. A colleague has already changed the release in <code>globals.yml</code> and proposes to run <code>kolla-ansible deploy</code>, \"since deploy is idempotent anyway\"."
@@ -79,12 +79,12 @@ quiz:
 Potentially dangerous operations on a running Kolla-Ansible 2026.2 platform: their impact and the precautions to take
 before running them. Ratings are relative to a production cloud with running VMs. The risk IDs are those of the earlier
 studies; each entry says whether the risk still applies to 2026.2, with the code that shows it. R31 to R33 came with the
-2025.1 study; R34 and R35 are new in this one.
+2025.1 study, R34 and R35 with the 2026.1 study; R36 and R37 are new in this one.
 
 > [!NOTE]
 > **Key answers**
 >
-> - **35 risks (R1–R35)**, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
+> - **37 risks (R1–R37)**, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
 >   precautions and evidence ([Matrix](#matrix)).
 > - **Rated Critical:** [R7](#r7) (`openvswitch_vswitchd` restart or recreate), [R12](#r12) (changing the image tag and
 >   running `deploy` instead of `upgrade`), [R14](#r14) (`bootstrap-servers` re-run on a live host), [R15](#r15)
@@ -92,7 +92,7 @@ studies; each entry says whether the risk still applies to 2026.2, with the code
 >   migrate-container-engine`).
 > - **Computes and VMs:** [R1](#r1). Since 2025.1: a config change touching nova-compute restarts `nova_compute`
 >   only, on every affected compute, all at once with the default serial 0; `nova_libvirt` restarts only when its own
->   files, image or container definition change, as on the first 2026.1 run ([R26](#r26)). Whether live migrations in
+>   files, image or container definition change, as on the first 2026.2 run ([R26](#r26)). Whether live migrations in
 >   flight fail and whether running VMs keep running are [NOT AVAILABLE].
 > - **Network data plane:** [R6](#r6) (with `enable_neutron_agent_ha: yes` and, **since 2026.1**, only when
 >   `neutron_agents_wrappers` is turned off, the L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3`
@@ -101,8 +101,12 @@ studies; each entry says whether the risk still applies to 2026.2, with the code
 > - **Since 2026.1:** [R34](#r34) (an upgrade that reaches other services before `kolla_toolbox` runs its 2026.1
 >   image, [F23](../reference/findings.md#f23)) and [R35](#r35) (no `iscsid` on the computes for an iSCSI backend
 >   without LVM, [F28](../reference/findings.md#f28)).
-> - **Since 2026.1:** the first 2026.1 run recreates the containers of Debian and Ubuntu hosts for the removed
->   `/etc/timezone` volume and restarts the messaging services for the new prefetch ([R26](#r26)); `-t common` reaches
+> - **Since 2026.2:** [R36](#r36) (Keystone is down cloud-wide while `upgrade` replaces `keystone` with
+>   `keystone_api`, [F34](../reference/findings.md#f34)) and [R37](#r37) (an availability zone in the inventory purges
+>   hosts from every AZ aggregate, [F37](../reference/findings.md#f37)); the first 2026.2 run recreates every container
+>   for the removed `/etc/localtime` mount and the new `TZ` variable ([R26](#r26), [F35](../reference/findings.md#f35));
+>   the Neutron legacy upgrade path is gone ([R12](#r12)).
+> - **Since 2026.1:** `-t common` reaches
 >   only two of the four plays that replace the `common` role, so [R25](#r25) applies again in part; RabbitMQ moves to
 >   4.2, a step the version check allows from 4.0 and 4.1 ([R10](#r10), [R28](#r28)); MariaDB moves to 11.4 and
 >   `galera.cnf` changes ([R9](#r9)); Octavia's jobboard needs Valkey, since Redis is gone ([R30](#r30)); a RabbitMQ
@@ -151,7 +155,7 @@ studies; each entry says whether the risk still applies to 2026.2, with the code
 | [R23](#r23) | Any run with `--limit` on a large inventory | Certain | Low (time), Medium (drift) |
 | [R24](#r24) | Effective container stop timeout is 10 s (60 s since 2023.1) | Certain | Medium |
 | [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | High (applies again in part in 2026.2) | Medium (drift) |
-| [R26](#r26) | First 2026.1 run on containers that the 2026.1 code has not touched | Certain (such containers) | High |
+| [R26](#r26) | First 2026.2 run on containers that the 2026.2 code has not touched | Certain (such containers) | High |
 | [R27](#r27) | Quorum queues only, on a cloud with classic queues | Low after 2025.1 | High |
 | [R28](#r28) | RabbitMQ version step refused by the version check | Low on the default images | High |
 | [R29](#r29) | HAProxy frontend change written by `genconfig` or a tagged run | High | Medium (drift) |
@@ -159,8 +163,10 @@ studies; each entry says whether the risk still applies to 2026.2, with the code
 | [R31](#r31) | `kolla-ansible migrate-container-engine` | Certain | Critical |
 | [R32](#r32) | `reconfigure` or `upgrade` expected to honour `kolla_serial` | High | High |
 | [R33](#r33) | First run with the OVN Southbound relays on: chassis move to the relays | Certain (OVN, relays off before) | Medium–High |
-| [R34](#r34) | Services upgraded before `kolla_toolbox` runs its 2026.1 image (new) | Certain (such an order) | High |
-| [R35](#r35) | iSCSI backend without LVM: no `iscsid` on the computes (new) | Certain (such a backend) | High |
+| [R34](#r34) | Services upgraded before `kolla_toolbox` runs its 2026.1 image (does not arise from a 2026.1 cloud) | Certain (such an order) | High |
+| [R35](#r35) | iSCSI backend without LVM: no `iscsid` on the computes | Certain (such a backend) | High |
+| [R36](#r36) | Keystone outage while `upgrade` replaces `keystone` with `keystone_api` (new) | Certain (on the upgrade) | High |
+| [R37](#r37) | An availability zone in the inventory purges hosts from Nova aggregates (new) | Certain (once an AZ is set) | High |
 
 <a id="r1"></a>
 
@@ -201,7 +207,7 @@ restarts `fluentd` alone.
 | **Likelihood** | High |
 | **Severity** | Medium |
 | **Precautions** | Treat `enable_*` changes as fleet-wide changes. Roll out with `--limit` batches or `deploy -e kolla_serial=N` ([R32](#r32)); apply the logging side deliberately with `-t fluentd,cron` |
-| **Evidence** | `site.yml:113-140` (the `cron` and `fluentd` plays, tags at `:122-123` and `:137-138`); `inventory/multinode:49-54`, `:187-191`; `roles/fluentd/tasks/config.yml:30-131` (fluentd.conf), `roles/cron/tasks/config.yml:20-86` (logrotate.conf), `roles/fluentd/defaults/main.yml:76-124` (fluentd service list), `roles/fluentd/templates/conf/input/13-uwsgi.conf.j2:2-6`, `roles/cron/tasks/check-containers.yml:2-4`; `roles/service-check-containers/tasks/main.yml:34-42`; `roles/nova-cell/templates/nova.conf.j2:270-275`; [Apply `common` changes §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts) |
+| **Evidence** | `site.yml:113-140` (the `cron` and `fluentd` plays, tags at `:122-123` and `:137-138`); `inventory/multinode:49-54`, `:183-187`; `roles/fluentd/tasks/config.yml:30-131` (fluentd.conf), `roles/cron/tasks/config.yml:20-86` (logrotate.conf), `roles/fluentd/defaults/main.yml:76-124` (fluentd service list), `roles/fluentd/templates/conf/input/13-uwsgi.conf.j2:2-6`, `roles/cron/tasks/check-containers.yml:2-4`; `roles/service-check-containers/tasks/main.yml:34-42`; `roles/nova-cell/templates/nova.conf.j2:270-275`; [Apply `common` changes §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts) |
 
 <a id="r3"></a>
 
@@ -258,7 +264,7 @@ loop-notify.
 | **Likelihood** | Certain (neutron-server hosts only) |
 | **Severity** | Medium |
 | **Precautions** | Put server-only options in `neutron/neutron-server.conf` or `neutron/ml2_conf.ini`; agent options in `neutron/openvswitch_agent.ini`; check the rendered diff |
-| **Evidence** | `roles/neutron/tasks/config.yml:129-147` (`ml2_conf.ini`), `:151-163` (`openvswitch_agent.ini`), `roles/neutron/tasks/check-containers.yml:2-4`; `roles/service-check-containers/tasks/main.yml:34-42`; [Reconfigure Neutron](../operations/reconfigure-neutron.md) |
+| **Evidence** | `roles/neutron/tasks/config.yml:129-147` (`ml2_conf.ini`), `:149-161` (`openvswitch_agent.ini`), `roles/neutron/tasks/check-containers.yml:2-4`; `roles/service-check-containers/tasks/main.yml:34-42`; [Reconfigure Neutron](../operations/reconfigure-neutron.md) |
 
 <a id="r6"></a>
 
@@ -279,7 +285,7 @@ keepalived, haproxy and dnsmasq in child containers, is on by default, and the w
 | **Likelihood** | Certain (if HA flag and no wrappers) |
 | **Severity** | High |
 | **Precautions** | Restart network nodes one at a time; fail routers over first; set `neutron_l3_agent_failover_delay` to space the restarts |
-| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-22`; `group_vars/all/neutron.yml:7,10`; `roles/neutron/handlers/main.yml:112-179` (delay at `:151`, `:178`), `roles/neutron/defaults/main.yml:100-117`, `:729`, `:749` (`neutron_agents_wrappers`) |
+| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-22`; `group_vars/all/neutron.yml:7,10`; `roles/neutron/handlers/main.yml:112-179` (delay at `:151`, `:178`), `roles/neutron/defaults/main.yml:100-117`, `:703`, `:723` (`neutron_agents_wrappers`) |
 
 <a id="r7"></a>
 
@@ -323,7 +329,7 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | `--skip-tags haproxy` when you don't intend to change frontends; apply a frontend change deliberately with `-t haproxy` in a window; batch with `--limit` (one loadbalancer host at a time) |
-| **Evidence** | `roles/loadbalancer/handlers/main.yml:9-34` (VIP lookup), `:54-68,90-118` (backup haproxy), `:70-88,121-153` (backup proxysql), `:181-195,226-254` (master haproxy), `:197-210` (master proxysql), `:212-224` (master keepalived only on `Restart keepalived container`), `:333-347` (haproxy-ssh); `site.yml:147-391` (final check at `:380-386`); `roles/haproxy-config/tasks/main.yml:2-22`; `group_vars/all/proxysql.yml:2`; `roles/loadbalancer-config/defaults/main.yml:2`; [HAProxy and keepalived](../components/haproxy-keepalived.md); [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
+| **Evidence** | `roles/loadbalancer/handlers/main.yml:9-34` (VIP lookup), `:54-68,90-118` (backup haproxy), `:70-88,121-153` (backup proxysql), `:181-195,226-254` (master haproxy), `:197-210` (master proxysql), `:212-224` (master keepalived only on `Restart keepalived container`), `:333-347` (haproxy-ssh); `site.yml:147-391` (final check at `:385-391`); `roles/haproxy-config/tasks/main.yml:2-22`; `group_vars/all/proxysql.yml:2`; `roles/loadbalancer-config/defaults/main.yml:2`; [HAProxy and keepalived](../components/haproxy-keepalived.md); [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
 
 <a id="r9"></a>
 
@@ -345,7 +351,7 @@ containers.
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | Check `wsrep_cluster_size` and `Synced` on all nodes before; take a backup (`mariadb-backup`); watch between batches |
-| **Evidence** | `roles/mariadb/handlers/main.yml:59-74`, `mariadb.yml:19-36` (`serial` at `:25`), `roles/mariadb/tasks/restart_services.yml:2-53`, `roles/mariadb/defaults/main.yml:11-23`, `:34-36`; `roles/mariadb/tasks/upgrade.yml:28-37` (clustercheck removal); `roles/mariadb/templates/galera.cnf.j2:62-65`; `roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:80-115`; ansible-core 2.21.7 `lib/ansible/utils/helpers.py:25-32` (percentage → `int(...) or 1`), `lib/ansible/executor/playbook_executor.py:187-200` (a fully failed batch ends the playbook); [MariaDB](../components/mariadb.md); [fact sheet B §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
+| **Evidence** | `roles/mariadb/handlers/main.yml:59-74`, `mariadb.yml:19-36` (`serial` at `:25`), `roles/mariadb/tasks/restart_services.yml:2-53`, `roles/mariadb/defaults/main.yml:11-23`, `:34-36`; `roles/mariadb/tasks/upgrade.yml:1-26` (since 2026.2 no clustercheck removal); `roles/mariadb/templates/galera.cnf.j2:62-65`; `roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:80-115`; ansible-core 2.21.7 `lib/ansible/utils/helpers.py:25-32` (percentage → `int(...) or 1`), `lib/ansible/executor/playbook_executor.py:187-200` (a fully failed batch ends the playbook); [MariaDB](../components/mariadb.md); [fact sheet B §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
 
 <a id="r10"></a>
 
@@ -392,7 +398,7 @@ image 4.1.
 
 **Still applies to 2026.2** [CODE]. On a cloud deployed by 2025.1, the new `openstack_release` default makes every
 `deploy` of a role that the upgrade has not reached yet such a tag change
-([Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251)).
+([Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261)).
 
 | | |
 |---|---|
@@ -404,7 +410,7 @@ image 4.1.
 | **Likelihood** | Certain |
 | **Severity** | Critical |
 | **Precautions** | Use `prechecks`, `pull`, then `upgrade`, with `kolla_toolbox` first ([R34](#r34)); per-service tags or `--limit` batches (`upgrade` ignores `kolla_serial`, [R32](#r32)) |
-| **Evidence** | `group_vars/all/common.yml:309-312`; `module_utils/kolla_container_worker.py:89-132`, `module_utils/kolla_docker_worker.py:358-378` (new image → recreate); `nova.yml:181-308` (reload and online-migration plays, `kolla_action == 'upgrade'` only); `roles/neutron/tasks/deploy.yml:18-31`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:808`, `roles/neutron/tasks/upgrade.yml:22-28`, `roles/neutron/tasks/rolling_upgrade.yml:17-92`; kolla `kolla/docker/neutron/neutron-server/extend_start.sh:5-13`, `kolla/docker/placement/placement-api/extend_start.sh:5-9`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run); [F15](../reference/findings.md#f15) |
+| **Evidence** | `group_vars/all/common.yml:309-312`; `module_utils/kolla_container_worker.py:89-132`, `module_utils/kolla_docker_worker.py:358-378` (new image → recreate); `nova.yml:181-308` (reload and online-migration plays, `kolla_action == 'upgrade'` only); `roles/neutron/tasks/deploy.yml:18-31`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:808`, `roles/neutron/tasks/upgrade.yml:1-6` (the rolling path only), `roles/neutron/tasks/rolling_upgrade.yml:17-92`; kolla `kolla/docker/neutron/neutron-server/extend_start.sh:5-13`, `kolla/docker/placement/placement-api/extend_start.sh:5-9`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run); [F15](../reference/findings.md#f15) |
 
 <a id="r13"></a>
 
@@ -422,7 +428,7 @@ image 4.1.
 | **Likelihood** | – |
 | **Severity** | Medium (drift) |
 | **Precautions** | Use immutable tags; always `pull` deliberately |
-| **Evidence** | `module_utils/kolla_docker_worker.py:71-80` (local image lookup), `:108-123` (image id compare), `:357-388` (pull only if absent); `module_utils/kolla_podman_worker.py:271-285`, `:608-628`; [F4](../reference/findings.md#f4) |
+| **Evidence** | `module_utils/kolla_docker_worker.py:71-80` (local image lookup), `:108-123` (image id compare), `:358-389` (pull only if absent); `module_utils/kolla_podman_worker.py:271-285`, `:617-637`; [F4](../reference/findings.md#f4) |
 
 <a id="r14"></a>
 
@@ -445,7 +451,7 @@ change restarts Docker, and Docker can restart twice in one run ([Fact sheet E
 | **Likelihood** | Medium |
 | **Severity** | Critical |
 | **Precautions** | Run only with `--limit` on new hosts, or `-e kolla_serial=1` (the command passes no serial of its own); diff `daemon.json` first; check whether the host uses the containerd image store |
-| **Evidence** | `kolla-host.yml:5-15`; `kolla_ansible/cli/commands.py:173-185`; ansible-collection-kolla `roles/baremetal/tasks/install.yml:2-28`, `roles/baremetal/tasks/post-install.yml:24-31`, `roles/baremetal/defaults/main.yml:7-12`, `roles/packages/tasks/main.yml:14-22`, `roles/packages/defaults/main.yml:22-31`, `roles/docker/tasks/config.yml:9-55` (flush at `:54-55`), `:57-67` (`docker system info`), `:69-97` (containerd), `:99-133` (drop-in), `:163-164` (second flush), `roles/docker/handlers/main.yml:2-8`, `roles/docker/defaults/main.yml:67`, `roles/docker_sdk/defaults/main.yml:33-34`; kolla-ansible `roles/kolla-ansible-upgrade/tasks/main.yml:12-21`; [fact sheet E §0](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#0-most-important-findings) items 1 and 7 |
+| **Evidence** | `kolla-host.yml:5-15`; `kolla_ansible/cli/commands.py:173-185`; ansible-collection-kolla `roles/baremetal/tasks/install.yml:2-28`, `roles/baremetal/tasks/post-install.yml:24-31`, `roles/baremetal/defaults/main.yml:7-12`, `roles/packages/tasks/main.yml:14-22`, `roles/packages/defaults/main.yml:22-31`, `roles/docker/tasks/config.yml:9-55` (flush at `:57-58`), `:60-70` (`docker system info`), `:72-100` (containerd), `:102-136` (drop-in), `:166-167` (second flush), `roles/docker/handlers/main.yml:2-8`, `roles/docker/defaults/main.yml:67`, `roles/docker_sdk/defaults/main.yml:33-34`; kolla-ansible `roles/kolla-ansible-upgrade/tasks/main.yml:12-21`; [fact sheet E §0](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#0-most-important-findings) items 1 and 7 |
 
 <a id="r15"></a>
 
@@ -634,7 +640,7 @@ unit `kolla-<name>-container.service` whose `ExecStop` is `/usr/bin/<engine> sto
 | **Likelihood** | Certain |
 | **Severity** | Medium |
 | **Precautions** | Drain long operations before restarts; raise `docker_graceful_timeout` if needed (it reaches the unit on the next restart, and restarts every container whose unit it changes) |
-| **Evidence** | `module_utils/kolla_systemd_worker.py:20-40` (template, `ExecStop` at `:33`), `:98-126`, `:150-186`; `module_utils/kolla_docker_worker.py:358-380`, `:431-475`; `library/kolla_container.py:364-376`; `group_vars/all/common.yml:37,55,58-69`; [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container); kolla `kolla/docker/base/Dockerfile.j2:312`, `kolla/docker/base/start.sh:27`; `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:18-22` |
+| **Evidence** | `module_utils/kolla_systemd_worker.py:20-40` (template, `ExecStop` at `:33`), `:98-126`, `:150-192`; `module_utils/kolla_docker_worker.py:358-380`, `:432-476`; `library/kolla_container.py:364-376`; `group_vars/all/common.yml:37,55,58-69`; [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container); kolla `kolla/docker/base/Dockerfile.j2:312`, `kolla/docker/base/start.sh:27`; `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:18-22` |
 
 <a id="r25"></a>
 
@@ -659,24 +665,25 @@ play of its own with play-level `tags: common`, so `-t common` reconfigured flue
 
 <a id="r26"></a>
 
-### R26 — First 2026.1 run on containers that the 2026.1 code has not touched
+### R26 — First 2026.2 run on containers that the 2026.2 code has not touched
 
-**Still applies to 2026.2, with new causes** [CODE]. The unit template is unchanged since 2025.1, so the unit text of
-[F16](../reference/findings.md#f16) is no longer a cause on a cloud that 2025.1 deployed. **Since 2026.1:** the
-`/etc/timezone` volume is gone from the Debian-family volume lists, and the messaging services render a new prefetch.
-In the 2025.1 study the entry covered the unit text and the Docker ulimits.
+**Still applies to 2026.2, with a new cause** [CODE]. In the 2026.1 study the causes were the removed `/etc/timezone`
+volume on Debian-family hosts and the new RabbitMQ prefetch; a cloud that 2026.1 deployed has both already. **Since
+2026.2:** the `/etc/localtime` mount is gone from every role and `kolla_container` adds `TZ` to every container
+([F35](../reference/findings.md#f35)), on every OS family. In the 2025.1 study the entry covered the unit text and the
+Docker ulimits.
 
 | | |
 |---|---|
-| **Operation / trigger** | The first 2026.1 run that checks a container that no 2026.1 run has created, recreated or restarted yet: e.g. a service left out of a tagged or `--limit` upgrade, then any `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that reaches its role. Later, any change of `docker_graceful_timeout`, `docker_client_timeout`, `docker_restart_policy_retry`, or of `docker_restart_policy` to a value that renders differently, has a similar effect through the unit text (`unless-stopped` and `always` both render `Restart=always`) |
-| **What actually happens** | On Debian and Ubuntu hosts, 2025.1 mounted `/etc/timezone:/etc/timezone:ro` into almost every container and 2026.1 no longer does, except for three containers; the volume comparison then differs, so those containers are **recreated**, not only restarted. Red Hat family hosts are not affected. Every service template that renders the stream fanout block now writes `rabbit_qos_prefetch_count = 50` instead of `1` (23 roles, computes included), so those services restart when their plays run, with the reach of [R3](#r3); `galera.cnf` changes too ([R9](#r9)), and operator overrides render with `lstrip_blocks` ([F27](../reference/findings.md#f27)). The shared check notifies the restart handler of each such container. A container that the 2026.1 code creates, recreates or restarts is not flagged again for the same cause. A service that `upgrade` has not reached also moves to its 2026.1 image ([R12](#r12)) |
+| **Operation / trigger** | The first 2026.2 run that checks a container that no 2026.2 run has created, recreated or restarted yet: e.g. a service left out of a tagged or `--limit` upgrade, then any `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that reaches its role. Later, any change of `docker_graceful_timeout`, `docker_client_timeout`, `docker_restart_policy_retry`, or of `docker_restart_policy` to a value that renders differently, has a similar effect through the unit text (`unless-stopped` and `always` both render `Restart=always`) |
+| **What actually happens** | 2026.1 mounted `/etc/localtime:/etc/localtime:ro` into almost every container and gave it no `TZ`; 2026.2 mounts it nowhere and sets `TZ` from the host. The volume and environment comparisons then differ, so those containers are **recreated**, not only restarted, on Debian, Ubuntu and Rocky hosts alike. The shared check notifies the restart handler of each such container. A container that the 2026.2 code creates, recreates or restarts is not flagged again for the same cause. A service that `upgrade` has not reached also moves to its 2026.2 image ([R12](#r12)); for Keystone, a `deploy` then leaves the old `keystone` container running beside `keystone_api` ([R36](#r36)) |
 | **Blast radius** | every host of the run, role by role; on computes `nova_libvirt` and, through the `openvswitch` role, `openvswitch_vswitchd` ([R7](#r7)) |
 | **VM impact** | as R1 (with `nova_libvirt`) and R7 for the containers concerned; [NOT AVAILABLE] whether running VMs or their traffic are affected |
-| **API impact** | the restarted services; [NOT AVAILABLE] for how long |
+| **API impact** | the recreated services; [NOT AVAILABLE] for how long |
 | **Likelihood** | Certain (such containers) |
 | **Severity** | High |
-| **Precautions** | Before the run, list the containers that still mount `/etc/timezone` and diff the rendered configs ([Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251)); upgrade every role before any `deploy`/`reconfigure`; treat the first run of a role the upgrade did not reach as a restart of that role: per role (`-t`), in `--limit` batches or with `deploy -e kolla_serial=N` ([R32](#r32)), OVS hosts one at a time. Treat a change of the `docker_*` timeouts or restart policy the same way |
-| **Evidence** | 2025.1 `roles/memcached/defaults/main.yml:48` (the 2025.1 volume); `roles/memcached/defaults/main.yml:33-34`; `roles/prometheus/defaults/main.yml:483,487`, `roles/neutron/defaults/main.yml:671` (the three exceptions); `module_utils/kolla_docker_worker.py:125-145` (volumes compared as a set); `module_utils/kolla_container_worker.py:63-87` (`compare_container`); `roles/nova/templates/nova.conf.j2:153-156`, `group_vars/all/common.yml:296` (prefetch); `module_utils/kolla_systemd_worker.py:20-40` (template, unchanged), `:155-168` (`check_unit_change`: whole text); ansible-collection-kolla `roles/baremetal/tasks/post-install.yml:47-52` (`kolla.target`); `roles/service-check-containers/tasks/main.yml:4-42`; [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container); [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20261-run-on-a-cloud-deployed-by-20251) |
+| **Precautions** | Before the run, list the containers that have no `TZ` variable ([Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261)); upgrade every role before any `deploy`/`reconfigure`; treat the first run of a role the upgrade did not reach as a restart of that role: per role (`-t`), in `--limit` batches or with `deploy -e kolla_serial=N` ([R32](#r32)), OVS hosts one at a time. Treat a change of the `docker_*` timeouts or restart policy the same way |
+| **Evidence** | `roles/memcached/defaults/main.yml:33-34` (no `/etc/localtime`); `module_utils/kolla_container_worker.py:726-749` (`TZ`), `:484-495` (`compare_environment`), `:105-131` (the comparisons, `volumes` and `environment` included); `module_utils/kolla_docker_worker.py:125-145` (volumes compared as a set); `module_utils/kolla_container_worker.py:63-87` (`compare_container`); `module_utils/kolla_systemd_worker.py:20-40` (template, unchanged), `:161-174` (`check_unit_change`: whole text); ansible-collection-kolla `roles/baremetal/tasks/post-install.yml:47-52` (`kolla.target`); `roles/service-check-containers/tasks/main.yml:4-42`; [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container); [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20262-run-on-a-cloud-deployed-by-20261) |
 
 <a id="r27"></a>
 
@@ -697,7 +704,7 @@ them, so classic queues remain only where the 2025.1 migration was not finished.
 | **Likelihood** | Low after 2025.1 |
 | **Severity** | High |
 | **Precautions** | Run `prechecks` before the upgrade; migrate the remaining classic queues first, as the precheck message asks. Setting the removed `om_enable_rabbitmq_*` variables does nothing |
-| **Evidence** | `group_vars/all/common.yml:298`; `roles/nova-cell/templates/nova.conf.j2:222-227`, `roles/neutron/templates/neutron.conf.j2:116-122`; `roles/rabbitmq/tasks/precheck.yml:111-165` (message at `:125-129`, tag at `:113`); `site.yml:73-82` (the prechecks play runs only for `kolla_action` `precheck`), `kolla_ansible/cli/commands.py:102-125`; `roles/kolla-ansible-upgrade/tasks/main.yml:23-32`; [RabbitMQ](../components/rabbitmq.md) |
+| **Evidence** | `group_vars/all/common.yml:298`; `roles/nova-cell/templates/nova.conf.j2:222-227`, `roles/neutron/templates/neutron.conf.j2:116-122`; `roles/rabbitmq/tasks/precheck.yml:111-165` (message at `:127-131`, tag at `:115`); `site.yml:73-82` (the prechecks play runs only for `kolla_action` `precheck`), `kolla_ansible/cli/commands.py:102-125`; `roles/kolla-ansible-upgrade/tasks/main.yml:23-32`; [RabbitMQ](../components/rabbitmq.md) |
 
 <a id="r28"></a>
 
@@ -736,7 +743,7 @@ a frontend without restarting HAProxy.
 | **Likelihood** | High |
 | **Severity** | Medium (drift) |
 | **Precautions** | Copy `/etc/kolla/haproxy/services.d/` before the run and diff after; apply a frontend change deliberately with `-t haproxy` (staged restart, R8) |
-| **Evidence** | `kolla_ansible/cli/commands.py:128-140`; `site.yml:147-391` (final check at `:380-386`); e.g. `site.yml:259-264`; `roles/loadbalancer-config/tasks/main.yml:2-10`; `roles/haproxy-config/tasks/main.yml:2-22`; `roles/loadbalancer/handlers/main.yml:9-34` (`kolla_action != "config"` at `:16-17`); `roles/loadbalancer/templates/haproxy/haproxy.json.j2:17-18`; `roles/service-check-containers/tasks/main.yml:34-42`; [Predict and inspect a run](../operations/predict-a-run.md); [Reconfigure a single service](../operations/reconfigure-a-service.md) |
+| **Evidence** | `kolla_ansible/cli/commands.py:128-140`; `site.yml:147-391` (final check at `:385-391`); e.g. `site.yml:259-264`; `roles/loadbalancer-config/tasks/main.yml:2-10`; `roles/haproxy-config/tasks/main.yml:2-22`; `roles/loadbalancer/handlers/main.yml:9-34` (`kolla_action != "config"` at `:16-17`); `roles/loadbalancer/templates/haproxy/haproxy.json.j2:17-18`; `roles/service-check-containers/tasks/main.yml:34-42`; [Predict and inspect a run](../operations/predict-a-run.md); [Reconfigure a single service](../operations/reconfigure-a-service.md) |
 
 <a id="r30"></a>
 
@@ -755,7 +762,7 @@ the sentinel name follows `valkey_sentinel_monitor_name`; `upgrade` still does n
 | **Likelihood** | Certain (default) |
 | **Severity** | Medium |
 | **Precautions** | Before the upgrade, choose: `enable_valkey: yes` (deployed by its own play, before Octavia), or `enable_octavia_jobboard: no`; set `enable_redis: no`; make sure `passwords.yml` has `octavia_persistence_database_password`; run `prechecks` |
-| **Evidence** | `group_vars/all/octavia.yml:4`, `group_vars/all/valkey.yml:2`, `:29`; `roles/octavia/templates/octavia.conf.j2:175-186` (sentinel name at `:184`); `roles/octavia/tasks/precheck.yml:69-75`; `roles/prechecks/tasks/service_checks.yml:60-65` (`enable_redis`); `roles/octavia/tasks/upgrade.yml:1-12`; `site.yml:432`, `:963` (the Valkey play before Octavia); `etc/kolla/passwords.yml:121`; [Octavia](../components/octavia.md) |
+| **Evidence** | `group_vars/all/octavia.yml:4`, `group_vars/all/valkey.yml:2`, `:23`; `roles/octavia/templates/octavia.conf.j2:175-186` (sentinel name at `:184`); `roles/octavia/tasks/precheck.yml:69-75`; `roles/prechecks/tasks/service_checks.yml:60-65` (`enable_redis`); `roles/octavia/tasks/upgrade.yml:1-12`; `site.yml:432`, `:962` (the Valkey play before Octavia); `etc/kolla/passwords.yml:121`; [Octavia](../components/octavia.md) |
 
 <a id="r31"></a>
 
@@ -817,7 +824,9 @@ containers get a new `/run/ovn` volume, so the first 2026.1 check recreates them
 
 ### R34 — Services upgraded before `kolla_toolbox` runs its 2026.1 image
 
-**Since 2026.1** [CODE] ([F23](../reference/findings.md#f23)); to be confirmed by the community.
+**Since 2026.1; does not arise on a cloud that 2026.1 deployed** [CODE] ([F23](../reference/findings.md#f23)): its
+toolbox image already has `ansible-runner`, which the 2026.2 module still requires (`library/kolla_toolbox.py:385-392`).
+The entry is kept for a cloud still on a 2025.1 toolbox image; to be confirmed by the community.
 
 | | |
 |---|---|
@@ -829,7 +838,7 @@ containers get a new `/run/ovn` volume, so the first 2026.1 check recreates them
 | **Likelihood** | Certain (such an order) |
 | **Severity** | High |
 | **Precautions** | Rename the inventory groups (`kolla_toolbox`, `kolla_logs`) first; run `kolla-ansible upgrade -t kolla_toolbox` (or an untagged run) before any tagged service upgrade |
-| **Evidence** | `library/kolla_toolbox.py:371-435` (`main`), `:369-376` (the check and its message); kolla `kolla/docker/kolla-toolbox/Dockerfile.j2:88` (`ansible-runner`, not in the 2025.1 image); `site.yml:98-111` (the `kolla_toolbox` play, second after `logs`); `inventory/multinode:192`; [Kolla images](../concepts/kolla-images.md) |
+| **Evidence** | `library/kolla_toolbox.py:371-435` (`main`), `:385-392` (the check and its message); kolla `kolla/docker/kolla-toolbox/Dockerfile.j2:88` (`ansible-runner`, not in the 2025.1 image); `site.yml:98-111` (the `kolla_toolbox` play, second after `logs`); `inventory/multinode:192`; [Kolla images](../concepts/kolla-images.md) |
 
 <a id="r35"></a>
 
@@ -848,7 +857,45 @@ dummy inventory, not on a cloud; to be confirmed by the community.
 | **Likelihood** | Certain (such a backend) |
 | **Severity** | High |
 | **Precautions** | Check with `kolla-ansible deploy -t iscsi --check` whether the computes appear in the `iscsid` tasks; until a fix, keep the 2025.1 container in mind on the computes and plan its replacement |
-| **Evidence** | `roles/iscsi/defaults/main.yml:6` (`enabled`), `:60-73` (groups and expression); 2025.1 `roles/iscsi/defaults/main.yml:60`; [iSCSI](../components/iscsi.md) |
+| **Evidence** | `roles/iscsi/defaults/main.yml:6` (`enabled`), `:58-71` (groups and expression); 2025.1 `roles/iscsi/defaults/main.yml:60`; [iSCSI](../components/iscsi.md) |
+
+<a id="r36"></a>
+
+### R36 — Keystone outage while `upgrade` replaces `keystone` with `keystone_api`
+
+**Since 2026.2** [CODE] ([F34](../reference/findings.md#f34)); the length of the outage is left for the community to
+confirm ([Q26](../troubleshooting/open-questions.md#q26)).
+
+| | |
+|---|---|
+| **Operation / trigger** | The first `kolla-ansible upgrade` that reaches the `keystone` role on a 2026.1 cloud (untagged, or `-t keystone`); also a `deploy` or `reconfigure` with the 2026.2 code before that upgrade |
+| **What actually happens** | `upgrade` removes the `keystone` container on every Keystone host first (`ignore_missing`), and runs every host at once (`kolla_serial=0`); then it renders `/etc/kolla/keystone-api/`, and the handlers start `keystone_api`. Between the two, no Keystone API answers and every token request of the cloud fails. A `deploy` or `reconfigure` does not remove `keystone`: it starts `keystone_api` beside it, and the port precheck is skipped when either container exists; what happens on the shared port is [NOT AVAILABLE]. The HAProxy file of the old service name is removed and rewritten |
+| **Blast radius** | cloud-wide (every API call that needs a token) |
+| **VM impact** | none on running VMs; [NOT AVAILABLE] for operations in flight that need a token (live migrations, volume attachments) |
+| **API impact** | every API, for the length of the window [NOT AVAILABLE] |
+| **Likelihood** | Certain (on the upgrade to 2026.2) |
+| **Severity** | High |
+| **Precautions** | Announce the Keystone step as an outage; upgrade Keystone in its own tagged run (`upgrade -t keystone`) after `pull`, so the window is not lengthened by downloads; do not run `deploy` or `reconfigure` with the 2026.2 code before that upgrade; move scripts, monitoring checks and log collection to `keystone_api` and `keystone-api.log` |
+| **Evidence** | `roles/keystone/tasks/upgrade.yml:2-9` (remove `keystone`), `:11-15` (config, check-containers); `roles/keystone/defaults/main.yml:3-11`; `roles/keystone/tasks/precheck.yml:22-33`; `roles/keystone/tasks/loadbalancer.yml:3-7`; `kolla_ansible/cli/commands.py:300` (`kolla_serial`); [Keystone](../components/keystone.md) |
+
+<a id="r37"></a>
+
+### R37 — An availability zone in the inventory purges hosts from Nova aggregates
+
+**Since 2026.2** [CODE] ([F37](../reference/findings.md#f37)); which hosts are removed on a real cloud is left for the
+community to confirm ([Q27](../troubleshooting/open-questions.md#q27)).
+
+| | |
+|---|---|
+| **Operation / trigger** | Any `deploy` or `reconfigure` that reaches `nova-cell` once `nova_compute_availability_zone` is set for one compute, or `nova_compute_aggregates` names an aggregate |
+| **What actually happens** | the new `aggregate.yml` creates the aggregates the inventory names and sets their hosts with `purge_hosts: true`. With one AZ set, every Nova aggregate that has an AZ is reconciled with the hosts the current cell's inventory places in it: hosts added by hand, and the hosts of other cells, are removed from it. Aggregates named in `nova_compute_aggregates` lose the hosts the inventory does not list. Nothing runs while both variables are unset |
+| **Blast radius** | every AZ aggregate of the cloud (all cells) |
+| **VM impact** | none on running VMs; new instances, migrations and evacuations may be placed differently [NOT AVAILABLE] |
+| **API impact** | scheduling only |
+| **Likelihood** | Certain (once one AZ is set in the inventory) |
+| **Severity** | High |
+| **Precautions** | Before setting the first AZ, list `openstack aggregate list --long` and every aggregate's hosts; put every AZ host of every cell in the inventory, or keep the variables unset and manage aggregates by hand; with several cells, check what each cell's run does to the other cell's aggregates |
+| **Evidence** | `roles/nova-cell/tasks/aggregate.yml:2-5`, `:23-51`, `:53-71`, `:78-95`; `kolla_ansible/nova_filters.py:138-169`; `roles/nova-cell/tasks/deploy.yml:52-53`; `roles/nova-cell/tasks/reconfigure.yml:2-3`; `roles/nova-cell/defaults/main.yml:537,542`; [Nova](../components/nova.md) |
 
 ## Heat map (likelihood × severity)
 
@@ -881,6 +928,8 @@ quadrantChart
   R25 common tag drift: [0.75, 0.35]
   R34 toolbox upgraded late: [0.5, 0.7]
   R35 iscsid missing: [0.3, 0.75]
+  R36 Keystone rename outage: [0.9, 0.7]
+  R37 aggregate purge: [0.35, 0.72]
 ```
 
 ## Related
@@ -888,9 +937,9 @@ quadrantChart
 - [Operations](../operations/index.md) — the scenario walk-throughs and the commands
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run
 - [Technical findings](../reference/findings.md) — F17 to F19 behind R27, R29 and R32, F2 behind R25, F23 behind R34,
-  F28 behind R35, F30 and F31 behind R9, F32 behind R3
+  F28 behind R35, F34 behind R36, F35 behind R26, F37 behind R37, F30 and F31 behind R9, F32 behind R3
 - [Open questions](../troubleshooting/open-questions.md) — the open questions behind the [NOT AVAILABLE] cells
 - [Tag index](tag-index.md) — from a tag to its component page, which lists the risks of the tag
 - [What a tag really executes](tags.md) — the shared check that replaced loop-notify, and the other tag semantics
   that the evidence cells cite
-- [2025.1 risk register](../../2025.1/risk/risk-register/) — the same page for 2025.1
+- [2026.1 risk register](../../2026.1/risk/risk-register/) — the same page for 2026.1

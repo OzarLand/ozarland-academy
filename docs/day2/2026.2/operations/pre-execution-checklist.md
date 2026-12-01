@@ -1,13 +1,13 @@
 ---
 title: Pre-execution checklist
-description: In 2026.2, the eight checks to make before every production run of kolla-ansible, and what to add on the first 2026.1 run on a cloud deployed by 2025.1.
-tags: [genconfig, kolla-set-configs, serial, max-fail-percentage, pull, limit, mariadb-backup, prechecks, kolla-toolbox, timezone, risk]
+description: In 2026.2, the eight checks to make before every production run of kolla-ansible, and what to add on the first 2026.2 run on a cloud deployed by 2026.1.
+tags: [genconfig, kolla-set-configs, serial, max-fail-percentage, pull, limit, mariadb-backup, prechecks, keystone, timezone, risk]
 remember:
   - "Before every production run: know the diff, the restart set and the batch size; pull first; health gates and workload gates; scope; rollback material."
   - "Run <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code>: it writes config and, apart from three narrow cases, restarts no container. Then diff <code>/etc/kolla/&lt;service&gt;/</code> against the previous version. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: only the containers that drifted restart, and a service tag no longer restarts HAProxy. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: <code>reconfigure</code> and <code>upgrade</code> always run every host at once (<code>kolla_serial=0</code>); batch with <code>deploy -e kolla_serial=N</code> or <code>--limit</code>. mariadb and rabbitmq restart with a fixed <code>serial: \"33%\"</code>, etcd has no <code>serial</code>, and with the default <code>max_fail_percentage</code> of 100 a failed host only drops out, unless every host of a batch fails. <span class=\"ev ev-code\">CODE</span>"
-  - "First 2026.1 run on a cloud deployed by 2025.1: run untagged <code>prechecks</code> (they now refuse the default registry and EL9 hosts), update <code>kolla_toolbox</code> first, expect recreations on Debian and Ubuntu hosts for the removed <code>/etc/timezone</code> volume, and upgrade every service before any <code>deploy</code> or <code>reconfigure</code>, which would otherwise move it to its 2026.1 image. <span class=\"ev ev-code\">CODE</span>"
+  - "First 2026.2 run on a cloud deployed by 2026.1: run untagged <code>prechecks</code> (they now refuse Debian bookworm and CentOS hosts, and require <code>proxysql-ca.pem</code> with internal database TLS), expect every container to be recreated for the removed <code>/etc/localtime</code> mount and the new <code>TZ</code> variable, plan a Keystone outage during <code>upgrade</code>, and upgrade every service before any <code>deploy</code> or <code>reconfigure</code>, which would otherwise move it to its 2026.2 image. <span class=\"ev ev-code\">CODE</span>"
 impact: [writes-config]
 scenarios:
   - title: "Live migrations still running on the target hosts"
@@ -38,27 +38,27 @@ scenarios:
         verdict: "avoid"
         why: "Step 8 says it directly: do not <code>prune-images</code> before you are done. It prunes Kolla images by their <code>kolla_version</code> label; which ones it removes depends on the prune defaults of Docker or Podman <span class=\"ev ev-na\">NOT AVAILABLE</span>."
     see: "1-the-checklist"
-  - title: "Prechecks fail on the first 2026.1 run"
-    situation: "You moved the deployment host to Kolla-Ansible 2026.2. Your 2025.1 cloud has always pulled its images from the defaults, <code>quay.io/openstack.kolla</code>. <code>kolla-ansible prechecks -i multinode</code> fails on the registry check, with a message that says those images are meant for testing. A colleague proposes to skip <code>prechecks</code> this time, since <code>upgrade</code> does not run that check, and to go ahead."
+  - title: "Prechecks fail on the first 2026.2 run"
+    situation: "You moved the deployment host to Kolla-Ansible 2026.2. Your 2026.1 cloud runs internal database TLS with ProxySQL, with certificates you generate yourself. <code>kolla-ansible prechecks -i multinode</code> fails in the loadbalancer precheck: <code>proxysql-ca.pem</code> is not found in <code>kolla_certificates_dir</code>. A colleague proposes to skip <code>prechecks</code> this time, since the cloud works today, and to go ahead with the upgrade."
     ask: "What would you do?"
     choices:
-      - text: "Skip <code>prechecks</code> and run the upgrade: the check is new and the images worked in 2025.1."
+      - text: "Skip <code>prechecks</code> and run the upgrade: the check is new and the cloud works today."
         verdict: "avoid"
-        why: "Skipping <code>prechecks</code> also skips the other checks that changed in 2026.1, such as the host OS list, which no longer accepts EL9 hosts, and the RabbitMQ queue checks <span class=\"ev ev-code\">CODE</span>."
-      - text: "Decide where the images come from: point <code>docker_registry</code> and <code>docker_namespace</code> at your own registry or mirror, or accept the test images explicitly with <code>--use-test-images</code>; then run untagged <code>prechecks</code> again until they pass."
+        why: "Skipping <code>prechecks</code> also skips the other checks that changed in 2026.2, such as the host OS list, which no longer accepts Debian bookworm or CentOS hosts, and the RabbitMQ queue checks <span class=\"ev ev-code\">CODE</span>. And since 2026.2 the loadbalancer role always copies <code>proxysql-ca.pem</code> when internal database TLS is on."
+      - text: "Put a copy of the internal CA certificate (or the intermediate certificate of the chain) in <code>kolla_certificates_dir</code> as <code>proxysql-ca.pem</code>, then run untagged <code>prechecks</code> again until they pass."
         verdict: "best"
-        why: "The registry check fails with the default <code>quay.io</code> and <code>openstack.kolla</code> unless <code>--use-test-images</code> is given; <code>deploy</code> and <code>upgrade</code> do not run it ([F26](../reference/findings.md#f26)). The fix is a decision, and the untagged run keeps every other precheck <span class=\"ev ev-code\">CODE</span>."
+        why: "Since 2026.2 the loadbalancer precheck requires that file when internal database TLS and ProxySQL are on and the certificates are not managed externally, and its message says what it must contain <span class=\"ev ev-code\">CODE</span>. The untagged run keeps every other precheck."
       - text: "Run <code>prechecks -t rabbitmq</code> instead, so that only the checks that matter for the upgrade run."
         verdict: "avoid"
         why: "The <code>prechecks</code> role is an untagged play: a tagged run skips the host and registry checks <span class=\"ev ev-code\">CODE</span>."
-    see: "2-first-20261-run-on-a-cloud-deployed-by-20251"
+    see: "2-first-20262-run-on-a-cloud-deployed-by-20261"
 quiz:
   - q: "What should you run before <code>upgrade</code> or <code>deploy</code>, so that restart windows do not include downloads?"
     options: ["<code>kolla-ansible pull</code>, with the same tags", "<code>kolla-ansible prechecks</code>", "Nothing: there is no way to avoid downloads during restarts"]
     answer: 0
     explain: "Step 4 of the checklist: pull first."
     see: "1-the-checklist"
-  - q: "Can you batch a <code>reconfigure</code> with <code>-e kolla_serial=5</code> in 2026.1?"
+  - q: "Can you batch a <code>reconfigure</code> with <code>-e kolla_serial=5</code> in 2026.2?"
     options: ["Yes, like every other command", "No: <code>reconfigure</code> always passes <code>kolla_serial=0</code> after your <code>-e</code>; use <code>deploy -e kolla_serial=5</code> or <code>--limit</code>"]
     answer: 1
     explain: "Step 3: since 2025.1 the CLI adds <code>kolla_serial=0</code> for <code>reconfigure</code> and <code>upgrade</code>, after the user's extra vars <span class=\"ev ev-code\">CODE</span>."
@@ -68,18 +68,18 @@ quiz:
     answer: 1
     explain: "Their role plays have no <code>serial</code>, and their restart plays use a fixed <code>serial: \"33%\"</code> (step 3). The etcd play has no <code>serial</code> either."
     see: "1-the-checklist"
-  - q: "On Ubuntu hosts with Docker, after <code>genconfig</code> on 2026.1, <code>kolla_set_configs --check</code> exits 0 in <code>memcached</code>, which a 2025.1 run created. Can the next <code>reconfigure</code> still recreate it?"
-    options: ["No: 0 means the container will not change", "Yes: its volume list still holds the <code>/etc/timezone</code> mount that 2026.1 no longer renders, and the volumes are compared"]
+  - q: "After <code>genconfig</code> with the 2026.2 code, <code>kolla_set_configs --check</code> exits 0 in <code>memcached</code>, which a 2026.1 run created. Can the next <code>reconfigure</code> still recreate it?"
+    options: ["No: 0 means the container will not change", "Yes: it still mounts <code>/etc/localtime</code>, which 2026.2 no longer renders, and has no <code>TZ</code> variable; volumes and environment are compared"]
     answer: 1
-    explain: "The check step also compares the volumes; 2026.1 dropped the <code>/etc/timezone</code> volume on Debian-family hosts, so the container differs and is recreated <span class=\"ev ev-code\">CODE</span>."
-    see: "2-first-20261-run-on-a-cloud-deployed-by-20251"
+    explain: "The check step also compares the volumes and the environment; 2026.2 dropped the <code>/etc/localtime</code> mount everywhere and adds <code>TZ</code> to every container, so the container differs and is recreated, on every OS family <span class=\"ev ev-code\">CODE</span>."
+    see: "2-first-20262-run-on-a-cloud-deployed-by-20261"
 ---
 
 # Pre-execution checklist
 
-What to check before running `kolla-ansible` against a production cloud, read in Kolla-Ansible `22.2.0`. The
+What to check before running `kolla-ansible` against a production cloud, read in Kolla-Ansible `23.0.0`. The
 checklist of [§1](#1-the-checklist) applies to every production run;
-[§2](#2-first-20261-run-on-a-cloud-deployed-by-20251) adds what the first 2026.1 run on a cloud deployed by 2025.1
+[§2](#2-first-20262-run-on-a-cloud-deployed-by-20261) adds what the first 2026.2 run on a cloud deployed by 2026.1
 needs.
 
 > [!NOTE]
@@ -90,12 +90,13 @@ needs.
 > - **Since 2025.1:** only drifted containers restart; a service tag no longer restarts HAProxy; `reconfigure` and
 >   `upgrade` cannot be batched with `kolla_serial` ([F19](../reference/findings.md#f19)) [CODE].
 > - **Since 2026.1:** `genconfig` can restart three kinds of containers ([F24](../reference/findings.md#f24));
->   `kolla-ansible check` in 22.2.0 does not report unhealthy containers ([F25](../reference/findings.md#f25));
+>   `kolla-ansible check` (still in 23.0.0) does not report unhealthy containers ([F25](../reference/findings.md#f25));
 >   `-t common` no longer reaches cron and fluentd ([F2](../reference/findings.md#f2)) [CODE].
-> - **First 2026.1 run on a cloud deployed by 2025.1:** run untagged `prechecks`, which now fail on the default
->   registry and on EL9 hosts; update `kolla_toolbox` before anything else; expect recreations on Debian and Ubuntu
->   hosts and config restarts with no operator change; upgrade every service before any `deploy` or `reconfigure`
->   [CODE] ([§2](#2-first-20261-run-on-a-cloud-deployed-by-20251)).
+> - **First 2026.2 run on a cloud deployed by 2026.1:** run untagged `prechecks`, which now fail on Debian bookworm
+>   and CentOS hosts and, with internal database TLS, without `proxysql-ca.pem`; expect every container to be
+>   recreated ([F35](../reference/findings.md#f35)); plan a Keystone outage during `upgrade`
+>   ([F34](../reference/findings.md#f34)); upgrade every service before any `deploy` or `reconfigure` [CODE]
+>   ([§2](#2-first-20262-run-on-a-cloud-deployed-by-20261)).
 
 ## 1. The checklist
 
@@ -158,7 +159,7 @@ needs.
    - HAProxy backends all UP.
 
    Repeat after each batch. `kolla-ansible check` fails a host when one of its Kolla containers is missing or not
-   running, but **in 22.2.0 it never reports an unhealthy one**, and it says nothing about the node exporters
+   running, but **in 23.0.0 it still never reports an unhealthy one**, and it says nothing about the node exporters
    ([F25](../reference/findings.md#f25)): read the health with `docker ps` (or `podman ps`) and the `(unhealthy)`
    status. How `check` behaves on a real cloud is [NOT AVAILABLE].
 6. **Workload gates.** No live migrations, resizes, image uploads or volume migrations in flight on the targeted
@@ -190,55 +191,59 @@ needs.
      (`roles/mariadb/tasks/config.yml:12-77`). Otherwise the command skips silently: check that a backup file was
      produced.
 
-## 2. First 2026.1 run on a cloud deployed by 2025.1
+## 2. First 2026.2 run on a cloud deployed by 2026.1
 
-On the first `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that the 2026.1 code runs, changes in the code
-restart or recreate containers even when the operator changed nothing, and the image tag changes for every service not
-yet upgraded. Add these checks to §1 [CODE]:
+On the first `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that the 2026.2 code runs, changes in the code
+recreate every container even when the operator changed nothing, and the image tag changes for every service not yet
+upgraded. Add these checks to §1 [CODE]:
 
-1. **Run untagged `prechecks` first, and decide on the registry** ([F26](../reference/findings.md#f26)).
-   - The `prechecks` role is an untagged play (`site.yml:73-82`), so a tagged run skips its checks.
-   - **Since 2026.1:** it fails when the images come from the defaults `quay.io` and `openstack.kolla`
-     (`group_vars/all/common.yml:28-29`), unless `--use-test-images` is given (`roles/prechecks/tasks/registry_checks.yml:2-8`;
-     `kolla_ansible/cli/commands.py:107-121`). `deploy` and `upgrade` do not run this check.
-   - **Since 2026.1:** the host OS list no longer has CentOS Stream 9 or Rocky 9 (`roles/prechecks/vars/main.yml:11-17`),
-     and an `enable_redis` left on fails (`roles/prechecks/tasks/service_checks.yml:60-65`). The full list is in [Fact
-     sheet E §5](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#5-ansiblerolesprechecks-kolla-ansible-prechecks).
-   - The RabbitMQ queue checks are unchanged: when a `rabbitmq` container exists, they fail on any queue that is not a
-     quorum queue (`roles/rabbitmq/tasks/precheck.yml:111-165`). A 2025.1 cloud already rendered quorum queues;
-     **since 2026.1**, the CI upgrade job no longer skips these checks (`roles/kolla-ansible-upgrade/tasks/main.yml:23-32`).
-2. **Run `bootstrap-servers` before the upgrade, in a window.** The CI upgrade job does it on the 2025.1 cloud first
-   (`roles/kolla-ansible-upgrade/tasks/main.yml:12-21`). **Since 2026.1:** a change of the Docker proxy drop-in
-   now restarts Docker, and with it every container of the host ([Fact sheet E
+1. **Run untagged `prechecks` first.**
+   - The `prechecks` role is an untagged play (`site.yml:73-82`), so a tagged run skips its checks. The registry check
+     of 2026.1 is unchanged: the defaults `quay.io` and `openstack.kolla` fail unless `--use-test-images` is given
+     (`roles/prechecks/tasks/registry_checks.yml:2-8`; [F26](../reference/findings.md#f26)).
+   - **Since 2026.2:** the host OS list is Debian trixie, Rocky Linux 10 and Ubuntu noble
+     (`roles/prechecks/vars/main.yml:11-17`): a host on Debian bookworm or CentOS Stream 10 fails, and must move before
+     the upgrade [NOT AVAILABLE: how]. ansible-core must be 2.20 or 2.21 (`:4-5`). The full list is in [Fact sheet E
+     §5](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#5-ansiblerolesprechecks-kolla-ansible-prechecks).
+   - **Since 2026.2:** with internal database TLS and ProxySQL, and certificates not managed externally, the loadbalancer
+     precheck fails unless `proxysql-ca.pem` is in `kolla_certificates_dir` (`roles/loadbalancer/tasks/precheck.yml:99-121`).
+     Create it before the upgrade ([F38](../reference/findings.md#f38)).
+   - The RabbitMQ queue checks are unchanged (`roles/rabbitmq/tasks/precheck.yml:111-165`). The CI upgrade job runs
+     `prechecks` with `--use-test-images` (`roles/kolla-ansible-upgrade/tasks/main.yml:23-32`).
+2. **Run `bootstrap-servers` before the upgrade, in a window.** The CI upgrade job does it on the 2026.1 cloud first
+   (`roles/kolla-ansible-upgrade/tasks/main.yml:12-21`). A change of the Docker configuration or of the proxy drop-in
+   restarts Docker, and with it every container of the host ([Fact sheet E
    §2.2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#22-what-restarts-docker-in-20261), blast radius in
    [§2.4](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#24-blast-radius-of-a-restart)). Plan it per host,
    like a maintenance.
-3. **Update `kolla_toolbox` before any other service** ([F23](../reference/findings.md#f23)). The 2026.1
-   `kolla_toolbox` module needs `ansible-runner` in the container, which only the 2026.1 toolbox image has
-   (`library/kolla_toolbox.py:385-392`). Rename the inventory group `kolla-toolbox` to `kolla_toolbox`
-   (`inventory/multinode:192`), then run `kolla-ansible upgrade -t kolla_toolbox` or a run without tags.
-4. **Expect recreations on Debian and Ubuntu hosts.** 2026.1 no longer renders the `/etc/timezone` volume (commit
-   `536f4ae1a`; for example `roles/memcached/defaults/main.yml:33-34`), so every container that a 2025.1 run created on
-   such a host differs and is recreated at its first check. Red Hat family hosts are not affected. How to list them:
-   [Predict and inspect a run §2](predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251).
-5. **Expect config restarts with no operator change.** The services that use RabbitMQ render
-   `rabbit_qos_prefetch_count = 50` instead of `1` while stream fanout is on (`roles/nova/templates/nova.conf.j2:153-156`;
-   [RabbitMQ](../components/rabbitmq.md)); `galera.cnf` gains two InnoDB options, which restarts every MariaDB node
-   ([F30](../reference/findings.md#f30)); operator overrides now render with `lstrip_blocks`
-   ([F27](../reference/findings.md#f27)). Run `genconfig` and diff `/etc/kolla` against the 2025.1 files (step 1).
-6. **Upgrade every service before any `deploy` or `reconfigure`.** `openstack_release` defaults to `2026.1`
-   (`group_vars/all/common.yml:309-312`) and every image tag follows it (e.g. `roles/keystone/defaults/main.yml:108-110`).
+3. **Expect every container to be recreated, on every host** ([F35](../reference/findings.md#f35)). No role mounts
+   `/etc/localtime` any more (for example `roles/memcached/defaults/main.yml:33-34`), and `kolla_container` adds `TZ`
+   to the environment of every container (`module_utils/kolla_container_worker.py:726-749`). A container that 2026.1
+   created differs in both, so its first check recreates it, whatever the OS family. How to list them: [Predict and
+   inspect a run §2](predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261).
+4. **Plan a Keystone outage for the upgrade** ([F34](../reference/findings.md#f34), [R36](../risk/risk-register.md#r36)).
+   `upgrade` removes the `keystone` container on every Keystone host before it starts `keystone_api`
+   (`roles/keystone/tasks/upgrade.yml:2-9`), and `upgrade` runs every host at once. Only `upgrade` removes it: a
+   `deploy` would leave `keystone` running beside `keystone_api` ([Keystone](../components/keystone.md)).
+5. **Expect config restarts with no operator change.** Log directories are now declared in each `config.json`
+   ([Kolla images](../concepts/kolla-images.md)), MariaDB checks each node's wsrep state and its play runs before the
+   loadbalancer ([MariaDB/Galera](../components/mariadb.md)), and Neutron has only the rolling upgrade path
+   ([Neutron](../components/neutron.md)). Run `genconfig` and diff `/etc/kolla` against the 2026.1 files (step 1).
+6. **Upgrade every service before any `deploy` or `reconfigure`.** `openstack_release` defaults to `2026.2`
+   (`group_vars/all/common.yml:309-312`) and every image tag follows it (e.g. `roles/keystone/defaults/main.yml:108-111`).
    The check step compares the image (`module_utils/kolla_container_worker.py:89-132`), and the restart handler
    recreates a container whose image differs, pulling the image first when it is absent
    (`module_utils/kolla_docker_worker.py:358-378`). So a `deploy` or `reconfigure` moves every service that
    `kolla-ansible upgrade` has not yet reached (all of them before the upgrade, the services outside the tags after
-   `upgrade -t <svc>`) to its 2026.1 image through the deploy path, without the role's upgrade tasks (e.g. keystone's
+   `upgrade -t <svc>`) to its 2026.2 image through the deploy path, without the role's upgrade tasks (e.g. keystone's
    database upgrade handlers, `roles/keystone/tasks/upgrade.yml:35-48`). `kolla_set_configs --check` does not show it.
    Run `kolla-ansible upgrade` for those services first.
+7. **Set `update_keystone_service_user_passwords: true` for a run that rotates service passwords**
+   ([F36](../reference/findings.md#f36)): since 2026.2 it defaults to `false` (`group_vars/all/keystone.yml:19`).
 
 [NOT AVAILABLE] The effect of these restarts and recreations on running VMs and volumes: the sources do not establish
 it. How to see each cause before the run: [Predict and inspect a run
-§2](predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251).
+§2](predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261).
 
 ## Related
 
@@ -256,4 +261,4 @@ it. How to see each cause before the run: [Predict and inspect a run
   `reconfigure`, and the 2026.1 findings behind §1 and §2
 - [RabbitMQ](../components/rabbitmq.md) — the prefetch change and the version check
 - [Fact sheet E](../reference/factsheets/e-host-bootstrap-ops-playbooks.md) — `bootstrap-servers` and `prechecks`
-- [2025.1 pre-execution checklist](../../2025.1/operations/pre-execution-checklist/) — the same page for 2025.1
+- [2026.1 pre-execution checklist](../../2026.1/operations/pre-execution-checklist/) — the same page for 2026.1

@@ -70,7 +70,7 @@ Common mechanics that apply to every role below (all verified in code):
   unit file is rewritten when it differs (`module_utils/kolla_docker_worker.py:456-476`,
   `module_utils/kolla_systemd_worker.py:72,107-114,179-192`). The unit's `ExecStop` is now
   `/usr/bin/<engine> stop <name> -t <graceful_timeout>` (`module_utils/kolla_systemd_worker.py:33`), and
-  `graceful_timeout` keeps the `common_options` value, `docker_graceful_timeout: 60` (`library/kolla_container.py:318`, `:357-389`; `ansible/group_vars/all/common.yml:55,67`) ([R24](../../risk/risk-register.md#r24)).
+  `graceful_timeout` keeps the `common_options` value, `docker_graceful_timeout: 60` (`library/kolla_container.py:318`, `:364-396`; `ansible/group_vars/all/common.yml:55,67`) ([R24](../../risk/risk-register.md#r24)).
 - **Since 2025.1, unit text:** the unit template changed (`PartOf=kolla.target`), and `compare_container` compares the whole unit text
   (`module_utils/kolla_container_worker.py:63-87`, `module_utils/kolla_systemd_worker.py:161-174`). The first 2025.1 check of a container whose unit 2024.1 wrote reported drift, and the restart handler ran ([F16](../findings.md#f16)). A 2025.1 cloud has already been through that.
 - **There is no "reload" path in the roles in scope.** The haproxy image still ships a reload helper,
@@ -903,7 +903,7 @@ include `/run/ovn` (`group_vars/all/common.yml:81-86`).
 task runs an Ansible module inside the `kolla_toolbox` container (`kolla_toolbox` with `module_name:
 openvswitch_bridge` / `openvswitch_db`, with `container_engine`), whose result, `changed` included, is the inner
 module's. **Since 2026.1:** the module now runs the inner module through `ansible-runner` in the container and
-parses its result from the runner events (`library/kolla_toolbox.py:371-435`, `:312-353`); it needs the 2026.1
+parses its result from the runner events (`library/kolla_toolbox.py:371-435`, `:328-369`); it needs the 2026.1
 `kolla_toolbox` image ([F23](../findings.md#f23)). These tasks notify nothing. The second task runs only on
 `ovn-controller` hosts (61):
 

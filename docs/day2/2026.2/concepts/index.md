@@ -42,4 +42,4 @@ Podman, and, since 2025.1, the Python `kolla-ansible` CLI.
 - [Nova deep dive](../components/nova-deep-dive.md) — the nova plays
 - [Generated inventory](../reference/generated-inventory.md) — every play, container, role and handler
 - [Glossary](../reference/glossary.md) — the terms the study uses, with the place where each is defined
-- [Architecture and concepts (2025.1)](../../2025.1/concepts/) — the same pages for the previous release
+- [Architecture and concepts (2026.1)](../../2026.1/concepts/) — the same pages for the previous release

@@ -77,7 +77,7 @@ evidence, what to check around a run and what stays open; the service card follo
 >   therefore leaves nothing in front of the database on the VIP [CODE reasoning] ([MariaDB](mariadb.md)).
 >   `mariadb_loadbalancer: proxysql` (`group_vars/all/mariadb.yml:41`) is set but read nowhere else in 23.0.0.
 > - **ProxySQL 3:** there is one `proxysql` image (`roles/loadbalancer/defaults/main.yml:50`), built from the ProxySQL
->   3.0.x repositories (kolla `kolla/template/repos.yaml:48-49`, `:86-87`, `:168-169`). In 2025.1 `proxysql_version`
+>   3.0.x repositories (kolla `kolla/template/repos.yaml:48-49`, `:99-100`, `:185-186`). In 2025.1 `proxysql_version`
 >   chose between ProxySQL 2 (the default) and a `proxysql-3` image; that choice is gone. The upgrade therefore moves a
 >   default 2025.1 cloud from ProxySQL 2 to 3; how ProxySQL 3 treats the state that 2.x left: **to be confirmed by the
 >   community**.

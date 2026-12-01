@@ -36,8 +36,8 @@ CLI is a Python program, and its options follow the sub-command (`kolla-ansible 
 >   [F30](../reference/findings.md#f30)). `prechecks` now fail on the default registry and on EL9 hosts
 >   ([F26](../reference/findings.md#f26)), and `kolla_toolbox` must run its 2026.1 image before the other services
 >   ([F23](../reference/findings.md#f23)). How to see them before the run: [Predict and inspect a run
->   §2](predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251); what to settle first: [Pre-execution
->   checklist §2](pre-execution-checklist.md#2-first-20261-run-on-a-cloud-deployed-by-20251).
+>   §2](predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261); what to settle first: [Pre-execution
+>   checklist §2](pre-execution-checklist.md#2-first-20262-run-on-a-cloud-deployed-by-20261).
 > - **Recommended pattern:** `genconfig`, then `deploy-containers --limit` batch by batch, with its caveats [CODE]
 >   ([Write config first, apply in controlled batches
 >   §2](controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern)). Why a small change can create a
@@ -171,4 +171,4 @@ that establishes it. The 2024.1 list had loop-notify as its second item; it has 
   playbook mapping and the `kolla_serial` rules)
 - [Tags](../risk/tags.md) (tag semantics)
 - [Conventions and evidence labels](../start/conventions.md#evidence-labels) (evidence labels)
-- [Operations (2025.1)](../../2025.1/operations/) (the same catalogue for the previous release)
+- [Operations (2026.1)](../../2026.1/operations/) (the same catalogue for the previous release)

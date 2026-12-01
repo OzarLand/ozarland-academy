@@ -127,4 +127,4 @@ the tool cannot resolve shows "–" (see the introduction for the cards concerne
 - [Generated inventory](../reference/generated-inventory.md) — every play, container, role and handler
 - [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) — what each image does on every start
 - [Risk register](../risk/risk-register.md) — the 33 risks that the "Risks" bullets point to
-- [Components (2025.1)](../../2025.1/components/) — the same pages for the previous study
+- [Components (2026.1)](../../2026.1/components/) — the same pages for the previous study

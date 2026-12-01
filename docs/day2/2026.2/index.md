@@ -71,7 +71,7 @@ community to confirm, and feedback is welcome through an issue on the repository
   recreated for the removed `/etc/timezone` volume; the messaging services render a new prefetch; Galera no longer
   flushes the InnoDB log at each commit ([F30](reference/findings.md#f30)); overrides render with `lstrip_blocks`
   ([F27](reference/findings.md#f27)). See [R26](risk/risk-register.md#r26) and [Predict and inspect a run
-  §2](operations/predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251).
+  §2](operations/predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261).
 - **`-t common` reaches only half of the old play.** `common` is split into `logs`, `kolla_toolbox`, `cron` and
   `fluentd`; `-t common` runs the first two only ([F2](reference/findings.md#f2), [R25](risk/risk-register.md#r25)).
 - **`prechecks` fails with the default registry.** Images from `quay.io/openstack.kolla` need `--use-test-images`

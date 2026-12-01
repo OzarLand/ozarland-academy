@@ -95,7 +95,7 @@ so MariaDB must be reachable.
 `neutron_enable_rolling_upgrade` switch). The container runs
 `neutron-db-manage --subproject neutron upgrade head`, then the same for each enabled subproject in
 `NEUTRON_BOOTSTRAP_SERVICES` (kolla `kolla/docker/neutron/neutron-server/extend_start.sh:5-13`;
-`roles/neutron/defaults/main.yml:728-738`, `:803`). What a no-op `upgrade head` does to a running neutron-server is
+`roles/neutron/defaults/main.yml:728-738`, `:777`). What a no-op `upgrade head` does to a running neutron-server is
 [NOT AVAILABLE].
 
 ## 3. What restarts [CODE]
@@ -117,7 +117,7 @@ copied into it by its `config.json`, which `kolla_set_configs --check` compares.
 | turning `enable_neutron_fwaas` or `enable_neutron_taas` on or off | every container that renders `neutron.conf` (its `service_plugins` gains `firewall_v2` or `taas`); TaaS also adds `taas` to the Open vSwitch agent `extensions`, FWaaS adds `fwaas_v2` to the L3 agent `extensions`; the next `bootstrap_neutron` migrates the subproject ([§2](#2-execution-and-targets)) | `roles/neutron/defaults/main.yml:793-825,841-863`; `roles/neutron/templates/neutron.conf.j2:36`, `roles/neutron/templates/openvswitch_agent.ini.j2:9-10`, `roles/neutron/templates/l3_agent.ini.j2:14-15` |
 | `/etc/kolla/config/neutron/neutron_vpnaas.conf` | neutron_server, neutron_l3_agent and, **since 2026.1**, neutron_rpc_server, neutron_periodic_worker and neutron_ovn_maintenance_worker, only with `enable_neutron_vpnaas` | `roles/neutron/tasks/config.yml:97-117`; `roles/neutron/templates/neutron-server.json.j2:24-27`, `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:18-22` |
 | **Since 2025.1:** `neutron_physical_networks`, or the number of bridges in `neutron_bridge_name` | neutron_server (`ml2_conf.ini`: `network_vlan_ranges`, `flat_networks`) and neutron_openvswitch_agent on every host (`bridge_mappings`); the `ovn-controller` chassis mappings follow the same variable under `-t ovn` | `group_vars/all/neutron.yml:33-34`; `roles/neutron/templates/ml2_conf.ini.j2:18`, `:27`; `roles/neutron/templates/openvswitch_agent.ini.j2:18-19`; [OVN](../components/ovn.md) |
-| **Since 2025.1:** `neutron_agents_wrappers` on or off | neutron_dhcp_agent and neutron_l3_agent are recreated (environment, `pid_mode`, `cgroupns_mode`, engine socket volumes), and the L3 wrapper script changes | `roles/neutron/defaults/main.yml:67-117`, `:576-598`, `:749`; `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16` |
+| **Since 2025.1:** `neutron_agents_wrappers` on or off | neutron_dhcp_agent and neutron_l3_agent are recreated (environment, `pid_mode`, `cgroupns_mode`, engine socket volumes), and the L3 wrapper script changes | `roles/neutron/defaults/main.yml:67-117`, `:574-594`, `:723`; `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16` |
 | RabbitMQ/memcached membership change | every neutron container that renders `neutron.conf` (transport URLs, memcached list) | `group_vars/all/common.yml:274-277,287-290`; `roles/neutron/templates/neutron.conf.j2:44,98,101`; [Change control-plane membership](change-control-plane-membership.md) |
 
 **First run of the 2026.1 code on a cloud deployed by 2025.1** [CODE]: expect most neutron containers to be recreated
@@ -126,13 +126,13 @@ or restarted, computes included, even with no operator change:
 - `neutron_agents_wrappers` now defaults to `"yes"` (`roles/neutron/defaults/main.yml:723`): `neutron_dhcp_agent`,
   `neutron_l3_agent` and `neutron_ovn_metadata_agent` get `pid_mode: host`, `cgroupns_mode: host`,
   `KOLLA_NEUTRON_WRAPPERS=true` and the container engine socket (`roles/neutron/defaults/main.yml:84-118`, `:156-170`,
-  `:576-598`, `:625-635`), and the volume list is part of the container comparison
+  `:574-594`, `:617-627`), and the volume list is part of the container comparison
   (`module_utils/kolla_container_worker.py:63-87`). Set `neutron_agents_wrappers: "no"` to keep the 2025.1 agents;
 - `neutron_server` runs under uWSGI (`roles/neutron/templates/neutron-server.json.j2:2`,
   `roles/neutron/tasks/config.yml:415-429`), and its HAProxy check becomes `GET /healthcheck`
   (`roles/neutron/defaults/main.yml:20-22`);
 - `neutron.conf` gains `rabbit_qos_prefetch_count = 50` in the stream fanout block, on by default
-  (`roles/neutron/templates/neutron.conf.j2:117-119`; `group_vars/all/common.yml:296`, `:299`);
+  (`roles/neutron/templates/neutron.conf.j2:117-119`; `group_vars/all/common.yml:296`, `:298`);
 - on Debian and Ubuntu hosts every neutron container except `neutron_ovn_vpn_agent` loses its `/etc/timezone` mount
   (`roles/neutron/defaults/main.yml:574-671`);
 - and the new images of an `upgrade` recreate every container anyway.

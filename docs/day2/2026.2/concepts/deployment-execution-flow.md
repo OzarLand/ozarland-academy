@@ -136,7 +136,7 @@ flowchart TB
 - The `influxdb`, `telegraf` and `redis` plays are gone, so `valkey` follows `collectd` (`site.yml:419-443`).
 - A `prometheus-node-exporters` play follows the `prometheus` play (`site.yml:480-492`).
 - The loadbalancer play includes the `loadbalancer` tasks of 35 roles (38 in 2025.1), then runs the `loadbalancer`
-  role's `check-containers` once, skipped for `genconfig` (`site.yml:163-173`, final step at `:380-386`). The whole
+  role's `check-containers` once, skipped for `genconfig` (`site.yml:163-173`, final step at `:385-391`). The whole
   block runs only for `deploy`, `reconfigure`, `upgrade` and `genconfig` (`:159-162`).
 
 **Since 2025.1:** under `--limit`, the hosts that facts are delegated to come from

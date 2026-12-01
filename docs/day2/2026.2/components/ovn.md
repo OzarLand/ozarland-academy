@@ -127,7 +127,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   What `set-connection` does to established client connections is [NOT AVAILABLE].
 - **First 2026.1 check after an upgrade from 2025.1:** besides the new images, the volume lists change (`/run/ovn`
   added, `/etc/timezone` gone on Debian and Ubuntu hosts) and the NB and SB commands lose `--db-*-addr`
-  (`roles/ovn-db/defaults/main.yml:70-87`, `:117-132`); `compare_container` compares both, so every OVN DB, relay and
+  (`roles/ovn-db/defaults/main.yml:70-87`, `:113-128`); `compare_container` compares both, so every OVN DB, relay and
   northd container of the batch is restarted, all members at once, and every `ovn_controller` too [CODE]. The
   `environment` that the DB containers gained in 2025.1 (`roles/ovn-db/defaults/main.yml:7-9, :17-18, :26-27`) is
   unchanged. `ovn-northd`'s command only changes when `ovn_northd_cmdline_extras` is set

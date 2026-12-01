@@ -24,7 +24,7 @@ module that lives in an Ansible collection outside the sources (`ufw`, `selinux`
 absent from, ansible-core: for example `docker_prune` at ansible-core 2.21.7
 `lib/ansible/config/ansible_builtin_runtime.yml:756-757`). NOT AVAILABLE points are left for the community to confirm
 (see [To be confirmed by the community](#to-be-confirmed-by-the-community)). **Since 2026.1** and **New in
-2026.1** mark a difference from the [2025.1 sheet](../../../2025.1/reference/factsheets/e-host-bootstrap-ops-playbooks/);
+2026.1** mark a difference from the [2026.1 sheet](../../../2026.1/reference/factsheets/e-host-bootstrap-ops-playbooks/);
 **Since 2025.1** marks a 2025.1 change that still holds.
 
 > [!NOTE]
@@ -274,8 +274,8 @@ Rows marked *Docker* run only with `kolla_container_engine: docker` (the default
 | `kolla_user/tasks/main.yml:12-27` | user `kolla` (group `kolla`, `groups: [docker, sudo]`, append) | Same condition |
 | `kolla_user/tasks/main.yml:23-27` | `authorized_key` from `kolla_ssh_key.public_key` (passwords.yml) | Same condition. `authorized_key` is `ansible.posix.authorized_key`; whether an old key is removed when the key in passwords.yml is rotated is NOT AVAILABLE (no `exclusive` or `state` is passed) |
 | `kolla_user/tasks/main.yml:29-38` | `/etc/sudoers.d/kolla-ansible-users`: `kolla ALL=(ALL) NOPASSWD: ALL`, mode `0640` | Same condition plus `create_kolla_user_sudoers` (default true, `kolla_user/defaults/main.yml:2`) |
-| *Docker* `post-install.yml:7-9` → `docker_sdk/tasks/main.yml:1-22` → `docker_sdk/tasks/install.yml:1-72` | On Python ≥ 3.10, a `stat` of `<stdlib>/EXTERNALLY-MANAGED` sets `docker_sdk_python_externally_managed` (`main.yml:2-19`), then `{{ package_action }}.yml` (`:21-22`). On **Debian** with an externally managed Python and no virtualenv: an osbpo apt key and the repository `bookworm-bobcat-backports-nochange` through `apt_repository` with `filename: osbpo` (`install.yml:2-30`; `docker_sdk/defaults/main.yml:61-62`); the repository still names bookworm although Debian trixie is now the default image distribution (`group_vars/all/common.yml:227`). Packages `python3-setuptools`, `python3-pip`, and `python3-docker` plus `python3-dbus` when the Python is externally managed and no virtualenv is used; otherwise the dbus build dependencies (**since 2026.1:** `dbus-glib-devel` and `dbus-x11` are no longer listed) (`docker_sdk/defaults/main.yml:3-29`; task `install.yml:2-8`). With an existing virtualenv directory, `packaging` is pip-installed into it first (40-77), then `pip>19.3` and `packaging` (79-90). **Docker SDK:** `docker>=7.0.0`, `requests` with no upper bound, and `dbus-python`, via the `pip` next to the host Python or into the venv (`docker_sdk/defaults/main.yml:33-38`; task 92-102) | The pip step is skipped when the Python is externally managed and no virtualenv is used (`docker_sdk/tasks/install.yml:72`). `state` defaults to present, so no change if matching versions are installed. Needs PyPI if not installed. Per host. What apt does with a bookworm backports repository on a trixie host is NOT AVAILABLE. |
-| *Podman* `post-install.yml:7-9` → `podman_sdk/tasks/main.yml:1-22` → `podman_sdk/tasks/install.yml:1-72` | Same externally-managed check; on **Debian** with an externally managed Python and no virtualenv, an osbpo apt key (template), removal of `osbpo.list`, a deb822 repository `bookworm-bobcat-backports-nochange` written to **`/etc/apt/sources.list.d/docker.sources`**, and a cache refresh (`install.yml:2-49`); packages `python3-setuptools`, `python3-pip`, and `python3-podman` plus `python3-dbus` in the same case (`podman_sdk/defaults/main.yml:3-7`; task 51-57); pip `podman>=4.7.0` and `dbus-python` otherwise (`podman_sdk/defaults/main.yml:11-15`; task 111-121) | The osbpo repository file still has the same path as the Docker role's repository file (`roles/docker/tasks/repo-Debian.yml:56`), so on a Debian host that ran the Docker role before, it replaces the Docker repository definition. |
+| *Docker* `post-install.yml:7-9` → `docker_sdk/tasks/main.yml:1-22` → `docker_sdk/tasks/install.yml:1-72` | On Python ≥ 3.10, a `stat` of `<stdlib>/EXTERNALLY-MANAGED` sets `docker_sdk_python_externally_managed` (`main.yml:2-19`), then `{{ package_action }}.yml` (`:21-22`). **Since 2026.2** no osbpo repository is configured any more (2026.1 added `bookworm-bobcat-backports-nochange` on Debian with an externally managed Python). Packages `python3-setuptools`, `python3-pip`, and `python3-docker` plus `python3-dbus` when the Python is externally managed and no virtualenv is used; otherwise the dbus build dependencies (`docker_sdk/defaults/main.yml:3-29`; task `install.yml:2-8`). With an existing virtualenv directory, `packaging` is pip-installed into it first (10-47), then `pip>19.3` and `packaging` (49-60). **Docker SDK:** `docker>=7.0.0`, `requests` with no upper bound, and `dbus-python`, via the `pip` next to the host Python or into the venv (`docker_sdk/defaults/main.yml:33-38`; task 62-72) | The pip step is skipped when the Python is externally managed and no virtualenv is used (`docker_sdk/tasks/install.yml:72`). `state` defaults to present, so no change if matching versions are installed. Needs PyPI if not installed. Per host. On Debian trixie with an externally managed Python, `python3-docker` now comes from the distribution's own repositories; an `osbpo` repository file written by 2026.1 stays on the host [CODE reading]. |
+| *Podman* `post-install.yml:7-9` → `podman_sdk/tasks/main.yml:1-22` → `podman_sdk/tasks/install.yml:1-72` | Same externally-managed check; **since 2026.2** no osbpo repository either (2026.1 wrote a deb822 `bookworm-bobcat-backports-nochange` repository to `/etc/apt/sources.list.d/docker.sources`, the path of the Docker role's repository file); packages `python3-setuptools`, `python3-pip`, and `python3-podman` plus `python3-dbus` when the Python is externally managed and no virtualenv is used (`podman_sdk/defaults/main.yml:3-7`; task 2-8); pip `podman>=4.7.0` and `dbus-python` otherwise (`podman_sdk/defaults/main.yml:11-15`; task 62-72) | On a Debian host where 2026.1 replaced the Docker repository definition with the osbpo one, 2026.2 does not restore it unless the Docker role runs again (`roles/docker/tasks/repo-Debian.yml:56`) [CODE reading]. |
 | `post-install.yml:11-18` | `node_config_directory` (`/etc/kolla`), mode `0755`, owned by `kolla:kolla` only when `create_kolla_user` | |
 | `post-install.yml:20-22` → `apparmor_libvirt/tasks/remove-profile.yml:2-23` | Ubuntu only, when `apparmor_remove_libvirt_profile` (= `enable_nova_libvirt_container`, `apparmor_libvirt/defaults/main.yml:6`; true by default through `group_vars/all/nova.yml:4`): if `/etc/apparmor.d/usr.sbin.libvirtd` exists and `/etc/apparmor.d/disable/usr.sbin.libvirtd` does not, `apparmor_parser -v -R` the profile **and** link it into `disable/` | `changed_when: true`. The disable link makes the task skip on later runs, so it runs once per host. |
 | `post-install.yml:24-31` | `selinux: policy=targeted state={{ selinux_state }}` (default `permissive`, `change_selinux: true`, `baremetal/defaults/main.yml:7-9`) on RedHat | `selinux` is `ansible.posix.selinux`: whether it also changes the running mode is NOT AVAILABLE. No reboot is done by the role. |
@@ -287,7 +287,7 @@ There are still no `enable_host_ntp` tasks: no collection role names `ntp` (grep
 `prechecks` ([§5](#5-ansiblerolesprechecks-kolla-ansible-prechecks)).
 
 **Removed in 2026.1:** `configure-containerd-for-zun.yml` and its CNI templates are gone, and
-`containerd_config.toml.j2` no longer has a Zun branch (`kolla/docker/templates/containerd_config.toml.j2:1-4`). The only
+`containerd_config.toml.j2` no longer has a Zun branch (`roles/docker/templates/containerd_config.toml.j2:1-4`). The only
 path that writes `/etc/containerd/config.toml` is the containerd image store one: when `docker system info` reports the
 `overlayfs` driver with the containerd snapshotter, `roles/docker/tasks/config.yml:91-100` renders
 `disabled_plugins = ["cri"]` and `root = "/var/lib/docker/containerd"` (`containerd_config.toml.j2:1-4`,
@@ -364,7 +364,7 @@ and Docker proxy configuration is not applied"; no release note).
 **Conclusion (FACT for ansible-core 2.21.7):** during `bootstrap-servers`, the Docker daemon restarts when one of these
 reports changed (rendered content differs from the file on disk, or its mode differs;
 `lib/ansible/plugins/action/copy.py:287,348-387`, `lib/ansible/module_utils/basic.py:851,884,766`):
-- the daemon.json write (`roles/docker/tasks/config.yml:9-55`), restart at the first flush (`:54-55`);
+- the daemon.json write (`roles/docker/tasks/config.yml:9-55`), restart at the first flush (`:57-58`);
 - **since 2026.1:** the removal of `/etc/systemd/system/docker.service.d/kolla.conf` when no proxy is set
   (`:99-109`), or its template when one is set (`:122-133`), restart at the second flush (`:163-164`);
 - the registry CA copy (`:148-161`), restart at the second flush.
@@ -409,7 +409,7 @@ store, and what a containerd restart does to running containers, is NOT AVAILABL
 Sequence per run on Debian/Ubuntu with Docker (FACT): `roles/docker/tasks/install.yml:28-36` mask (the symlink is created
 when `/etc/systemd/system/docker.service` is absent), then the Docker package install (`:38-45`) and the recovery
 block (`:50-79`, which sets `masked: false`, but only when the package install changed and containers were running),
-then daemon.json (`roles/docker/tasks/config.yml:9-55`) and the first flush (`:54-55`; "Restart docker" carries
+then daemon.json (`roles/docker/tasks/config.yml:9-55`) and the first flush (`:57-58`; "Restart docker" carries
 `masked: false` when notified), then `docker system info` (`:57-63`), the containerd, drop-in and CA tasks
 (`:69-161`), the second flush (`:163-164`), and finally `config.yml:169-175` `masked: false`, which runs
 `systemctl unmask docker` when systemd reports the unit as masked (ansible-core 2.21.7
@@ -441,8 +441,7 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
   `ExecStop=/usr/bin/<engine> stop <name> -t <graceful_timeout>` and `Restart=always` for `unless-stopped`
   (`module_utils/kolla_systemd_worker.py:20-40,51-59`; `docker_restart_policy`, `group_vars/all/common.yml:49`). The
   unit carries `PartOf=kolla.target` (`:27`, since 2025.1). **Since 2026.1:** bootstrap-servers installs that
-  target (`baremetal/tasks/post-install.yml:47-52`), where 2025.1 had the `common` role install it
-  (2025.1 `roles/common/tasks/config.yml:54-58`). NOT AVAILABLE: whether those units bring the containers back after the
+  target (`baremetal/tasks/post-install.yml:47-52`), where 2025.1 had the `common` role install it. NOT AVAILABLE: whether those units bring the containers back after the
   daemon restarts (systemd and Docker behaviour). FACT: the Docker path sets no container `StopTimeout` (grep for
   `stop_timeout|StopTimeout` in `library/` and `module_utils/` finds only the Podman worker,
   `module_utils/kolla_podman_worker.py:62,128`). `docker_graceful_timeout: 60` (`group_vars/all/common.yml:55`) is used by the unit's
@@ -636,27 +635,30 @@ Cost model, with N = the length of `kolla_ansible_delegate_facts_hosts`, by defa
   `hosts: kolla_action_precheck`, which is **all** hosts (`site.yml:8-19,73-82`). Each service play then runs its own
   `<role>/tasks/precheck.yml` (51 files, about 2.8k lines in total; 54 in 2025.1).
 - The common role (`roles/prechecks/tasks/main.yml:1-32`) checks:
-  - inventory: the `loadbalancer` group exists and is non-empty when `enable_loadbalancer` (`inventory_checks.yml`).
-  - host OS (`host_os_checks.yml`). **Since 2026.1:** CentOS Stream 10, Debian bookworm and trixie, Rocky 10 and
-    Ubuntu noble (`vars/main.yml:11-17`, with a note to remove bookworm in 2026.2); **CentOS Stream 9 and Rocky 9 are
-    no longer accepted**, with no release note (commit `5587c1b78`) ([F26](../findings.md#f26)). Can be skipped with
-    `prechecks_enable_host_os_checks: false`.
+  - inventory: **removed in 2026.2.** 2026.1 checked that the `loadbalancer` group exists and is non-empty when
+    `enable_loadbalancer` (`inventory_checks.yml`); the file and its import are gone.
+  - host OS (`host_os_checks.yml`). **Since 2026.2:** Debian trixie, Rocky 10 and Ubuntu noble only
+    (`vars/main.yml:10-16`); **Debian bookworm and CentOS Stream 10 are refused**, and the CentOS Stream test is gone
+    (2026.1 accepted CentOS Stream 10, Debian bookworm and trixie, Rocky 10 and Ubuntu noble; 2025.1 also Stream 9 and
+    Rocky 9). A host still on bookworm must be reinstalled or upgraded to trixie before the 2026.2 prechecks pass.
+    Can be skipped with `prechecks_enable_host_os_checks: false`.
   - **time sync** (skipped for `deployment` hosts): one of chrony, chronyd, ntp, ntpd or systemd-timesyncd must be
     active, and `timedatectl status` must say `synchronized: yes` (`timesync_checks.yml:2-48`). Can be skipped with
     `prechecks_enable_host_ntp_checks: false` (`defaults/main.yml:6`).
-  - `/etc/localtime` exists (`datetime_checks.yml:1-13`). **Since 2026.1:** the `/etc/timezone` check on Debian
-    is gone, with the `/etc/timezone` bind mounts.
+  - `/etc/localtime` exists (`datetime_checks.yml:1-13`); **since 2026.2** its message says the file is used to pass
+    the time zone to containers, which no longer mount it ([F35](../findings.md#f35)). **Since 2026.1:** the
+    `/etc/timezone` check on Debian is gone, with the `/etc/timezone` bind mounts.
   - `api_interface` present, active, with an address (`port_checks.yml`; skipped for `deployment` group hosts,
     `main.yml:17-20`).
   - systemd is the service manager (`service_checks.yml:2-7`); `docker --version` ≥ 18.09, only with Docker
     (`service_checks.yml:9-22`, `vars/main.yml:2`); Docker SDK ≥ 3.4.1, also only with Docker, `dbus` importable
-    (baremetal only, both engines) and **Ansible 2.19–2.20, since 2026.1** (`package_checks.yml:2-32`,
+    (baremetal only, both engines) and **Ansible 2.20–2.21, since 2026.2** (`package_checks.yml:2-32`,
     `vars/main.yml:3-5`).
   - empty values in passwords.yml (`grep`, `delegate_to: localhost`, `run_once`) (`service_checks.yml:24-32`; passes
     vacuously if the vault is encrypted, per the note above the task).
   - fails if `nscd` is running (`service_checks.yml:34-48`).
-  - TLS VIP consistency and `enable_ceph` removed (`service_checks.yml:50-64`); **since 2026.1**, fails if
-    `enable_redis` is still set (`:67-72`).
+  - TLS VIP consistency (`service_checks.yml:50-58`); **since 2026.1**, fails if `enable_redis` is still set
+    (`:60-65`). **Removed in 2026.2:** the check that failed when `enable_ceph` was set.
   - `config_owner_user` and group exist; passwordless sudo works (`user_checks.yml`).
   - external DB reachable when `enable_mariadb` is false (`database_checks.yml`).
   - **Since 2026.1:** fails when `docker_registry` is `quay.io` and `docker_namespace` is `openstack.kolla`, the
@@ -1137,4 +1139,4 @@ No lab run is planned for this study: they stay [NOT AVAILABLE] until the commun
 - [Repository architecture §2](../../concepts/repository-architecture.md#2-from-cli-to-ansible-playbook), the Python CLI
 - [Findings F16, F17 and F19](../findings.md#f16)
 - [Findings F26](../findings.md#f26), the prechecks of 2026.1
-- [2025.1 fact sheet E](../../../2025.1/reference/factsheets/e-host-bootstrap-ops-playbooks/)
+- [2026.1 fact sheet E](../../../2026.1/reference/factsheets/e-host-bootstrap-ops-playbooks/)

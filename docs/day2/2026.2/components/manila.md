@@ -28,7 +28,7 @@ sheet D §4.1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-r
   (`roles/manila/defaults/main.yml:11`, `roles/manila/tasks/config.yml:42-55`; the task is named "Configure uWSGI for
   cloudkitty-api", a copy-paste of another role). The HAProxy backends check `GET /healthcheck` with an expected 200,
   and the container healthcheck calls `/healthcheck` (`roles/manila/defaults/main.yml:20-21`, `:30-31`, `:120-124`).
-- **Database:** TLS to the database and the CA copy that goes with it (`roles/manila/defaults/main.yml:341`, `:338`,
+- **Database:** TLS to the database and the CA copy that goes with it (`roles/manila/defaults/main.yml:341`, `:346`,
   `roles/manila/templates/manila.conf.j2:31`).
 - **First 2026.1 run:** every manila container is recreated for the new images; on Debian and Ubuntu the volume
   lists lose `/etc/timezone` (`roles/manila/defaults/main.yml:172-194`); `manila.conf` gets the prefetch of 50

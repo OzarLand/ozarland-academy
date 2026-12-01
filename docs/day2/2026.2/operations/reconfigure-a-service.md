@@ -210,7 +210,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
   the deploy path, without the role's upgrade tasks (e.g. `roles/keystone/tasks/upgrade.yml:35-48`). Upgrade it first.
 - On Debian and Ubuntu hosts, every container that a 2025.1 run created still has the `/etc/timezone` volume, which
   2026.1 no longer renders (commit `536f4ae1a`; e.g. `roles/memcached/defaults/main.yml:33-34`): it differs and is
-  recreated ([Predict and inspect a run §2](predict-a-run.md#2-the-first-20261-run-on-a-cloud-deployed-by-20251)). The
+  recreated ([Predict and inspect a run §2](predict-a-run.md#2-the-first-20262-run-on-a-cloud-deployed-by-20261)). The
   unit template is unchanged since 2025.1 (`module_utils/kolla_systemd_worker.py:20-40`), so a unit that a 2025.1 run
   wrote does not drift.
 - Config changes made by the 2026.1 templates restart the service even when the operator changed nothing, for example
@@ -222,7 +222,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
 
 - **Interruption:** the service API is unavailable while its drifted containers restart on all drifted hosts at once.
   A config drift goes through a systemd `RestartUnit` of the container's unit, a container drift (image, volumes,
-  dimensions) through a stop, remove and start (`module_utils/kolla_docker_worker.py:358-380`, `:431-447`,
+  dimensions) through a stop, remove and start (`module_utils/kolla_docker_worker.py:358-380`, `:432-448`,
   `:455-475`; `module_utils/kolla_systemd_worker.py:107-126`). Either way the stop is the unit's
   `ExecStop=/usr/bin/<engine> stop <name> -t <graceful_timeout>` (`module_utils/kolla_systemd_worker.py:33`), with
   `docker_graceful_timeout`, 60 s by default, passed through `docker_common_options` (`group_vars/all/common.yml:55,67`):
@@ -236,7 +236,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
   `openstack.kolla.baremetal`, `kolla-host.yml:5-15`, not `reconfigure`; Docker restart,
   [R14](../risk/risk-register.md#r14)) [CODE]; what those restarts do to running VMs is [NOT AVAILABLE]. Running on
   computes is not the test: the `logs`, `kolla_toolbox`, `cron` and `fluentd` plays run on every compute
-  (`inventory/multinode:49-54`, `:187-197`) but restart only fluentd, kolla_toolbox and cron. `chrony` still has no role or play.
+  (`inventory/multinode:49-54`, `:183-193`) but restart only fluentd, kolla_toolbox and cron. `chrony` still has no role or play.
 - **Risks:** [R8](../risk/risk-register.md#r8) (HAProxy restart at the next `-t haproxy` run),
   [R19](../risk/risk-register.md#r19) (Keystone), [R20](../risk/risk-register.md#r20) (glance file backend),
   [R23](../risk/risk-register.md#r23) (`--limit` on a large inventory), [R24](../risk/risk-register.md#r24) (SIGKILL
@@ -277,4 +277,4 @@ For an API service such as keystone, glance, cinder, heat or placement:
   tag inheritance, handlers that ignore tags, the haproxy play, the end of loop-notify
 - [Command quick lookup by tag](command-quick-lookup.md) — hosts touched, possible restarts and one-shot containers
   per tag
-- [2025.1 reconfigure a single service](../../2025.1/operations/reconfigure-a-service/) — the same page for 2025.1
+- [2026.1 reconfigure a single service](../../2026.1/operations/reconfigure-a-service/) — the same page for 2026.1
