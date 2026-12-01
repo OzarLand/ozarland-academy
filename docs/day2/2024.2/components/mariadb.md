@@ -38,7 +38,7 @@ stays open; the service card follows them.
 - **Risks:** [R9](../risk/risk-register.md#r9); `mariadb_recovery`: [R18](../risk/risk-register.md#r18)
 - **After an upgrade from 2023.1:** [F16](../reference/findings.md#f16): a MariaDB container that no 2024.1 run has
   recreated or restarted yet, and whose systemd unit 2023.1 wrote, is reported as changed by its first 2024.1 check
-  (`roles/mariadb/tasks/check-containers.yml:2-18`); the handler then puts its host in `mariadb_restart`
+  (`roles/mariadb/tasks/check-containers.yml:2-15`); the handler then puts its host in `mariadb_restart`
   (`roles/mariadb/handlers/main.yml:56-63`), so it restarts in the `serial: "33%"` restart play
   (`mariadb.yml:18-34`) [CODE]
 
@@ -48,12 +48,12 @@ stays open; the service card follows them.
   §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses), [Component dependencies
   §2](dependencies.md#2-infrastructure-components)
 - **Load balancer:** the `mariadb` include of the loadbalancer play (`site.yml:223-227`) configures HAProxy, or ProxySQL
-  when `enable_proxysql` is set (default `no`, `group_vars/all.yml:839`): `loadbalancer-config` skips `haproxy-config`
+  when `enable_proxysql` is set (default `no`, `group_vars/all.yml:958`): `loadbalancer-config` skips `haproxy-config`
   for the `mariadb` project when ProxySQL is enabled (`roles/loadbalancer-config/defaults/main.yml:2`,
   `roles/loadbalancer-config/tasks/main.yml:1-8`), and the loadbalancer role then removes the HAProxy `mariadb.cfg`
-  (`roles/loadbalancer/tasks/config.yml:60-72`) [CODE]. **Still holds in 2024.1.** ProxySQL gets one writer per shard
+  (`roles/loadbalancer/tasks/config.yml:51-62`) [CODE]. **Still holds in 2024.1.** ProxySQL gets one writer per shard
   (`max_writers: 1`), with weight 100 for the first host of the shard and 10 for the others
-  (`roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:23-56`) [CODE]; which node ProxySQL actually writes to is
+  (`roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:49-85`) [CODE]; which node ProxySQL actually writes to is
   [NOT AVAILABLE]. **Changed in 2024.1:** the backend port in that file is `mariadb_port`, no longer `database_port`
   (`roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:59`); both are 3306 unless overridden, since `mariadb_port`
   defaults to `database_port` (`group_vars/all.yml:85`, `group_vars/all.yml:533`) [CODE].
@@ -71,7 +71,7 @@ stays open; the service card follows them.
 ### Before and after a run
 
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 3 (batch size): `ANSIBLE_SERIAL` covers
-  `reconfigure`/`upgrade` (`tools/kolla-ansible:522`, `tools/kolla-ansible:531`) and `-e kolla_serial=N` covers
+  `reconfigure`/`upgrade` (`kolla_ansible/cli/commands.py:265`, `kolla_ansible/cli/commands.py:126`) and `-e kolla_serial=N` covers
   `deploy`; mariadb ignores it: its role play has no `serial` and its restart plays use a fixed `serial: "33%"`
   (`mariadb.yml:3-16`, `mariadb.yml:24`, `mariadb.yml:42`) [CODE]. **Still holds in 2024.1.**
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 5 (health gates): before the run, check
@@ -116,7 +116,7 @@ stays open; the service card follows them.
   rest of its batch failed and ends the run before the next batch, whatever the batch size
   (`lib/ansible/plugins/strategy/linear.py:339-347`, `lib/ansible/executor/playbook_executor.py:194-196`) [CODE].
   Clustercheck: in deploy and reconfigure, the config and check tasks notify `restart mariadb-clustercheck` only for
-  enabled items (`roles/mariadb/tasks/config.yml:42-53`, `roles/mariadb/tasks/check-containers.yml:13-18`); only
+  enabled items (`roles/mariadb/tasks/config.yml:39-47`, `roles/mariadb/tasks/check-containers.yml:13-15`); only
   recovery still starts it when disabled (`roles/mariadb/tasks/recover_cluster.yml:172-186` and
   `roles/mariadb/tasks/recover_cluster.yml:203-217` loop over `mariadb_services` with no `enabled` check). **Still
   holds in 2024.1.** Whether the failed node is then still joining, and how large the quorum and availability risk
@@ -176,7 +176,7 @@ stays open; the service card follows them.
     holds.**
   - scale-out restarts the whole cluster, batch by batch: `wsrep_cluster_address` lists every shard host
     (`roles/mariadb/templates/galera.cnf.j2:33`), so every existing node's `galera.cnf` changes and notifies
-    `restart mariadb` (`roles/mariadb/tasks/config.yml:67-83`). **Still holds.**
+    `restart mariadb` (`roles/mariadb/tasks/config.yml:61-75`). **Still holds.**
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 10 and 16: recursive chown on data volumes
   at every start, the MariaDB datadir among them [CODE]; MariaDB has no automatic Galera recovery.
 - [R20](../risk/risk-register.md#r20): a Glance reconfigure or deploy toggles the global MariaDB
@@ -199,7 +199,7 @@ stays open; the service card follows them.
 - **Image side:** the `mysql_upgrade` log (kolla `docker/mariadb/mariadb-server/extend_start.sh:55`); two new scripts
   in the images, `kolla_mariadb_backup_replica.sh` (kolla `docker/mariadb/mariadb-server/Dockerfile.j2:42`) and
   `socat_wrapper` (kolla `docker/mariadb/mariadb-clustercheck/Dockerfile.j2:9`), that Kolla-Ansible 2024.1 does not
-  use: the backup runs `kolla_mariadb_backup.sh` (`roles/mariadb/tasks/backup.yml:15`) and clustercheck runs `socat`
+  use: the backup runs `kolla_mariadb_backup.sh` (`roles/mariadb/tasks/backup.yml:18`) and clustercheck runs `socat`
   directly (`roles/mariadb/templates/mariadb-clustercheck.json.j2:2`) [CODE]. The clustercheck script is fetched
   from version 10.9 instead of 10.6 (kolla `docker/mariadb/mariadb-base/Dockerfile.j2:27-31`) [CODE].
 - **ProxySQL** backend port variable ([Dependencies](#dependencies)).

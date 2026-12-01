@@ -99,7 +99,7 @@ adds what the first 2024.1 run on a cloud deployed by 2023.1 needs.
    - Run `kolla-ansible genconfig` with the same tags and `--limit`. This writes config but does not restart any
      container: every container restart handler has `when: kolla_action != "config"`, and the handlers without that
      guard are no-ops, steps chained to guarded handlers, or bootstrap, check-containers or upgrade steps that
-     genconfig never notifies (`tools/kolla-ansible:557-560`; e.g. `roles/nova-cell/handlers/main.yml:89-90, :114-115,
+     genconfig never notifies (`kolla_ansible/cli/commands.py:103-115`; e.g. `roles/nova-cell/handlers/main.yml:89-90, :114-115,
      :167-168`; `roles/swift/handlers/main.yml:2-4`; [Execution
      flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)).
    - **New in 2024.1:** when the common play runs (no tag, or `-t common`), `genconfig` runs `kolla_container`
@@ -142,7 +142,7 @@ adds what the first 2024.1 run on a cloud deployed by 2023.1 needs.
      a three-node mariadb or rabbitmq, one failed host ends the run. To stop a rolling run at the first bad batch, set
      `kolla_max_fail_percentage` lower ([Controlled
      batches §1.3](controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
-4. **Pull first.** `kolla-ansible pull` (with the same tags, `tools/kolla-ansible:516-518`) before `upgrade`/`deploy`,
+4. **Pull first.** `kolla-ansible pull` (with the same tags, `kolla_ansible/cli/commands.py:162-173`) before `upgrade`/`deploy`,
    so that restart windows do not include downloads.
 5. **Health gates.** Before the run, check:
    - Galera: `wsrep_cluster_size`, `wsrep_local_state_comment=Synced`;
@@ -170,10 +170,10 @@ adds what the first 2024.1 run on a cloud deployed by 2023.1 needs.
      `docker_prune` (or `podman image prune`) filtered on the `kolla_version` label
      (`roles/prune-images/tasks/prune_images.yml:2-16`); [NOT AVAILABLE] which images that removes, dangling only or
      tagged ones too: it depends on the prune defaults of Docker or Podman.
-   - A MariaDB backup (`kolla-ansible mariadb_backup`, `tools/kolla-ansible:453-456`). It works only with
+   - A MariaDB backup (`kolla-ansible mariadb_backup`, `kolla_ansible/cli/commands.py:416-446`). It works only with
      `enable_mariabackup: "yes"` set and applied to mariadb beforehand: the playbook applies the role only when that
      flag is true (`mariadb_backup.yml:8-11`), the default is `"no"` (`group_vars/all.yml:923`), and the mariabackup
-     config is rendered only with it (`roles/mariadb/tasks/config.yml:17-64`). Otherwise the command skips silently:
+     config is rendered only with it (`roles/mariadb/tasks/config.yml:14-58`). Otherwise the command skips silently:
      check that a backup file was produced.
 
 ## 2. First 2024.1 run on a cloud deployed by 2023.1
@@ -214,7 +214,7 @@ upgraded. Add these checks to §1 [CODE]:
    still has the old one. Plan those restarts in batches with `--limit` ([Controlled
    batches](controlled-batches.md)).
 3. **Expect the `hostnqn` restart on computes and cinder-volume hosts.** nova-cell and cinder render a new `hostnqn`
-   file and notify the restart (`roles/nova-cell/tasks/config.yml:203-216`, `roles/cinder/tasks/config.yml:95-108`);
+   file and notify the restart (`roles/nova-cell/tasks/config.yml:186-197`, `roles/cinder/tasks/config.yml:90-101`);
    `config.json` copies it, not optional, to `/etc/nvme/hostnqn`
    (`roles/nova-cell/templates/nova-compute.json.j2:59-63`,
    `roles/cinder/templates/cinder-volume.json.j2:30-34`). After `genconfig`, the check in `nova_compute` and
@@ -222,7 +222,7 @@ upgraded. Add these checks to §1 [CODE]:
    containers of that host
    ([Nova deep dive §2.4](../components/nova-deep-dive.md#24-operational-dependencies-what-restarts-what)).
 4. **Upgrade every service before any `deploy` or `reconfigure`.** `openstack_release` defaults to `2024.1`
-   (`group_vars/all.yml:679-681`) and every image tag follows it (e.g. `roles/keystone/defaults/main.yml:96-100`). The
+   (`group_vars/all.yml:798-800`) and every image tag follows it (e.g. `roles/keystone/defaults/main.yml:96-100`). The
    check task compares the image (`module_utils/kolla_container_worker.py:75`), and the restart handler recreates a
    container whose image differs, pulling the image first when it is absent
    (`module_utils/kolla_docker_worker.py:353-361`). So a `deploy` or `reconfigure` moves every service that

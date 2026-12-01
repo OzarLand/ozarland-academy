@@ -59,13 +59,13 @@ service card follows them.
   `neutron_sriov_agent`, `neutron_mlnx_agent` and `neutron_eswitchd` containers run on computes only (`:93-114`).
 - [R5](../risk/risk-register.md#r5), still narrow in 2024.1: an `ml2_conf.ini` override reaches only `neutron_server`
   (and `neutron_infoblox_ipam_agent`), plus, through loop-notify in the check step, the other neutron containers of a
-  host that also runs neutron-server (`roles/neutron/tasks/config.yml:159-179`, `check-containers.yml:2-19`); put agent
-  options in `neutron/openvswitch_agent.ini` (`config.yml:198-213`) and check the rendered diff.
+  host that also runs neutron-server (`roles/neutron/tasks/config.yml:143-161`, `check-containers.yml:2-16`); put agent
+  options in `neutron/openvswitch_agent.ini` (`config.yml:179-193`) and check the rendered diff.
 - [R6](../risk/risk-register.md#r6), precautions for any restart of `neutron_l3_agent` with
   `enable_neutron_agent_ha: yes`: restart network nodes one at a time; fail routers over first. The handler is
   unchanged in 2024.1 apart from the module name (`kolla_container`): stopped L3 agents are started first, then each
   host loops over the hosts with a running L3 agent and restarts its own container on its own item, with a pause of
-  `neutron_l3_agent_failover_delay` seconds (default `0`) between items (`roles/neutron/handlers/main.yml:90-157`,
+  `neutron_l3_agent_failover_delay` seconds (default `0`) between items (`roles/neutron/handlers/main.yml:90-158`,
   `roles/neutron/defaults/main.yml:651`; ansible-core `lib/ansible/executor/task_executor.py:317-321`) [CODE].
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
   maintenance; batch with `--limit`; verify RabbitMQ cluster health first.
@@ -149,7 +149,7 @@ service card follows them.
   instead of `upgrade`, `bootstrap_neutron` runs `neutron-db-manage … upgrade head` with the new image before the
   handlers restart the old `neutron_server` containers (`roles/neutron/tasks/deploy.yml:13-23`) [CODE].
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": a change on a network node restarts all neutron agents
-  there (`roles/neutron/tasks/check-containers.yml:2-19`) [CODE].
+  there (`roles/neutron/tasks/check-containers.yml:2-16`) [CODE].
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": still holds in 2024.1: `reconfigure.yml` imports
   `deploy.yml`, and `bootstrap_neutron` has no `when`, so a reconfigure re-runs Neutron's DB create/grant tasks **and**
   its DB sync; `neutron_enable_rolling_upgrade` is read only by `upgrade.yml:5, :8`
@@ -157,7 +157,7 @@ service card follows them.
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files; `neutron.conf`,
   with the transport URLs and the memcached list, is rendered for the Open vSwitch agent too
-  (`roles/neutron/templates/neutron.conf.j2:58, :123, :126`, `roles/neutron/tasks/config.yml:87-122`) [CODE].
+  (`roles/neutron/templates/neutron.conf.j2:58, :123, :126`, `roles/neutron/tasks/config.yml:77-110`) [CODE].
 - [F8](../reference/findings.md#f8), "`--limit` does not confine actions": with `deploy --limit` set to a compute host,
   `control01` runs the Neutron DB create/grant and the `bootstrap_neutron` container
   (`roles/neutron/tasks/bootstrap.yml:13-14, :33-34`, `bootstrap_service.yml:20-21`) [CODE].
@@ -171,7 +171,7 @@ service card follows them.
   (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-20`) [CODE]; [NOT AVAILABLE] whether an L3 agent restart
   interrupts router traffic on that node.
 - [F13](../reference/findings.md#f13), "The Nova deploy order" puts nova-compute before OVS and the Neutron agents on
-  new computes (`site.yml:609` imports `nova.yml` before the openvswitch play at `:611` and the neutron play at `:671`)
+  new computes (`site.yml:669` imports `nova.yml` before the openvswitch play at `:611` and the neutron play at `:671`)
   [CODE]; [NOT AVAILABLE] whether instances can be scheduled on such a compute before the later plays finish.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": the bootstrap container
   and the rolling `upgrade` migrate the same enabled subprojects, neutron-dynamic-routing included when

@@ -27,7 +27,7 @@ each says what applies in 2024.1.
 - [Command quick lookup by tag](../operations/command-quick-lookup.md), row `-t chrony reconfigure`: no `chrony` role or
   play in 2024.1; only the `always`-tagged plays run (fact gathering, `site.yml:2` and `gather-facts.yml:26`, `:62`;
   host grouping, `site.yml:7-75`) [CODE].
-- Host time sync itself is checked by `kolla-ansible prechecks` (`tools/kolla-ansible:444-446` sets
+- Host time sync itself is checked by `kolla-ansible prechecks` (`kolla_ansible/cli/commands.py:89-100` sets
   `kolla_action=precheck`; the prechecks play runs on the group `kolla_action_precheck`, `site.yml:77-86`) [CODE].
 
 ### Impact and risk
@@ -57,7 +57,7 @@ each says what applies in 2024.1.
 - **Image side:** [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour): no chrony image in kolla
   2024.1.
 - **Host side:** ansible-collection-kolla 2024.1 (`bootstrap-servers`) neither installs nor configures an NTP daemon
-  (no `chrony`, `ntp` or `timesync` in its `roles/`; its package lists are `roles/packages/defaults/main.yml:10-34`),
+  (no `chrony`, `ntp` or `timesync` in its `roles/`; its package lists are `roles/packages/defaults/main.yml:10-30`),
   and does not remove the host `chrony` package ([R14](../risk/risk-register.md#r14)) [CODE].
 
 ### Before and after a run

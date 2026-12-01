@@ -24,7 +24,7 @@ card follows them.
   `glance_store_backends`, which gives `enabled_backends`, adds its enabled entries
   (`roles/glance/defaults/main.yml:246`, `roles/glance/templates/glance-api.conf.j2:17-19`). `external_ceph.yml` now
   creates `<node_config_directory>/glance-api/ceph/`, merges one `<cluster>.conf` per entry into it and copies the
-  keyring there as `<cluster>.client.<user>.keyring` (`roles/glance/tasks/external_ceph.yml:2-38`; the keyring
+  keyring there as `<cluster>.client.<user>.keyring` (`roles/glance/tasks/external_ceph.yml:2-36`; the keyring
   variable is now `client.<user>.keyring`, `group_vars/all.yml:1291`). 2023.1 wrote `ceph.conf` and
   `ceph.client.glance.keyring` directly in `glance-api/`.
 - **What the operator provides keeps its name for the default cluster** [CODE]. The sources are
@@ -45,7 +45,7 @@ card follows them.
   `enabled` flag (`roles/glance/tasks/external_ceph.yml:23`, `roles/glance/tasks/external_ceph.yml:33`); only
   `glance_store_backends` does.
 - **The first 2024.1 run restarts `glance_api` on a Ceph cloud** [CODE]: its `config.json` changes text, and the task
-  that writes it notifies the restart handler (`roles/glance/tasks/config.yml:56-67`). The 2023.1 files left in
+  that writes it notifies the restart handler (`roles/glance/tasks/config.yml:51-59`). The 2023.1 files left in
   `<node_config_directory>/glance-api/` are no longer referenced; no task of the role removes them (no `state: absent`
   under `roles/glance/`).
 - **The default store is computed once** [CODE]: `glance_default_backend` is `vmware`, else the first Ceph entry's
@@ -65,14 +65,14 @@ card follows them.
   [F17](../reference/findings.md#f17)). With `om_enable_queue_manager` (default `false`, `group_vars/all.yml:275`)
   `use_queue_manager` is set (`roles/glance/templates/glance-api.conf.j2:128-130`) and both containers mount `/dev/shm`
   (`roles/glance/defaults/main.yml:200`, `roles/glance/defaults/main.yml:209`). A new `[cors]` section allows the
-  Horizon public endpoint (`roles/glance/templates/glance-api.conf.j2:170-171`, `group_vars/all.yml:1159`).
+  Horizon public endpoint (`roles/glance/templates/glance-api.conf.j2:170-171`, `group_vars/all.yml:480`).
 - **TLS proxy** [CODE]: `glance_tls_proxy_processes` and `glance_tls_proxy_process_cpu_map` are renamed
   `glance_tls_proxy_threads` and `glance_tls_proxy_thread_cpu_map` (`roles/glance/defaults/main.yml:286-287`), and the
   HAProxy `global` section uses `nbthread` and `cpu-map auto:1/all 0-63` instead of `nbproc` and one `cpu-map` per
   process (`roles/glance/templates/glance-tls-proxy.cfg.j2:9-12`). An override still set under the old names is no
   longer read.
 - **Endpoints** [CODE]: the endpoints are built with `kolla_url`, the public one on `glance_api_public_port`, which
-  follows the single external frontend option (`group_vars/all.yml:417`, `group_vars/all.yml:1015-1016`); the external
+  follows the single external frontend option (`group_vars/all.yml:417`, `group_vars/all.yml:413-414`); the external
   HAProxy entries carry `external_fqdn` (`roles/glance/defaults/main.yml:25-36`).
 - **Image side** [CODE]: the glance-api image adds `lsscsi` (kolla `docker/glance/glance-api/Dockerfile.j2:10-23`); the
   start script is unchanged (kolla `docker/glance/glance-api/extend_start.sh:1-27`).

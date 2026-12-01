@@ -24,7 +24,7 @@ around a run and what stays open; the service card follows them.
 >   run](#before-and-after-a-run)).
 > - **`ovn-controller`:** the chassis settings (`br-int`, nine `external_ids` keys) are re-applied through
 >   `kolla_toolbox` on every deploy, reconfigure and upgrade, before the handlers run; these tasks notify nothing
->   (`roles/ovn-controller/tasks/deploy.yml:2-9`, `setup-ovs.yml:2-40`) [CODE].
+>   (`roles/ovn-controller/tasks/deploy.yml:2-9`, `setup-ovs.yml:2-42`) [CODE].
 > - **DB bootstrap, changed in 2024.1:** `set-connection` on the NB and SB leaders is retried (`retries: 3`,
 >   `delay: 5`), and every `docker exec` of the role now goes through `kolla_container_engine`
 >   (`roles/ovn-db/tasks/bootstrap-db.yml:12-56`) [CODE].
@@ -65,12 +65,12 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   the handlers (`roles/ovn-controller/tasks/deploy.yml:2-9`); `reconfigure` and `upgrade` import that file
   (`reconfigure.yml:2`, `upgrade.yml:2`). Its only handler, `Restart ovn-controller container`
   (`recreate_or_restart_container`, skipped when `kolla_action` is `config`), is notified by a changed `config.json`
-  or by drift found by the check (`roles/ovn-controller/handlers/main.yml:2-15`, `tasks/config.yml:15-26`,
-  `check-containers.yml:2-16`) [CODE]. With the default `kolla_serial` of `0`, the play's single batch holds every
+  or by drift found by the check (`roles/ovn-controller/handlers/main.yml:2-15`, `tasks/config.yml:12-20`,
+  `check-containers.yml:2-13`) [CODE]. With the default `kolla_serial` of `0`, the play's single batch holds every
   compute and network node (`site.yml:637-649`, `inventory/multinode:589-597`) [CODE].
 - **Chassis settings:** `setup-ovs` creates `br-int` with `fail_mode: secure` through the `openvswitch_bridge` module,
   then sets nine `external_ids` keys of the local OVSDB through the `openvswitch_db` module, both in `kolla_toolbox`
-  (`roles/ovn-controller/tasks/setup-ovs.yml:2-40`) [CODE]. Neither task notifies a handler, and they run before the
+  (`roles/ovn-controller/tasks/setup-ovs.yml:2-42`) [CODE]. Neither task notifies a handler, and they run before the
   flush, so a restart of `ovn_controller` in the same run comes after them (`deploy.yml:6-9`). Whether those modules
   report *changed* on an unchanged host is [NOT AVAILABLE]: their code is not in the studied sources (the kolla-toolbox
   image installs the `openvswitch.openvswitch` collection, `<3`, kolla `docker/kolla-toolbox/requirements.yml:13-14`).
@@ -146,7 +146,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
     `neutron_plugin_agent == 'ovn'` (`group_vars/all.yml:953`) [CODE]; whether OVN works with an OVSDB provided
     outside Kolla-Ansible is [NOT AVAILABLE];
   - missing inventory groups are still not caught: the precheck of `ovn-db` checks only free ports and that of
-    `ovn-controller` is empty (`roles/ovn-db/tasks/precheck.yml:2-32`, `roles/ovn-controller/tasks/precheck.yml:1`)
+    `ovn-controller` is empty (`roles/ovn-db/tasks/precheck.yml:2-33`, `roles/ovn-controller/tasks/precheck.yml:1`)
     [CODE].
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (C): the OVN manifests
   have no `config_files` (`roles/ovn-db/templates/ovn-nb-db.json.j2:1-10`, `ovn-northd.json.j2:1-10`,

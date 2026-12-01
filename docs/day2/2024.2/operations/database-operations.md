@@ -26,8 +26,8 @@ kolla-ansible -i multinode mariadb_recovery             # ONLY when the whole Ga
 
 [CODE] `mariadb_backup` runs `mariadb_backup.yml` with `kolla_action=backup` and `mariadb_backup_type` set by
 `--full` (default) or `--incremental`; `mariadb_recovery` runs `mariadb_recovery.yml` with `kolla_action=deploy` and
-`mariadb_recover: true` (`tools/kolla-ansible:186-190`, `tools/kolla-ansible:292`, `tools/kolla-ansible:401-409`,
-`tools/kolla-ansible:448-456`; `mariadb_backup.yml:1-11`; `mariadb_recovery.yml:1-13`). **Still holds in 2024.1.**
+`mariadb_recover: true` (`setup.cfg:71-72`, `kolla_ansible/cli/commands.py:422-428`, `kolla_ansible/cli/commands.py:419-435`,
+`kolla_ansible/cli/commands.py:416-460`; `mariadb_backup.yml:1-11`; `mariadb_recovery.yml:1-13`). **Still holds in 2024.1.**
 **New in 2024.1:** both plays set `max_fail_percentage`, from `mariadb_backup_max_fail_percentage` or
 `mariadb_recovery_max_fail_percentage`, then `kolla_max_fail_percentage`, then 100 (`mariadb_backup.yml:4-7`,
 `mariadb_recovery.yml:4-7`); with the default 100 nothing changes ([Write config first, apply in controlled batches
@@ -38,10 +38,10 @@ kolla-ansible -i multinode mariadb_recovery             # ONLY when the whole Ga
 host, `group_vars/all.yml:564-568`); with HAProxy only the default shard qualifies
 (`mariadb_backup_possible`, `roles/mariadb/defaults/main.yml:127`). It runs in a one-shot `mariabackup` container
 started from the image of the running MariaDB container, or the configured image when there is none
-(`roles/mariadb/tasks/backup.yml:2-35`), which writes to the `mariadb_backup` volume
-(`roles/mariadb/tasks/backup.yml:34`) with `kolla_mariadb_backup.sh` (`roles/mariadb/tasks/backup.yml:15`): a full
+(`roles/mariadb/tasks/backup.yml:2-38`), which writes to the `mariadb_backup` volume
+(`roles/mariadb/tasks/backup.yml:34`) with `kolla_mariadb_backup.sh` (`roles/mariadb/tasks/backup.yml:18`): a full
 backup streams `mariabackup --backup` through `gzip` and records the date in `last_full_date`, an incremental one
-reuses that date as its history name (kolla `docker/mariadb/mariadb-server/backup.sh:7-35`). **Still holds in
+reuses that date as its history name (kolla `docker/mariadb/mariadb-server/backup.sh:7-52`). **Still holds in
 2024.1.** The play runs the role only when `enable_mariabackup` is on (default `no`, `group_vars/all.yml:923`;
 `mariadb_backup.yml:8-11`). The backup's `my.cnf`, its `config.json` and the backup user are not created by the
 backup play: they come from the config and post-deploy steps of a deploy or reconfigure run with
@@ -68,7 +68,7 @@ backup play: they come from the config and post-deploy steps of a deploy or reco
 - The kolla image ships a second script, `kolla_mariadb_backup_replica.sh`, which picks another Galera node than the
   one that answers and points the backup at it (kolla `docker/mariadb/mariadb-server/backup_replica.sh:91-129`,
   kolla `docker/mariadb/mariadb-server/Dockerfile.j2:42`). Kolla-Ansible 2024.1 does not call it: the backup task runs
-  `kolla_mariadb_backup.sh` (`roles/mariadb/tasks/backup.yml:15`), and no file under `ansible/` names the replica
+  `kolla_mariadb_backup.sh` (`roles/mariadb/tasks/backup.yml:18`), and no file under `ansible/` names the replica
   script.
 
 **Recovery.** [CODE] The recovery play applies the whole role with `kolla_action=deploy`, so config and

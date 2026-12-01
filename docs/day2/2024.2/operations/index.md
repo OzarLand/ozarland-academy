@@ -86,7 +86,7 @@ The examples assume:
 
 - the inventory is `/etc/kolla/multinode` (adapt `-i`);
 - `globals.yml` and `passwords.yml` are in `/etc/kolla`;
-- Ansible is ansible-core 2.16 (`tools/kolla-ansible:10-11` accepts 2.15 to 2.16; only 2.16.20 was read).
+- Ansible is ansible-core 2.16 (`requirements.txt:14` accepts 2.15 to 2.16; only 2.16.20 was read).
 
 Conventions:
 
@@ -101,7 +101,7 @@ comparisons), `kolla_set_configs --check` reporting a change, or a systemd unit 
 rendered template (`module_utils/kolla_container_worker.py:58-65`, `module_utils/kolla_container_worker.py:67-89`)
 [CODE]. The check reads `kolla_set_configs --check` per engine. With Docker, exit code 1 or 137, or a client error from
 the exec, is drift (`module_utils/kolla_docker_worker.py:146-181`). With Podman, new in 2024.1, a container that is not
-running is drift, 1 is drift, and any other non-zero code fails the task (`module_utils/kolla_podman_worker.py:428-453`)
+running is drift, 1 is drift, and any other non-zero code fails the task (`module_utils/kolla_podman_worker.py:523-551`)
 ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)). The
 unit-file comparison is what makes the first 2024.1 check report drift for a container whose unit 2023.1 wrote
 ([F16](../reference/findings.md#f16)).

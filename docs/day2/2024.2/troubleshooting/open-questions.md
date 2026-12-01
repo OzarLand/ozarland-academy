@@ -159,7 +159,7 @@ part. The others are [NOT AVAILABLE].
 | | |
 |---|---|
 | **Question** | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
-| **Why it matters** | Ussuri allows 2.8. 2024.1 no longer runs Ansible 2.8 or 2.9: `kolla-ansible` accepts ansible-core 2.15 to 2.16 (`tools/kolla-ansible:10-11`), so the question becomes whether 2.15 and 2.16 behave the same |
+| **Why it matters** | Ussuri allows 2.8. 2024.1 no longer runs Ansible 2.8 or 2.9: `kolla-ansible` accepts ansible-core 2.15 to 2.16 (`requirements.txt:14`), so the question becomes whether 2.15 and 2.16 behave the same |
 | **Status** | **Answered in part** [CODE]. [F2](../reference/findings.md#f2) no longer applies in 2024.1, whatever the Ansible version: `common` is its own play tagged `common` (`site.yml:88-103`), so `-t common` does not depend on tag inheritance through the dynamic `include_tasks` (`roles/common/tasks/main.yml:2`). [F1](../reference/findings.md#f1) holds in ansible-core 2.16.20: one changed loop item notifies the handlers of every executed item (`lib/ansible/plugins/strategy/__init__.py:640-665`, `lib/ansible/executor/task_executor.py:809-813`); the tag inheritance of dynamic includes is in `lib/ansible/playbook/block.py:292-359` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [§2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)). The 2023.1 answer, read in ansible-core 2.14.18, does not carry over. [NOT AVAILABLE] Whether ansible-core 2.15 has the same code: only 2.16.20 is in these sources |
 
 <a id="q11"></a>

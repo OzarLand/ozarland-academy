@@ -7,7 +7,7 @@ tags: [cinder, reconfigure, one-shot, risk, dependencies, bugs, unknowns]
 # Cinder
 
 This page is the starting point for Cinder, the `cinder` role: the containers `cinder_api`, `cinder_scheduler`,
-`cinder_volume` and `cinder_backup` (`roles/cinder/defaults/main.yml:2-54`), on the control and storage nodes of the
+`cinder_volume` and `cinder_backup` (`roles/cinder/defaults/main.yml:2-55`), on the control and storage nodes of the
 example inventory (`cinder-api` and `cinder-scheduler` on `cinder`, i.e. `control`; `cinder-volume` and
 `cinder-backup` on `storage`: `inventory/multinode:110-111`, `inventory/multinode:283-294`), selected by the tag
 `cinder` (`site.yml:576-591`). `iscsid` and `tgtd` are in the `iscsi` play, not under `-t cinder` ([Tags
@@ -20,23 +20,23 @@ what stays open; the service card follows them.
 - **External Ceph: one sub-directory and one file per cluster** [CODE]. The Ceph backend is no longer an entry of
   `cinder_backends`: it is a list of its own, `cinder_ceph_backends`, whose default has one entry, name
   `cinder_backend_ceph_name` (`rbd-1`), cluster `ceph`, enabled by `cinder_backend_ceph`
-  (`roles/cinder/defaults/main.yml:239-273`); `enabled_backends` adds its enabled entries
+  (`roles/cinder/defaults/main.yml:237-271`); `enabled_backends` adds its enabled entries
   (`roles/cinder/defaults/main.yml:278`, `roles/cinder/templates/cinder.conf.j2:27-29`). `external_ceph.yml` now
   creates `<node_config_directory>/cinder-volume/ceph/` and `.../cinder-backup/ceph/`, merges one `<cluster>.conf` per
   backend into it, and copies the keyrings there under the name `<cluster>.client.<user>.keyring`
-  (`roles/cinder/tasks/external_ceph.yml:2-75`; the keyring variables are now `client.<user>.keyring`,
+  (`roles/cinder/tasks/external_ceph.yml:2-73`; the keyring variables are now `client.<user>.keyring`,
   `group_vars/all.yml:1289-1290`). 2023.1 wrote `ceph.conf` and `ceph.client.<user>.keyring` directly in the service
   config directory.
 - **What the operator provides keeps its name for the default cluster** [CODE]. The sources are
   `/etc/kolla/config/cinder/<cluster>.conf`, then `cinder/<service>/<cluster>.conf`, merged
   (`roles/cinder/tasks/external_ceph.yml:25-29`), and the keyrings `cinder/cinder-volume/<cluster>.<keyring>` and
-  `cinder/cinder-backup/<cluster>.<keyring>` (`roles/cinder/tasks/external_ceph.yml:44-69`). With the cluster `ceph`
+  `cinder/cinder-backup/<cluster>.<keyring>` (`roles/cinder/tasks/external_ceph.yml:41-68`). With the cluster `ceph`
   these are the 2023.1 names: `ceph.conf` and `ceph.client.cinder.keyring`. A missing `.conf` source is skipped,
   because `merge_configs` only reads sources it can read (`action_plugins/merge_configs.py:149-151`); the keyrings are
   copied with `template`, which needs its source.
 - **Inside the container, `/etc/ceph` is replaced as a whole** [CODE]. `cinder-volume.json.j2` and
   `cinder-backup.json.j2` now copy the directory `ceph` to `/etc/ceph`, only when `cinder_backend_ceph` is set
-  (`roles/cinder/templates/cinder-volume.json.j2:9-15`, `roles/cinder/templates/cinder-backup.json.j2:15-21`).
+  (`roles/cinder/templates/cinder-volume.json.j2:9-22`, `roles/cinder/templates/cinder-backup.json.j2:15-21`).
   `kolla_set_configs` deletes the destination before it copies a source that is not merged, then copies the directory
   content (kolla `docker/base/set_configs.py:141-161`, `docker/base/set_configs.py:94-108`), so `/etc/ceph` in the
   container holds exactly what the role put in `ceph/`.
@@ -56,12 +56,12 @@ what stays open; the service card follows them.
   backend without setting `cinder_backup_backend_ceph_name` leaves the lookup with no entry.
 - **The first 2024.1 run restarts the Ceph services** [CODE]. On a Ceph cloud, the `config.json` of `cinder-volume`
   and `cinder-backup` changes text, and the task that writes it notifies the restart handlers
-  (`roles/cinder/tasks/config.yml:44-55`). The 2023.1 files left in `<node_config_directory>/cinder-volume/` and
+  (`roles/cinder/tasks/config.yml:47-55`). The 2023.1 files left in `<node_config_directory>/cinder-volume/` and
   `.../cinder-backup/` are no longer referenced; no task of the role removes them (no `state: absent` under
   `roles/cinder/`).
 - **New `hostnqn` file for cinder-volume** [CODE]. `config.yml` renders
   `nqn.2014-08.org.nvmexpress:uuid:<uuid of the hostname>` into `<node_config_directory>/cinder-volume/hostnqn` and
-  notifies the cinder-volume restart (`roles/cinder/tasks/config.yml:95-108`, `roles/cinder/templates/hostnqn.j2:1`);
+  notifies the cinder-volume restart (`roles/cinder/tasks/config.yml:90-101`, `roles/cinder/templates/hostnqn.j2:1`);
   `config.json` copies it, not optional, to `/etc/nvme/hostnqn` (`roles/cinder/templates/cinder-volume.json.j2:30-34`).
   So the first 2024.1 run that renders configs restarts every `cinder_volume`; the value is stable while the hostname
   is. On the image side, `nvme-cli` moved from the cinder-volume image to `cinder-base` (kolla
@@ -91,7 +91,7 @@ what stays open; the service card follows them.
 - **etcd coordination URL** [CODE]: `backend_url` now ends in `?api_version=v3`
   (`roles/cinder/templates/cinder.conf.j2:274-280`).
 - **Still holds in 2024.1** [CODE]: the five handlers, in the same order, with the module renamed `kolla_container`
-  (`roles/cinder/handlers/main.yml:2-88`); the play still takes `serial` from `kolla_serial`, default `0`
+  (`roles/cinder/handlers/main.yml:2-89`); the play still takes `serial` from `kolla_serial`, default `0`
   (`site.yml:584`), and now also sets `max_fail_percentage`, default 100 (`site.yml:585-588`), which never stops the
   play early ([Controlled batches
   §1.3](../operations/controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
@@ -140,7 +140,7 @@ example is keystone ([Reconfigure a single service
   restarts every cinder container of that host through loop-notify ([Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)). The Ceph `.conf`
   task loops over the services and the backends with `notify: "Restart {{ service_name }} container"`
-  (`roles/cinder/tasks/external_ceph.yml:19-42`), so on a host in both groups a change for `cinder-volume` also
+  (`roles/cinder/tasks/external_ceph.yml:17-39`), so on a host in both groups a change for `cinder-volume` also
   restarts `cinder_backup` [CODE].
 
 ### Before and after a run
@@ -222,9 +222,9 @@ example is keystone ([Reconfigure a single service
   - the cinder role still sets no multipath option (no `multipath` under `roles/cinder/`); the separate `multipathd`
     play is still off by default (`site.yml:454-466`, `group_vars/all.yml:928`);
   - `external_ceph.yml` still targets the hosts of each service's own group (`cinder-volume`, `cinder-backup`), with no
-    reference to the `storage` group (`roles/cinder/tasks/external_ceph.yml:12-14`,
-    `roles/cinder/tasks/external_ceph.yml:34-37`, `roles/cinder/tasks/external_ceph.yml:53-56`,
-    `roles/cinder/tasks/external_ceph.yml:70-73`);
+    reference to the `storage` group (`roles/cinder/tasks/external_ceph.yml:12`,
+    `roles/cinder/tasks/external_ceph.yml:32-34`, `roles/cinder/tasks/external_ceph.yml:51-53`,
+    `roles/cinder/tasks/external_ceph.yml:69-71`);
   - the sanity check still does not exist: the role has no `check.yml` and `tasks/deploy.yml` has no check step
     (`roles/cinder/tasks/deploy.yml:1-14`).
 - [fact sheet C §8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#8-not-available-list),

@@ -46,7 +46,7 @@ kolla-ansible -i multinode destroy --yes-i-really-really-mean-it   # never on pr
   exceed that share of the batch, and otherwise stops the playbook only when every host of a batch failed
   (`lib/ansible/plugins/strategy/linear.py:335-349`, `lib/ansible/executor/playbook_executor.py:196-209, :219-220`).
   `stop` passes no `kolla_serial` and `destroy.yml` sets no `serial`, so each play runs its hosts in one batch
-  (`tools/kolla-ansible:533-535`, `destroy.yml:2-9`). A lower value (`kolla_max_fail_percentage`, or
+  (`kolla_ansible/cli/commands.py:272-294`, `destroy.yml:2-9`). A lower value (`kolla_max_fail_percentage`, or
   `destroy_max_fail_percentage` for `destroy`) ends the run once the share is exceeded; the check comes after the
   task has run on every host of the batch (`lib/ansible/plugins/strategy/linear.py:198, :218-219, :336-350`), so it
   stops the following tasks and plays, not the task that failed.
@@ -69,12 +69,12 @@ kolla-ansible -i multinode destroy --yes-i-really-really-mean-it   # never on pr
   (`-i /etc/kolla/multinode`); a relative `-i multinode` or a path written another way does not match
   (`tools/cleanup-host:79, :82-87`). The variable has no default in the sources: only the CLI sets it.
 - `destroy` also removes the images with `--include-images` (or `enable_destroy_images: yes`, default `no`) [CODE]
-  (kolla-ansible `tools/kolla-ansible:468-470`; `roles/destroy/defaults/main.yml:2`, `group_vars/all.yml:986`,
+  (kolla-ansible `kolla_ansible/cli/commands.py:332-334`; `roles/destroy/defaults/main.yml:2`, `group_vars/all.yml:986`,
   `roles/destroy/tasks/cleanup_images.yml:3-5`; `tools/cleanup-images --all` removes every image with the
   `kolla_version` label, `tools/cleanup-images:60-63, :94`). With `destroy_include_dev`, it removes the dev-mode
   repositories under `kolla_dev_repos_directory` (`roles/destroy/defaults/main.yml:3`,
   `group_vars/all.yml:54`; kolla-ansible `tools/cleanup-host:105-108`).
-- **`--include-dev`** sets `-e destroy_include_dev=yes` (`tools/kolla-ansible:471-473`), but the getopt list declares
+- **`--include-dev`** sets `-e destroy_include_dev=yes` (`kolla_ansible/cli/commands.py:329-331`), but the getopt list declares
   it as `include-dev:`, with the colon that marks an option taking a value, while its branch reads no value
   (`tools/kolla-ansible:275, :355-358`). [NOT AVAILABLE] How getopt then parses `--include-dev` on the command line;
   the same spelling is in 2023.1.

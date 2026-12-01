@@ -23,14 +23,14 @@ open; the service card follows them.
   `roles/heat/tasks/bootstrap_service.yml:6-7`). The handlers are the same three, in the same order, and still skip
   `kolla_action == "config"` (`roles/heat/handlers/main.yml:15-16`).
 - **Public URLs and the external frontends** [CODE]: the endpoints are built with the `kolla_url` filter
-  (`roles/heat/defaults/main.yml:178-184`). The public ones use `heat_api_public_port` and `heat_api_cfn_public_port`,
+  (`roles/heat/defaults/main.yml:178-182`). The public ones use `heat_api_public_port` and `heat_api_cfn_public_port`,
   which become 443 or 80 with `haproxy_single_external_frontend` (default `false`) and otherwise stay 8004 and 8000
-  (`group_vars/all.yml:412-419`, `group_vars/all.yml:1050-1051`). The two external HAProxy entries now carry
+  (`group_vars/all.yml:466-475`, `group_vars/all.yml:1050-1051`). The two external HAProxy entries now carry
   `external_fqdn` and the public port (`roles/heat/defaults/main.yml:23-24`, `roles/heat/defaults/main.yml:47-48`).
   `heat.conf` builds `heat_metadata_server_url` and `heat_waitcondition_server_url` from the public CFN base endpoint
   (`roles/heat/templates/heat.conf.j2:6-7`), so turning the single external frontend on changes `heat.conf` on every
   heat host, and the config task then notifies the restart of each heat container
-  (`roles/heat/tasks/config.yml:51-69`).
+  (`roles/heat/tasks/config.yml:45-60`).
 - **New messaging options in `heat.conf`** [CODE]: with the default quorum queues (`group_vars/all.yml:274`),
   `rabbit_quorum_queue = true` is rendered (`roles/heat/templates/heat.conf.j2:89-98`; see
   [F17](../reference/findings.md#f17)). With `om_enable_queue_manager` (default `false`, `group_vars/all.yml:275`) the

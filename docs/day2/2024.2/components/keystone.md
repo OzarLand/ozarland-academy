@@ -61,7 +61,7 @@ stays open; the service card follows them.
   (`roles/keystone/templates/keystone.conf.j2:116-119`). The
   `processname` line of that block is guarded by `service_name == 'keystone-api'`, but the file is rendered with
   `service_name` set to the `keystone_services` keys `keystone` and `keystone-fernet`
-  (`roles/keystone/tasks/config.yml:60-74`), so that line is never rendered [CODE].
+  (`roles/keystone/tasks/config.yml:54-67`), so that line is never rendered [CODE].
 - **Role assignments**: `service-ks-register` now grants a role on a project, a domain or the system
   (`roles/service-ks-register/tasks/main.yml:103-119`), and the keystone role no longer passes a list of extra roles to
   register (`roles/keystone/tasks/register.yml:14-19`) [CODE].

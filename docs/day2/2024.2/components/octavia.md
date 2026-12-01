@@ -42,7 +42,7 @@ check around a run and what stays open; the service card follows them.
   `prechecks` until the operator sets `enable_redis: yes` or `enable_octavia_jobboard: no` (both listed, commented, in
   `etc/kolla/globals.yml:403`, `etc/kolla/globals.yml:414`). The assert runs only in the precheck action: the role
   includes `<kolla_action>.yml` (`roles/octavia/tasks/main.yml:2`) and `prechecks` sets `kolla_action=precheck`
-  (`tools/kolla-ansible:444-446`). `deploy`, `reconfigure` and `upgrade` do not assert it: they render the
+  (`kolla_ansible/cli/commands.py:89-100`). `deploy`, `reconfigure` and `upgrade` do not assert it: they render the
   `[task_flow]` section from the `redis` group whether or not the redis play runs, and that play runs only on hosts
   where `enable_redis` is true (`site.yml:384-396`). How Octavia behaves when the jobboard points at hosts with no Redis
   is [NOT AVAILABLE] (the Octavia source is not in these sources).
@@ -57,7 +57,7 @@ check around a run and what stays open; the service card follows them.
   2023.1 does not have it (2023.1 `etc/kolla/passwords.yml` has no such key).
 - **`upgrade` now creates that database too** [CODE]. `upgrade.yml` runs config, check-containers, then the two
   persistence database tasks (with the comment "Run octavia persistence db tasks for upgrade"), then the bootstrap
-  container and the handler flush (`roles/octavia/tasks/upgrade.yml:1-46`). The new `octavia.conf` with
+  container and the handler flush (`roles/octavia/tasks/upgrade.yml:1-9`). The new `octavia.conf` with
   `persistence_connection` is written before the database exists, but the containers restart only at the flush, after
   the bootstrap container (`roles/octavia/tasks/upgrade.yml:6-9`).
 - **The bootstrap container also runs `upgrade_persistence`** [CODE]. With `KOLLA_BOOTSTRAP`, the `octavia-api` image
@@ -66,8 +66,8 @@ check around a run and what stays open; the service card follows them.
   (`roles/octavia/tasks/bootstrap_service.yml:2-20`). What `upgrade_persistence` does when the jobboard is off, and so
   `persistence_connection` is not rendered, is [NOT AVAILABLE].
 - **`kolla-ansible octavia-certificates --check-expiry <days>`** [CODE]. The option is new
-  (`tools/kolla-ansible:207`, `tools/kolla-ansible:411-414`); it adds `-e octavia_certs_check_expiry=yes -e
-  octavia_certs_expiry_limit=<days>` (`tools/kolla-ansible:550-555`). The `octavia-certificates` role then only reads
+  (`kolla_ansible/cli/commands.py:190-199`, `kolla_ansible/cli/commands.py:204-209`); it adds `-e octavia_certs_check_expiry=yes -e
+  octavia_certs_expiry_limit=<days>` (`kolla_ansible/cli/commands.py:187-215`). The `octavia-certificates` role then only reads
   `server_ca.cert.pem`, `client_ca.cert.pem` and `client.cert-and-key.pem` in `/etc/kolla/config/octavia/` on the
   Ansible host and asserts that each one is still valid in `<days>` days
   (`roles/octavia-certificates/tasks/main.yml:10-12`, `roles/octavia-certificates/tasks/check_expiry.yml:2-24`); the
@@ -144,7 +144,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   only if the operator defines them (`roles/octavia/templates/octavia.conf.j2:91-103`), with no precheck.
 - `octavia_auto_configure` and older upgrades: the comment that says to set it to `no` when upgrading from Ussuri is
   still there (`group_vars/all.yml:1397-1399`), but 2024.1 upgrades from `openstack_previous_release_name: "2023.2"`
-  (`group_vars/all.yml:688`). With it left at its default, `upgrade` runs `config.yml`, whose first step looks up the
+  (`group_vars/all.yml:807`). With it left at its default, `upgrade` runs `config.yml`, whose first step looks up the
   flavor, project, security groups and network by name (`roles/octavia/tasks/upgrade.yml:2`,
   `roles/octavia/tasks/config.yml:2-3`, `roles/octavia/tasks/get_resources_info.yml:2-75`) [CODE]; what happens when
   resources created by hand have other names is [NOT AVAILABLE] (the `os_*` modules are not in these sources).
@@ -161,19 +161,19 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   `reconfigure` = `deploy`, so the database creation (now two databases), the DB sync, keystone registration and, with
   `octavia_auto_configure`, the resource creation re-run; `upgrade` runs neither `register.yml` nor `prepare.yml` nor
   `config-host.yml` (`roles/octavia/tasks/reconfigure.yml:2`, `roles/octavia/tasks/deploy.yml:2-19`,
-  `roles/octavia/tasks/upgrade.yml:1-46`) [CODE].
+  `roles/octavia/tasks/upgrade.yml:1-9`) [CODE].
 - [fact sheet C §4.2][sheet-c-42]: enabling or disabling a service that has a horizon plugin (designate, octavia,
   magnum, …) changes the horizon container environment. For Octavia this is `ENABLE_OCTAVIA`, from
   `enable_horizon_octavia`, which follows `enable_octavia` (`roles/horizon/defaults/main.yml:20`,
   `group_vars/all.yml:904`); the horizon check compares the environment
-  (`roles/horizon/tasks/check-containers.yml:11`, `module_utils/kolla_container_worker.py:84`), so the horizon
+  (`roles/horizon/tasks/check-containers.yml:7-13`, `module_utils/kolla_container_worker.py:84`), so the horizon
   container is recreated on the next deploy/reconfigure even if no horizon config changed [CODE].
 
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `octavia`: both Ussuri items stay
   gone in 2024.1. `upgrade.yml` has no "Removing octavia user from admin project" task
-  (`roles/octavia/tasks/upgrade.yml:1-46`), and amphora resources other than the image are created when
+  (`roles/octavia/tasks/upgrade.yml:1-9`), and amphora resources other than the image are created when
   `octavia_auto_configure` is on (above). Status: [CODE].
 - New in 2024.1: the Redis requirement of the jobboard is checked only by `prechecks`; an `upgrade` or `deploy` run
   without `prechecks` renders a jobboard configuration whether or not Redis is deployed
@@ -193,7 +193,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   while the health manager binds `octavia_network_interface_address` (`roles/octavia/tasks/precheck.yml:30-39`,
   `roles/octavia/templates/octavia.conf.j2:80`), which differ only when `octavia_network_interface` is not
   `api_interface` (e.g. `tenant`); the CA private key (`server_ca.key.pem`) is still copied to worker, housekeeping and
-  health-manager (`roles/octavia/tasks/config.yml:120-171`) [CODE]. New in 2024.1: the jobboard section writes
+  health-manager (`roles/octavia/tasks/config.yml:107-152`) [CODE]. New in 2024.1: the jobboard section writes
   `ssl:False` for both the Redis backend and the sentinel (`roles/octavia/templates/octavia.conf.j2:185`,
   `roles/octavia/templates/octavia.conf.j2:187`) [CODE].
 - [fact sheet D §2.5][sheet-d-25]: if `enable_barbican`, the region and endpoint for the cert manager are set in

@@ -57,7 +57,7 @@ The scenario section is written for the [assumed deployment](index.md#assumed-de
   `fernet-push.sh` lists every other keystone host as an rsync target
   (`roles/keystone/templates/fernet-push.sh.j2:17-22`).
   Adding or removing a keystone host changes both files on every keystone host, which notifies the `keystone_fernet`
-  restart there (`roles/keystone/tasks/config.yml:212-233`). A new host gets the existing keys: when a running
+  restart there (`roles/keystone/tasks/config.yml:194-213`). A new host gets the existing keys: when a running
   `keystone_fernet` was found, no new keys are bootstrapped (`roles/keystone/tasks/bootstrap_service.yml:53-76`) and the
   push runs from the first running host (`roles/keystone/tasks/distribute_fernet.yml:12-18`).
 

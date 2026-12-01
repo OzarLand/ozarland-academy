@@ -44,7 +44,7 @@ Which Kolla-Ansible 2024.1 operations grow with the number of compute nodes, why
 >   and a non-Ubuntu host, a no-change `-t nova reconfigure` makes 27 remote module invocations (31 on compute001) and 3
 >   `compare_container` calls; a full `deploy` or `reconfigure` makes 10 `compare_container` calls** [CODE]
 >   ([§2](#2-work-per-compute-host-read-from-the-task-files)). Changed in 2024.1: one invocation more than 2023.1
->   (26, 30 on compute001), from the new `hostnqn` file of nova_compute (`roles/nova-cell/tasks/config.yml:203-216`).
+>   (26, 30 on compute001), from the new `hostnqn` file of nova_compute (`roles/nova-cell/tasks/config.yml:186-197`).
 >   The `common` play still does not run under `-t nova` (`site.yml:88-103`).
 > - **Adding computes adds waves, not tasks:** the critical path of a play is the number of executed task-items on the
 >   slowest host × ⌈H/F⌉ waves ([§4.1](#41-model)). Operation counts for 10 to 500 computes:
@@ -61,7 +61,7 @@ Which Kolla-Ansible 2024.1 operations grow with the number of compute nodes, why
 > parameters depend on your own environment. Nothing was run against a host. The evidence labels **[CODE]** and
 > **[NOT AVAILABLE]** are defined once, in [Evidence labels](../start/conventions.md#evidence-labels). Here
 > [NOT AVAILABLE] covers, for example, task-result totals and wall times. Citations that start with `lib/ansible/` are
-> read in ansible-core 2.16.20, the version studied for 2024.1 (`tools/kolla-ansible:10-11` accepts 2.15 to 2.16;
+> read in ansible-core 2.16.20, the version studied for 2024.1 (`requirements.txt:14` accepts 2.15 to 2.16;
 > 2.15 is not studied).
 
 ---
@@ -130,7 +130,7 @@ tasks are counted at run time; the sources do not give them [NOT AVAILABLE].
 | `reconfigure` (no tag, no change) | NOT AVAILABLE | NOT AVAILABLE | NOT AVAILABLE | 10 | as above |
 | `-t nova reconfigure` (no change) | NOT AVAILABLE | NOT AVAILABLE | 27 (31 on compute001) | 3 (nova-cell only) | breakdown below |
 | `-t nova reconfigure --limit compute001` (no change) | NOT AVAILABLE | NOT AVAILABLE | 31 + delegated fact loop (*N* − 1) | 3 | breakdown below; `gather-facts.yml:34-62` |
-| `-t nova deploy-containers --limit compute001` (no change) | NOT AVAILABLE | NOT AVAILABLE | 4 (`setup` + 3 `compare_container`) + delegated fact loop (*N* − 1) | 3 | `roles/nova-cell/tasks/deploy-containers.yml:2`, `roles/nova-cell/tasks/check-containers.yml:2-22` |
+| `-t nova deploy-containers --limit compute001` (no change) | NOT AVAILABLE | NOT AVAILABLE | 4 (`setup` + 3 `compare_container`) + delegated fact loop (*N* − 1) | 3 | `roles/nova-cell/tasks/deploy-containers.yml:2`, `roles/nova-cell/tasks/check-containers.yml:2-19` |
 | `pull` (all) | NOT AVAILABLE | NOT AVAILABLE | 11 (`setup`, 10 image pulls) | 0 | `roles/service-images-pull/tasks/main.yml:2-18` (one `pull_image` per enabled service mapped to the host) |
 | `-t haproxy reconfigure` | 4 (facts + group_by only) | 4 | 1 (`setup`) | 0 | plays tagged `always`: `gather-facts.yml:5-26, :34-62` (the second play targets only limited hosts), `site.yml:7-75`; `site.yml:105-118` (the only play tagged `haproxy`, the loadbalancer play, targets the `loadbalancer` group) |
 
@@ -147,13 +147,13 @@ Breakdown of the 27 remote invocations of a no-change `-t nova` run on one compu
 | Kind | Invocations | Source |
 |---|---|---|
 | `template` items (module-load persistence, udev rule, config.json ×3, libvirt ×2, SASL ×3, ssh files ×4, **`hostnqn`**) | 15 | module-load, nova-cell `config-host.yml` + `config.yml` (`roles/module-load/tasks/main.yml:18-27`; `roles/nova-cell/tasks/config-host.yml:30-39`; `roles/nova-cell/tasks/config.yml:56-67, :106-121, :130-148, :150-167, :203-216`; `libvirt_enable_sasl: true`, `roles/nova-cell/defaults/main.yml:569`) |
-| `file` items (config dirs ×3) | 3 | nova-cell (`roles/nova-cell/tasks/config.yml:2-13`) |
-| `kolla_container` (compare_container ×3, remove_volume `nova_libvirt_secrets`) | 4 | nova-cell (`roles/nova-cell/tasks/check-containers.yml:2-22`; `roles/nova-cell/tasks/post-config.yml:3-8`, imported by `deploy.yml:39`) |
-| `merge_configs` (nova.conf ×1 on a compute) | 1 | nova-cell `config.yml` (`roles/nova-cell/tasks/config.yml:69-89`; `roles/nova-cell/defaults/main.yml:485-491`) |
+| `file` items (config dirs ×3) | 3 | nova-cell (`roles/nova-cell/tasks/config.yml:2-10`) |
+| `kolla_container` (compare_container ×3, remove_volume `nova_libvirt_secrets`) | 4 | nova-cell (`roles/nova-cell/tasks/check-containers.yml:2-19`; `roles/nova-cell/tasks/post-config.yml:3-8`, imported by `deploy.yml:39`) |
+| `merge_configs` (nova.conf ×1 on a compute) | 1 | nova-cell `config.yml` (`roles/nova-cell/tasks/config.yml:63-81`; `roles/nova-cell/defaults/main.yml:485-491`) |
 | `sysctl` ×2, `modprobe`, `setup` | 4 | facts, module-load, nova-cell `config-host.yml` (`gather-facts.yml:19-25`; `roles/module-load/tasks/main.yml:8-16`; `roles/nova-cell/tasks/config-host.yml:11-24`) |
 
 Compared with 2023.1 (26, 30 on compute001): the only new invocation is the `hostnqn` template, rendered for every
-compute from its host name (`roles/nova-cell/tasks/config.yml:203-216`, `templates/hostnqn.j2:1`). `config-host.yml`,
+compute from its host name (`roles/nova-cell/tasks/config.yml:186-197`, `templates/hostnqn.j2:1`). `config-host.yml`,
 `module-load`, `check-containers.yml` and `wait_discover_computes.yml` are unchanged apart from the module name
 (`kolla_docker` → `kolla_container`). The `nova.conf` merge reads one more optional source,
 `<node_custom_config>/nova/<host>/<service>.conf` (`roles/nova-cell/tasks/config.yml:74`), a deploy-host file lookup
@@ -363,7 +363,7 @@ What the code shows:
 4. **A small change restarts the fleet in one step** [CODE]. With one nova-compute-only override on 30 computes,
    loop-notify ([Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code))
    notifies `nova_compute`, `nova_libvirt` and `nova_ssh` on every compute: 90 container restarts. Without `serial` all
-   30 computes are in one batch (`nova.yml:140`, `serial` defaults to "0" and `tools/kolla-ansible:296` sets
+   30 computes are in one batch (`nova.yml:140`, `serial` defaults to "0" and `kolla_ansible/cli/commands.py:20` sets
    `ANSIBLE_SERIAL=0`; ansible-core 2.16.20 `lib/ansible/executor/playbook_executor.py:181-190, :286-288, :300-301`),
    so the restarts run at one handler flush (`roles/nova-cell/tasks/deploy.yml:16-17`), on at most `forks` hosts at a
    time (ansible-core 2.16.20 `lib/ansible/plugins/strategy/__init__.py:387-419, :952-963`). How close together they

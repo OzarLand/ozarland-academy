@@ -51,7 +51,7 @@ How the sheets were checked:
   - glance `log_bin_trust_function_creators` toggle: still there
     (`roles/glance/tasks/bootstrap_service.yml:2,12,39,49`);
   - Docker restart gate in `bootstrap-servers`: still in ansible-collection-kolla. `daemon.json` and the registry CA
-    notify `Restart docker` (ansible-collection-kolla `roles/docker/tasks/config.yml:9-53,104-115`), which restarts the
+    notify `Restart docker` (ansible-collection-kolla `roles/docker/tasks/config.yml:9-53,138-149`), which restarts the
     daemon, or reloads it when `docker_systemd_reload` is set (default `false`)
     (`roles/docker/handlers/main.yml:10-15`, `roles/docker/defaults/main.yml:68`). New in 2024.1, `daemon.json` can also
     carry `docker_debug` (`roles/docker/tasks/config.yml:46`);
@@ -132,7 +132,7 @@ written. Re-read in kolla `2024.1-eom` [CODE]:
 
 In the same Ussuri pass, sheet E [§11](e-host-bootstrap-ops-playbooks.md#11-toolskolla-ansible-cli) was corrected: like
 `reconfigure`, `upgrade` overrides a user `-e kolla_serial`. This still holds in 2024.1 [CODE]: a user `-e` is added to
-`EXTRA_OPTS` while the options are parsed (`tools/kolla-ansible:366-368`), and `upgrade` and `reconfigure` then append
+`EXTRA_OPTS` while the options are parsed (`kolla_ansible/ansible.py:53-60,261-263`), and `upgrade` and `reconfigure` then append
 `-e kolla_serial=${ANSIBLE_SERIAL}` after it (`:522`, `:531`; command line at `:604`). Statements that cite a kolla path
 (kolla `docker/...`, relative to the root of the kolla image repository at `2024.1-eom`) are [CODE]. Other image-side
 statements in the sheets are **NOT AVAILABLE**. See [Kolla images](../../concepts/kolla-images.md).
@@ -186,7 +186,7 @@ errata](#verification-and-errata), above:
     `FORCE_GENERATE=yes`), not run on every start.
   - The glance bootstrap also runs `glance-manage db_load_metadefs`.
 - **[Fact sheet E](e-host-bootstrap-ops-playbooks.md)**, "For every other command, `-e kolla_serial=...` works":
-  `upgrade` overrides it like `reconfigure` does (`tools/kolla-ansible:522,531`); use `ANSIBLE_SERIAL`. Still holds in
+  `upgrade` overrides it like `reconfigure` does (`kolla_ansible/cli/commands.py:126,265`); use `ANSIBLE_SERIAL`. Still holds in
   2024.1.
 
 ## Related

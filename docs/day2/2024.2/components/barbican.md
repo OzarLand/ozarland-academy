@@ -24,7 +24,7 @@ open; the service card follows them.
   it renders `[database] connection`, with `connection_recycle_time`, `max_pool_size` and `max_retries = -1`
   (`roles/barbican/templates/barbican.conf.j2:18-22`). A cloud coming from 2023.1 therefore gets a changed
   `barbican.conf` on each barbican host, and the config task notifies the restart of each barbican container
-  (`roles/barbican/tasks/config.yml:111-129`). What Barbican does with the new options at runtime is
+  (`roles/barbican/tasks/config.yml:98-113`). What Barbican does with the new options at runtime is
   [NOT AVAILABLE].
 - **New messaging options** [CODE]: with the default quorum queues (`group_vars/all.yml:274`),
   `rabbit_quorum_queue = true` is rendered (`roles/barbican/templates/barbican.conf.j2:98-107`; see
@@ -34,7 +34,7 @@ open; the service card follows them.
   (`roles/barbican/templates/barbican.conf.j2:87-89`) and an `[oslo_concurrency]` lock path
   (`roles/barbican/templates/barbican.conf.j2:117-120`).
 - **Public URL and external frontend** [CODE]: the endpoints are built with the `kolla_url` filter, the public one on
-  `barbican_api_public_port` (`group_vars/all.yml:1025-1026`), which becomes 443 or 80 with
+  `barbican_api_public_port` (`group_vars/all.yml:348-349`), which becomes 443 or 80 with
   `haproxy_single_external_frontend` (default `false`) and otherwise stays 9311 (`group_vars/all.yml:350-351`,
   `group_vars/all.yml:1050-1051`). The external HAProxy entry now carries `external_fqdn` and the public port
   (`roles/barbican/defaults/main.yml:23-24`). `host_href` in `barbican.conf` is the public endpoint

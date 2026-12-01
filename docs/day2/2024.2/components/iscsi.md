@@ -88,7 +88,7 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   (`roles/iscsi/templates/iscsid.json.j2:2-3`, `tgtd.json.j2:2-3`). `kolla_set_configs --check` compares only
   `config_files` entries (kolla `docker/base/set_configs.py:581-584`, [F14](../reference/findings.md#f14)). A normal
   `deploy`/`reconfigure` applies a change of `tgtd_interface_address` or `iscsi_port`, because the changed `config.json`
-  task notifies the restart handler (`roles/iscsi/tasks/config.yml:15-26`); after a separate `genconfig`,
+  task notifies the restart handler (`roles/iscsi/tasks/config.yml:12-20`); after a separate `genconfig`,
   `deploy-containers` does not ([Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 1).
 - **First 2024.1 check of a container that 2023.1 created** [CODE]: the systemd unit text changed
   ([F16](../reference/findings.md#f16)), so a container that no 2024.1 run has recreated or restarted yet is reported as

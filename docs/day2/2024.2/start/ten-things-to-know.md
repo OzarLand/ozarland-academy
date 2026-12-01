@@ -36,7 +36,7 @@ the section that gives the evidence; the main citations are repeated here.
    skyline includes it (`roles/skyline/tasks/reconfigure.yml:2`); swift and bifrost are the exceptions. It re-runs
    Keystone registration, DB creation and the DB-sync bootstrap containers for most services, Neutron's included
    (`roles/neutron/tasks/bootstrap_service.yml:2-21`). The only lightweight path is `genconfig`
-   (`tools/kolla-ansible:557-560`) followed by `deploy-containers` (`tools/kolla-ansible:499-502`) ([Repository
+   (`kolla_ansible/cli/commands.py:103-115`) followed by `deploy-containers` (`kolla_ansible/cli/commands.py:232-243`) ([Repository
    architecture §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy), [Execution flow
    §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)) [CODE].
 2. **Config is applied by a full stop/start, never a reload, and the stop timeout is 60 s.** Changed in 2024.1: the
@@ -52,10 +52,10 @@ the section that gives the evidence; the main citations are repeated here.
 3. **One changed container restarts all containers of its role on that host** (ansible-core loop-notify,
    `lib/ansible/plugins/strategy/__init__.py:640-653` in 2.16.20). With the default Nova settings, a nova-compute
    config change restarts **nova_libvirt** and **nova_ssh** with `nova_compute` on every compute
-   (`roles/nova-cell/tasks/check-containers.yml:2-22`) ([Tags §2.4][readme-03-loop-notify]) [CODE].
+   (`roles/nova-cell/tasks/check-containers.yml:2-19`) ([Tags §2.4][readme-03-loop-notify]) [CODE].
 4. **Without batching, handlers restart a service on every host of the play at once.** Batching is `ANSIBLE_SERIAL`
    for `reconfigure`/`upgrade` (`tools/kolla-ansible:522, :531`) and `-e kolla_serial=N` for `deploy`, which ignores
-   `ANSIBLE_SERIAL` (`tools/kolla-ansible:490-493`). MariaDB and RabbitMQ roll by themselves: their restarts run in
+   `ANSIBLE_SERIAL` (`kolla_ansible/cli/commands.py:218-229`). MariaDB and RabbitMQ roll by themselves: their restarts run in
    separate plays with `serial: "33%"` (`mariadb.yml:18-52`, `rabbitmq.yml:30-49`; one node at a time with three
    nodes), and each RabbitMQ node is drained first (`roles/rabbitmq/tasks/restart_services.yml:10-18`). Changed in
    2024.1: the etcd play has no `serial` (`site.yml:470-481`), and every play sets `max_fail_percentage`, 100 by
@@ -91,11 +91,11 @@ the section that gives the evidence; the main citations are repeated here.
    - **the systemd unit text** ([F16](../reference/findings.md#f16)): the 2024.1 template differs from 2023.1's
      (`module_utils/kolla_systemd_worker.py:20-39`) and the whole unit file is compared (`:154-167`), so the first
      2024.1 check of a container whose unit 2023.1 wrote reports drift;
-   - **the new `hostnqn` file** of `nova_compute` and `cinder_volume` (`roles/nova-cell/tasks/config.yml:203-216`).
+   - **the new `hostnqn` file** of `nova_compute` and `cinder_volume` (`roles/nova-cell/tasks/config.yml:186-197`).
 
    In addition, every service that `kolla-ansible upgrade` has not reached still runs a 2023.1 image:
    `openstack_release`
-   defaults to `2024.1` (`group_vars/all.yml:679-681`) and the check task compares the image
+   defaults to `2024.1` (`group_vars/all.yml:798-800`) and the check task compares the image
    (`module_utils/kolla_container_worker.py:75`), so a `deploy` or `reconfigure` recreates it on the 2024.1 image
    without
    the role's upgrade tasks. Upgrade first, settle the queue type and list the affected containers ([Pre-execution
@@ -124,7 +124,7 @@ the section that gives the evidence; the main citations are repeated here.
     - **It is not the whole check.** `compare_container` also restarts a container whose image, parameters or unit
       text differ (`module_utils/kolla_container_worker.py:58-65`). New in 2024.1, with Podman a container that is not
       running counts as drift and an exit code other than 0 or 1, 137 included, fails the task
-      (`module_utils/kolla_podman_worker.py:428-453`) ([Kolla images §3.3](../concepts/kolla-images.md#33-exit-codes)).
+      (`module_utils/kolla_podman_worker.py:523-551`) ([Kolla images §3.3](../concepts/kolla-images.md#33-exit-codes)).
 
 ## Related
 

@@ -42,7 +42,7 @@ kolla-ansible -i multinode -t common reconfigure --limit 'compute[0:49]'
 - The play targets the groups `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`, all children of `common`
   (control, network, compute, storage, monitoring) in the shipped inventory [CODE] (`site.yml:88-103`;
   `inventory/multinode:49-54`, `:203-213`). It runs with `serial: kolla_serial` (`site.yml:95`), so `ANSIBLE_SERIAL`
-  batches it (`tools/kolla-ansible:531`). New in 2024.1, the play also sets `max_fail_percentage` from
+  batches it (`kolla_ansible/cli/commands.py:126`). New in 2024.1, the play also sets `max_fail_percentage` from
   `common_max_fail_percentage`, then `kolla_max_fail_percentage`, then 100 (`site.yml:96-99`); with the default 100 it
   never stops the play early ([Controlled batches](controlled-batches.md)).
 - The `chrony` tag used for this in Ussuri does not exist: there is no `chrony` role or play in 2024.1 (no
@@ -83,9 +83,9 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
     `podman_image_info` and set the facts `fluentd_cmd` and `fluentd_user`, `td-agent` when a label is missing
     (`config.yml:53-91`). The 2024.1 kolla image sets both labels to `fluentd` (kolla
     `docker/fluentd/Dockerfile.j2:3,6`);
-  - `config.json` of the three containers (`config.yml:93-102`). fluentd's command is now
+  - `config.json` of the three containers (`config.yml:127-136`). fluentd's command is now
     `<fluentd_cmd> -c /etc/<fluentd_cmd>/<fluentd_cmd>.conf -o /var/log/kolla/fluentd/fluentd.log`, and `td-agent.conf`
-    is copied to that path (`roles/common/templates/fluentd.json.j2:1-12`). kolla_toolbox's command is now
+    is copied to that path (`roles/common/templates/fluentd.json.j2:1-9`). kolla_toolbox's command is now
     `kolla_toolbox` instead of `sleep infinity` (`roles/common/templates/kolla-toolbox.json.j2:2`);
   - `td-agent.conf` (fluentd inputs/outputs). It is built from `fluentd_input_openstack_services` (the `enable_*`
     flags of the OpenStack services, `roles/common/defaults/main.yml:154-210`) read by
@@ -97,10 +97,10 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
     `roles/common/defaults/main.yml:82-104`); the Elasticsearch (`elasticsearch_address` defined) and OpenSearch
     (`enable_opensearch` or an external `opensearch_address`) outputs, now with `bulk_message_request_threshold` and
     `chunk_limit_size` (`roles/common/defaults/main.yml:147,152`); and custom files under
-    `{{ node_custom_config }}/fluentd/` [CODE] (`roles/common/tasks/config.yml:104-203`);
+    `{{ node_custom_config }}/fluentd/` [CODE] (`roles/common/tasks/config.yml:52-151`);
   - `logrotate.conf` (cron, built from `cron_logrotate_services`, task at `roles/common/tasks/config.yml:153-218`);
   - the RabbitMQ Erlang cookie, `rabbitmq-env.conf` and `erl_inetrc` in kolla_toolbox (only with `enable_rabbitmq`,
-    `config.yml:272-323`);
+    `config.yml:220-270`);
   - with Podman only, `/etc/tmpfiles.d/kolla.conf` on the host, followed by `systemd-tmpfiles --create`
     (`config.yml:30-40`);
   - container definitions of fluentd, cron and kolla_toolbox (image tag, volumes, environment, dimensions). New in
@@ -108,18 +108,18 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
     kolla_toolbox mounts `/run` with `:shared` only under Docker, plus `run_default_volumes_<engine>`
     (`roles/common/defaults/main.yml:22,111`; `group_vars/all.yml:168-175`).
 - **What restarts:** any drift restarts **all three** containers on that host (loop-notify in `check-containers.yml`)
-  [CODE] (`roles/common/tasks/check-containers.yml:2-17`, `compare_container` with a looped
+  [CODE] (`roles/common/tasks/check-containers.yml:2-15`, `compare_container` with a looped
   `notify: "Restart {{ item.key }} container"`; ansible-core 2.16.20 `lib/ansible/executor/task_executor.py:122-128`,
   `lib/ansible/plugins/strategy/__init__.py:640-665`;
   [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)). The
-  `config.json` task is looped with the same `notify` (`roles/common/tasks/config.yml:93-102`).
+  `config.json` task is looped with the same `notify` (`roles/common/tasks/config.yml:42-50`).
   - **First 2024.1 run after 2023.1:** a container that no 2024.1 run has recreated or restarted yet is reported as
     changed by its
     unit file ([F16](../reference/findings.md#f16)); for fluentd, the new journal volume also makes the container
     differ (`roles/common/defaults/main.yml:124`), so it is recreated [CODE].
   - A change of `config.json`'s `command` alone (e.g. kolla_toolbox's) is not seen by `kolla_set_configs --check`
     ([Kolla images §3.2](../concepts/kolla-images.md#32-what-is-never-compared)). A change of the fluentd command
-    from the labels also moves the destination of `td-agent.conf` (`fluentd.json.j2:8-9`), which the check reports as a
+    from the labels also moves the destination of `td-agent.conf` (`fluentd.json.j2:5-7`), which the check reports as a
     missing destination ([Kolla images §3.3](../concepts/kolla-images.md#33-exit-codes)) [CODE].
 - **Impact:**
   - fluentd: log shipping gap. The Elasticsearch and OpenSearch outputs buffer to files under `/var/lib/fluentd/data`,
@@ -156,12 +156,12 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
 
 - **Sequence on each reached host**, from `roles/common/tasks/deploy.yml:2-9` (`reconfigure.yml` imports it,
   `roles/common/tasks/reconfigure.yml:2`):
-  1. config (`roles/common/tasks/config.yml:2-323`): config directories; CA certificates if
+  1. config (`roles/common/tasks/config.yml:2-270`): config directories; CA certificates if
      `kolla_copy_ca_into_containers`; with Podman, the tmpfiles config; **new:** `ensure_image` of the fluentd image,
      then its labels and the `fluentd_cmd`/`fluentd_user` facts; `config.json` ×3; custom fluentd files (found once,
      on the deploy host, `run_once` + `delegate_to: localhost`); `td-agent.conf`; cron `logrotate.conf`; RabbitMQ
      Erlang cookie, `rabbitmq-env.conf` and `erl_inetrc` for kolla_toolbox. `rabbitmq-env.conf` and `erl_inetrc`
-     notify no handler (`config.yml:297-323`); a change to them is found by the next step, since both are listed in
+     notify no handler (`config.yml:244-270`); a change to them is found by the next step, since both are listed in
      kolla_toolbox's `config.json` (`roles/common/templates/kolla-toolbox.json.j2:10-21`);
   2. check-containers: one looped `compare_container` over fluentd, kolla_toolbox and cron;
   3. bootstrap: `kolla_logs` volume and the `/var/log/kolla` link, now to `container_engine_volumes_path`
@@ -169,7 +169,7 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
   4. flush handlers, in definition order: Restart fluentd → Restart kolla-toolbox (→ toolbox `ansible --version`
      init, with `kolla_container_engine exec`) → Restart cron (`roles/common/handlers/main.yml:2`, `:18`, `:37-40`,
      `:42`).
-- **`genconfig`** (`kolla_action=config`, `tools/kolla-ansible:559`) runs `config.yml` only: no restart, since every
+- **`genconfig`** (`kolla_action=config`, `kolla_ansible/cli/commands.py:111`) runs `config.yml` only: no restart, since every
   restart handler carries `when: kolla_action != "config"` (`roles/common/handlers/main.yml:15-16`), but it does run
   `ensure_image` and can pull the fluentd image [CODE].
 - **Hosts, parallelism:** all reached hosts at once, unless batched (`serial: kolla_serial`, `site.yml:95`).

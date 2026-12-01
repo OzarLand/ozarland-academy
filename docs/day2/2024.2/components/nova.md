@@ -35,13 +35,13 @@ a run and what stays open; the two service cards follow them.
   (e.g. `roles/nova/defaults/main.yml:169`, `roles/nova-cell/defaults/main.yml:397`).
 - **New file for `nova_compute`: `hostnqn`** [CODE]. The nova-cell `config.yml` renders
   `/etc/kolla/nova-compute/hostnqn` from the host name and notifies the nova-compute restart
-  (`roles/nova-cell/tasks/config.yml:203-216`); `config.json` copies it to `/etc/nvme/hostnqn`
+  (`roles/nova-cell/tasks/config.yml:186-197`); `config.json` copies it to `/etc/nvme/hostnqn`
   (`roles/nova-cell/templates/nova-compute.json.j2:59-64`). On a compute where it is not there yet, the file is new,
   and `kolla_set_configs --check` reports a missing destination as a difference (kolla
   `docker/base/set_configs.py:170-174`, `docker/base/set_configs.py:245-247`).
 - **A per-host, per-service override for the cell role** [CODE]. The nova-cell `Copying over nova.conf` loop also
-  merges `/etc/kolla/config/nova/<host>/<service>.conf`, last (`roles/nova-cell/tasks/config.yml:69-89`, source at
-  `:80`). The nova role does not have this source (`roles/nova/tasks/config.yml:64-82`).
+  merges `/etc/kolla/config/nova/<host>/<service>.conf`, last (`roles/nova-cell/tasks/config.yml:63-81`, source at
+  `:80`). The nova role does not have this source (`roles/nova/tasks/config.yml:58-73`).
 - **Container definitions that may differ from a 2023.1 container** [CODE]. The `nova_libvirt` bind of `/run` is now
   written `/run:/run:shared` with Docker (2023.1: `/run/:/run/:shared`), and `nova_libvirt` and `nova_compute` add the
   `run_default_volumes_<engine>` list, empty for Docker (`roles/nova-cell/defaults/main.yml:11`, `:62`, `:374`;
@@ -56,7 +56,7 @@ a run and what stays open; the two service cards follow them.
   `group_vars/all.yml:618`, `group_vars/all.yml:1050-1051`); host discovery runs `exec -t`
   (`roles/nova-cell/tasks/discover_computes.yml:17`); `sshd_config` of `nova_ssh` gains an `sftp` subsystem line for
   Debian and Ubuntu images (`roles/nova-cell/templates/sshd_config.j2:9-13`); the external Ceph files are looked up per
-  host first and named after `nova_ceph_cluster` (default `ceph`) (`roles/nova-cell/tasks/external_ceph.yml:1-130`,
+  host first and named after `nova_ceph_cluster` (default `ceph`) (`roles/nova-cell/tasks/external_ceph.yml:1-129`,
   `roles/nova-cell/defaults/main.yml:536`); the nova role no longer registers an extra Keystone role
   (`roles/nova/tasks/register.yml:1-8`).
 - **Still holds in 2024.1** [CODE]: the handlers of both roles are the same, in the same order, with the module renamed
@@ -158,7 +158,7 @@ a run and what stays open; the two service cards follow them.
 - [R1](../risk/risk-register.md#r1), precautions for any config change touching nova-compute: `genconfig` + `diff`, then
   `deploy-containers --limit` in batches, or `ANSIBLE_SERIAL`; drain live migrations first. The code reason is
   loop-notify: on a compute the `Check nova-cell containers` loop covers `nova-libvirt`, `nova-ssh` and `nova-compute`
-  and notifies the restart handler of each executed item (`roles/nova-cell/tasks/check-containers.yml:2-22`,
+  and notifies the restart handler of each executed item (`roles/nova-cell/tasks/check-containers.yml:2-19`,
   `roles/nova-cell/defaults/main.yml:3-21`, `roles/nova-cell/defaults/main.yml:53-64`) [CODE].
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
   input entry: treat `enable_*` changes as fleet-wide changes; roll out with `--limit` batches; apply the `common` side
@@ -185,7 +185,7 @@ a run and what stays open; the two service cards follow them.
   inside `nova_libvirt` on a sample of computes with guest pings, and a `nova-manage cell_v2 list_hosts` count equal to
   the number of computes.
 - [Nova deep dive §7](nova-deep-dive.md#7-upgrade-path-specifics): no task of the Nova upgrade pulls images
-  (`roles/nova/tasks/upgrade.yml:1-53`, `roles/nova-cell/tasks/upgrade.yml:1-16`); a restart handler pulls a missing
+  (`roles/nova/tasks/upgrade.yml:1-54`, `roles/nova-cell/tasks/upgrade.yml:1-14`); a restart handler pulls a missing
   image just before it stops the old container (`module_utils/kolla_docker_worker.py:353-361`) [CODE]. Run
   `kolla-ansible pull` first.
 
@@ -196,7 +196,7 @@ a run and what stays open; the two service cards follow them.
 - [Nova deep dive §5](nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special), "nova-libvirt: why its restart is
   special": what the code shows about the container is [CODE]: `pid_mode: host` and `cgroupns_mode: host`
   (`roles/nova-cell/defaults/main.yml:8-9`), state on named volumes (`roles/nova-cell/defaults/main.yml:379-382`), a
-  start path that is passive towards running guests (kolla `docker/nova/nova-libvirt/extend_start.sh:1-16`), the 60 s
+  start path that is passive towards running guests (kolla `docker/nova/nova-libvirt/extend_start.sh:1-11`), the 60 s
   stop timeout of its systemd unit, and the restart handler's 5 retries (`roles/nova-cell/handlers/main.yml:109-113`).
   What happens to running VMs is [NOT AVAILABLE].
 - [Nova deep dive §6](nova-deep-dive.md#6-live-migration-resize-and-consoles), live migration, resize and consoles:
@@ -216,8 +216,8 @@ a run and what stays open; the two service cards follow them.
   `docker/nova/nova-conductor/extend_start.sh:9-12`); the online data migrations run only in the upgrade-only plays
   (`nova.yml:258-302`), and the images' `KOLLA_BOOTSTRAP` branches are not reached from the nova roles.
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": a nova-compute-only change restarts `nova_libvirt` and
-  `nova_ssh`; a scheduler-only change restarts `nova_api` [CODE] (`roles/nova-cell/tasks/check-containers.yml:2-22`,
-  `roles/nova/tasks/config.yml:64-82`; [Tags
+  `nova_ssh`; a scheduler-only change restarts `nova_api` [CODE] (`roles/nova-cell/tasks/check-containers.yml:2-19`,
+  `roles/nova/tasks/config.yml:58-73`; [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
   holds in 2024.1 [CODE]. Both values reach the module through `docker_common_options` (`group_vars/all.yml:145-156`),
@@ -241,7 +241,7 @@ a run and what stays open; the two service cards follow them.
   `nova.yml:39`); a play's restarts follow host-pattern order, computes before conductors in the nova-cell play
   (`nova.yml:127-134`) [CODE].
 - [F13](../reference/findings.md#f13), "The Nova deploy order" puts nova-compute before OVS and the Neutron agents on
-  new computes (`site.yml:609`, `site.yml:607-620`) [CODE]; [NOT AVAILABLE] whether instances can be scheduled on such a
+  new computes (`site.yml:669`, `site.yml:607-620`) [CODE]; [NOT AVAILABLE] whether instances can be scheduled on such a
   compute before the later plays finish.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": Nova's bootstrap
   containers run with `KOLLA_UPGRADE` (schema sync, no online data migrations outside `upgrade`) [CODE], as in Q14
@@ -249,7 +249,7 @@ a run and what stays open; the two service cards follow them.
 - [F16](../reference/findings.md#f16), new in 2024.1: the first 2024.1 check of a Nova container whose unit 2023.1 wrote
   reports drift, and on a compute loop-notify then restarts `nova_compute`, `nova_libvirt` and `nova_ssh` together
   (`module_utils/kolla_systemd_worker.py:154-167`, `module_utils/kolla_container_worker.py:58-65`,
-  `roles/nova-cell/tasks/check-containers.yml:2-22`) [CODE].
+  `roles/nova-cell/tasks/check-containers.yml:2-19`) [CODE].
 - [F17](../reference/findings.md#f17), new in 2024.1: quorum queues on by default change every Nova `nova.conf` [CODE];
   what oslo.messaging does with existing classic queues is [NOT AVAILABLE].
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `masakari`, which names
@@ -269,7 +269,7 @@ a run and what stays open; the two service cards follow them.
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 5, 10, 11 and 18: Nova's online data
   migrations never run outside `upgrade` [CODE]; one `chown` per file of `/var/lib/nova` on computes on every
   `COPY_ALWAYS` start (`roles/nova-cell/templates/nova-compute.json.j2:90-94`; kolla
-  `docker/base/set_configs.py:379-386`) [CODE]; nova-libvirt's start path is passive, and VM survival is decided on the
+  `docker/base/set_configs.py:395-402`) [CODE]; nova-libvirt's start path is passive, and VM survival is decided on the
   stop path [CODE for the start path; NOT AVAILABLE for survival]; SSH host keys of `nova_ssh` change on every recreate,
   since `/etc/ssh` is on none of its volumes (`roles/nova-cell/defaults/main.yml:384-391`) [CODE].
 

@@ -42,7 +42,7 @@ around a run and what stays open; the service card follows them.
 >   `templates/haproxy/haproxy_main.cfg.j2:13`).
 > - **Certificates:** the PEM files now live in `/etc/haproxy/certificates/`, owned by `haproxy`, and are copied only
 >   without Let's Encrypt (`roles/loadbalancer/templates/haproxy/haproxy.json.j2:21-44`,
->   `roles/loadbalancer/tasks/config.yml:211-247`); with TLS on and no PEM file, `haproxy_run.sh` first writes a
+>   `roles/loadbalancer/tasks/config.yml:187-221`); with TLS on and no PEM file, `haproxy_run.sh` first writes a
 >   one-day self-signed certificate (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:3-36`). The haproxy
 >   container always mounts `letsencrypt_certificates:/etc/haproxy/certificates`
 >   (`roles/loadbalancer/defaults/main.yml:121`), so its definition differs from a 2023.1 one.
@@ -53,7 +53,7 @@ around a run and what stays open; the service card follows them.
 > - **Single external frontend** (`haproxy_single_external_frontend`, default `false`, `group_vars/all.yml:1050`): one
 >   `external_frontend` on the external VIP routes by `Host` header through `/etc/haproxy/external-frontend-map`
 >   (`roles/loadbalancer/templates/haproxy/haproxy_external_frontend.cfg.j2:3-12`, written by
->   `roles/loadbalancer/tasks/config.yml:162-175`); each service adds its block to the map
+>   `roles/loadbalancer/tasks/config.yml:143-155`); each service adds its block to the map
 >   (`roles/haproxy-config/tasks/main.yml:25-53`) and skips its own external HTTP frontend
 >   (`roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:148-152`). Every `<svc>_public_port` now
 >   depends on it (e.g. `group_vars/all.yml:343`).
@@ -66,7 +66,7 @@ around a run and what stays open; the service card follows them.
 > - **Keepalived:** the image's `check_alive.sh` lost its fallback HAProxy socket test (kolla
 >   `docker/keepalived/check_alive.sh:9-33`); the check scripts are still one per enabled service, never for
 >   `keepalived` or `haproxy-ssh`, and the removal task now runs only with `keepalived_track_script_enabled`
->   (`roles/loadbalancer/tasks/config.yml:74-111`).
+>   (`roles/loadbalancer/tasks/config.yml:64-99`).
 > - **Handlers:** the same staged dance as 2023.1, with `kolla_container` instead of `kolla_docker`, plus a last
 >   `Restart haproxy-ssh container` (`roles/loadbalancer/handlers/main.yml:331-345`).
 
@@ -120,7 +120,7 @@ around a run and what stays open; the service card follows them.
 - **First 2024.1 run on a 2023.1 cloud:** expect the restart handlers. The haproxy container definition gained a volume
   (`roles/loadbalancer/defaults/main.yml:121`), and `compare_container` also reports a unit file written by 2023.1
   ([F16](../reference/findings.md#f16)); `check-containers.yml` then notifies `Restart <name> container` for each
-  container (`roles/loadbalancer/tasks/check-containers.yml:2-18`), which starts the staged sequence below for
+  container (`roles/loadbalancer/tasks/check-containers.yml:2-15`), which starts the staged sequence below for
   haproxy and keepalived [CODE].
 - [R8](../risk/risk-register.md#r8), the restart order, still staged in 2024.1. Handlers run in their definition order,
   and each `listen`s to `Restart haproxy container`, `Restart proxysql container` or `Restart keepalived container`
@@ -172,20 +172,20 @@ around a run and what stays open; the service card follows them.
   §5](../concepts/kolla-images.md#5-per-image-start-behaviour)); only Let's Encrypt certificates are reloaded without a
   restart (above). Stale `services.d` files are still never removed (`haproxy-config` only templates,
   `roles/haproxy-config/tasks/main.yml:2-23`; the only removal is `mariadb.cfg` when ProxySQL is enabled,
-  `roles/loadbalancer/tasks/config.yml:60-72`); keepalived priority still comes from inventory order; `upgrade` is
+  `roles/loadbalancer/tasks/config.yml:51-62`); keepalived priority still comes from inventory order; `upgrade` is
   still the `deploy` task flow, now preceded by the exporter removal (`roles/loadbalancer/tasks/upgrade.yml:21`).
   Status: [CODE].
 - **New stale files in 2024.1:** turning `haproxy_single_external_frontend` off leaves
   `services.d/external-frontend.cfg` in place (it is only templated when the option is on,
-  `roles/loadbalancer/tasks/config.yml:162-175`), and `haproxy_run.sh` loads every file of `services.d`
-  (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38-40`); a disabled service's block also stays in
+  `roles/loadbalancer/tasks/config.yml:143-155`), and `haproxy_run.sh` loads every file of `services.d`
+  (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`); a disabled service's block also stays in
   `external-frontend-map` (`blockinfile` runs only for enabled services, `roles/haproxy-config/tasks/main.yml:47-51`).
   Status: [CODE].
 - **Single external frontend, two points to check before enabling it** [CODE]: the map is copied into the container
   only when external TLS is on and Let's Encrypt is off (`roles/loadbalancer/templates/haproxy/haproxy.json.j2:21-28`),
   while the frontend always reads `/etc/haproxy/external-frontend-map`
   (`roles/loadbalancer/templates/haproxy/haproxy_external_frontend.cfg.j2:11`); and the frontend binds
-  `haproxy_external_single_frontend_public_port` (role default `"443"`, `roles/loadbalancer/defaults/main.yml:192`,
+  `haproxy_external_single_frontend_public_port` (role default `"443"`, `roles/loadbalancer/defaults/main.yml:195`,
   used at `haproxy_external_frontend.cfg.j2:10`) while the endpoints use `haproxy_single_external_frontend_public_port`
   (`443` with external TLS, else `80`, `group_vars/all.yml:1051`). How HAProxy behaves without the map file, and
   whether the two ports disagree in a working setup without TLS, is [NOT AVAILABLE].
@@ -201,7 +201,7 @@ around a run and what stays open; the service card follows them.
   holds in 2024.1; containers stop through their systemd unit with `docker_graceful_timeout`
   ([R24](../risk/risk-register.md#r24)) [CODE]. Still [NOT AVAILABLE]: whether services started by a shell wrapper that
   does not `exec` them (e.g. `neutron-l3-agent`, `haproxy`: `haproxy_run.sh` ends in `xargs /usr/sbin/haproxy`,
-  `roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38-40`) receive SIGTERM at all.
+  `roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`) receive SIGTERM at all.
 - [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally
   notable behaviour", read against 2024.1: any change means a full restart of haproxy, never a reload, staged backups
   first and VIP holder last (R8 above); whether a haproxy restart causes VIP failover or a VIP outage is [NOT
@@ -217,7 +217,7 @@ around a run and what stays open; the service card follows them.
   required; precedence. New in 2024.1: the map block per service (above).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 15: the VIP follows the HAProxy stats
   socket, and the ProxySQL admin socket when ProxySQL is enabled (one `check_alive_<service>.sh` per enabled service,
-  `roles/loadbalancer/tasks/config.yml:93-111`; `vrrp_script` with `interval 2`, `fall 2`, `rise 10`,
+  `roles/loadbalancer/tasks/config.yml:82-99`; `vrrp_script` with `interval 2`, `fall 2`, `rise 10`,
   `keepalived.conf.j2:1-8`) [CODE]. Changed in 2024.1: with no script under `/checks`, `check_alive.sh` no longer
   tests the HAProxy socket and reaches its end without a failing check (kolla `docker/keepalived/check_alive.sh:9-33`).
   With `keepalived_track_script_enabled: false` there is no `vrrp_script` at all

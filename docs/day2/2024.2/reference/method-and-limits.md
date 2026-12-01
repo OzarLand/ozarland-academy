@@ -53,10 +53,10 @@ documentation that the code does not confirm. Each conclusion is labelled with i
 
 | Source | Version |
 |---|---|
-| kolla-ansible | tag `2024.1-eom` (18.x series, commit `890396f`); `openstack_release: "2024.1"` (`group_vars/all.yml:679`) |
+| kolla-ansible | tag `2024.1-eom` (18.x series, commit `890396f`); `openstack_release: "2024.1"` (`group_vars/all.yml:798`) |
 | kolla (image repository) | tag `2024.1-eom` (commit `ed7a36a`) |
 | ansible-collection-kolla | tag `2024.1-eom` (commit `82a0f5c`); kolla-ansible's `requirements.yml:5` pins the `stable/2024.1` branch |
-| ansible-core | 2.16.20. `tools/kolla-ansible:10-11` accepts 2.15 to 2.16; only 2.16.20 was read, so whether 2.15 behaves the same is [NOT AVAILABLE] |
+| ansible-core | 2.16.20. `requirements.txt:14` accepts 2.15 to 2.16; only 2.16.20 was read, so whether 2.15 behaves the same is [NOT AVAILABLE] |
 
 Changed from 2023.1: the 2023.1 study read the `2023.1-eol` tags (kolla-ansible commit `4891a21`, kolla `de82941`,
 collection pinned to `unmaintained/2023.1`) and ansible-core 2.14.18. The 2023.1 sources (kolla-ansible, kolla and
@@ -114,11 +114,11 @@ between the two releases was made.
 - **The depth of reading varies.** The core services are traced in the pages of the study other than the fact sheets;
   the other roles are covered by the [fact sheets](factsheets/index.md) only.
 - **Only one ansible-core version was read.** Kolla-Ansible 2024.1 also accepts ansible-core 2.15
-  (`tools/kolla-ansible:10-11`); its behaviour is [NOT AVAILABLE]. Nothing can be said from code about what changed in
+  (`requirements.txt:14`); its behaviour is [NOT AVAILABLE]. Nothing can be said from code about what changed in
   ansible-core itself between 2.14 and 2.16, since 2.14.18 was not on disk.
 - **The galaxy collections were not on disk.** Only ansible-collection-kolla (`openstack.kolla`) was read and put on
   the collections path. When the `ansible` package is not installed, `kolla-ansible install-deps` also installs
-  `requirements-core.yml` (`tools/kolla-ansible:131-138`), which pins galaxy collections such as `community.docker <4`
+  `requirements-core.yml` (`kolla_ansible/ansible.py:307-318`), which pins galaxy collections such as `community.docker <4`
   and `containers.podman <2` (`requirements-core.yml:18-23`). Their modules were not read, so what they do is
   [NOT AVAILABLE].
 - **The kolla image sources were read, not built or run.** From the kolla `2024.1-eom` repository: the base start path

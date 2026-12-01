@@ -105,7 +105,7 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 kolla-ansible -i multinode -t keystone reconfigure
 ```
 
-`reconfigure` sets `kolla_action=reconfigure` and `kolla_serial` (`tools/kolla-ansible:529-531`).
+`reconfigure` sets `kolla_action=reconfigure` and `kolla_serial` (`kolla_ansible/cli/commands.py:118-130`).
 
 - **Scope:**
   - loadbalancer play: keystone frontend only, on the loadbalancer hosts (`site.yml:105-120`; keystone include
@@ -125,7 +125,7 @@ kolla-ansible -i multinode -t keystone reconfigure
     [§3](#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure));
   - per host (loop-notify): on each keystone host where any keystone container drifted, all keystone containers of
     that host restart (`keystone`, `keystone_ssh` and `keystone_fernet`, all three `enabled: true` unconditionally,
-    `roles/keystone/defaults/main.yml:6, :34, :47`; `roles/keystone/tasks/check-containers.yml:2-17`). Hosts without
+    `roles/keystone/defaults/main.yml:6, :34, :47`; `roles/keystone/tasks/check-containers.yml:2-14`). Hosts without
     drift do not restart. Drifted hosts restart in parallel, unless `ANSIBLE_SERIAL` is set (default 0,
     `tools/kolla-ansible:296, :531`; the keystone play reads `serial: '{{ kolla_serial|default("0") }}'`,
     `site.yml:486`), so without it a change common to all hosts (globals, `keystone.conf`, a new image) restarts
@@ -207,7 +207,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
 **First 2024.1 run on a cloud deployed by 2023.1** [CODE]:
 
 - If `kolla-ansible upgrade` has not reached the service, its image changes: `openstack_release` defaults to `2024.1`
-  (`group_vars/all.yml:679-681`), the check compares the image (`module_utils/kolla_container_worker.py:75`), and the
+  (`group_vars/all.yml:798-800`), the check compares the image (`module_utils/kolla_container_worker.py:75`), and the
   handler recreates the container on the 2024.1 image (`module_utils/kolla_docker_worker.py:353-361`), through the
   deploy path, without the role's upgrade tasks (e.g. `roles/keystone/tasks/upgrade.yml:23-31`). Upgrade it first.
 - Every container whose unit no 2024.1 run has recreated or restarted yet drifts: `compare_container` also compares
@@ -256,13 +256,13 @@ For an API service such as keystone, glance, cinder, heat or placement:
     echo $?` in each `<svc>` container (without `-u root` it exits 2 in images that run as a service user, e.g.
     glance-api; [Kolla images §3.4](../concepts/kolla-images.md#34-running-it-by-hand-needs-root)) and diff the frontend
     against the copy;
-  - **caveat on `genconfig`** [CODE]: `genconfig` runs with `kolla_action=config` (`tools/kolla-ansible:557-559`), for
+  - **caveat on `genconfig`** [CODE]: `genconfig` runs with `kolla_action=config` (`kolla_ansible/cli/commands.py:103-115`), for
     which the loadbalancer block also runs (`site.yml:326`) and writes `services.d/<svc>*.cfg`
     (`roles/haproxy-config/tasks/main.yml:2-23`), while every loadbalancer restart handler is skipped
     (`roles/loadbalancer/handlers/main.yml:16-17` and the same condition on each handler). In the following `-t <svc>
     reconfigure` the template task finds the file already written and notifies nothing, and the loadbalancer
     check-containers task, which would see the difference through `kolla_set_configs --check`
-    (`roles/loadbalancer/tasks/check-containers.yml:2-18`; `services.d/` is copied into the container,
+    (`roles/loadbalancer/tasks/check-containers.yml:2-15`; `services.d/` is copied into the container,
     `roles/loadbalancer/templates/haproxy/haproxy.json.j2:17-18`), does not run under a service tag. So the new
     frontend reaches HAProxy only through a `-t haproxy reconfigure` (or a run without tags). The service containers
     are not affected: their check-containers task does run;

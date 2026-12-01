@@ -89,7 +89,7 @@ kolla-ansible -i multinode prune-images --yes-i-really-really-mean-it
 ```
 
 - The command refuses to run without `--yes-i-really-really-mean-it` and runs `prune-images.yml`
-  (`tools/kolla-ansible:565-576`) [CODE].
+  (`kolla_ansible/cli/commands.py:341-360`) [CODE].
 - The playbook imports `gather-facts.yml`, then applies the role `prune-images` to the `baremetal` hosts, with
   `serial: kolla_serial` (default `"0"`, one batch: the CLI does not pass `kolla_serial` for this command) and
   `max_fail_percentage` (`prune-images.yml:1-13`) [CODE]. `baremetal` holds the control, network, compute, storage
@@ -107,7 +107,7 @@ kolla-ansible -i multinode prune-images --yes-i-really-really-mean-it
 - [NOT AVAILABLE] What either prune removes exactly: whether only dangling images go, and so whether the images of the
   previous release are kept after an upgrade, is the behaviour of the `community.docker` collection and of Podman, which
   are not in these sources. The kolla-ansible docs call the command a prune of "orphaned Docker images"
-  (`doc/source/user/operating-kolla.rst:256-257`). `tools/cleanup-images --image-version <value>` removes, on the host
+  (`doc/source/user/operating-kolla.rst:253-254`). `tools/cleanup-images --image-version <value>` removes, on the host
   where it runs, the images whose `kolla_version` label equals that value (`tools/cleanup-images:75-78, :94`); which
   value the images carry is [NOT AVAILABLE] here.
 
@@ -144,16 +144,16 @@ container that no 2024.1 run has created, recreated or restarted yet is reported
 |---|---|---|---|
 | Same tag, rebuilt image, `deploy` without `pull` | nobody (image already present) | nothing | the local tag still resolves to the image the container runs (`module_utils/kolla_docker_worker.py:71-79, :107-122`; Podman `module_utils/kolla_podman_worker.py:257-270, :317-335`) |
 | `-t nova pull` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because `common` is a separate play tagged `common` and no role declares it as a dependency (no `roles/*/meta` in 2024.1) | nothing | `site.yml:88-103`, `nova.yml:103-122, :125-147`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-18` (no `notify`) |
-| `-t nova deploy` after that pull (only the nova-compute image rebuilt) | – | nova_compute **recreated**, nova_libvirt + nova_ssh **restarted** on every compute | recreate if the container differs, else restart (`module_utils/kolla_docker_worker.py:341-363`); the check loop notifies `Restart <item> container` (`roles/nova-cell/tasks/check-containers.yml:2-22`); [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
+| `-t nova deploy` after that pull (only the nova-compute image rebuilt) | – | nova_compute **recreated**, nova_libvirt + nova_ssh **restarted** on every compute | recreate if the container differs, else restart (`module_utils/kolla_docker_worker.py:341-363`); the check loop notifies `Restart <item> container` (`roles/nova-cell/tasks/check-containers.yml:2-19`); [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | New `openstack_tag`, `pull` | every host: 10 images per compute, 23 per controller, 11 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:60-109`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults (e.g. `roles/mariadb/defaults/main.yml:42-45, :132` for `mariadb_clustercheck`); [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
-| New `openstack_tag`, `deploy` | the fluentd image (common config step) and the rabbitmq image (version check) are pulled lazily if `pull` was not run; the others in the handlers | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, MariaDB (33 % batches), RabbitMQ (33 % batches)… | `openstack_tag` is built from `openstack_release` (`group_vars/all.yml:679-682`) and every `<svc>_tag` defaults to it (e.g. `roles/nova/defaults/main.yml:106`); `module_utils/kolla_docker_worker.py:107-122`; `roles/mariadb/handlers/main.yml:56-63` + `mariadb.yml:18-35`, `roles/rabbitmq/handlers/main.yml:2-6` + `rabbitmq.yml:30-49`; `roles/common/tasks/config.yml:42-51`, `roles/rabbitmq/tasks/version-check.yml:19-37` |
+| New `openstack_tag`, `deploy` | the fluentd image (common config step) and the rabbitmq image (version check) are pulled lazily if `pull` was not run; the others in the handlers | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, MariaDB (33 % batches), RabbitMQ (33 % batches)… | `openstack_tag` is built from `openstack_release` (`group_vars/all.yml:798-801`) and every `<svc>_tag` defaults to it (e.g. `roles/nova/defaults/main.yml:106`); `module_utils/kolla_docker_worker.py:107-122`; `roles/mariadb/handlers/main.yml:56-63` + `mariadb.yml:18-35`, `roles/rabbitmq/handlers/main.yml:2-6` + `rabbitmq.yml:30-49`; `roles/common/tasks/config.yml:42-51`, `roles/rabbitmq/tasks/version-check.yml:19-37` |
 
-Image counts per host [CODE] (defaults of `group_vars/all.yml:718-839`, groups of `inventory/multinode`); they are the
+Image counts per host [CODE] (defaults of `group_vars/all.yml:837-958`, groups of `inventory/multinode`); they are the
 same as in 2023.1:
 
 - compute (10): fluentd, kolla_toolbox, cron; iscsid (`roles/iscsi/defaults/main.yml:62-67`, Cinder/LVM);
   nova_libvirt, nova_ssh, nova_compute; openvswitch_db, openvswitch_vswitchd; neutron_openvswitch_agent;
-- network node (11): fluentd, kolla_toolbox, cron; haproxy, keepalived (`proxysql` off, `group_vars/all.yml:839`;
+- network node (11): fluentd, kolla_toolbox, cron; haproxy, keepalived (`proxysql` off, `group_vars/all.yml:958`;
   the new `haproxy_ssh` only with `enable_letsencrypt`, off by default: `roles/loadbalancer/defaults/main.yml:29-36`,
   `group_vars/all.yml:915`); openvswitch_db, openvswitch_vswitchd; neutron_openvswitch_agent, neutron_dhcp_agent,
   neutron_l3_agent, neutron_metadata_agent;

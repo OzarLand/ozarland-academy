@@ -42,7 +42,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - [Command quick lookup by tag](../operations/command-quick-lookup.md), row `-t openvswitch reconfigure`: hosts touched
   with the default inventory: network and all computes (the `openvswitch` group, `inventory/multinode:105-108`); can
   restart `openvswitch_db` and `openvswitch_vswitchd` when the check detects drift, and `openvswitch_vswitchd` when
-  post-config reports a change (`roles/openvswitch/tasks/check-containers.yml:2-18`, `post-config.yml:22-23`) [CODE].
+  post-config reports a change (`roles/openvswitch/tasks/check-containers.yml:2-15`, `post-config.yml:22-23`) [CODE].
 
 ### Impact and risk
 
@@ -95,7 +95,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
     interface, and what setting `fail_mode` does to an existing bridge, is [NOT AVAILABLE].
 - **Image changes and upgrade:** an OVS image change makes `Check openvswitch containers` report drift on every
   `openvswitch` host of the batch, and the handlers recreate the containers there; with the default `kolla_serial` of
-  `0` the batch is the whole group (`check-containers.yml:2-18`, `site.yml:607-620`) [CODE]. `kolla-ansible upgrade`
+  `0` the batch is the whole group (`check-containers.yml:2-15`, `site.yml:607-620`) [CODE]. `kolla-ansible upgrade`
   and `reconfigure` pass `ANSIBLE_SERIAL` as `kolla_serial` (`tools/kolla-ansible:296, :522, :531`), so
   `ANSIBLE_SERIAL=<n> kolla-ansible -t openvswitch upgrade`, or `--limit` batches, bound how many hosts are recreated in
   one batch [CODE]. Whether VM networking is interrupted on every compute at the same time is [NOT AVAILABLE] ([Update
@@ -111,7 +111,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
   `docker/openvswitch/openvswitch-db-server/Dockerfile.j2:8`, `extend_start.sh:3-10`). Kolla-Ansible's
   `start-ovsdb-server`, unchanged, repeats the test before it runs `ovsdb-server`
   (`roles/openvswitch/templates/start-ovsdb-server.j2:5-11`;
-  command `start-ovsdb-server 127.0.0.1`, `openvswitch-db-server.json.j2:2`) [CODE]. What a failed conversion does
+  command `start-ovsdb-server 127.0.0.1`, `openvswitch-db-server.json.j2:2-3`) [CODE]. What a failed conversion does
   to the start is [NOT AVAILABLE].
 - **Log ownership, new in the 2024.1 image:** every OVS container start runs `chown -R openvswitch:openvswitch
   /var/log/kolla/openvswitch` (kolla `docker/openvswitch/openvswitch-base/extend_start.sh:10`), and the db and
@@ -122,7 +122,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - **Podman only, new in 2024.1:** config-host creates `/run/openvswitch` on the host when `kolla_container_engine` is
   `podman` (`roles/openvswitch/tasks/config-host.yml:12-20`); the optional `ovs-vsctl` host wrapper
   (`openvswitch_ovs_vsctl_wrapper_enabled`, default `false`) now execs through `kolla_container_engine`
-  (`roles/openvswitch/templates/ovs-vsctl.j2:3`, `tasks/config.yml:56-67`, `defaults/main.yml:99`) [CODE].
+  (`roles/openvswitch/templates/ovs-vsctl.j2:3`, `tasks/config.yml:22-32`, `defaults/main.yml:99`) [CODE].
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row
   `openvswitch`: safe on its own "yes if unchanged"; prerequisite: the `openvswitch` kernel module, loaded and
   persisted by config-host (`config-host.yml:2-7`) [CODE].
@@ -162,7 +162,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: the OVS images have no one-shot
   branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in kolla `docker/openvswitch/*`, grep).
 - [F13](../reference/findings.md#f13), "The Nova deploy order" still puts nova-compute before OVS and the Neutron
-  agents on new computes (`site.yml:609` imports `nova.yml` before the openvswitch play at `:611`) [CODE]; [NOT
+  agents on new computes (`site.yml:669` imports `nova.yml` before the openvswitch play at `:611`) [CODE]; [NOT
   AVAILABLE] whether instances can be scheduled on such a compute before the later plays finish.
 - [fact sheet A §6.8](../reference/factsheets/a-infra-lb-ovn.md#68-operationally-notable), "Operationally notable" for
   the `ovs-dpdk` role (no fact sheet covers `openvswitch`): a restart of `ovsdpdk_db` notifies, among others, `Restart

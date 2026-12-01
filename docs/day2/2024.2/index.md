@@ -148,11 +148,11 @@ of the study](reference/method-and-limits.md)).
 
 | Component | Version |
 |---|---|
-| OpenStack release | 2024.1 (`openstack_release: "2024.1"`, `group_vars/all.yml:679`) |
+| OpenStack release | 2024.1 (`openstack_release: "2024.1"`, `group_vars/all.yml:798`) |
 | Kolla-Ansible | 18.x series, the 2024.1 series: tag `2024.1-eom`, commit `890396f` |
 | Kolla (images) | tag `2024.1-eom` of `openstack/kolla`, commit `ed7a36a` |
 | ansible-collection-kolla | tag `2024.1-eom`, commit `82a0f5c` (`requirements.yml` pins `stable/2024.1`, `requirements.yml:5`) |
-| Ansible | ansible-core 2.16.20 (`tools/kolla-ansible:10-11` accepts 2.15 to 2.16) |
+| Ansible | ansible-core 2.16.20 (`requirements.txt:14` accepts 2.15 to 2.16) |
 
 - **Source code only.** The study rests only on reading source code: kolla-ansible `2024.1-eom`, the kolla image
   repository `2024.1-eom`, ansible-collection-kolla `2024.1-eom` and the ansible-core 2.16.20 source. The only Ansible

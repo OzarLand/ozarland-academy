@@ -100,12 +100,12 @@ kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[0:9]'
 kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19]'
 ```
 
-- `genconfig` runs the playbooks with `kolla_action=config` (`tools/kolla-ansible:557-560`), and `deploy-containers`
-  with `kolla_action=deploy-containers` (`tools/kolla-ansible:499-502`). Neither sets `kolla_serial`.
+- `genconfig` runs the playbooks with `kolla_action=config` (`kolla_ansible/cli/commands.py:103-115`), and `deploy-containers`
+  with `kolla_action=deploy-containers` (`kolla_ansible/cli/commands.py:232-243`). Neither sets `kolla_serial`.
 - `deploy-containers` runs only `check-containers.yml` and the handlers it notifies [CODE
   `roles/nova-cell/tasks/deploy-containers.yml:2`]. These restart each container with drift written by `genconfig`
   and, by loop-notify, the other containers of that role on the same host: the nova-cell check is one looped task whose
-  `notify` names `Restart {{ item.key }} container` (`roles/nova-cell/tasks/check-containers.yml:2-22`), and
+  `notify` names `Restart {{ item.key }} container` (`roles/nova-cell/tasks/check-containers.yml:2-19`), and
   ansible-core 2.16.20 saves the notifications of every item of a looped task once the task as a whole is changed
   (`lib/ansible/plugins/strategy/__init__.py:640-653`) [CODE; [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)].
@@ -134,7 +134,7 @@ kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19
   nova-cell play targets `nova-conductor`, `nova-novncproxy`, `nova-serialproxy` and `nova-spicehtml5proxy` as well
   as `compute` (`nova.yml:125-134`). Include them in a batch too, or the drift stays pending there.
 - **New in 2024.1, first run after the code update:** nova-cell now writes a `hostnqn` file for nova-compute
-  (`roles/nova-cell/tasks/config.yml:203-216`) and lists it in `config_files` without `optional`
+  (`roles/nova-cell/tasks/config.yml:186-197`) and lists it in `config_files` without `optional`
   (`roles/nova-cell/templates/nova-compute.json.j2:59-63`). On a compute whose nova_compute container was created by
   2023.1 code, that file is not in the container yet, so the first 2024.1 check reports drift there even if you
   changed nothing else.
@@ -147,9 +147,9 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
 ```
 
 - `ANSIBLE_SERIAL` reaches the plays only for `reconfigure` and `upgrade`, as `kolla_serial`
-  (`tools/kolla-ansible:522`, `tools/kolla-ansible:531`); it defaults to 0, i.e. no batching
-  (`tools/kolla-ansible:296`). Those `-e kolla_serial=…` options are added after your own `-e` options
-  (`tools/kolla-ansible:366-368`), so for these two actions use the environment variable. Plays that set
+  (`kolla_ansible/cli/commands.py:265`, `kolla_ansible/cli/commands.py:126`); it defaults to 0, i.e. no batching
+  (`kolla_ansible/cli/commands.py:20`). Those `-e kolla_serial=…` options are added after your own `-e` options
+  (`kolla_ansible/ansible.py:53-60,261-263`), so for these two actions use the environment variable. Plays that set
   `serial: '{{ kolla_serial|default("0") }}'` run in batches of 10 hosts: gather-facts, common, the `loadbalancer`
   play, all nova plays and almost every service play (`gather-facts.yml:11`, `gather-facts.yml:40`, `site.yml:95`,
   `site.yml:110`, `nova.yml:140`).
@@ -247,7 +247,7 @@ New in 2024.1 [CODE]:
    (`group_vars/all.yml:1237`, `group_vars/all.yml:946`), its tasks make 4
    remote module invocations (`setup` and 3 `compare_container`: nova-libvirt, nova-ssh, nova-compute) plus the
    delegated fact loop (`gather-facts.yml:19-25`, `gather-facts.yml:49-61`;
-   `roles/nova-cell/tasks/check-containers.yml:2-22`). **Still holds in 2024.1:** roles have no `meta` dependency and
+   `roles/nova-cell/tasks/check-containers.yml:2-19`). **Still holds in 2024.1:** roles have no `meta` dependency and
    common runs only in its own play, tagged `common` (`site.yml:88-103`) ([Compute scaling
    §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). No
    bootstrap, no Keystone registration and no haproxy work run (`roles/nova-cell/tasks/deploy-containers.yml:2`,

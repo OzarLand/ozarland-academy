@@ -46,7 +46,7 @@ service card follows them.
 - **Who reads the membership** [CODE]: the templates or defaults of 27 roles loop over `groups['memcached']` (33 in
   2023.1; freezer, murano, sahara, senlin, solum and vitrage are gone). Example: `memcached_servers` in `neutron.conf`
   (`roles/neutron/templates/neutron.conf.j2:123`), which is rendered for the Open vSwitch agent too
-  (`roles/neutron/tasks/config.yml:87-122`).
+  (`roles/neutron/tasks/config.yml:77-110`).
 
 ### Evidence
 
@@ -69,7 +69,7 @@ service card follows them.
   ([F14](../reference/findings.md#f14), [Kolla images §3.2](../concepts/kolla-images.md#32-what-is-never-compared)).
   What follows for a change of one of these settings:
   1. A normal `deploy`/`reconfigure` applies it: the `config.json` template task reports changed and notifies
-     `Restart memcached container` (`roles/memcached/tasks/config.yml:13-26`). With `COPY_ALWAYS`, the restart runs
+     `Restart memcached container` (`roles/memcached/tasks/config.yml:13-24`). With `COPY_ALWAYS`, the restart runs
      `kolla_set_configs` again, which writes the new `command` to `/run_command`, and `kolla_start` executes it
      (kolla `docker/base/set_configs.py:302-316, :535-541`, `docker/base/start.sh:11-12, :24`).
   2. After a separate `genconfig` (`kolla_action=config`), the file is written but the handler is skipped
@@ -78,7 +78,7 @@ service card follows them.
      the next restart for another reason ([Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 1;
      [Predict and inspect a run](../operations/predict-a-run.md), row "See what will restart").
   3. What the check does see: the image, the volumes, the dimensions and the healthcheck, which are container
-     parameters compared by `compare_container` (`roles/memcached/tasks/check-containers.yml:2-17`,
+     parameters compared by `compare_container` (`roles/memcached/tasks/check-containers.yml:2-15`,
      `module_utils/kolla_container_worker.py:58-89`), plus the systemd unit text. The healthcheck is
      `healthcheck_listen memcached <memcached_port>` (`roles/memcached/defaults/main.yml:36-43`), so a port change also
      changes a compared parameter; a change of the connection limit or of the memory size does not.

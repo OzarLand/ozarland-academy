@@ -52,7 +52,7 @@ selects the manila include of the loadbalancer play (`site.yml:218-222`) [CODE].
      `share_name` (`roles/manila/defaults/main.yml:237-252`). `manila_enabled_backends` appends the enabled Ceph
      backends after the other ones (`:257`), so `enabled_share_backends` lists them last
      (`roles/manila/templates/manila-share.conf.j2:3`).
-  2. A sub-directory `manila-share/ceph` is created (`roles/manila/tasks/external_ceph.yml:2-14`). For each enabled
+  2. A sub-directory `manila-share/ceph` is created (`roles/manila/tasks/external_ceph.yml:2-12`). For each enabled
      Ceph backend, `<cluster>.conf` is now built by `merge_configs` from `/etc/kolla/config/manila/<cluster>.conf` and
      `/etc/kolla/config/manila/manila-share/<cluster>.conf` (`:16-29`; 2023.1 rendered one `ceph.conf` with
      `template`), and the keyring is read from `manila/<cluster>.client.manila.keyring` (`:31-42`;
@@ -64,7 +64,7 @@ selects the manila include of the loadbalancer play (`site.yml:218-222`) [CODE].
      `cephfs_cluster_name = <cluster>` (`manila-share.conf.j2:108-142`), so with the default cluster the paths inside
      the container stay `/etc/ceph/ceph.conf` and `/etc/ceph/ceph.client.manila.keyring`.
   4. Consequence for the first 2024.1 `deploy`, `reconfigure` or `upgrade` with a CephFS backend: the `config.json`
-     template task changes and notifies `Restart manila-share container` (`roles/manila/tasks/config.yml:43-54`), and
+     template task changes and notifies `Restart manila-share container` (`roles/manila/tasks/config.yml:40-48`), and
      each Ceph file task notifies the same handler when it writes a new file (`external_ceph.yml:26-27,39-40`). No task
      of the role removes the 2023.1 files `manila-share/ceph.conf` and `manila-share/ceph.client.manila.keyring` (no
      `state: absent` under `roles/manila/`); they stay in the config directory but are no longer listed in
@@ -107,7 +107,7 @@ selects the manila include of the loadbalancer play (`site.yml:218-222`) [CODE].
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
   6: CephFS secret on the command line on every deploy; policy copy has no `become`; service-instance password defaults
   to `manila`; neutron `host_in_groups` for manila-share are asymmetric (OVS: generic only; LB: any backend). In 2024.1
-  the CephFS point is still gone (see above); the other three still hold (`roles/manila/tasks/config.yml:101-112`,
+  the CephFS point is still gone (see above); the other three still hold (`roles/manila/tasks/config.yml:91-100`,
   `roles/manila/defaults/main.yml:209`, `roles/neutron/defaults/main.yml:36,60`) [CODE].
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item

@@ -14,7 +14,7 @@ playbook/role.
 Sources: kolla-ansible tag `2024.1-eom` (commit `890396f`), kolla `2024.1-eom` (commit `ed7a36a`). Paths that start
 with `ansible/`, `tools/`, `kolla_ansible/`, `releasenotes/` or `doc/` are relative to the kolla-ansible repository
 root; other kolla-ansible paths are relative to `ansible/`. Supported Ansible: ansible-core 2.15 to 2.16
-(`tools/kolla-ansible:10-11`); this sheet cites ansible-core 2.16.20, the only version read (2.15 is NOT AVAILABLE).
+(`requirements.txt:14`); this sheet cites ansible-core 2.16.20, the only version read (2.15 is NOT AVAILABLE).
 
 How the evidence was gathered:
 - **Code reading.** Every claim cites `path:line` in the 2024.1 trees.
@@ -71,15 +71,15 @@ Common mechanics that apply to every role below (all verified in code):
   `kolla_ensure_haproxy_latest_config` (kolla `docker/haproxy/haproxy/Dockerfile.j2:17,21`,
   `docker/haproxy/haproxy/ensure_latest_config.sh:5-14`), but kolla-ansible 2024.1 never calls it (grep finds no
   caller). The helper would not reload haproxy here anyway: it signals `haproxy-systemd-wrapper` (`:11`), which
-  `haproxy_run.sh` does not start (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38-40`). **New in 2024.1:**
+  `haproxy_run.sh` does not start (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`). **New in 2024.1:**
   with `enable_letsencrypt`, a renewed certificate is loaded into the running haproxy through its admin socket
   (`set ssl cert`, `commit ssl cert`) by the `haproxy_ssh` image's `update-haproxy-cert`, called over SSH by the lego
   container (kolla `docker/haproxy/haproxy-ssh/update-haproxy-cert.sh:23,50,123-125`,
   `docker/letsencrypt/letsencrypt-lego/sync-and-update-certificate.sh:83-89`). That path is outside the
   Kolla-Ansible handlers.
 - **`kolla_serial` is only set for two actions.** The CLI passes it only for `upgrade` and `reconfigure`
-  (`tools/kolla-ansible:522,531`), from `ANSIBLE_SERIAL`, which defaults to `0` = all hosts at once
-  (`tools/kolla-ansible:296`).
+  (`kolla_ansible/cli/commands.py:126,265`), from `ANSIBLE_SERIAL`, which defaults to `0` = all hosts at once
+  (`kolla_ansible/cli/commands.py:20`).
 - **New in 2024.1, `max_fail_percentage` on every play.** Each play in scope sets
   `max_fail_percentage: {{ <play>_max_fail_percentage | default(kolla_max_fail_percentage) | default(100) }}`
   (e.g. `ansible/site.yml:111-114`). It counts the failures of the current batch only: `PlaybookExecutor` runs
@@ -92,7 +92,7 @@ Common mechanics that apply to every role below (all verified in code):
   - In ansible-core 2.16 a notification is first saved per host by name (ansible-core 2.16.20
     `lib/ansible/plugins/strategy/__init__.py:648-668`, `lib/ansible/executor/play_iterator.py:648-652`) and
     resolved to handlers at the flush (`strategy/__init__.py:951-961`). A name reaches the handler of that exact name
-    and every handler that `listen`s to it (`strategy/__init__.py:511-567`). At a flush, every host walks the play's
+    and every handler that `listen`s to it (`strategy/__init__.py:510-559`). At a flush, every host walks the play's
     handler list in definition order and runs the handlers it was notified for (`play_iterator.py:198,424-443`); the
     linear strategy keeps the hosts on the same handler (`lib/ansible/plugins/strategy/linear.py:47-90`). A notify sent
     by a handler while handlers run is applied at once (`strategy/__init__.py:656-661`), so a handler defined later
@@ -117,7 +117,7 @@ Common mechanics that apply to every role below (all verified in code):
 | ovs-dpdk | `site.yml:622-635` | `openvswitch`, `&enable_openvswitch_True_enable_ovs_dpdk_True` (628-630) | role-level `ovs-dpdk` (637-639) | `kolla_serial` (631) |
 | ovn | two plays: `ovn-controller` `site.yml:637-649`, `ovn-db` `site.yml:651-665` | `ovn-controller` / `ovn-nb-db`, `ovn-northd`, `ovn-sb-db`; each `&enable_ovn_True` | role-level `[ovn, ovn-controller]` (652-653) / `[ovn, ovn-db]` (668-669) | `kolla_serial` (646, 662) |
 | service-cert-copy | no play. Imported from `<role>/tasks/copy-certs.yml` (38 roles, including `loadbalancer`) | caller's | caller's | caller's |
-| certificates | separate playbook `ansible/certificates.yml:1-11` (`kolla-ansible certificates`, `tools/kolla-ansible:546-549`) | `localhost` | none | none |
+| certificates | separate playbook `ansible/certificates.yml:1-11` (`kolla-ansible certificates`, `kolla_ansible/cli/commands.py:176-184`) | `localhost` | none | none |
 
 - **Every play in scope also sets `max_fail_percentage`** (default 100), e.g. `site.yml:111-114`, `:408-411`,
   `:632-635`, `:647-650`, `:663-666` (see common mechanics). The certificates play does not
@@ -139,7 +139,7 @@ Common mechanics that apply to every role below (all verified in code):
 ## 1. `haproxy` role (haproxy + keepalived)
 
 **Still holds in 2024.1:** this role is `loadbalancer` (`ansible/roles/loadbalancer/`). It runs `haproxy`, `keepalived`
-and, with `enable_proxysql` (default `no`, `group_vars/all.yml:839`), `proxysql`. **New in 2024.1:** with
+and, with `enable_proxysql` (default `no`, `group_vars/all.yml:958`), `proxysql`. **New in 2024.1:** with
 `enable_letsencrypt` (default `no`, `group_vars/all.yml:915`) it also runs `haproxy_ssh`. ProxySQL and `haproxy_ssh`
 are described here only where they change the haproxy/keepalived behaviour.
 
@@ -184,7 +184,7 @@ In 2024.1 the dict is `loadbalancer_services` (`roles/loadbalancer/defaults/main
   `enable_letsencrypt` (`roles/loadbalancer/defaults/main.yml:185`).
   - **Still holds in 2024.1:** the keepalived health check is rendered by kolla-ansible. `config.yml` writes one
     `check_alive_<service>.sh` per enabled haproxy/proxysql service into `/etc/kolla/keepalived/checks/`
-    (`roles/loadbalancer/tasks/config.yml:93-111`) and removes those of disabled services (74-91); both tasks now skip
+    (`roles/loadbalancer/tasks/config.yml:82-99`) and removes those of disabled services (74-91); both tasks now skip
     `haproxy-ssh` (86, 107) and run only with `keepalived_track_script_enabled` (83, 103). keepalived's `config.json`
     copies that directory to `/checks` (`templates/keepalived/keepalived.json.j2:10-15`). The haproxy check runs
     `echo "show info" | socat unix-connect:/var/lib/kolla/haproxy/haproxy.sock stdio`
@@ -224,7 +224,7 @@ In 2024.1 the dict is `loadbalancer_services` (`roles/loadbalancer/defaults/main
     sysctl role (`roles/sysctl/tasks/main.yml:2-5`).
   - Then `module-load` with `ip_vs` (20-25). This is loaded even when `enable_keepalived` is false, because it has no
     `when`.
-- **`roles/loadbalancer/tasks/check-containers.yml:2-18`.** `compare_container` for each enabled service, notifying
+- **`roles/loadbalancer/tasks/check-containers.yml:2-15`.** `compare_container` for each enabled service, notifying
   `"Restart {{ item.key }} container"`.
 
 ### 1.4 Config files generated (`ansible/roles/haproxy/tasks/config.yml`)
@@ -258,7 +258,7 @@ Inside the container:
   go to `/etc/haproxy/certificates/`, owned by `haproxy` (31-32, 39-40), the mount point of the
   `letsencrypt_certificates` named volume (1.2).
   - Oddity (code fact): `external-frontend.cfg` is written whenever `haproxy_single_external_frontend` is on
-    (`roles/loadbalancer/tasks/config.yml:162-175`) and reads `/etc/haproxy/external-frontend-map`
+    (`roles/loadbalancer/tasks/config.yml:143-155`) and reads `/etc/haproxy/external-frontend-map`
     (`templates/haproxy/haproxy_external_frontend.cfg.j2:11`), but the map is copied into the container only with
     external TLS and without Let's Encrypt (`haproxy.json.j2:21-28`). What haproxy does when the map file is absent is
     NOT AVAILABLE.
@@ -371,7 +371,7 @@ None.
   - Exception, new in 2024.1: a Let's Encrypt renewal is loaded through the admin socket by the letsencrypt containers,
     without a Kolla-Ansible restart (common mechanics).
   - NOT AVAILABLE: how long the outage lasts per run, and whether established connections are cut. From the code:
-    `haproxy_run.sh` does not `exec` haproxy (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38-40`), so
+    `haproxy_run.sh` does not `exec` haproxy (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`), so
     dumb-init's child is bash, not haproxy ([Kolla images §2.6](../../concepts/kolla-images.md#26-signals-and-pid-1)).
     Whether haproxy itself gets the SIGTERM of the engine stop is NOT AVAILABLE; a container still running after 60 s
     is killed.
@@ -395,13 +395,13 @@ None.
     keepalived sequence of 1.5. Whether that moves or flaps the VIP is NOT AVAILABLE.
 - **(D) Stale frontends are never removed.**
   - Nothing in the tree deletes files in `services.d`, except `mariadb.cfg` when ProxySQL is enabled
-    (`roles/loadbalancer/tasks/config.yml:60-72`); `haproxy-config` only templates and adds map blocks
+    (`roles/loadbalancer/tasks/config.yml:51-62`); `haproxy-config` only templates and adds map blocks
     (`roles/haproxy-config/tasks/main.yml:2-53`).
   - If a service is disabled (`enable_X: no`), its `include_role` is skipped (`when: enable_X`). The old
     `/etc/kolla/haproxy/services.d/X.cfg` stays and is loaded by `haproxy_run.sh` on the next restart.
   - The same is true for removed custom `node_custom_config/haproxy/services.d/*.cfg` files, for
     `external-frontend.cfg` after `haproxy_single_external_frontend` is turned off (its task is then skipped,
-    `config.yml:170-173`), and for a disabled service's block in `external-frontend-map` (the `blockinfile` task runs
+    `config.yml:151-153`), and for a disabled service's block in `external-frontend-map` (the `blockinfile` task runs
     only for enabled services, `roles/haproxy-config/tasks/main.yml:47-51`).
   - BUG/oddity (code fact).
 - **(E) `-t haproxy` also runs `common` on haproxy hosts.** **No longer holds (since 2023.1, still in 2024.1).** No
@@ -661,7 +661,7 @@ In 2024.1: `roles/memcached/defaults/main.yml:2-22`, unchanged from 2023.1.
 - **pull** = service-images-pull.
 - **stop** = service-stop.
 - **precheck** = `service-precheck` + free port on `api_interface_address:11211` when the container is absent
-  (`roles/memcached/tasks/precheck.yml:2-26`).
+  (`roles/memcached/tasks/precheck.yml:2-27`).
 - **check** = empty.
 - **config** = config.yml.
 - Loadbalancer part: `roles/memcached/tasks/loadbalancer.yml:2-7`, through the loadbalancer play (`site.yml:233-237`,
@@ -669,7 +669,7 @@ In 2024.1: `roles/memcached/defaults/main.yml:2-22`, unchanged from 2023.1.
 
 ### 3.4 Config files
 
-- **Only `/etc/kolla/memcached/config.json`** (`roles/memcached/tasks/config.yml:13-26`), which notifies
+- **Only `/etc/kolla/memcached/config.json`** (`roles/memcached/tasks/config.yml:13-24`), which notifies
   `Restart memcached container`.
 - No custom-override path (there is no config file).
 - The directory task has no group guard (`roles/memcached/tasks/config.yml:2-11`).
@@ -825,14 +825,14 @@ In 2024.1: `ovn_controller_services` (`roles/ovn-controller/defaults/main.yml:2-
   `ovn-sb-db`) (`roles/ovn-db/tasks/deploy.yml:2-22`).
 - **deploy-containers** = check-containers only (no setup-ovs, no cluster lookup or bootstrap, no explicit flush).
 - **pull**/**stop** use the generic roles (`stop.yml` uses `ovn_controller_services` / `ovn_db_services`).
-- **precheck**: ovn-db = free-port checks for 6641/6642 only (`roles/ovn-db/tasks/precheck.yml:2-32`);
+- **precheck**: ovn-db = free-port checks for 6641/6642 only (`roles/ovn-db/tasks/precheck.yml:2-33`);
   ovn-controller = empty. There is **no `service-precheck` group validation** in either role.
 - **check** = none. **config** = config.yml.
 
 **`setup-ovs.yml` runs on every deploy, reconfigure and upgrade of `ovn-controller`.** **Still holds in 2024.1:** each
 task runs an Ansible module inside the `kolla_toolbox` container (`kolla_toolbox` with `module_name:
 openvswitch_bridge` / `openvswitch_db`, with `container_engine`), whose result, `changed` included, is the inner
-module's (`library/kolla_toolbox.py:113-131,145-197`). The second task runs only on `ovn-controller` hosts (40):
+module's (`library/kolla_toolbox.py:113-131,145-199`). The second task runs only on `ovn-controller` hosts (40):
 
 | task (lines) | hosts | effect |
 |---|---|---|
@@ -844,7 +844,7 @@ module's (`library/kolla_toolbox.py:113-131,145-197`). The second task runs only
 
 ### 5.4 Config files
 
-Only `config.json` per service (`roles/ovn-controller/tasks/config.yml:15-26`, `roles/ovn-db/tasks/config.yml:15-26`),
+Only `config.json` per service (`roles/ovn-controller/tasks/config.yml:12-20`, `roles/ovn-db/tasks/config.yml:12-20`),
 which notifies `Restart <key> container`. There are no other files and no custom-override paths. The `config.json`
 files have a `command` and a `permissions` entry for the log directory, but no `config_files`
 (`roles/ovn-db/templates/ovn-nb-db.json.j2:1-10`, `roles/ovn-controller/templates/ovn-controller.json.j2:1-10`). The
@@ -938,7 +938,7 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
   on the one-time unit-text drift, or when a deploy/reconfigure rewrites its `config.json`, and hit **all computes and
   network nodes in parallel**. The OVN manifests have no `config_files` (`roles/ovn-db/templates/*.json.j2`,
   `roles/ovn-controller/templates/ovn-controller.json.j2`), so `kolla_set_configs --check` compares nothing and exits 0
-  (kolla `docker/base/set_configs.py:556-559,562-582`): a command-line change written by `genconfig` is applied
+  (kolla `docker/base/set_configs.py:581-584,587-608`): a command-line change written by `genconfig` is applied
   neither by `deploy-containers` nor by a later run, until the container restarts for another reason ([Kolla images
   §3](../../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
   - NOT AVAILABLE: whether this OVN release clears and re-installs OpenFlow flows on restart, and so whether there is
@@ -946,9 +946,9 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
     restart together.
   - NOT AVAILABLE: whether there is also an SB DB reconnect storm whose size scales with the number of computes.
 - **(D) Bootstrap cost scales with computes.** Each ovn-controller host runs 2 tasks, i.e. 10 `kolla_toolbox` module
-  invocations (1 bridge + 9 `external_ids` keys, `setup-ovs.yml:2-40`), on every deploy, reconfigure and upgrade, each
+  invocations (1 bridge + 9 `external_ids` keys, `setup-ovs.yml:2-42`), on every deploy, reconfigure and upgrade, each
   an `exec` of `ansible localhost -m <module>` in the `kolla_toolbox` container
-  (`library/kolla_toolbox.py:113-131,163-165`).
+  (`library/kolla_toolbox.py:113-131,163-167`).
   - NOT AVAILABLE: whether the `openvswitch_db`/`openvswitch_bridge` modules report changed on an unchanged host, and
     whether a changed `ovn_sb_connection` makes every chassis reconnect.
 - **(E) Gateway options are clobbered.**
@@ -1063,7 +1063,7 @@ Unchanged from 2023.1 (the only difference in the file is a comment spelling).
    `ovs_physical_port_policy == 'indexed'`.
 4. `Restart ovsdpdk-vswitchd container` (54-68).
 5. `Ensuring ovsdpdk bridges are properly setup named` (70-86). `init`, when the policy is `named` (the default,
-   `defaults/main.yml:54`).
+   `defaults/main.yml:56`).
 6. **`Wait for dpdk tunnel ip`** (88-92). `wait_for: host: <dpdk_tunnel_interface_address> timeout: 300 sleep: 5`, with
    **no port and no path**, and no `when`.
    - `wait_for` then just does `time.sleep(timeout)` (ansible-core 2.16.20 `lib/ansible/modules/wait_for.py:542-543`).
@@ -1106,7 +1106,7 @@ from handlers**, i.e. when `ovsdpdk-db` restarts. It is not re-asserted on a pla
   `loadbalancer`; new: `letsencrypt`).
 - Usually it is gated with `when: kolla_copy_ca_into_containers | bool or <svc>_enable_tls_backend | bool`, e.g.
   `ansible/roles/keystone/tasks/config.yml:38-40`.
-- **loadbalancer gates only on `kolla_copy_ca_into_containers`** (`roles/loadbalancer/tasks/config.yml:249-251`).
+- **loadbalancer gates only on `kolla_copy_ca_into_containers`** (`roles/loadbalancer/tasks/config.yml:223`).
 - memcached, ovn-controller, ovn-db and ovs-dpdk do **not** use it.
 
 ### 7.2 Tasks (`ansible/roles/service-cert-copy/tasks/main.yml`)
@@ -1151,7 +1151,7 @@ The loop is `with_dict: project_services | select_services_enabled_and_mapped_to
   `certificates_generate_libvirt` (2-6) (to obtain the API IPs of `tls-backend` hosts).
 - Then `hosts: localhost`, `roles: [certificates]` (8-11).
 - No serial, no tags, no `become`, no `max_fail_percentage`. It runs from `kolla-ansible certificates`
-  (`tools/kolla-ansible:546-549`).
+  (`kolla_ansible/cli/commands.py:176-184`).
 - The docs call it a "private test Certificate Authority" (`doc/source/admin/tls.rst:68-69`).
 
 ### 8.2 Flow (`ansible/roles/certificates/tasks/main.yml:2-6`)

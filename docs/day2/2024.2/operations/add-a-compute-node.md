@@ -30,7 +30,7 @@ kolla-ansible -i multinode deploy --limit compute501
 
 Details in [§2](#2-add-a-compute-node).
 
-- `bootstrap-servers` runs `ansible/kolla-host.yml` (`tools/kolla-ansible:485-488`): facts first, then the
+- `bootstrap-servers` runs `ansible/kolla-host.yml` (`kolla_ansible/cli/commands.py:148-159`): facts first, then the
   `openstack.kolla.baremetal` role of ansible-collection-kolla on the `baremetal` hosts of the limit
   (`kolla-host.yml:2-14`). **Changed in 2024.1:** the container engine it installs is no longer always Docker. The role
   imports `openstack.kolla.{{ container_engine }}` and then `openstack.kolla.{{ container_engine }}_sdk` (collection
@@ -73,7 +73,7 @@ task files:
   task results is [NOT AVAILABLE].
 - **New in 2024.1, `hostnqn`:** the nova-cell config step writes `/etc/kolla/nova-compute/hostnqn` on the compute,
   `nqn.2014-08.org.nvmexpress:uuid:` followed by a UUID computed from `ansible_facts.hostname`, and notifies the
-  nova-compute restart (`roles/nova-cell/tasks/config.yml:203-216`, `roles/nova-cell/templates/hostnqn.j2:1`).
+  nova-compute restart (`roles/nova-cell/tasks/config.yml:186-197`, `roles/nova-cell/templates/hostnqn.j2:1`).
   `kolla_set_configs` copies it to `/etc/nvme/hostnqn` in the `nova_compute` container
   (`roles/nova-cell/templates/nova-compute.json.j2:59-64`). The UUID is a name-based `uuid5` of the hostname
   [CODE ansible-core 2.16.20 `lib/ansible/plugins/filter/core.py:314-322`], so it depends only on the hostname: a new

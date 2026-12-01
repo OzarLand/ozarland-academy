@@ -30,7 +30,7 @@ follows them.
   §1.1](../operations/change-control-plane-membership.md#11-remove-or-replace-a-controller), [Command quick lookup by
   tag](../operations/command-quick-lookup.md)
 - **RabbitMQ version step:** `kolla-ansible rabbitmq-upgrade <version>` runs `rabbitmq-upgrade.yml` with
-  `-e rabbitmq_version_suffix=<version>` (`tools/kolla-ansible:585-590`); that playbook imports `rabbitmq.yml` with
+  `-e rabbitmq_version_suffix=<version>` (`setup.cfg:49-73`); that playbook imports `rabbitmq.yml` with
   `kolla_action: upgrade` and the image `rabbitmq-<version with dots replaced by hyphens>`
   (`rabbitmq-upgrade.yml:18-21`) [CODE]. The kolla 2024.1 tree defines two RabbitMQ images: `rabbitmq`, pinned to
   RabbitMQ 3.13 and Erlang 26.2 (kolla `docker/rabbitmq/rabbitmq/rabbitmq_packages_rpm.rocky:1-4`,
@@ -74,7 +74,7 @@ follows them.
   handler, "Restart rabbitmq container", restarts nothing; it adds the host to the group `rabbitmq_restart`, except
   for `kolla_action` `config` (`roles/rabbitmq/handlers/main.yml:2-6`), and the restart play then drains the node
   (`community.rabbitmq.rabbitmq_upgrade` `drain`, only when a `rabbitmq` container exists), recreates or restarts it
-  and waits with `rabbitmqctl wait --timeout 60` (`roles/rabbitmq/tasks/restart_services.yml:2-39`), in
+  and waits with `rabbitmqctl wait --timeout 60` (`roles/rabbitmq/tasks/restart_services.yml:2-40`), in
   `serial: "33%"` batches (`rabbitmq.yml:30-49`) [CODE].
 
 ### Before and after a run
@@ -98,7 +98,7 @@ follows them.
     the message of that assert calls the move to mirrored queues manual too (`:115-123`). Both blocks carry the tag
     `rabbitmq-ha-precheck` (`:129`, `:189`).
   - These checks run only for `kolla_action` `precheck`, set by `kolla-ansible prechecks`
-    (`tools/kolla-ansible:444-447`; the prechecks play, `site.yml:77-86`; the role entry point includes
+    (`kolla_ansible/cli/commands.py:89-100`; the prechecks play, `site.yml:77-86`; the role entry point includes
     `<kolla_action>.yml`, `roles/rabbitmq/tasks/main.yml:2-3`). `deploy`, `reconfigure` and `upgrade` do not run them.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `rabbitmq`:
   safe on its own "yes on a healthy cluster; membership changes are R3"; prerequisites: no partitions, all nodes

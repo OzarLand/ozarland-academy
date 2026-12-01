@@ -52,7 +52,7 @@ below the table). It does not run `common`: as in 2023.1, `common` is its own pl
 
 - **Settings files renamed: changed in 2024.1** [CODE]. `local_settings.j2` and `custom_local_settings.j2` no longer
   exist; the role renders `_9998-kolla-settings.py` and `_9999-custom-settings.py`
-  (`roles/horizon/tasks/config.yml:75-109`), each looked up with `with_first_found` in
+  (`roles/horizon/tasks/config.yml:68-98`), each looked up with `with_first_found` in
   `/etc/kolla/config/horizon/<host>/`, then `/etc/kolla/config/horizon/`, then the role template (`:83-86`, `:101-104`).
   `config.json` copies them into `/etc/openstack-dashboard/local_settings.d/`
   (`roles/horizon/templates/horizon.json.j2:21-32`), a directory the image creates and links into the
@@ -67,13 +67,13 @@ below the table). It does not run `common`: as in 2023.1, `common` is its own pl
      before. [NOT AVAILABLE] In which order Horizon loads `local_settings.py` and the files of `local_settings.d`, and
      where the `CACHES` that `_9998` extends is defined (`:21-22`): that is Horizon code, not in these sources.
   3. On the first 2024.1 run the `config.json` task and the two settings tasks write new files and notify `Restart
-     horizon container` (`roles/horizon/tasks/config.yml:43-55,75-109`). No task of the role removes the 2023.1 files
+     horizon container` (`roles/horizon/tasks/config.yml:40-50,68-98`). No task of the role removes the 2023.1 files
      `local_settings` and `custom_local_settings` from `/etc/kolla/horizon/` (no `state: absent` under
      `roles/horizon/`); they are no longer listed in `config.json`.
 - **Removed dashboards: changed in 2024.1** [CODE]. The freezer, murano, sahara, senlin, solum and vitrage entries are
   gone from the container environment (`ENABLE_*`, `roles/horizon/defaults/main.yml:9-24`) and from the policy list
   (`roles/horizon/tasks/config.yml:16-38`), and the murano-dashboard clone and dev-mode volume are gone
-  (`roles/horizon/tasks/clone.yml`, `roles/horizon/defaults/main.yml:123-129`). `ENABLE_FWAAS` is new, driven by
+  (`roles/horizon/tasks/clone.yml`, `roles/horizon/defaults/main.yml:123-128`). `ENABLE_FWAAS` is new, driven by
   `enable_horizon_fwaas` = `enable_neutron_fwaas` (`roles/horizon/defaults/main.yml:12`, `group_vars/all.yml:896`).
   The image script also has a venus dashboard switch, `ENABLE_VENUS` (kolla `docker/horizon/extend_start.sh:175-181`),
   which Kolla-Ansible never sets, so it is always treated as `no` (`:177`).

@@ -14,7 +14,7 @@ Source: `kolla-ansible` at tag `2024.1-eom` (commit `890396f`) and `ansible-coll
 `group_vars/...` and `*.yml` playbooks are relative to `ansible/`. In §1–§3, `etc_hosts/…`, `baremetal/…`, `packages/…`,
 `docker/…`, `podman/…`, `kolla_user/…`, `docker_sdk/…`, `podman_sdk/…` and `apparmor_libvirt/…` are
 ansible-collection-kolla `roles/<role>/…`. Ansible behaviour claims cite **ansible-core 2.16.20** (as ansible-core
-2.16.20 `lib/ansible/...`). 2024.1 accepts ansible-core 2.15 to 2.16 (`tools/kolla-ansible:10-11,78-82`,
+2.16.20 `lib/ansible/...`). 2024.1 accepts ansible-core 2.15 to 2.16 (`requirements.txt:14`,
 `roles/prechecks/vars/main.yml:4-5`); only 2.16.20 is read here, so ansible-core 2.15 behaviour is NOT AVAILABLE.
 
 Labels: **FACT** = [CODE], read directly from the sources (cited): kolla-ansible, ansible-collection-kolla, the kolla
@@ -35,7 +35,7 @@ e.g. `:745-746` for `docker_prune`).
 >   The new `podman` role has **no handlers** and no Debian mask step, so with Podman nothing in bootstrap restarts
 >   an engine daemon ([§2.5](#25-with-kolla_container_engine-podman)).
 > - **Still holds in 2024.1, Docker restart gate:** Docker restarts only when the `daemon.json` write or the registry CA
->   copy reports changed (`docker/tasks/config.yml:9-53,104-114`), at the flush at `:116-117`. New keys can now enter
+>   copy reports changed (`docker/tasks/config.yml:9-53,138-148`), at the flush at `:116-117`. New keys can now enter
 >   `daemon.json` (`docker_registry_mirrors`, `docker_debug`, `:39,46`), and **the Zun `cluster-store` key is gone**
 >   (`group_vars/all.yml:128`), so a Zun compute host restarts Docker on its first 2024.1 run
 >   ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)).
@@ -72,13 +72,13 @@ e.g. `:745-746` for `docker_prune`).
    `lib/ansible/plugins/action/copy.py:283,344-383`, `lib/ansible/module_utils/basic.py:808,841,890`). The handlers are
    flushed at `docker/tasks/config.yml:150-151`, on every notified host of the batch at once, and the batch is all
    hosts by default: `kolla_serial` defaults to `0` (`kolla-host.yml:6`) and the CLI never passes it for
-   `bootstrap-servers` (`tools/kolla-ansible:485-489`). Default content: `iptables: false`, `bridge: none`,
+   `bootstrap-servers` (`kolla_ansible/cli/commands.py:148-159`). Default content: `iptables: false`, `bridge: none`,
    `ip-forward: false` (`docker_disable_default_iptables_rules: "yes"`, `group_vars/all.yml:111-113`) and, on EL9
    hosts, `default-ulimits` nofile (`docker/defaults/main.yml:49-51`). New in 2024.1, the optional keys
    `registry-mirrors` and `debug` (`docker/tasks/config.yml:15-16,33-34,39,46`; both off by default,
    `docker/defaults/main.yml:61,71`), and the Zun `cluster-store` key is no longer rendered (`docker_zun_config: {}`,
    `group_vars/all.yml:128`).
-   A host that fails after the daemon.json write and before the flush (drop-in or CA tasks, `config.yml:55-114`) never
+   A host that fails after the daemon.json write and before the flush (drop-in or CA tasks, `config.yml:89-148`) never
    runs the notified handler: the role has no `force_handlers` (grep of ansible-collection-kolla `roles/` is empty),
    the default is `False` (ansible-core 2.16.20 `lib/ansible/config/base.yml:611-613`), and a failed host leaves the
    play (`lib/ansible/executor/play_iterator.py:504-515`, `lib/ansible/playbook/play.py:345-351`). The next run finds
@@ -88,12 +88,12 @@ e.g. `:745-746` for `docker_prune`).
    `/etc/systemd/system/docker.service.d/kolla.conf` carries `docker_http_proxy`/`docker_https_proxy`/`docker_no_proxy`
    and, on Zun compute hosts, `docker_zun_options` (`docker/templates/docker_systemd_service.j2:1-13`). Adding, changing
    or removing it does **not** restart Docker: it notifies only the reload handler, which never notifies the restart
-   ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart); `docker/tasks/config.yml:55-92`). When dockerd picks the
+   ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart); `docker/tasks/config.yml:89-126`). When dockerd picks the
    new settings up is NOT AVAILABLE (systemd behaviour).
 3. **Docker is masked on Debian/Ubuntu during a run.** Still holds in 2024.1 for the Docker engine.
    `docker/tasks/install.yml:15-30` symlinks `/etc/systemd/system/docker.service -> /dev/null` whenever that path does
-   not exist at that point. The unit is unmasked by "Start and enable docker" (`docker/tasks/config.yml:119-125`), by
-   the "Restart docker" handler when it runs (`docker/handlers/main.yml:14`), and earlier only by the recovery block
+   not exist at that point. The unit is unmasked by "Start and enable docker" (`docker/tasks/config.yml:153-159`), by
+   the "Restart docker" handler when it runs (`docker/handlers/main.yml:14-15`), and earlier only by the recovery block
    `docker/tasks/install.yml:44-72` (after a package change with containers running). Whether that unmask removes the
    path again, so that every later run masks again, is NOT AVAILABLE (systemd behaviour). If the run fails or is
    interrupted in between (Docker package install, daemon.json, drop-in, CA file, handlers), **the unmask does not run**
@@ -128,13 +128,13 @@ e.g. `:745-746` for `docker_prune`).
    production host.
 7. **`kolla_serial` reaches only some commands.** Still holds in 2024.1. The CLI injects
    `-e kolla_serial=${ANSIBLE_SERIAL}`
-   **only for `upgrade` and `reconfigure`** (`tools/kolla-ansible:522,531`). It does this *after* user `-e` options, so
+   **only for `upgrade` and `reconfigure`** (`kolla_ansible/cli/commands.py:126,265`). It does this *after* user `-e` options, so
    a
    user `-e kolla_serial=30%` is **silently overridden to `0`** for those two commands. You must set the environment
    variable `ANSIBLE_SERIAL`. For `bootstrap-servers`, `deploy`, `prune-images` and the others, `-e kolla_serial=...`
    does work (as the docs suggest: `bootstrap-servers.rst:83`).
 8. **CLI bugs.** Still hold in 2024.1. `--ask-vault-pass` overwrites `VERBOSITY` with `$EXTRA_OPTS --ask-vault-pass`
-   (`tools/kolla-ansible:391-394`). This drops earlier `-v` flags and duplicates the extra options given so far.
+   (`kolla_ansible/ansible.py:118-124,255-256`). This drops earlier `-v` flags and duplicates the extra options given so far.
    `--include-dev` is declared as taking an argument (`include-dev:` at `:275`) but is handled as a flag (`:355-358`).
    `$CMD` is run unquoted (`:148`), so it is word-split and glob-expanded. Without `-i`, **no inventory is passed at
    all** (`INVENTORY` set at `:284` is never passed; only `-i` values are appended, `:605-607`), so ansible-core's
@@ -159,8 +159,8 @@ e.g. `:745-746` for `docker_prune`).
     whether either removes only dangling images, so that old release tags are not reclaimed, is NOT AVAILABLE
     ([§7](#7-prune-images-ansibleprune-imagesyml-role-prune-images)).
 11. **No `kolla` user by default.** Still holds in 2024.1. `create_kolla_user` defaults to `False` in
-    ansible-collection-kolla (`baremetal/defaults/main.yml:20`, `docker_sdk/defaults/main.yml:55`,
-    `podman_sdk/defaults/main.yml:30`) and kolla-ansible does not override it (grep of `ansible/` is empty). So by
+    ansible-collection-kolla (`baremetal/defaults/main.yml:20`, `docker_sdk/defaults/main.yml:52`,
+    `podman_sdk/defaults/main.yml:27`) and kolla-ansible does not override it (grep of `ansible/` is empty). So by
     default
     bootstrap-servers creates no `kolla` user, group, authorized key or sudoers file
     (`baremetal/tasks/post-install.yml:2-4`),
@@ -184,12 +184,12 @@ e.g. `:745-746` for `docker_prune`).
 ```
 
 - FACT: the CLI maps `bootstrap-servers` to `kolla-host.yml` with `-e kolla_action=bootstrap-servers`
-  (`tools/kolla-ansible:485-489`).
+  (`kolla_ansible/cli/commands.py:148-159`).
   The role is `openstack.kolla.baremetal` from ansible-collection-kolla, installed by `kolla-ansible install-deps`
-  (`ansible-galaxy collection install -r requirements.yml --force`, `tools/kolla-ansible:131-144,440-443`) from the git
+  (`ansible-galaxy collection install -r requirements.yml --force`, `kolla_ansible/ansible.py:307-318`) from the git
   branch named in `requirements.yml:2-5`. New in 2024.1, when the `ansible` pip package is not installed,
   `install-deps` also installs `requirements-core.yml` (pinned galaxy collections, among them `community.docker <4` and
-  `containers.podman <2`, `tools/kolla-ansible:133-138`). This sheet reads the `2024.1-eom` tag; what a later install
+  `containers.podman <2`, `kolla_ansible/ansible.py:315-318`). This sheet reads the `2024.1-eom` tag; what a later install
   of that branch contains is NOT AVAILABLE.
 - FACT: `max_fail_percentage` is new in 2024.1 (`kolla-host.yml:8-11`). With the default 100 it never stops the play
   early: the check counts the failures of the current batch only (ansible-core 2.16.20
@@ -212,7 +212,7 @@ e.g. `:745-746` for `docker_prune`).
   empty). `--tags` can only select `baremetal` plus the `always`-tagged gather-facts plays (`gather-facts.yml:26,62`).
   A subset of bootstrap tasks cannot be chosen with tags.
 - FACT: the default `serial` is `"0"`, meaning one batch of all hosts. Parallelism is limited only by `--forks`.
-- CI coverage: `bootstrap-servers` runs **once, on fresh hosts** (`tests/setup_gate.sh:133`). Re-running it against a
+- CI coverage: `bootstrap-servers` runs **once, on fresh hosts** (`tests/setup_gate.sh:127`). Re-running it against a
   live
   deployment is **not exercised in CI**. New in 2024.1, CI has Podman jobs (`zuul.d/jobs.yaml:21-28,41-47`). The re-run
   hazards below are read from the code; runtime effects that the code does not show are marked NOT AVAILABLE.
@@ -243,16 +243,16 @@ Rows marked *Docker* run only with `kolla_container_engine: docker` (the default
 | Lines | Task | Notes, scale, re-run safety |
 |---|---|---|
 | `baremetal/tasks/install.yml:3-32` | **Firewall** (`when: disable_firewall`, default `True`, `baremetal/defaults/main.yml:30`): `ufw state=disabled policy=allow` (Debian, `ignore_errors`), `rpm -q firewalld`, then **stop and disable firewalld** (RedHat) | **Silently removes any host firewall an operator added since the last run.** Per host. Containers are not restarted. (`ufw` is `community.general.ufw`; its exact effect is NOT AVAILABLE.) |
-| `packages/tasks/main.yml:2-13` | Install `ubuntu_pkg_install` (Debian family: `git`, `iputils-ping`, `sg3-utils-udev` if `enable_multipathd`, `tzdata`), `openeuler_pkg_install` (`python3-docker` and, new in 2024.1, `python3-dbus`) or `redhat_pkg_install` (`git`, `iputils`, `sudo`) (`packages/defaults/main.yml:10-23`), `state: present` | On Debian the apt cache is refreshed only when it is older than `apt_cache_valid_time`, 3600 s (`packages/defaults/main.yml:3`; ansible-core 2.16.20 `lib/ansible/modules/apt.py:1381-1384`). |
+| `packages/tasks/main.yml:2-12` | Install `ubuntu_pkg_install` (Debian family: `git`, `iputils-ping`, `sg3-utils-udev` if `enable_multipathd`, `tzdata`), `openeuler_pkg_install` (`python3-docker` and, new in 2024.1, `python3-dbus`) or `redhat_pkg_install` (`git`, `iputils`, `sudo`) (`packages/defaults/main.yml:10-19`), `state: present` | On Debian the apt cache is refreshed only when it is older than `apt_cache_valid_time`, 3600 s (`packages/defaults/main.yml:3`; ansible-core 2.16.20 `lib/ansible/modules/apt.py:1381-1384`). |
 | `packages/tasks/main.yml:14-22` | **Remove packages** (`state: absent`): Debian family `lxd`, `lxc`, `open-iscsi`, plus `libvirt-bin` if `enable_nova_libvirt_container`; RedHat `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`, only if `enable_nova_libvirt_container` (`packages/defaults/main.yml:21-30`) | `enable_nova_libvirt_container` is true for `nova_compute_virt_type` kvm or qemu (`group_vars/all.yml:946`; default `kvm`, `:1127`). **A host that uses host-level iSCSI (for example boot-from-SAN, or a storage agent) loses `open-iscsi` (always on Debian/Ubuntu) or `iscsi-initiator-utils` (RedHat, with the libvirt container).** Re-running is a no-op only if the packages are already gone. Same with both engines. |
-| *Docker* `docker/tasks/main.yml:2-3` → `repo-Debian.yml:2-70` | When `enable_docker_repo` (true except openEuler, `docker/defaults/main.yml:6`): `ca-certificates`, `gnupg` `state: present` (2-10); `/etc/apt/sources.list.d`, `/etc/apt/keyrings` (12-24); **Docker apt key downloaded with `force: true`** (26-32); optional apt pin from `docker_apt_package_pin` (34-43). **Changed in 2024.1:** the old `/etc/apt/sources.list.d/docker.list` is deleted (45-49), the repository is written as the deb822 file `/etc/apt/sources.list.d/docker.sources` with `Signed-by: /etc/apt/keyrings/docker.asc` (53-65), then the apt cache is refreshed (67-70) | Needs network access to the Docker repository and to the apt mirrors on every run: the key is fetched each time, and the cache refresh at 67-70 passes no `cache_valid_time` (default 0, ansible-core 2.16.20 `lib/ansible/modules/apt.py:1215,1381-1384`). |
+| *Docker* `docker/tasks/main.yml:2-3` → `repo-Debian.yml:2-70` | When `enable_docker_repo` (true except openEuler, `docker/defaults/main.yml:6-9`): `ca-certificates`, `gnupg` `state: present` (2-10); `/etc/apt/sources.list.d`, `/etc/apt/keyrings` (12-24); **Docker apt key downloaded with `force: true`** (26-32); optional apt pin from `docker_apt_package_pin` (34-43). **Changed in 2024.1:** the old `/etc/apt/sources.list.d/docker.list` is deleted (45-49), the repository is written as the deb822 file `/etc/apt/sources.list.d/docker.sources` with `Signed-by: /etc/apt/keyrings/docker.asc` (53-65), then the apt cache is refreshed (67-70) | Needs network access to the Docker repository and to the apt mirrors on every run: the key is fetched each time, and the cache refresh at 67-70 passes no `cache_valid_time` (default 0, ansible-core 2.16.20 `lib/ansible/modules/apt.py:1215,1381-1384`). |
 | *Docker* `docker/tasks/repo-RedHat.yml:2-27` | yum repo `docker` with `module_hotfixes: true` (9-20), rpm_key (22-27) | Repo config |
 | *Docker* `docker/tasks/install.yml:5-11` | `docker ps -f status=running -q` → `running_containers` | Snapshot taken before package changes |
 | *Docker* `docker/tasks/install.yml:16-19` | stat `/etc/systemd/system/docker.service` | `stat` does not follow symlinks by default (`follow` defaults to False, ansible-core 2.16.20 `lib/ansible/modules/stat.py:448,461,469`) |
 | *Docker* **`docker/tasks/install.yml:21-29`** | **Mask docker (symlink to /dev/null) on Debian/Ubuntu when that file does not exist** | Intended to stop apt from auto-starting docker before daemon.json exists (comment 13-14). It also fires on any re-run where the path is absent. Whether the unmask removes the symlink, so that **every re-run** masks again, is NOT AVAILABLE. See [§2.3](#23-the-debianubuntu-mask-window). |
 | *Docker* `docker/tasks/install.yml:32-39` | Install `docker_packages` with **`state: present`**, `update_cache: true` (apt with `cache_valid_time` 3600) | **An already-installed `docker-ce` is NOT upgraded** (`present`, not `latest`). List (`docker/defaults/main.yml:26-29`): `docker-ce` (or `docker-ce-<docker_yum_package_pin>` on RedHat, `docker` on openEuler, `:19`), `apparmor` on Debian, `iptables` only if `not docker_disable_default_iptables_rules` (default `"yes"`, so not installed). Whether a changed pin up- or downgrades an installed engine is NOT AVAILABLE (package manager behaviour). Doc: `bootstrap-servers.rst:64-67,90-93`. |
 | *Docker* `docker/tasks/install.yml:44-72` | If the install result changed **and** containers were running: `systemd docker started/enabled/unmasked`, wait for `docker info` (6×10 s), then `docker start <previously running IDs>` | Recovery path after a package change (comment at 2-3: an engine upgrade "may cause containers to stop"). What `docker start` does to containers that are still running is NOT AVAILABLE. |
-| *Docker* `docker/tasks/config.yml:1-125` | `/etc/docker`, **daemon.json** (notifies "Restart docker"), drop-in removal or template (notify "Reload docker service file"), registry CA (notifies "Restart docker"), **flush handlers** (116-117), start and enable docker (`masked: no`, 119-125) | See [§2](#2-docker-daemon-configuration-and-restart-the-exact-trigger). |
+| *Docker* `docker/tasks/config.yml:1-159` | `/etc/docker`, **daemon.json** (notifies "Restart docker"), drop-in removal or template (notify "Reload docker service file"), registry CA (notifies "Restart docker"), **flush handlers** (116-117), start and enable docker (`masked: no`, 119-125) | See [§2](#2-docker-daemon-configuration-and-restart-the-exact-trigger). |
 | *Docker* `docker/tasks/main.yml:9-12` | Zun containerd config (only `containerd_configure_for_zun` and host in `zun-cni-daemon`) | See below |
 | *Podman* `podman/tasks/install.yml:4-10` | `podman ps -f status=running -q` → `running_containers` | New in 2024.1. Snapshot taken before package changes |
 | *Podman* `podman/tasks/install.yml:12-19` | Install `podman_packages` (`podman`, plus `catatonit` on Debian, `podman/defaults/main.yml:6-8`), `state: present`, `update_cache: true` | An installed `podman` is not upgraded (`present`). No repository task: the distribution packages are used (the role has no repo file, `podman/tasks/main.yml:1-4`). |
@@ -268,8 +268,8 @@ Rows marked *Docker* run only with `kolla_container_engine: docker` (the default
 | `kolla_user/tasks/main.yml:12-21` | user `kolla` (group `kolla`, `groups: [docker, sudo]`, append) | Same condition |
 | `kolla_user/tasks/main.yml:23-27` | `authorized_key` from `kolla_ssh_key.public_key` (passwords.yml) | Same condition. `authorized_key` is `ansible.posix.authorized_key`; whether an old key is removed when the key in passwords.yml is rotated is NOT AVAILABLE (no `exclusive` or `state` is passed) |
 | `kolla_user/tasks/main.yml:29-38` | `/etc/sudoers.d/kolla-ansible-users`: `kolla ALL=(ALL) NOPASSWD: ALL`, mode `0640` | Same condition plus `create_kolla_user_sudoers` (default true, `kolla_user/defaults/main.yml:2`) |
-| *Docker* `post-install.yml:6-7` → `docker_sdk/tasks/main.yml:1-68` | **Changed in 2024.1.** On Python ≥ 3.10, a `stat` of `<stdlib>/EXTERNALLY-MANAGED` sets `docker_sdk_python_externally_managed` (2-19). Packages `python3-setuptools`, `python3-pip`, and `python3-docker` plus `python3-dbus` when the Python is externally managed and no virtualenv is used; with a virtualenv, the dbus build dependencies (`gcc`, `python3-devel` or `build-essential`, `libdbus-1-dev`, ...) (`docker_sdk/defaults/main.yml:3-31`; task 21-27). With a virtualenv, `packaging` is pip-installed into it first (29-45), then `pip>19.3` (47-56). **Docker SDK** `docker>=6.0.0,<7.0.0`, `requests<2.32` and `dbus-python` via `pip3` or into the venv (`docker_sdk/defaults/main.yml:35-38`; task 58-68) | The pip step is skipped when the Python is externally managed and no virtualenv is used (`:68`); 2023.1 tested the Debian release name `bookworm` instead. `state` defaults to present, so no change if matching versions are installed. Needs PyPI if not. Per host. |
-| *Podman* `post-install.yml:6-7` → `podman_sdk/tasks/main.yml:1-117` | New in 2024.1. Same externally-managed check (2-19); on **Debian** with an externally managed Python and no virtualenv, an osbpo apt key (template), removal of `osbpo.list`, a deb822 repository `bookworm-bobcat-backports-nochange` written to **`/etc/apt/sources.list.d/docker.sources`**, and a cache refresh (21-68); packages `python3-setuptools`, `python3-pip`, and `python3-podman` plus `python3-dbus` in the same case (`podman_sdk/defaults/main.yml:3-7`; task 70-76); pip `podman>=4.7.0` and `dbus-python` otherwise (`podman_sdk/defaults/main.yml:11-13`; task 107-117) | The osbpo repository file has the same path as the Docker role's repository file (`docker/tasks/repo-Debian.yml:55`), so on a Debian host that ran the Docker role before, it replaces the Docker repository definition. The virtualenv tasks (79-94) use `docker_sdk_virtualenv_owner`, a variable that only `docker_sdk/defaults/main.yml:56` defines and that role is not imported under Podman; whether it resolves at run time is NOT AVAILABLE. |
+| *Docker* `post-install.yml:6-7` → `docker_sdk/tasks/main.yml:1-121` | **Changed in 2024.1.** On Python ≥ 3.10, a `stat` of `<stdlib>/EXTERNALLY-MANAGED` sets `docker_sdk_python_externally_managed` (2-19). Packages `python3-setuptools`, `python3-pip`, and `python3-docker` plus `python3-dbus` when the Python is externally managed and no virtualenv is used; with a virtualenv, the dbus build dependencies (`gcc`, `python3-devel` or `build-essential`, `libdbus-1-dev`, ...) (`docker_sdk/defaults/main.yml:3-31`; task 21-27). With a virtualenv, `packaging` is pip-installed into it first (29-45), then `pip>19.3` (47-56). **Docker SDK** `docker>=6.0.0,<7.0.0`, `requests<2.32` and `dbus-python` via `pip3` or into the venv (`docker_sdk/defaults/main.yml:35-38`; task 58-68) | The pip step is skipped when the Python is externally managed and no virtualenv is used (`:68`); 2023.1 tested the Debian release name `bookworm` instead. `state` defaults to present, so no change if matching versions are installed. Needs PyPI if not. Per host. |
+| *Podman* `post-install.yml:6-7` → `podman_sdk/tasks/main.yml:1-137` | New in 2024.1. Same externally-managed check (2-19); on **Debian** with an externally managed Python and no virtualenv, an osbpo apt key (template), removal of `osbpo.list`, a deb822 repository `bookworm-bobcat-backports-nochange` written to **`/etc/apt/sources.list.d/docker.sources`**, and a cache refresh (21-68); packages `python3-setuptools`, `python3-pip`, and `python3-podman` plus `python3-dbus` in the same case (`podman_sdk/defaults/main.yml:3-7`; task 70-76); pip `podman>=4.7.0` and `dbus-python` otherwise (`podman_sdk/defaults/main.yml:11-13`; task 107-117) | The osbpo repository file has the same path as the Docker role's repository file (`docker/tasks/repo-Debian.yml:55`), so on a Debian host that ran the Docker role before, it replaces the Docker repository definition. The virtualenv tasks (79-94) use `docker_sdk_virtualenv_owner`, a variable that only `docker_sdk/defaults/main.yml:56` defines and that role is not imported under Podman; whether it resolves at run time is NOT AVAILABLE. |
 | `post-install.yml:9-16` | `node_config_directory` (`/etc/kolla`), mode `0755`, owned by `kolla:kolla` only when `create_kolla_user` | |
 | `post-install.yml:18-19` → `apparmor_libvirt/tasks/remove-profile.yml:2-22` | Ubuntu only, when `apparmor_remove_libvirt_profile` (= `enable_nova_libvirt_container`, `apparmor_libvirt/defaults/main.yml:6`; true by default through `group_vars/all.yml:946`): if `/etc/apparmor.d/usr.sbin.libvirtd` exists and `/etc/apparmor.d/disable/usr.sbin.libvirtd` does not, `apparmor_parser -v -R` the profile **and** link it into `disable/` | `changed_when: true`. The disable link makes the task skip on later runs, so it runs once per host. |
 | `post-install.yml:21-28` | `selinux: policy=targeted state={{ selinux_state }}` (default `permissive`, `change_selinux: True`, `baremetal/defaults/main.yml:25-27`) on RedHat | `selinux` is `ansible.posix.selinux`: whether it also changes the running mode is NOT AVAILABLE. No reboot is done by the role. |
@@ -319,15 +319,15 @@ Base dict (`docker/vars/main.yml:2-5`): `log-opts: {max-file: docker_log_max_fil
 | `ip-forward: false` | `docker_disable_ip_forward` | follows the previous (`all.yml:113`) | 25-26, 44 |
 | `default-ulimits: {nofile: 1048576/1048576}` | `docker_ulimit_nofile` | true on RedHat-family major version 9 (`docker/defaults/main.yml:49-51`) | 27-32, 45 |
 | `debug` | `docker_debug`. **New in 2024.1** | `false` (`docker/defaults/main.yml:71`) | 33-34, 46 |
-| anything | `docker_custom_config` (dict) | `{}`; `{"exec-opts": ["native.umask=normal"]}` on openEuler (`docker/defaults/main.yml:29`) | 47 |
+| anything | `docker_custom_config` (dict) | `{}`; `{"exec-opts": ["native.umask=normal"]}` on openEuler (`docker/defaults/main.yml:32`) | 47 |
 
 FACT: the file is rendered with Ansible's `to_nice_json`, which uses `sort_keys=True`
-(ansible-core 2.16.20 `lib/ansible/plugins/filter/core.py:79-81`), so key order is stable and does not cause spurious
+(ansible-core 2.16.20 `lib/ansible/plugins/filter/core.py:77-79`), so key order is stable and does not cause spurious
 changes.
 FACT: `copy content:` **overwrites the whole file**. Any key added by hand (for example `"live-restore": true` added
 outside `docker_custom_config`) is **removed**, and that removal itself triggers a restart.
 FACT: when `docker_registry_ca` is set, the CA is copied to `/etc/docker/certs.d/<docker_registry>/ca.crt` and a change
-also notifies "Restart docker" (`config.yml:94-114`).
+also notifies "Restart docker" (`config.yml:128-148`).
 
 ### 2.2 Why `docker_reloaded` never triggers a restart
 
@@ -378,7 +378,7 @@ With `docker_systemd_reload: true` the handler reloads instead of restarting (`d
 daemon.json changes dockerd applies on a reload is NOT AVAILABLE (Docker behaviour).
 
 **Not** triggers (latent changes): adding, changing or removing `docker_http_proxy`, `docker_https_proxy`,
-`docker_no_proxy`, or the Zun `docker_zun_options` drop-in (`docker/tasks/config.yml:55-92`). These are written to disk
+`docker_no_proxy`, or the Zun `docker_zun_options` drop-in (`docker/tasks/config.yml:89-126`). These are written to disk
 and daemon-reloaded, and no Kolla task restarts Docker for them. When dockerd picks them up is NOT AVAILABLE (systemd
 behaviour). Also latent: a daemon.json change on a host that failed before the flush
 ([§0 item 1](#0-most-important-findings)).
@@ -389,8 +389,8 @@ daemon.json.
 
 Sequence per run on Debian/Ubuntu with Docker (FACT):
 `docker/tasks/install.yml:21-29` mask (the symlink is created when the path is absent), then the Docker package install
-(`:32-39`), then daemon.json, drop-in and CA tasks (`docker/tasks/config.yml:9-114`), then the handler flush
-(`:116-117`; "Restart docker" carries `masked: no` when notified), then `config.yml:119-125` `masked: no`, which runs
+(`:32-39`), then daemon.json, drop-in and CA tasks (`docker/tasks/config.yml:9-148`), then the handler flush
+(`:116-117`; "Restart docker" carries `masked: no` when notified), then `config.yml:153-159` `masked: no`, which runs
 `systemctl unmask docker` when systemd reports the unit as masked (ansible-core 2.16.20
 `lib/ansible/modules/systemd.py:479-495`). The recovery block `docker/tasks/install.yml:44-72` also sets `masked: no`
 (line 52), but only when the package install changed and containers were running. Pip installs, user creation and the
@@ -401,7 +401,7 @@ empty), and a failed host runs no further task of the play (ansible-core 2.16.20
 `lib/ansible/executor/play_iterator.py:504-515`).
 NOT AVAILABLE: whether the running daemon is affected, and whether **Docker, and therefore every Kolla container and VM
 on that host, starts after the next reboot**. One related statement in the sources is the Ansible systemd
-module's note that "a masked unit is impossible to start" (ansible-core 2.16.20 `lib/ansible/modules/systemd.py:44`).
+module's note that "a masked unit is impossible to start" (ansible-core 2.16.20 `lib/ansible/modules/systemd.py:47-48`).
 Also NOT AVAILABLE: whether `systemctl unmask` removes the symlink, which decides whether the next run masks again.
 Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **not** point to `/dev/null`.
 
@@ -459,7 +459,7 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
   rewrites `/run_command` (kolla `docker/base/start.sh:11`, `docker/base/set_configs.py:305-324,551-557`; both files are
   identical to 2023.1's; [Kolla images §2](../../concepts/kolla-images.md#2-start-path-common-to-every-image)). A
   container that starts again after a Docker restart therefore **activates any config that was rendered but not yet
-  applied**, for example by `kolla-ansible genconfig` (`tools/kolla-ansible:557-560`) or a failed reconfigure. Removals
+  applied**, for example by `kolla-ansible genconfig` (`kolla_ansible/cli/commands.py:103-115`) or a failed reconfigure. Removals
   are not applied: destinations of entries dropped from `config.json`, or of optional sources that are gone, stay in
   the container ([Kolla images §3.5](../../concepts/kolla-images.md#35-what-a-restart-applies)).
 
@@ -558,12 +558,12 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   false
   for cached hosts, so both plays skip `setup`. The guide also documents populating the cache with
   `kolla-ansible gather-facts` without a limit before a limited command (`ansible-tuning.rst:68-85`;
-  `tools/kolla-ansible:508-511`). This is the only documented way to make `--limit` runs cheap at scale. Stale-cache
+  `kolla_ansible/cli/commands.py:70-78`). This is the only documented way to make `--limit` runs cheap at scale. Stale-cache
   risk: IP or interface changes will not be seen until the cache expires (`fact_caching_timeout`).
 - FACT: an unreachable *other* host without cached facts makes its delegated item in play 2 return `unreachable`
   (ansible-core 2.16.20 `lib/ansible/executor/task_executor.py:647-648`). One unreachable item makes the whole task
   result
-  unreachable (`lib/ansible/executor/task_executor.py:141-146`, `lib/ansible/executor/task_result.py:71-72,95-105`), so
+  unreachable (`lib/ansible/executor/task_executor.py:139-145`, `lib/ansible/executor/task_result.py:71-72,95-105`), so
   the **limited** host is marked unreachable and removed from the play
   (`lib/ansible/plugins/strategy/__init__.py:624-628`)
   and from every later play (`lib/ansible/executor/playbook_executor.py:172,215`). So `--limit newnode` can fail
@@ -588,7 +588,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
 
 ## 5. `ansible/roles/prechecks` (`kolla-ansible prechecks`)
 
-- FACT: `prechecks` runs `site.yml` with `-e kolla_action=precheck` (`tools/kolla-ansible:444-447`). The common
+- FACT: `prechecks` runs `site.yml` with `-e kolla_action=precheck` (`kolla_ansible/cli/commands.py:89-100`). The common
   `prechecks` role
   runs on `hosts: kolla_action_precheck`, which is **all** hosts (`site.yml:7-18,77-86`). Each service play then runs
   its own
@@ -596,7 +596,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
 - The common role (`roles/prechecks/tasks/main.yml:1-23`) checks:
   - inventory: the `loadbalancer` group exists and is non-empty when `enable_loadbalancer` (`inventory_checks.yml`).
   - host OS (`host_os_checks.yml`): CentOS Stream 9, Debian bullseye or bookworm, openEuler 22.03, Rocky 9, Ubuntu jammy
-    and, new in 2024.1, Ubuntu noble (`vars/main.yml:11-23`). Can be skipped with
+    and, new in 2024.1, Ubuntu noble (`vars/main.yml:11-20`). Can be skipped with
     `prechecks_enable_host_os_checks: false`.
   - **time sync** (skipped for `deployment` hosts): one of chrony, chronyd, ntp, ntpd or systemd-timesyncd must be
     active, and `timedatectl status` must say `synchronized: yes` (`timesync_checks.yml:2-47`). Can be skipped with
@@ -621,7 +621,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   - external DB reachable when `enable_mariadb` is false (`database_checks.yml`).
 - Service prechecks use `kolla_container_facts` (now with `container_engine`), `wait_for ... state: stopped timeout: 1`
   port checks (skipped when the owning container already exists, for example
-  `roles/nova-cell/tasks/precheck.yml:8-19,31-43`),
+  `roles/nova-cell/tasks/precheck.yml:8-20,32-43`),
   `stat`, `getent`, `vgs`, `ping` of the VIP, `ip addr`, a read-only HAProxy `show stat` via
   `{{ kolla_container_engine }} exec` (`roles/loadbalancer/tasks/precheck.yml:236-242`), and read-only
   `rabbitmqctl list_policies`/`list_queues` via `{{ kolla_container_engine }} exec`
@@ -650,18 +650,18 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   max_fail_percentage: "{{ destroy_max_fail_percentage | default(kolla_max_fail_percentage) | default(100) }}"
   roles: [destroy]    # no serial, implicit gather_facts, no gather-facts.yml import
 ```
-- CLI: needs `--yes-i-really-really-mean-it` spelled in full (`tools/kolla-ansible:475-483`; `RAW_ARGS` check at
+- CLI: needs `--yes-i-really-really-mean-it` spelled in full (`kolla_ansible/cli/commands.py:300-308`; `RAW_ARGS` check at
   342-348).
   `--include-images` sets `destroy_include_images=yes`. `--include-dev` sets `destroy_include_dev=yes`, **but see the
   bug in [§11](#11-toolskolla-ansible-cli)**. **New in 2024.1:** the CLI joins the `-i` values with commas and always
-  passes `-e inventories_comma_separated=<list>`, empty without `-i` (`tools/kolla-ansible:462-474`).
+  passes `-e inventories_comma_separated=<list>`, empty without `-i` (`roles/destroy/tasks/cleanup_host.yml:17`).
 - Role flow (`roles/destroy/tasks/main.yml:1-8`): `validate-docker-execute.sh` (`sudo $CONTAINER_ENGINE ps`), then
   `cleanup-containers <engine>`, then `cleanup-images --all -e <engine>` (only if `destroy_include_images`, default
   `enable_destroy_images: "no"`, `all.yml:986`), then `cleanup-host` (`become: true`, env vars passed in
   `cleanup_host.yml:5-17`, now including `kolla_ansible_inventories` at `:17`) and, for Octavia health-manager hosts
   with
   auto-configured tenant networking, removal of the `octavia-interface` service and dhclient config
-  (`cleanup_host.yml:19-40`). The engine is `kolla_container_engine` (`cleanup_containers.yml:3`,
+  (`cleanup_host.yml:19-25`). The engine is `kolla_container_engine` (`cleanup_containers.yml:3`,
   `cleanup_images.yml:3`).
   The role ignores `kolla_action` and has no tags.
 - `tools/cleanup-containers`:
@@ -698,7 +698,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
     (`FOLDER_PATH="/etc/kolla"`, 71) and ignores `node_config_directory`. Because `localhost` is in `hosts: all`, this
     also runs on the **deploy host** unless `--limit` excludes it, which deletes `admin-openrc.sh`, the other openrc
     files, `clouds.yaml` and anything else stored under `/etc/kolla`.
-  - FACT: `inventories_comma_separated` is set only by the CLI (`tools/kolla-ansible:474`); grep finds no default for it
+  - FACT: `inventories_comma_separated` is set only by the CLI (`roles/destroy/tasks/cleanup_host.yml:17`); grep finds no default for it
     in `ansible/`, so running `destroy.yml` with `ansible-playbook` directly, without that variable, leaves the template
     at `cleanup_host.yml:17` undefined.
 - `tools/cleanup-images`: `--all` runs `rmi -f` on every kolla-labelled image (60-63, 94); the engine comes from `-e`
@@ -726,12 +726,12 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
 # roles/prune-images/tasks/prune_images.yml:13-16 (Podman, new in 2024.1)
 command: podman image prune --force --filter 'label=kolla_version'
 ```
-- CLI needs `--yes-i-really-really-mean-it` (`tools/kolla-ansible:565-576`); the docs call it pruning "orphaned Docker
-  images" (`doc/source/user/operating-kolla.rst:256-257`).
+- CLI needs `--yes-i-really-really-mean-it` (`kolla_ansible/cli/commands.py:341-360`); the docs call it pruning "orphaned Docker
+  images" (`doc/source/user/operating-kolla.rst:253-254`).
 - FACT: `docker_prune` is not an ansible-core module; ansible-core redirects it to `community.docker.docker_prune`
   (ansible-core 2.16.20 `lib/ansible/config/ansible_builtin_runtime.yml:745-746`). That collection is not in the
   sources. New in 2024.1, `requirements-core.yml` pins `community.docker <4` and the CLI installs it only when the
-  `ansible` pip package is absent (`tools/kolla-ansible:133-138`); ansible-collection-kolla still declares no
+  `ansible` pip package is absent (`kolla_ansible/ansible.py:315-318`); ansible-collection-kolla still declares no
   dependency (`galaxy.yml:15`, `dependencies: {}`). NOT AVAILABLE: whether `images: yes` removes only dangling images,
   and so whether **old-release images (for example `2023.1` after an upgrade to `2024.1`) are kept**.
 - FACT, new in 2024.1: with Podman the role runs `podman image prune --force --filter 'label=kolla_version'`
@@ -764,7 +764,7 @@ command: podman image prune --force --filter 'label=kolla_version'
   `public-` files use `keystone_public_url` (`public-openrc.sh.j2:11`). `clouds.yaml` now holds four clouds,
   `kolla-admin`, `kolla-admin-system` (public Keystone URL), `kolla-admin-internal` and `kolla-admin-system-internal`,
   all with the admin password in plaintext (`clouds.yaml.j2:1-49`).
-- No `kolla_action` is passed (`tools/kolla-ansible:512-515`). Cost is O(1) and it is safe to re-run. **`destroy`
+- No `kolla_action` is passed (`kolla_ansible/cli/commands.py:246-254`). Cost is O(1) and it is safe to re-run. **`destroy`
   deletes
   these files on the deploy host** ([§6](#6-destroy-ansibledestroyyml-role-destroy-toolscleanup-)).
 
@@ -784,7 +784,7 @@ command: podman image prune --force --filter 'label=kolla_version'
   vars: { mariadb_recover: true }
 ```
 - CLI: `mariadb_backup` passes `-e kolla_action=backup -e mariadb_backup_type={full|incremental}`. `mariadb_recovery`
-  passes `-e kolla_action=deploy` (`tools/kolla-ansible:448-457`). `common` is its own play in `site.yml`
+  passes `-e kolla_action=deploy` (`kolla_ansible/cli/commands.py:416-460`). `common` is its own play in `site.yml`
   (`site.yml:88-103`), and these two playbooks hold only the mariadb play, so `common` does not run.
 - Neither playbook imports `gather-facts.yml`, and neither has `serial`. Implicit full fact gathering covers the
   **mariadb hosts only**.
@@ -794,9 +794,9 @@ command: podman image prune --force --filter 'label=kolla_version'
   Otherwise every task is skipped silently.
 - **Image-tag pitfall:** still does not apply in 2024.1. The backup container uses the image of the running `mariadb`
   container, or the configured mariadb image (`roles/mariadb/tasks/backup.yml:21-24`), and `openstack_tag` does not
-  depend on facts registered only in `site.yml` (`group_vars/all.yml:679-682`). See
+  depend on facts registered only in `site.yml` (`group_vars/all.yml:798-801`). See
   [Database operations](../../operations/database-operations.md) for the backup and recovery tasks themselves.
-- CI: `mariadb_recovery` is tested with `--tags mariadb --skip-tags common` (`tests/test-mariadb.sh:21-25`).
+- CI: `mariadb-recovery` is tested with `--tags mariadb --skip-tags common` (`tests/test-mariadb.sh:21-25`).
   `mariadb_backup` is
   not tested in CI (grep of `tests/` and `zuul.d/`).
 
@@ -825,14 +825,14 @@ command: podman image prune --force --filter 'label=kolla_version'
   `lib/ansible/modules/command.py:319-325`). New in 2024.1, the external and internal certificate copies are skipped
   when
   `enable_letsencrypt` is on (`generate.yml:69-71,80-84,141-144`). The CLI marks this command "For Development Only"
-  (`tools/kolla-ansible:205`).
+  (`kolla_ansible/cli/commands.py:176-184`).
 
 ---
 
 ## 11. `tools/kolla-ansible` CLI
 
 - **`--tags`, `--skip-tags`, `--limit`, `--forks`, `-e`, `--vault-*`, `--check`/`-C` and `--diff`/`-D`** are global
-  options appended to `EXTRA_OPTS` (`tools/kolla-ansible:312-399`), so **every subcommand accepts `--tags`**.
+  options appended to `EXTRA_OPTS` (`kolla_ansible/ansible.py:30-141`), so **every subcommand accepts `--tags`**.
   Whether they mean anything depends on the playbook: `kolla-host.yml` only has the `baremetal` tag, and
   `destroy`/`prune-images`/`post-deploy` have no role tags. The extra environment variable `EXTRA_OPTS` is honoured
   (`:287`).
@@ -943,12 +943,12 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
 | `kolla_max_fail_percentage` / `<service>_max_fail_percentage` | undefined, read as 100 (`globals.yml:31`; e.g. `kolla-host.yml:8-11`) | **New in 2024.1.** Below 100, a play stops when more than that share of the current batch fails ([Controlled batches](../../operations/controlled-batches.md)) |
 | `kolla_ansible_setup_filter` / `kolla_ansible_setup_gather_subset` | `omit` (`all.yml:31,37`; `globals.yml:16,22`) | Fact size and time per host. Biggest win on computes with many tap/qvo interfaces. |
 | `config_strategy` | `COPY_ALWAYS` (`all.yml:43`; `globals.yml:37`) | Containers re-copy config at every start, so a container that starts again after a Docker restart or reboot applies pending rendered config ([§2.4](#24-blast-radius-of-a-restart)) |
-| `openstack_release` / `openstack_tag` / `openstack_tag_suffix` | `2024.1` / `<release>-<distro>-<distro version><suffix>` / `""` (`all.yml:679-682`; `globals.yml:43-49`, whose commented `openstack_tag` example differs from the `all.yml` default) | Image tag. Does not depend on `site.yml`-only facts ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)). |
-| `docker_registry`, `docker_registry_insecure`, `docker_namespace` | `quay.io` / `no` / `openstack.kolla` (`all.yml:98-102`; `globals.yml:93-100`, whose commented `docker_namespace` example is `kolla`) | `insecure-registries` does not follow the registry: changing `docker_registry` rewrites daemon.json (and restarts Docker on every host at the next bootstrap-servers) only when `docker_registry_insecure` is true or a `docker_registry_ca` is set. Not used by the `podman` role ([§1.2](#12-task-by-task-installyml)). |
+| `openstack_release` / `openstack_tag` / `openstack_tag_suffix` | `2024.1` / `<release>-<distro>-<distro version><suffix>` / `""` (`all.yml:798-801`; `globals.yml:43-49`, whose commented `openstack_tag` example differs from the `all.yml` default) | Image tag. Does not depend on `site.yml`-only facts ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)). |
+| `docker_registry`, `docker_registry_insecure`, `docker_namespace` | `quay.io` / `no` / `openstack.kolla` (`all.yml:100-105`; `globals.yml:93-100`, whose commented `docker_namespace` example is `kolla`) | `insecure-registries` does not follow the registry: changing `docker_registry` rewrites daemon.json (and restarts Docker on every host at the next bootstrap-servers) only when `docker_registry_insecure` is true or a `docker_registry_ca` is set. Not used by the `podman` role ([§1.2](#12-task-by-task-installyml)). |
 | `docker_registry_mirrors` / `docker_debug` | `[]` / `false` (`docker/defaults/main.yml:61,71`) | **New in 2024.1.** In daemon.json, so setting either means a restart |
 | `docker_log_max_file` / `docker_log_max_size` | `"5"` / `"50m"` (`all.yml:116-117`) | daemon.json, so a change means a restart |
 | `docker_disable_default_iptables_rules` / `_network` / `ip_forward` | **`"yes"`** x3 (the last two follow the first, `all.yml:111-113`) | daemon.json, so a change means a restart. The first also drops `iptables` from the Docker package list (`docker/defaults/main.yml:29`). |
-| `docker_storage_driver` / `docker_runtime_directory` / `docker_custom_config` | `""` / `""` / `{}` (`docker/defaults/main.yml:28-29`, `all.yml:106`) | In daemon.json (restart). `docker_runtime_directory` also sets both volume paths, `podman_volumes_path` included (`all.yml:159-161`) |
+| `docker_storage_driver` / `docker_runtime_directory` / `docker_custom_config` | `""` / `""` / `{}` (`docker/defaults/main.yml:31-32`, `all.yml:106`) | In daemon.json (restart). `docker_runtime_directory` also sets both volume paths, `podman_volumes_path` included (`all.yml:159-161`) |
 | `docker_http_proxy` / `docker_https_proxy` / `docker_no_proxy` | `""` (`docker/defaults/main.yml:34-36`) | systemd drop-in, **never applied by Kolla** ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)) |
 | `docker_systemd_reload` | `false` (`docker/defaults/main.yml:68`) | `true` makes the handler reload instead of restart Docker |
 | `docker_apt_package_pin` / `docker_yum_package_pin` | `""` (`docker/defaults/main.yml:15,23`) | Pins the Docker engine version; the package task stays `state: present` |
@@ -956,7 +956,7 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
 | `docker_graceful_timeout` | `60` (`all.yml:142`) | Applied: the unit's `ExecStop` and the Docker worker's stops use it ([Repository architecture §6](../../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)). The stop timeout of a daemon restart is NOT AVAILABLE ([§2.4](#24-blast-radius-of-a-restart)). |
 | `docker_client_timeout` | `120` (`all.yml:108`; `globals.yml:103`) | Applied: passed in `docker_common_options` (`all.yml:155`) and used for the unit's `StartLimitInterval` and the wait for a unit to reach its state (`module_utils/kolla_systemd_worker.py:27,64`) |
 | `docker_configure_for_zun` / `containerd_configure_for_zun` | `no` (`all.yml:126,131`) | Zun hosts: **no `cluster-store` in daemon.json any more** (`all.yml:128`); the containerd config is overwritten and restarted |
-| `customize_etc_hosts`, `create_kolla_user`, `disable_firewall`, `change_selinux`/`selinux_state`, `enable_docker_repo`, `virtualenv` | true, **False**, True, True/permissive, true (not openEuler), none (`etc_hosts/defaults/main.yml:3`, `baremetal/defaults/main.yml:20,25-30`, `docker/defaults/main.yml:6`, `docker_sdk/defaults/main.yml:45`) | Host mutations made by bootstrap-servers ([§1](#1-ansiblekolla-hostyml-the-bootstrap-servers-command)) |
+| `customize_etc_hosts`, `create_kolla_user`, `disable_firewall`, `change_selinux`/`selinux_state`, `enable_docker_repo`, `virtualenv` | true, **False**, True, True/permissive, true (not openEuler), none (`etc_hosts/defaults/main.yml:3`, `baremetal/defaults/main.yml:20,25-30`, `docker/defaults/main.yml:6-9`, `docker_sdk/defaults/main.yml:45`) | Host mutations made by bootstrap-servers ([§1](#1-ansiblekolla-hostyml-the-bootstrap-servers-command)) |
 | `enable_nova_libvirt_container` | `true` for kvm/qemu (`all.yml:946`) | Removes host libvirt packages (and `iscsi-initiator-utils` on RedHat) and disables the libvirtd AppArmor profile during bootstrap. `enable_chrony` does not exist (grep). |
 | `neutron_plugin_agent` | `openvswitch` (`all.yml:331`; `globals.yml:164`) | Drives OVS and agent containers on every compute |
 | `enable_neutron_dvr` / `neutron_compute_dvr_mode` / `computes_need_external_bridge` | `no` / `dvr` / derived (`all.yml:932,1207-1208`; `globals.yml:387`) | DVR puts L3 and metadata agents on **every compute**, and an external bridge per compute |
@@ -994,9 +994,9 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
 | H9 | Does `kolla-libvirt-guests.service` (optional) shut guests down on a Docker restart? | NOT AVAILABLE | `kolla-libvirt-guests-docker.service` has `Requires=docker.service`; `ExecStop` runs `libvirt-guests.sh shutdown` ([§2.4](#24-blast-radius-of-a-restart)) |
 | H10 | Does an option set both in the drop-in and in daemon.json make dockerd fail at the next restart? | NOT AVAILABLE | The role writes both files and restarts Docker only for daemon.json (or CA) changes ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)) |
 | H11 | Does `apparmor_parser -R` fail on an already-unloaded profile (second run)? | **Does not arise** (FACT): the task links the profile into `/etc/apparmor.d/disable/` and is skipped once that link exists | `apparmor_libvirt/tasks/remove-profile.yml:7-22`. Whether `apparmor_parser -R` fails on an unloaded profile remains NOT AVAILABLE, but the role does not run it twice ([§1.3](#13-task-by-task-post-installyml)) |
-| H12 | Do mariadb_backup and mariadb_recovery use a mismatched image tag? | **Does not apply** (FACT) | The backup uses the running mariadb container's image (`roles/mariadb/tasks/backup.yml:21-24`, `group_vars/all.yml:679-682`) ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)) |
+| H12 | Do mariadb_backup and mariadb_recovery use a mismatched image tag? | **Does not apply** (FACT) | The backup uses the running mariadb container's image (`roles/mariadb/tasks/backup.yml:21-24`, `group_vars/all.yml:798-801`) ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)) |
 | H13 | Is the backend TLS cert regenerated for new hosts? | **Answered from code** (FACT): no | `creates:` guards on the CSR and certificate steps ([§10](#10-certificatesyml-playbook-level)) |
-| H14 | Does `kolla-ansible bootstrap-servers --check --diff --limit X` (or `EXTRA_OPTS="--check --diff"`) preview daemon.json changes safely? | NOT AVAILABLE | The CLI has `--check`/`--diff` (`tools/kolla-ansible:322-330`). In check mode `copy` reports changed (with a diff) without writing (ansible-core 2.16.20 `lib/ansible/plugins/action/copy.py:285-294`), the systemd module runs no action (`lib/ansible/modules/systemd.py:397,493,566`), and `command` tasks without `creates`/`removes` are skipped (`lib/ansible/modules/command.py:346-353`); the collection modules used by the role (`ufw`, `selinux`, `sysctl`, `authorized_key`, `git_config`) are outside the sources |
+| H14 | Does `kolla-ansible bootstrap-servers --check --diff --limit X` (or `EXTRA_OPTS="--check --diff"`) preview daemon.json changes safely? | NOT AVAILABLE | The CLI has `--check`/`--diff` (`kolla_ansible/ansible.py:38-44,271-272`). In check mode `copy` reports changed (with a diff) without writing (ansible-core 2.16.20 `lib/ansible/plugins/action/copy.py:283-292`), the systemd module runs no action (`lib/ansible/modules/systemd.py:397,493,566`), and `command` tasks without `creates`/`removes` are skipped (`lib/ansible/modules/command.py:346-353`); the collection modules used by the role (`ufw`, `selinux`, `sysctl`, `authorized_key`, `git_config`) are outside the sources |
 | H15 | Do running containers see `/etc/hosts` updates? | NOT AVAILABLE | The task edits the host's `/etc/hosts` only ([§3](#3-etchosts-generation)) |
 | H16 | Does the `ansible_[!qt]*` filter break hosts whose api/tunnel interface starts with q or t? | **Answered from code** (FACT): yes | The filter is matched against fact names, and `kolla_address` raises for a missing interface ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |
 | H17 | With Podman, does a change to the `/etc/containers/*.conf.d` drop-ins take effect, and when? | NOT AVAILABLE. **New in 2024.1** | The `podman` role writes them and notifies nothing (`podman/tasks/config.yml:13-53`) ([§2.5](#25-with-kolla_container_engine-podman)) |

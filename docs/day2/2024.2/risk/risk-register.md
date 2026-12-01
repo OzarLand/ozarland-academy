@@ -164,7 +164,7 @@ this study.
 | **Likelihood** | High |
 | **Severity** | High |
 | **Precautions** | `genconfig` + `diff`, then `deploy-containers --limit` in batches, or `ANSIBLE_SERIAL` (honoured by `reconfigure` and `upgrade`) / `-e kolla_serial=<n>`; drain live migrations first; validate libvirt restart behaviour in staging |
-| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-22`, `roles/nova-cell/defaults/main.yml:2-64`, `roles/nova-cell/handlers/main.yml:74-117,151-168` (retries at `:110-113`), `group_vars/all.yml:946,1237`, `nova.yml:125-147` (`serial: '{{ kolla_serial\|default("0") }}'` at `:140`), `tools/kolla-ansible:490-493,522,531`; ansible-core 2.16.20 `lib/ansible/executor/playbook_executor.py:298-300` (serial 0 = one batch), `lib/ansible/executor/task_executor.py:124-128` and `lib/ansible/plugins/strategy/__init__.py:640-665` (one changed item marks the loop changed, then every item's `_ansible_notify` is processed); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
+| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-19`, `roles/nova-cell/defaults/main.yml:2-64`, `roles/nova-cell/handlers/main.yml:74-117,151-168` (retries at `:110-113`), `group_vars/all.yml:946,1237`, `nova.yml:125-147` (`serial: '{{ kolla_serial\|default("0") }}'` at `:140`), `kolla_ansible/cli/commands.py:126,218-229,265`; ansible-core 2.16.20 `lib/ansible/executor/playbook_executor.py:298-300` (serial 0 = one batch), `lib/ansible/executor/task_executor.py:124-128` and `lib/ansible/plugins/strategy/__init__.py:640-665` (one changed item marks the loop changed, then every item's `_ansible_notify` is processed); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
 
 <a id="r2"></a>
 
@@ -184,7 +184,7 @@ only, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups. The lis
 | **Likelihood** | High |
 | **Severity** | Medium–High |
 | **Precautions** | Treat `enable_*` changes as fleet-wide changes. Roll out with `--limit` batches; apply the `common` side deliberately with `-t common`; make sure the fluentd image is in the registry before a `-t common` run or `genconfig` |
-| **Evidence** | `site.yml:88-103` (`Apply role common`, hosts `cron`/`fluentd`/`kolla-logs`/`kolla-toolbox`, `tags: common`); `inventory/multinode:49-54,202-212`; `roles/common/tasks/config.yml:42-91` (fluentd image and labels), `:140-203` (td-agent.conf), `:205-270` (logrotate.conf), `roles/common/defaults/main.yml:154-210` (fluentd service list), `roles/common/tasks/check-containers.yml:2-17`, `roles/common/tasks/deploy.yml:1-9`; `module_utils/kolla_container_worker.py:20`, `:58-65`, `module_utils/kolla_docker_worker.py:146-181` (config check); loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); `roles/nova-cell/templates/nova.conf.j2:259-264`, `nova.yml:125-147` |
+| **Evidence** | `site.yml:88-103` (`Apply role common`, hosts `cron`/`fluentd`/`kolla-logs`/`kolla-toolbox`, `tags: common`); `inventory/multinode:49-54,202-212`; `roles/common/tasks/config.yml:42-91` (fluentd image and labels), `:140-203` (td-agent.conf), `:205-270` (logrotate.conf), `roles/common/defaults/main.yml:154-210` (fluentd service list), `roles/common/tasks/check-containers.yml:2-15`, `roles/common/tasks/deploy.yml:1-9`; `module_utils/kolla_container_worker.py:20`, `:58-65`, `module_utils/kolla_docker_worker.py:146-181` (config check); loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); `roles/nova-cell/templates/nova.conf.j2:259-264`, `nova.yml:125-147` |
 
 <a id="r3"></a>
 
@@ -223,7 +223,7 @@ vitrage are gone); a 28th, telegraf, names the group only to test whether its ow
 | **Likelihood** | Certain |
 | **Severity** | High |
 | **Precautions** | Plan as a dataplane change, like R3: batch with `--limit` or `ANSIBLE_SERIAL`, network nodes one at a time; low-traffic window |
-| **Evidence** | [fact sheet B §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) item 2, [§3.10](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#310-runtime-dependency-of-other-services-on-keystone-grep-across-ansiblerolestemplates); [Memcached](../components/memcached.md); `roles/neutron/templates/neutron.conf.j2:123`, `roles/neutron/tasks/config.yml:87-122`; `roles/cinder/tasks/config.yml:75-93`, `roles/cinder/templates/cinder.conf.j2:150`; `roles/ceilometer/tasks/config.yml:196-214`, `roles/ceilometer/templates/ceilometer.conf.j2:69` |
+| **Evidence** | [fact sheet B §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) item 2, [§3.10](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#310-runtime-dependency-of-other-services-on-keystone-grep-across-ansiblerolestemplates); [Memcached](../components/memcached.md); `roles/neutron/templates/neutron.conf.j2:123`, `roles/neutron/tasks/config.yml:77-110`; `roles/cinder/tasks/config.yml:73-88`, `roles/cinder/templates/cinder.conf.j2:150`; `roles/ceilometer/tasks/config.yml:182-197`, `roles/ceilometer/templates/ceilometer.conf.j2:69` |
 
 <a id="r5"></a>
 
@@ -243,7 +243,7 @@ vitrage are gone); a 28th, telegraf, names the group only to test whether its ow
 | **Likelihood** | Certain (neutron-server hosts only) |
 | **Severity** | Medium (High where agents share the neutron-server host) |
 | **Precautions** | Put server-only options in `neutron/neutron-server.conf` or `neutron/ml2_conf.ini`; agent options in `neutron/openvswitch_agent.ini`; check the rendered diff |
-| **Evidence** | `roles/neutron/tasks/config.yml:159-179` (`services_need_ml2_conf_ini`), `:198-213` (`openvswitch_agent.ini`), `roles/neutron/tasks/check-containers.yml:2-19` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
+| **Evidence** | `roles/neutron/tasks/config.yml:143-161` (`services_need_ml2_conf_ini`), `:198-213` (`openvswitch_agent.ini`), `roles/neutron/tasks/check-containers.yml:2-16` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
 
 <a id="r6"></a>
 
@@ -262,7 +262,7 @@ cleanup also reads `fwaas_driver.ini` when FWaaS is enabled ([F12](../reference/
 | **Likelihood** | Certain (if HA flag) |
 | **Severity** | High |
 | **Precautions** | Restart network nodes one at a time; fail routers over first; set `neutron_l3_agent_failover_delay` to space the restarts |
-| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-20`; `group_vars/all.yml:932,935`; `roles/neutron/handlers/main.yml:90-157`, `roles/neutron/defaults/main.yml:78-92`, `:649-651` |
+| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-20`; `group_vars/all.yml:932,935`; `roles/neutron/handlers/main.yml:90-158`, `roles/neutron/defaults/main.yml:78-92`, `:649-651` |
 
 <a id="r7"></a>
 
@@ -281,7 +281,7 @@ cleanup also reads `fwaas_driver.ini` when FWaaS is enabled ([F12](../reference/
 | **Likelihood** | Certain on image change |
 | **Severity** | Critical |
 | **Precautions** | Upgrade or recreate OVS host by host with evacuation or acceptance; never fleet-wide with serial 0 |
-| **Evidence** | `roles/openvswitch/handlers/main.yml:2-44`, `roles/openvswitch/tasks/check-containers.yml:2-18`, `roles/openvswitch/templates/start-ovs.j2:2`, `roles/openvswitch/defaults/main.yml:86`; kolla `docker/openvswitch/openvswitch-vswitchd/extend_start.sh:8`, `docker/openvswitch/openvswitch-db-server/extend_start.sh:3-10`; [Open vSwitch](../components/openvswitch.md); [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) |
+| **Evidence** | `roles/openvswitch/handlers/main.yml:2-44`, `roles/openvswitch/tasks/check-containers.yml:2-15`, `roles/openvswitch/templates/start-ovs.j2:2`, `roles/openvswitch/defaults/main.yml:86`; kolla `docker/openvswitch/openvswitch-vswitchd/extend_start.sh:8`, `docker/openvswitch/openvswitch-db-server/extend_start.sh:3-10`; [Open vSwitch](../components/openvswitch.md); [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) |
 
 <a id="r8"></a>
 
@@ -302,7 +302,7 @@ notifies the restart.
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | `ANSIBLE_SERIAL=1` for haproxy changes; `--skip-tags haproxy` when you don't intend to change frontends |
-| **Evidence** | `roles/loadbalancer/handlers/main.yml:1-34` (VIP lookup), `:54-68,90-118` (backups), `:179-193,224-252` (master), `:210-222` (master keepalived stopped only on `Restart keepalived container`), `:331-345` (haproxy-ssh); `roles/haproxy-config/tasks/main.yml:2-23`, `:25-53` (single external frontend); `site.yml:105-327`; `roles/loadbalancer/templates/keepalived/keepalived.conf.j2:1-8`, `:15`, `roles/loadbalancer/defaults/main.yml:121` (new haproxy volume), `:187`; `group_vars/all.yml:49,83,839`; [HAProxy and keepalived](../components/haproxy-keepalived.md); [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
+| **Evidence** | `roles/loadbalancer/handlers/main.yml:1-34` (VIP lookup), `:54-68,90-118` (backups), `:179-193,224-252` (master), `:210-222` (master keepalived stopped only on `Restart keepalived container`), `:331-345` (haproxy-ssh); `roles/haproxy-config/tasks/main.yml:2-23`, `:25-53` (single external frontend); `site.yml:105-327`; `roles/loadbalancer/templates/keepalived/keepalived.conf.j2:1-8`, `:15`, `roles/loadbalancer/defaults/main.yml:121` (new haproxy volume), `:187`; `group_vars/all.yml:49,83,958`; [HAProxy and keepalived](../components/haproxy-keepalived.md); [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
 
 <a id="r9"></a>
 
@@ -342,7 +342,7 @@ RabbitMQ version check first ([R28](#r28)).
 | **Likelihood** | Certain on upgrade |
 | **Severity** | Medium–High |
 | **Precautions** | Maintenance window; watch for agent and compute services reported down; check the running RabbitMQ version first ([R28](#r28)) |
-| **Evidence** | `roles/rabbitmq/tasks/upgrade.yml:1-12`, `roles/rabbitmq/tasks/remove-ha-all-policy.yml:2-29`, `roles/rabbitmq/handlers/main.yml:2-6`, `rabbitmq.yml:30-49`, `roles/rabbitmq/tasks/restart_services.yml:2-39`, `rabbitmq-upgrade.yml:18-21`, `tools/kolla-ansible:585-590`; [RabbitMQ](../components/rabbitmq.md); [fact sheet B §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities) |
+| **Evidence** | `roles/rabbitmq/tasks/upgrade.yml:1-12`, `roles/rabbitmq/tasks/remove-ha-all-policy.yml:2-30`, `roles/rabbitmq/handlers/main.yml:2-6`, `rabbitmq.yml:30-49`, `roles/rabbitmq/tasks/restart_services.yml:2-40`, `rabbitmq-upgrade.yml:18-21`, `setup.cfg:49-73`; [RabbitMQ](../components/rabbitmq.md); [fact sheet B §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities) |
 
 <a id="r11"></a>
 
@@ -415,7 +415,7 @@ RabbitMQ version check first ([R28](#r28)).
 | **Likelihood** | Medium |
 | **Severity** | Critical |
 | **Precautions** | Run only with `--limit` on new hosts, or `-e kolla_serial=1`; diff `daemon.json` first |
-| **Evidence** | `kolla-host.yml:4-14`; `tools/kolla-ansible:485-489`; ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-9`, `roles/baremetal/tasks/install.yml:3-38`, `roles/baremetal/tasks/post-install.yml:2-28`, `roles/baremetal/defaults/main.yml:25-37`, `roles/packages/tasks/main.yml:14-22`, `roles/packages/defaults/main.yml:21-30`, `roles/docker/tasks/config.yml:9-53`, `roles/docker/handlers/main.yml:2-15`, `roles/docker/defaults/main.yml:68`; `module_utils/kolla_systemd_worker.py:20-39`, `:50-54`; [fact sheet E §1–2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) |
+| **Evidence** | `kolla-host.yml:4-14`; `kolla_ansible/cli/commands.py:148-159`; ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-9`, `roles/baremetal/tasks/install.yml:3-38`, `roles/baremetal/tasks/post-install.yml:2-28`, `roles/baremetal/defaults/main.yml:25-37`, `roles/packages/tasks/main.yml:14-22`, `roles/packages/defaults/main.yml:21-30`, `roles/docker/tasks/config.yml:9-53`, `roles/docker/handlers/main.yml:2-15`, `roles/docker/defaults/main.yml:68`; `module_utils/kolla_systemd_worker.py:20-39`, `:50-54`; [fact sheet E §1–2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) |
 
 <a id="r15"></a>
 
@@ -433,7 +433,7 @@ RabbitMQ version check first ([R28](#r28)).
 | **Likelihood** | Certain |
 | **Severity** | Critical |
 | **Precautions** | Use `--limit` + tags + `skip_stop_containers`; MariaDB then needs `mariadb_recovery` |
-| **Evidence** | `tools/kolla-ansible:533-545`; `roles/service-stop/tasks/main.yml:2-12`; `module_utils/kolla_docker_worker.py:415-431`; [Stop and destroy](../operations/stop-and-destroy.md); [fact sheet B §1.3](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#13-task-flow-per-kolla_action) (stop), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) item 4 |
+| **Evidence** | `kolla_ansible/cli/commands.py:272-294`; `roles/service-stop/tasks/main.yml:2-12`; `module_utils/kolla_docker_worker.py:415-431`; [Stop and destroy](../operations/stop-and-destroy.md); [fact sheet B §1.3](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#13-task-flow-per-kolla_action) (stop), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) item 4 |
 
 <a id="r16"></a>
 
@@ -452,7 +452,7 @@ RabbitMQ version check first ([R28](#r28)).
 | **Likelihood** | Certain |
 | **Severity** | Critical |
 | **Precautions** | Never on production; there is no `--limit` safety net beyond what you pass |
-| **Evidence** | `destroy.yml:2-9`; `tools/kolla-ansible:458-484`; `roles/destroy/tasks/cleanup_containers.yml:2-3`, `roles/destroy/tasks/cleanup_host.yml:2-17`; `tools/cleanup-containers:16-22`, `:43-67`, `tools/cleanup-host:5-23`, `:71-103`; [Stop and destroy](../operations/stop-and-destroy.md); [fact sheet E §6](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#6-destroy-ansibledestroyyml-role-destroy-toolscleanup-) |
+| **Evidence** | `destroy.yml:2-9`; `kolla_ansible/cli/commands.py:297-338`; `roles/destroy/tasks/cleanup_containers.yml:2-3`, `roles/destroy/tasks/cleanup_host.yml:2-17`; `tools/cleanup-containers:16-22`, `:43-67`, `tools/cleanup-host:5-23`, `:71-103`; [Stop and destroy](../operations/stop-and-destroy.md); [fact sheet E §6](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#6-destroy-ansibledestroyyml-role-destroy-toolscleanup-) |
 
 <a id="r17"></a>
 
@@ -470,7 +470,7 @@ RabbitMQ version check first ([R28](#r28)).
 | **Likelihood** | Low |
 | **Severity** | Low |
 | **Precautions** | – |
-| **Evidence** | `tools/kolla-ansible:565-576`; `prune-images.yml:4-13`; `roles/prune-images/tasks/prune_images.yml:2-16`; [fact sheet E §7](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#7-prune-images-ansibleprune-imagesyml-role-prune-images) |
+| **Evidence** | `kolla_ansible/cli/commands.py:341-360`; `prune-images.yml:4-13`; `roles/prune-images/tasks/prune_images.yml:2-16`; [fact sheet E §7](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#7-prune-images-ansibleprune-imagesyml-role-prune-images) |
 
 <a id="r18"></a>
 
@@ -638,7 +638,7 @@ hosts ([F2](../reference/findings.md#f2)). There is still no `chrony` role (the 
 | **Likelihood** | Certain (for such containers) |
 | **Severity** | High |
 | **Precautions** | After an upgrade from 2023.1, treat the first `deploy`/`reconfigure` of every role the upgrade did not reach as a restart of that role: run it per role (`-t`), in `--limit` batches or with `ANSIBLE_SERIAL` / `-e kolla_serial`, OVS hosts one at a time; prefer an untagged `upgrade`, which recreates every container whose image changed and, through the unit check, restarts those whose image did not. Treat a change of the `docker_*` timeouts or restart policy the same way |
-| **Evidence** | `module_utils/kolla_systemd_worker.py:20-39` (template), `:50-54` (engine dependency), `:154-167` (`check_unit_change`: whole text), `:172-185` (`create_unit_file`: write, reload, enable); `module_utils/kolla_container_worker.py:58-65` (`compare_container`); `module_utils/kolla_podman_worker.py:300-307` (same for Podman); `module_utils/kolla_docker_worker.py:334-339` (unit written at creation, none for a one-shot), `:341-363`, `:365-389` (`start_container`: unit written only when the container is not up), `:439-459`; `module_utils/kolla_systemd_worker.py:56-58` (`unless-stopped` becomes `always`); `group_vars/all.yml:108,120,123,142,145-156`; e.g. `roles/nova-cell/tasks/check-containers.yml:2-22`, `roles/openvswitch/tasks/check-containers.yml:2-18`; `roles/swift/tasks/deploy.yml:1-10`, `roles/swift/tasks/start.yml:36-49`; `roles/loadbalancer/handlers/main.yml:54-68`; 2023.1 template: 2023.1 kolla-ansible tree, ansible/module_utils/kolla_systemd_worker.py, lines 20-40 (TEMPLATE hard-codes docker); [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container) |
+| **Evidence** | `module_utils/kolla_systemd_worker.py:20-39` (template), `:50-54` (engine dependency), `:154-167` (`check_unit_change`: whole text), `:172-185` (`create_unit_file`: write, reload, enable); `module_utils/kolla_container_worker.py:58-65` (`compare_container`); `module_utils/kolla_podman_worker.py:300-307` (same for Podman); `module_utils/kolla_docker_worker.py:334-339` (unit written at creation, none for a one-shot), `:341-363`, `:365-389` (`start_container`: unit written only when the container is not up), `:439-459`; `module_utils/kolla_systemd_worker.py:56-58` (`unless-stopped` becomes `always`); `group_vars/all.yml:108,120,123,142,145-156`; e.g. `roles/nova-cell/tasks/check-containers.yml:2-19`, `roles/openvswitch/tasks/check-containers.yml:2-15`; `roles/swift/tasks/deploy.yml:1-10`, `roles/swift/tasks/start.yml:36-49`; `roles/loadbalancer/handlers/main.yml:54-68`; 2023.1 template: 2023.1 kolla-ansible tree, ansible/module_utils/kolla_systemd_worker.py, lines 20-40 (TEMPLATE hard-codes docker); [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container) |
 
 <a id="r27"></a>
 
@@ -656,7 +656,7 @@ hosts ([F2](../reference/findings.md#f2)). There is still no `chrony` role (the 
 | **Likelihood** | Certain (default kept) |
 | **Severity** | High |
 | **Precautions** | Run `prechecks` before the upgrade (the 2024.1 docs recommend it); decide on the queue type first: migrate to quorum queues, or keep classic queues with `om_enable_rabbitmq_high_availability: true` and the `ha-all` policy in place, the only classic-queue setting that passes `prechecks`. On a cloud that kept the 2023.1 default (HA off), 2023.1 runs removed `ha-all` (2023.1 kolla-ansible tree: ansible/roles/rabbitmq/tasks/deploy.yml, lines 4-6), so this path too needs the manual migration that the HA precheck message describes (`roles/rabbitmq/tasks/precheck.yml:116-124`); then roll the messaging config out like R3 |
-| **Evidence** | `group_vars/all.yml:272-285`; `roles/nova-cell/templates/nova.conf.j2:207-216`, `roles/neutron/templates/neutron.conf.j2:146-155`; `roles/rabbitmq/tasks/deploy.yml:4-6`, `roles/rabbitmq/tasks/upgrade.yml:4-6`, `roles/rabbitmq/tasks/remove-ha-all-policy.yml:19-23`; `roles/prechecks/tasks/service_checks.yml:67-81`; `roles/rabbitmq/tasks/precheck.yml:108-130`, `:131-189`; `site.yml:77-86` (the prechecks play runs only for `kolla_action` `precheck`), `tools/kolla-ansible:444-447`; `doc/source/user/operating-kolla.rst:170-175`; [RabbitMQ](../components/rabbitmq.md) |
+| **Evidence** | `group_vars/all.yml:272-285`; `roles/nova-cell/templates/nova.conf.j2:207-216`, `roles/neutron/templates/neutron.conf.j2:146-155`; `roles/rabbitmq/tasks/deploy.yml:4-6`, `roles/rabbitmq/tasks/upgrade.yml:4-6`, `roles/rabbitmq/tasks/remove-ha-all-policy.yml:19-23`; `roles/prechecks/tasks/service_checks.yml:67-81`; `roles/rabbitmq/tasks/precheck.yml:108-130`, `:131-189`; `site.yml:77-86` (the prechecks play runs only for `kolla_action` `precheck`), `kolla_ansible/cli/commands.py:89-100`; `doc/source/user/operating-kolla.rst:170-175`; [RabbitMQ](../components/rabbitmq.md) |
 
 <a id="r28"></a>
 
@@ -675,7 +675,7 @@ hosts ([F2](../reference/findings.md#f2)). There is still no `chrony` role (the 
 | **Likelihood** | Certain for a cloud still on the 2023.1 default RabbitMQ image (3.11); otherwise [NOT AVAILABLE] (depends on the running version) |
 | **Severity** | High |
 | **Precautions** | Before the upgrade, read the running RabbitMQ version (`rabbitmqctl --version`); step it with `kolla-ansible rabbitmq-upgrade <version>` first, as the failure message and the docs ("SLURP extra preparations") say. Running the upgrade with `-t rabbitmq` first does not replace that step: it runs the same check and fails the same way on a skip, but before any other play has run. `--skip-tags rabbitmq-version-check` skips the check entirely |
-| **Evidence** | `roles/rabbitmq/tasks/upgrade.yml:2`, `roles/rabbitmq/tasks/version-check.yml:2-82` (asserts at `:44-64` and `:66-73`, tag at `:79`); `site.yml:468`, `:88-466` (earlier plays); ansible-core 2.16.20 `lib/ansible/plugins/strategy/__init__.py:590-594` (`run_once` failure marks every host failed), `lib/ansible/executor/playbook_executor.py:205-207`, `:219-220`; kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`, `docker/rabbitmq/rabbitmq/rabbitmq_packages_rpm.rocky:1-4`; 3.11 in 2023.1: 2023.1 kolla tree, docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu, line 2 (`Pin: version 3.11.*`); `roles/rabbitmq/tasks/version-check.yml:3-9`, `:36`, `:75` (facts task, one-shot `check_mode: false`, block condition); `library/kolla_container_facts.py:151` (no `supports_check_mode`); ansible-core 2.16.20 `lib/ansible/module_utils/basic.py:447-448` (such a module is skipped under `--check`); `rabbitmq.yml:12-13` (play tag `rabbitmq`); `rabbitmq-upgrade.yml:18-21`; `doc/source/user/operating-kolla.rst:179-187`; [RabbitMQ](../components/rabbitmq.md) |
+| **Evidence** | `roles/rabbitmq/tasks/upgrade.yml:2`, `roles/rabbitmq/tasks/version-check.yml:2-83` (asserts at `:44-64` and `:66-73`, tag at `:79`); `site.yml:468`, `:88-466` (earlier plays); ansible-core 2.16.20 `lib/ansible/plugins/strategy/__init__.py:590-594` (`run_once` failure marks every host failed), `lib/ansible/executor/playbook_executor.py:205-207`, `:219-220`; kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`, `docker/rabbitmq/rabbitmq/rabbitmq_packages_rpm.rocky:1-4`; 3.11 in 2023.1: 2023.1 kolla tree, docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu, line 2 (`Pin: version 3.11.*`); `roles/rabbitmq/tasks/version-check.yml:3-10`, `:36`, `:75` (facts task, one-shot `check_mode: false`, block condition); `library/kolla_container_facts.py:151` (no `supports_check_mode`); ansible-core 2.16.20 `lib/ansible/module_utils/basic.py:447-448` (such a module is skipped under `--check`); `rabbitmq.yml:12-13` (play tag `rabbitmq`); `rabbitmq-upgrade.yml:18-21`; `doc/source/user/operating-kolla.rst:179-187`; [RabbitMQ](../components/rabbitmq.md) |
 
 <a id="r29"></a>
 
@@ -693,7 +693,7 @@ hosts ([F2](../reference/findings.md#f2)). There is still no `chrony` role (the 
 | **Likelihood** | High (with `genconfig`) |
 | **Severity** | Medium (drift), then R8 at the next untagged run |
 | **Precautions** | Copy `/etc/kolla/haproxy/services.d/` before `genconfig` and diff after; apply a frontend change deliberately with `-t haproxy reconfigure` (staged restart, R8) |
-| **Evidence** | `tools/kolla-ansible:557-560`; `site.yml:105-327` (service includes, condition at `:324-326`); e.g. `roles/nova/tasks/loadbalancer.yml:2-7`; `roles/loadbalancer-config/tasks/main.yml:2-4`; `roles/haproxy-config/tasks/main.yml:2-23`, `:25-53`; `roles/loadbalancer/handlers/main.yml:9-34` (`kolla_action != "config"` at `:16-17`); `roles/loadbalancer/templates/haproxy/haproxy.json.j2:17`, `roles/loadbalancer/tasks/check-containers.yml:2-18`; [Predict and inspect a run](../operations/predict-a-run.md); [Controlled batches](../operations/controlled-batches.md) |
+| **Evidence** | `kolla_ansible/cli/commands.py:103-115`; `site.yml:105-327` (service includes, condition at `:324-326`); e.g. `roles/nova/tasks/loadbalancer.yml:2-7`; `roles/loadbalancer-config/tasks/main.yml:2-4`; `roles/haproxy-config/tasks/main.yml:2-23`, `:25-53`; `roles/loadbalancer/handlers/main.yml:9-34` (`kolla_action != "config"` at `:16-17`); `roles/loadbalancer/templates/haproxy/haproxy.json.j2:17`, `roles/loadbalancer/tasks/check-containers.yml:2-15`; [Predict and inspect a run](../operations/predict-a-run.md); [Controlled batches](../operations/controlled-batches.md) |
 
 <a id="r30"></a>
 
@@ -711,7 +711,7 @@ hosts ([F2](../reference/findings.md#f2)). There is still no `chrony` role (the 
 | **Likelihood** | Certain (default) |
 | **Severity** | Medium |
 | **Precautions** | Before the upgrade, choose: `enable_redis: yes` (Redis is deployed by its own play, before Octavia) or `enable_octavia_jobboard: no`; make sure `passwords.yml` has `octavia_persistence_database_password`; run `prechecks` |
-| **Evidence** | `group_vars/all.yml:830-840`; `roles/octavia/defaults/main.yml:386`; `roles/octavia/templates/octavia.conf.j2:177-189`; `roles/octavia/tasks/precheck.yml:68-74`; `roles/octavia/tasks/upgrade.yml:6-41`; `site.yml:384-396`; [Octavia](../components/octavia.md#what-changed-in-20241) |
+| **Evidence** | `group_vars/all.yml:949-959`; `roles/octavia/defaults/main.yml:386`; `roles/octavia/templates/octavia.conf.j2:177-189`; `roles/octavia/tasks/precheck.yml:68-74`; `roles/octavia/tasks/upgrade.yml:6-41`; `site.yml:384-396`; [Octavia](../components/octavia.md#what-changed-in-20241) |
 
 ## Heat map (likelihood × severity)
 

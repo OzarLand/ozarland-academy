@@ -65,12 +65,12 @@ Read in the 2024.1 sources and compared with 2023.1 [CODE]:
 | Item | 2024.1 | Evidence |
 |---|---|---|
 | Play | Same hosts, tag and `serial`; new `max_fail_percentage`, `common_max_fail_percentage`, then `kolla_max_fail_percentage`, then 100 | `site.yml:88-103` |
-| fluentd command and user | Read from the image labels `fluentd_binary` and `fluentd_user`, `td-agent` when a label is missing; the 2024.1 kolla image sets both to `fluentd`. The command is now `<fluentd_cmd> -c /etc/<cmd>/<cmd>.conf -o …`, and `td-agent.conf` is copied to `/etc/<cmd>/<cmd>.conf`. In 2023.1 the template hard-coded `td-agent` | `roles/common/tasks/config.yml:53-91`; `roles/common/templates/fluentd.json.j2:1-12`; kolla `docker/fluentd/Dockerfile.j2:3,6` |
+| fluentd command and user | Read from the image labels `fluentd_binary` and `fluentd_user`, `td-agent` when a label is missing; the 2024.1 kolla image sets both to `fluentd`. The command is now `<fluentd_cmd> -c /etc/<cmd>/<cmd>.conf -o …`, and `td-agent.conf` is copied to `/etc/<cmd>/<cmd>.conf`. In 2023.1 the template hard-coded `td-agent` | `roles/common/tasks/config.yml:53-91`; `roles/common/templates/fluentd.json.j2:1-9`; kolla `docker/fluentd/Dockerfile.j2:3,6` |
 | fluentd read positions | `pos_file /var/run/<fluentd_user>/…` instead of `/var/run/td-agent/…`; the image creates `/var/run/fluentd` | `roles/common/templates/conf/input/00-global.conf.j2:12`; kolla `docker/fluentd/Dockerfile.j2:41-42` |
 | fluentd volumes | Always mounts `/var/log/journal:/var/log/journal:ro`, whatever `enable_fluentd_systemd` says | `roles/common/defaults/main.yml:118-124` |
 | New fluentd inputs | `11-letsencrypt.conf.j2` with `enable_letsencrypt`; `12-systemd.conf.j2` (the journal) with `enable_fluentd_systemd`, which defaults to `enable_fluentd` and `enable_central_logging` (default `no`); OVN log files with `enable_ovn`, on the OVN hosts only | `roles/common/tasks/config.yml:114-117`; `group_vars/all.yml:866,885`; `roles/common/templates/conf/input/10-openvswitch.conf.j2:31-67` |
 | fluentd outputs | `bulk_message_request_threshold` (`20M`) and `chunk_limit_size` (`8M`) on the Elasticsearch and OpenSearch outputs | `roles/common/defaults/main.yml:147,152`; `roles/common/templates/conf/output/01-es.conf.j2:27-33` |
-| kolla_toolbox | Command `kolla_toolbox` instead of `sleep infinity`: a `sleep 1` loop that exits 0 on TERM or QUIT. `/run` is mounted `:shared` only with Docker, plus `run_default_volumes_<engine>` (empty for Docker). The image ships `ansible-core==2.16.*` | `roles/common/templates/kolla-toolbox.json.j2:2`; kolla `docker/kolla-toolbox/kolla_toolbox.sh:3-16`, `docker/kolla-toolbox/Dockerfile.j2:76`; `roles/common/defaults/main.yml:22,111`; `group_vars/all.yml:168-175` |
+| kolla_toolbox | Command `kolla_toolbox` instead of `sleep infinity`: a `sleep 1` loop that exits 0 on TERM or QUIT. `/run` is mounted `:shared` only with Docker, plus `run_default_volumes_<engine>` (empty for Docker). The image ships `ansible-core==2.16.*` | `roles/common/templates/kolla-toolbox.json.j2:2`; kolla `docker/kolla-toolbox/kolla_toolbox.sh:3-16`, `docker/kolla-toolbox/Dockerfile.j2:94`; `roles/common/defaults/main.yml:22,111`; `group_vars/all.yml:168-175` |
 | Service lists | fluentd input list: `placement` added; freezer, murano, sahara, senlin and solum gone. Logrotate list: `redis` added; freezer, murano, outward-rabbitmq, sahara, senlin, solum and vitrage gone | `roles/common/defaults/main.yml:154-210`; `roles/common/tasks/config.yml:160-209` |
 | Podman | With `kolla_container_engine: podman` only: `/etc/tmpfiles.d/kolla.conf` and `systemd-tmpfiles --create` on the host | `roles/common/tasks/config.yml:30-40` |
 
@@ -89,7 +89,7 @@ Read in the 2024.1 sources and compared with 2023.1 [CODE]:
   fresh start times, `docker logs fluentd` has no parse errors and logs still reach the configured output.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `common`:
   config files that can change: `config.json`, `td-agent.conf`, the cron logrotate config and the kolla_toolbox files,
-  on every host of `common` [CODE] (`roles/common/tasks/config.yml:93-323`); safe on its own: "yes; the way to push
+  on every host of `common` [CODE] (`roles/common/tasks/config.yml:42-270`); safe on its own: "yes; the way to push
   common config fleet-wide".
 
 ### Known limits and open points
@@ -102,8 +102,8 @@ Read in the 2024.1 sources and compared with 2023.1 [CODE]:
   §2](../operations/apply-common-changes.md#2-the-tag-does-nothing)). The reverse surprise stays: a tagged service run
   does not apply pending `common` changes, which wait for an untagged run or `-t common`.
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": still holds. `Check common containers` loops over
-  `common_services` with `notify: "Restart {{ item.key }} container"` (`roles/common/tasks/check-containers.yml:2-17`),
-  and so does the `config.json` task (`roles/common/tasks/config.yml:93-102`). In ansible-core 2.16.20 the loop result
+  `common_services` with `notify: "Restart {{ item.key }} container"` (`roles/common/tasks/check-containers.yml:2-15`),
+  and so does the `config.json` task (`roles/common/tasks/config.yml:42-50`). In ansible-core 2.16.20 the loop result
   is changed when any item changed (`lib/ansible/executor/task_executor.py:122-128`), every executed item carries the
   notification (`:816-820`), and the strategy saves the notifications of every item of a changed result
   (`lib/ansible/plugins/strategy/__init__.py:640-665`): a change for one container restarts all three on that host
@@ -142,7 +142,7 @@ Read in the 2024.1 sources and compared with 2023.1 [CODE]:
   `roles/common/defaults/main.yml:118-124`)
   survive a config-only restart, and whether they are lost on a recreate.
 - Journal input: with `enable_fluentd_systemd`, `config.json` asks `kolla_set_configs` to chown `/var/log/journal`
-  recursively to the fluentd user (`roles/common/templates/fluentd.json.j2:27-33`), while the volume is mounted
+  recursively to the fluentd user (`roles/common/templates/fluentd.json.j2:24-30`), while the volume is mounted
   read-only (`roles/common/defaults/main.yml:124`). A failed chown is logged and does not stop the start (kolla
   `docker/base/set_configs.py:357-361`) [CODE]; whether fluentd can then read the journal is [NOT AVAILABLE].
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 9: a changed `rabbitmq_cluster_cookie`
