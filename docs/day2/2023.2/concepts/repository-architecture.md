@@ -5,7 +5,7 @@ tags: [deploy, reconfigure, genconfig, handlers, kolla-set-configs, serial, imag
 remember:
   - "<code>reconfigure</code> is <code>deploy</code>: it re-runs Keystone registration, DB creation and the bootstrap (DB sync) container of most services. <span class=\"ev ev-code\">CODE</span>"
   - "A config change is applied by a full stop/start, never a reload: the restart handler recreates or restarts the container. <span class=\"ev ev-code\">CODE</span>"
-  - "The stop timeout is the 60 s of <code>docker_graceful_timeout</code>, written into each container's systemd unit (<code>docker stop -t 60</code>). <span class=\"ev ev-code\">CODE</span>"
+  - "The stop timeout is the 60 s of <code>docker_graceful_timeout</code>, written into each container's systemd unit (<code>${engine} stop -t 60</code>). <span class=\"ev ev-code\">CODE</span>"
   - "<code>deploy</code> and <code>reconfigure</code> pull an image only if it is absent locally; a rebuilt image pushed under the same tag takes an explicit <code>pull</code>. <span class=\"ev ev-code\">CODE</span>"
   - "New in 2023.2: the container module is <code>kolla_container</code>; it drives Docker or Podman, chosen by <code>kolla_container_engine</code> (default <code>docker</code>). <span class=\"ev ev-code\">CODE</span>"
   - "Batching is off by default: <code>ANSIBLE_SERIAL</code> defaults to 0, which means all hosts of a play in one batch. <span class=\"ev ev-code\">CODE</span>"
@@ -23,7 +23,7 @@ quiz:
   - q: "How long does Kolla-Ansible wait when it stops a container?"
     options: ["10 s", "60 s, the value of <code>docker_graceful_timeout</code>", "It does not wait"]
     answer: 1
-    explain: "The 60 s of <code>docker_graceful_timeout</code> reaches the module and is written into each container's systemd unit (<code>docker stop -t 60</code>) <span class=\"ev ev-code\">CODE</span>. The Ussuri bug that forced 10 s is fixed."
+    explain: "The 60 s of <code>docker_graceful_timeout</code> reaches the module and is written into each container's systemd unit (<code>${engine} stop -t 60</code>) <span class=\"ev ev-code\">CODE</span>. The Ussuri bug that forced 10 s is fixed."
     see: "6-custom-modules--container-lifecycle-via-kolla_container"
 ---
 
@@ -36,7 +36,7 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 > [!NOTE]
 > **Key answers**
 >
-> - **`reconfigure` is `deploy`.** Of the 60 roles that have a `reconfigure.yml`, 57 only do `import_tasks: deploy.yml`,
+> - **`reconfigure` is `deploy`.** Of the 60 roles that have a `reconfigure.yml`, 57 only do `import_tasks: deploy.yml` (skyline the same through `include_tasks`),
 >   so `reconfigure` re-runs Keystone registration, DB creation and the bootstrap (DB sync) container of most services
 >   [CODE] ([§4.2](#42-reconfigure-is-deploy)).
 > - **A config change is applied by a full stop/start, never a reload.** A changed file, a changed container definition,
@@ -45,7 +45,7 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 >   ([§4.3](#43-the-config--check--handler-pattern)).
 > - **The stop timeout is the 60 s of `docker_graceful_timeout`.** The Ussuri bug that forced 10 s is fixed: the value
 >   from `docker_common_options` now reaches the module and is written into each container's systemd unit
->   (`docker stop -t 60`) [CODE] ([§6](#6-custom-modules--container-lifecycle-via-kolla_container)).
+>   (`${engine} stop -t 60`, the engine being `docker` by default) [CODE] ([§6](#6-custom-modules--container-lifecycle-via-kolla_container)).
 > - **`deploy` and `reconfigure` pull an image only if it is absent locally** (`start_container`). A rebuilt image
 >   pushed under the same tag is not fetched by `deploy` or `reconfigure`; it takes an explicit `pull` [CODE]
 >   ([§6](#6-custom-modules--container-lifecycle-via-kolla_container)).
@@ -217,6 +217,11 @@ Facts about the structure [CODE, `ansible/site.yml`]:
      those plays
      ([fact sheet B §1–2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb);
      [Tags](../risk/tags.md)). The Ussuri `Check CentOS variant` play no longer exists.
+   - **New in 2023.2: the `etcd` play has no `serial` key** (`site.yml:456-463`), so `ANSIBLE_SERIAL` does not
+     batch it. Its handlers restart the members themselves: during an `upgrade` the non-leaders one by one, otherwise
+     the non-leaders in four groups (host index modulo 4), then the leader last
+     (`roles/etcd/handlers/main.yml:28-65`) [CODE]. NOT AVAILABLE: how these staged restarts behave on a real
+     cluster ([Q17](../troubleshooting/open-questions.md#q17)).
    - **Bug: `cyborg` (`site.yml:799`)** uses `serial|default("0")`, not `kolla_serial`, so `ANSIBLE_SERIAL` has no
      effect on cyborg.
    - **Tag placement varies:**
@@ -409,7 +414,7 @@ All 188 container definitions are listed in [Generated inventory
 | `service-ks-register` | 37 roles | Creates the Keystone service, endpoints, project, user, role and grants through `kolla_toolbox` | `run_once`: once per play, or once per batch when `kolla_serial` is set (`roles/service-ks-register/tasks/main.yml:126`) |
 | `service-rabbitmq` | nova-cell only (`roles/nova-cell/tasks/rabbitmq.yml`, imported from `bootstrap.yml:37`) | Creates RabbitMQ vhost and user through `kolla_toolbox`, delegated to the first host of the cell's RPC (or notify) RabbitMQ group | once per cell, on the cell's first nova-conductor host (the notify pass only when its group or users differ from RPC) |
 | `service-images-pull` | the `pull.yml` of 55 roles | `kolla_container pull_image` for every enabled container mapped to the host, with retries (`roles/service-images-pull/tasks/main.yml`) | per host × per container |
-| `service-stop` | the `stop.yml` of 56 roles | `kolla_container stop_container`, honouring `skip_stop_containers` | per host × per container |
+| `service-stop` | the `stop.yml` of 57 roles | `kolla_container stop_container`, honouring `skip_stop_containers` | per host × per container |
 | `service-precheck` | the `precheck.yml` of 54 roles | Validates that the inventory groups exist | per host |
 | `service-cert-copy` | `copy-certs.yml` of 43 roles | Copies the CA (and backend certs) into each service config dir when `kolla_copy_ca_into_containers` or the service's backend TLS is set (e.g. `roles/glance/tasks/config.yml:38-40`) | per host × per service |
 | `service-config-validate` | `config_validate.yml` of 34 roles | `validate-config`: runs the oslo-config validator for each enabled service mapped to the host (`roles/service-config-validate/tasks/main.yml`) | per host × per service |
@@ -467,7 +472,7 @@ No file in `ansible/` or `tools/` mentions `common_run`, and `roles/common/defau
 | `kolla_container` (`ansible/library/kolla_container.py`, 433 lines, plus `module_utils/kolla_docker_worker.py` 522, `kolla_podman_worker.py` 678, `kolla_container_worker.py` 570, `kolla_systemd_worker.py` 216); it replaces the 2023.1 `kolla_docker` module | Every container lifecycle operation of the service roles (394 `kolla_container:` tasks under `ansible/roles/`) | Actions: `compare_container`, `compare_image`, `create_volume`, `ensure_image`, `get_container_env`, `get_container_state`, `pull_image`, `recreate_or_restart_container`, `remove_container`, `remove_image`, `remove_volume`, `restart_container`, `start_container`, `stop_container`, `stop_and_remove_container` (`kolla_container.py:272-288`). Uses host networking (`kolla_docker_worker.py:284-286`). **Docker or Podman, new in 2023.2:** `main()` creates a `DockerWorker` when `container_engine` is `docker` and a `PodmanWorker` otherwise (`kolla_container.py:410-421`); the engine comes from `docker_common_options` (`container_engine: "{{ kolla_container_engine }}"`, `group_vars/all.yml:154`), and the module default is `docker` (`kolla_container.py:372`). The unit template names the engine (`/usr/bin/${engine}`, `kolla_systemd_worker.py:31-32`). Every non-oneshot container gets a systemd unit `kolla-<name>-container.service` that starts, stops and restarts it ([below](#how-kolla_container-decides)) |
 | `kolla_toolbox` (`library/kolla_toolbox.py`) | Runs an Ansible module *inside* the `kolla_toolbox` container (`exec_create` of `ansible localhost -m <module>`, `kolla_toolbox.py:115-116, :182, :219`) | Used for MySQL, Keystone (`os_*`) and RabbitMQ (`rabbitmq_user/vhost`) operations. Takes a required `container_engine` parameter (`:303`); with `podman` it runs the same command through the Podman API instead (`:248-298`, new in 2023.2). Needs a running `kolla_toolbox` on the target |
 | `kolla_container_facts` | Returns the running containers by name; takes `container_engine` | Used by prechecks and upgrade logic (e.g. `roles/glance/tasks/precheck.yml:8-12`) |
-| `kolla_container_volume_facts` | Returns container volume facts | New in 2023.2; used by `roles/neutron/tasks/neutron_plugin_agent_check.yml` and `roles/ovn-db/tasks/lookup_cluster.yml` |
+| `kolla_container_volume_facts` | Returns container volume facts | New since Ussuri; used by `roles/neutron/tasks/neutron_plugin_agent_check.yml` and `roles/ovn-db/tasks/lookup_cluster.yml` |
 
 The Ussuri `bslurp` module is gone from `ansible/library/`. Swift rings are copied with `copy` from
 `{{ node_custom_config }}/swift` (`roles/swift/tasks/config.yml`), and Fernet keys are distributed by `fernet-push.sh`,
@@ -509,7 +514,7 @@ upgrade (ansible-collection-kolla `roles/docker/tasks/install.yml:44-72`) [CODE]
   - `graceful_timeout` and `client_timeout` have no default in the argument spec any more (`kolla_container.py:313, :335`).
     Handlers pass `common_options` (e.g. `roles/nova-cell/handlers/main.yml:74-168`), so the effective stop timeout
     is `docker_graceful_timeout`, **60 s** by default (`group_vars/all.yml:140`).
-  - The value is written into the unit: `ExecStop=/usr/bin/docker stop <name> -t <graceful_timeout>`
+  - The value is written into the unit: `ExecStop=/usr/bin/${engine} stop <name> -t <graceful_timeout>`
     (`kolla_systemd_worker.py:32, :74`). `stop_container` uses systemd when the unit exists and `docker stop` with the
     same timeout otherwise (`kolla_docker_worker.py:434-450`); `restart_container` asks systemd to restart the unit
     (`:458-478`).

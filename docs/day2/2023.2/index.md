@@ -135,7 +135,7 @@ of the study](reference/method-and-limits.md)).
 
 | Component | Version |
 |---|---|
-| OpenStack release | 2023.2 (`openstack_release: "2023.2"`, `ansible/group_vars/all.yml:578`) |
+| OpenStack release | 2023.2 (`openstack_release: "2023.2"`, `ansible/group_vars/all.yml:713`) |
 | Kolla-Ansible | 17.x series, the 2023.2 series: tag `2023.2-eol`, commit `94ecb2e` |
 | Kolla (images) | tag `2023.2-eol` of `openstack/kolla`, commit `00d434e` |
 | ansible-collection-kolla | tag `2023.2-eol` (pinned by `requirements.yml`: `stable/2023.2`) |

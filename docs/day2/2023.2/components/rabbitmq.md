@@ -31,6 +31,10 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - **What the tag executes (`rabbitmq`):** [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) and [Tags
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `rabbitmq`
 - **Risks:** [R3](../risk/risk-register.md#r3), [R10](../risk/risk-register.md#r10)
+- **New in 2023.2:** quorum queues on by default (`om_enable_rabbitmq_quorum_queues: true`,
+  `group_vars/all.yml:268`); the precheck fails on a running broker that still has classic queues
+  (`roles/rabbitmq/tasks/precheck.yml:227-254`) [CODE]: [F17](../reference/findings.md#f17),
+  [R27](../risk/risk-register.md#r27), [Q16](../troubleshooting/open-questions.md#q16)
 
 ### Dependencies
 
@@ -72,7 +76,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
   `roles/service-images-pull/tasks/main.yml:14`); that variable is not defined anywhere, the `vars` lookup raises an
   undefined-variable error (ansible-core 2.15.13 `lib/ansible/plugins/lookup/vars.py:94-104`) and "Pull images" fails
   on the outward-rabbitmq hosts.
-- New in 2023.2 [CODE]: the outward post-configuration play includes the whole role, not `post-deploy.yml`
+- New since Ussuri [CODE]: the outward post-configuration play includes the whole role, not `post-deploy.yml`
   (`rabbitmq.yml:100-115`, no `tasks_from`, unlike `:51-55` for `rabbitmq`). On `deploy` and `reconfigure` it
   therefore runs the deploy flow of the role again on the outward-rabbitmq hosts (`roles/rabbitmq/tasks/main.yml:2-3`)
   instead of `feature-flags.yml` (`post-deploy.yml:2`). [NOT AVAILABLE] Whether the outward brokers then run without

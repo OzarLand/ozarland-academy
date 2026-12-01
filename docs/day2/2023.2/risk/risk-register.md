@@ -1,6 +1,6 @@
 ---
 title: Risk register
-description: 25 potentially dangerous operations on a running Kolla-Ansible 2023.2 platform, with impact, likelihood, severity, precautions and evidence.
+description: 28 potentially dangerous operations on a running Kolla-Ansible 2023.2 platform, with impact, likelihood, severity, precautions and evidence.
 tags: [risk, nova, libvirt, neutron, openvswitch, haproxy, mariadb, rabbitmq, memcached, keystone, glance, swift, deploy, reconfigure, upgrade, pull, stop, destroy, bootstrap-servers, mariadb-recovery, loop-notify, limit, images, inventory]
 remember:
   - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16)."
@@ -8,6 +8,8 @@ remember:
   - "Whether running VMs keep running, and whether live migrations in flight fail, during that restart is <span class=\"ev ev-na\">NOT AVAILABLE</span>"
   - "Before a nova-compute change: <code>genconfig</code> + <code>diff</code>, then <code>deploy-containers --limit</code> in batches; drain live migrations first; validate libvirt restart behaviour in staging."
   - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (2023.2 docs). <span class=\"ev ev-code\">CODE</span>"
+  - "New in 2023.2 (R26): the systemd unit template changed, so the first 2023.2 <code>deploy</code>/<code>reconfigure</code> restarts every container whose unit 2023.1 wrote and that no 2023.2 run has created, recreated or restarted yet. <span class=\"ev ev-code\">CODE</span>"
+  - "New in 2023.2 (R27): quorum queues are on by default, so every messaging service's config changes and restarts on the first 2023.2 run, computes included, and <code>prechecks</code> fails while classic queues exist. <span class=\"ev ev-code\">CODE</span>"
 scenarios:
   - title: "A new image tag on a running cloud"
     situation: "You must move your production cloud to a new <code>openstack_tag</code>. A colleague has already changed the tag in <code>globals.yml</code> and proposes to run <code>kolla-ansible deploy</code>, \"since deploy is idempotent anyway\"."
@@ -64,7 +66,7 @@ study; each entry says whether the risk still applies to 2023.2, with the code t
 > [!NOTE]
 > **Key answers**
 >
-> - **25 risks (R1–R25)**, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
+> - **28 risks (R1–R28)**, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
 >   precautions and evidence ([Matrix](#matrix)).
 > - **Rated Critical:** [R7](#r7) (`openvswitch_vswitchd` restart or recreate), [R12](#r12) (changing the image tag and
 >   running `deploy` instead of `upgrade`), [R14](#r14) (`bootstrap-servers` re-run on a live host), [R15](#r15)
@@ -77,10 +79,13 @@ study; each entry says whether the risk still applies to 2023.2, with the code t
 >   `neutron-netns-cleanup --force --agent-type l3` before the agent starts) and [R7](#r7); whether VM traffic is
 >   interrupted is [NOT AVAILABLE]. [R5](#r5) is narrower in 2023.2: an `ml2_conf.ini` override no longer reaches
 >   `openvswitch_agent.ini`.
-> - **Changed in 2023.2:** HAProxy restarts backups first, then the VIP holder ([R8](#r8)); MariaDB and RabbitMQ
+> - **Changed since Ussuri:** HAProxy restarts backups first, then the VIP holder ([R8](#r8)); MariaDB and RabbitMQ
 >   restart in `serial: "33%"` plays ([R9](#r9), [R10](#r10)); containers run under systemd units whose stop timeout
 >   is `docker_graceful_timeout` (60 s), so [R24](#r24) no longer holds as written; `common` is its own play with the
 >   `common` tag, so [R25](#r25) no longer applies.
+> - **New in 2023.2:** the first `deploy`/`reconfigure` after the upgrade restarts containers whose systemd unit 2023.1
+>   wrote ([R26](#r26)); quorum queues are on by default ([R27](#r27)); the Octavia jobboard needs Redis with the
+>   amphora driver ([R28](#r28)).
 > - **Likelihood × severity at a glance:** the [heat map](#heat-map-likelihood--severity).
 
 - **Likelihood** = how likely the operation is to cause the impact *when the triggering condition is present*.
@@ -117,6 +122,9 @@ study; each entry says whether the risk still applies to 2023.2, with the code t
 | [R23](#r23) | Any run with `--limit` on a large inventory | Certain | Low (time), Medium (drift) |
 | [R24](#r24) | Effective container stop timeout is 10 s (60 s in 2023.2) | Certain | Medium |
 | [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Does not apply in 2023.2 | – |
+| [R26](#r26) | First 2023.2 `deploy`/`reconfigure` on containers whose unit 2023.1 wrote | Certain (for such containers) | High |
+| [R27](#r27) | Quorum-queue default on a cloud with classic queues | Certain (default kept) | High |
+| [R28](#r28) | Octavia with the amphora driver and Redis off | Certain (default kept) | NOT AVAILABLE |
 
 <a id="r1"></a>
 
@@ -289,7 +297,7 @@ separate play with `serial: "33%"`.
 
 ### R10 — RabbitMQ image change (`upgrade`)
 
-**Changed in 2023.2** [CODE]: `upgrade` no longer stops all brokers; it renders the config, enables feature flags and
+**Changed since Ussuri** [CODE]: `upgrade` no longer stops all brokers; it renders the config, enables feature flags and
 then restarts the brokers in `serial: "33%"` batches, draining each one first.
 
 | | |
@@ -338,7 +346,7 @@ then restarts the brokers in `serial: "33%"` batches, draining each one first.
 | **Likelihood** | Certain |
 | **Severity** | Critical |
 | **Precautions** | Use `pull` then `upgrade` (2023.2 docs); per-service tags; `ANSIBLE_SERIAL` |
-| **Evidence** | `module_utils/kolla_container_worker.py:68-90`, `module_utils/kolla_docker_worker.py:114-130,360-382` (new image → recreate); `doc/source/user/operating-kolla.rst:173-211`; `roles/neutron/tasks/deploy.yml:20-23`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:658-666,707,712`, `roles/neutron/tasks/upgrade.yml`, `roles/neutron/tasks/rolling_upgrade.yml:13-89`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:309`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
+| **Evidence** | `module_utils/kolla_container_worker.py:68-90`, `module_utils/kolla_docker_worker.py:114-130,360-382` (new image → recreate); `doc/source/user/operating-kolla.rst:155-193`; `roles/neutron/tasks/deploy.yml:20-23`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:658-666,707,712`, `roles/neutron/tasks/upgrade.yml`, `roles/neutron/tasks/rolling_upgrade.yml:13-89`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:309`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
 
 <a id="r13"></a>
 
@@ -483,7 +491,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 | **Likelihood** | Certain |
 | **Severity** | Medium |
 | **Precautions** | Avoid during image-heavy operations |
-| **Evidence** | `roles/glance/tasks/bootstrap_service.yml:2-54`; `group_vars/all.yml:906,911,915`; `roles/glance/defaults/main.yml:6,86`; [fact sheet C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) |
+| **Evidence** | `roles/glance/tasks/bootstrap_service.yml:2-54`; `group_vars/all.yml:1049,1055,1059`; `roles/glance/defaults/main.yml:6,86`; [fact sheet C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) |
 
 <a id="r21"></a>
 
@@ -501,7 +509,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 | **Likelihood** | High |
 | **Severity** | High |
 | **Precautions** | Set `glance_backend_*` explicitly before enabling Swift |
-| **Evidence** | `group_vars/all.yml:906-910`; [fact sheet C §1.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#18-operational-notes) |
+| **Evidence** | `group_vars/all.yml:1049-1054`; [fact sheet C §1.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#18-operational-notes) |
 
 <a id="r22"></a>
 
@@ -544,14 +552,14 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 ### R24 — Effective container stop timeout is 10 s
 
 **No longer holds as written in 2023.2** [CODE]: containers (except one-shot ones) run under a systemd unit
-`kolla-<name>-container.service` whose `ExecStop` is `docker stop <name> -t <graceful_timeout>`, and `graceful_timeout`
+`kolla-<name>-container.service` whose `ExecStop` is `/usr/bin/${engine} stop <name> -t <graceful_timeout>` (the engine is `docker` unless `kolla_container_engine` is `podman`), and `graceful_timeout`
 comes from `docker_common_options`, i.e. `docker_graceful_timeout` (60 s). The 10 s value remains only as the module
 default when no `graceful_timeout` is passed, which plays using `docker_common_options` do not hit.
 
 | | |
 |---|---|
 | **Operation / trigger** | Any container restart or stop (`recreate_or_restart_container`, `restart_container`, `stop_container`) |
-| **What actually happens** | the restart goes through systemd `RestartUnit`/`StopUnit`; `docker stop -t 60` sends SIGTERM and kills a service still running after 60 s (heat-engine, cinder-volume copies, glance uploads); the module waits up to `client_timeout` (`docker_client_timeout`: 120 s) for the unit state and fails with "Container timed out" otherwise. A stop uses the timeout written in the existing unit file; a restart rewrites the unit first. [NOT AVAILABLE] systemd's own stop timeout for these units (the unit sets none, and systemd defaults are not in these sources). [NOT AVAILABLE] Whether services started by a shell wrapper that does not `exec` them (e.g. `neutron-l3-agent`, `haproxy`, `ovs-vswitchd`, `ovsdb-server`) receive SIGTERM at all ([Kolla images §2.6](../concepts/kolla-images.md#26-signals-and-pid-1)) |
+| **What actually happens** | the restart goes through systemd `RestartUnit`/`StopUnit`; `${engine} stop -t 60`, the engine being `docker` by default sends SIGTERM and kills a service still running after 60 s (heat-engine, cinder-volume copies, glance uploads); the module waits up to `client_timeout` (`docker_client_timeout`: 120 s) for the unit state and fails with "Container timed out" otherwise. A stop uses the timeout written in the existing unit file; a restart rewrites the unit first. [NOT AVAILABLE] systemd's own stop timeout for these units (the unit sets none, and systemd defaults are not in these sources). [NOT AVAILABLE] Whether services started by a shell wrapper that does not `exec` them (e.g. `neutron-l3-agent`, `haproxy`, `ovs-vswitchd`, `ovsdb-server`) receive SIGTERM at all ([Kolla images §2.6](../concepts/kolla-images.md#26-signals-and-pid-1)) |
 | **Blast radius** | all restarts |
 | **VM impact** | in-flight operations killed after 60 s |
 | **API impact** | – |
@@ -581,6 +589,60 @@ not exist in 2023.2.
 | **Precautions** | Use `-t common` to apply fluentd/cron changes; verify with `docker exec … kolla_set_configs --check` |
 | **Evidence** | `site.yml:87-98`; `roles/common/tasks/main.yml:1-2`, `roles/common/tasks/deploy.yml`; [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
 
+<a id="r26"></a>
+
+### R26 — First 2023.2 `deploy`/`reconfigure` on containers whose unit 2023.1 wrote
+
+**New in 2023.2** [CODE] ([F16](../reference/findings.md#f16)).
+
+| | |
+|---|---|
+| **Operation / trigger** | The first 2023.2 run that checks a container whose `kolla-<name>-container.service` unit was written by 2023.1 code and that no 2023.2 run has created, recreated or restarted yet: e.g. a service left out of a tagged or `--limit` upgrade, then any `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that reaches its role. Later, any change of `docker_graceful_timeout`, `docker_client_timeout`, `docker_restart_policy_retry`, or of `docker_restart_policy` to a value that renders differently, has the same effect (`unless-stopped` and `always` both render `Restart=always`) |
+| **What actually happens** | `compare_container` reports drift when `check_unit_change` finds that the unit file on disk differs from the rendered template, the whole text being compared. The 2023.2 template writes `StartLimitInterval=` where 2023.1 wrote `StartLimitIntervalSec=` followed by a blank line; with Docker the other lines render as in 2023.1 (the 2023.1 template hard-coded `docker`; 2023.2 names the engine, which is `docker` here), so this alone makes every such unit differ. `Check <role> containers` then notifies the restart handlers, and through loop-notify every container of that role on that host; with `COPY_ALWAYS`, `restart_container` rewrites the unit, reloads systemd, enables the unit and restarts it (the loadbalancer handlers stop and start instead, and `start_container` writes the new unit). A container that a 2023.2 run creates, recreates or restarts gets the new unit then and is not flagged again; one-shot containers have no unit. Swift has no check task: its `deploy` calls `start_container`, which rewrites the unit only when the container is not running |
+| **Blast radius** | every host of the run, role by role; on computes `nova_libvirt` and, through the `openvswitch` role, `openvswitch_vswitchd` |
+| **VM impact** | as R1 and R7 for the containers concerned; [NOT AVAILABLE] whether running VMs or their traffic are affected |
+| **API impact** | the restarted services; [NOT AVAILABLE] for how long |
+| **Likelihood** | Certain (for such containers) |
+| **Severity** | High |
+| **Precautions** | After an upgrade from 2023.1, treat the first `deploy`/`reconfigure` of every role the upgrade did not reach as a restart of that role: run it per role (`-t`), in `--limit` batches or with `ANSIBLE_SERIAL` / `-e kolla_serial`, OVS hosts one at a time. Treat a change of the `docker_*` timeouts or restart policy the same way |
+| **Evidence** | `module_utils/kolla_systemd_worker.py:20-39` (template), `:50-58` (engine dependency; `unless-stopped` becomes `always`), `:154-167` (`check_unit_change`: whole text), `:172-185` (`create_unit_file`: write, reload, enable); `module_utils/kolla_container_worker.py:59-66` (`compare_container`); `module_utils/kolla_podman_worker.py:295-302` (the same for Podman); `module_utils/kolla_docker_worker.py:353-358` (unit written at creation, none for a one-shot), `:360-382`, `:384-408` (`start_container`: unit written only when the container is not up), `:458-478`; `group_vars/all.yml:105,117,120,140,143-153`; e.g. `roles/nova-cell/tasks/check-containers.yml:2-21`, `roles/openvswitch/tasks/check-containers.yml:2-18`; `roles/swift/tasks/deploy.yml:1-10`; `roles/loadbalancer/handlers/main.yml:39,57,73`; 2023.1 template: 2023.1 kolla-ansible tree, ansible/module_utils/kolla_systemd_worker.py, lines 20-40 (the template hard-codes docker); [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container) |
+
+<a id="r27"></a>
+
+### R27 — Quorum-queue default on a cloud with classic queues
+
+**New in 2023.2** [CODE] ([F17](../reference/findings.md#f17)).
+
+| | |
+|---|---|
+| **Operation / trigger** | The first 2023.2 `upgrade`, `deploy` or `reconfigure` on a cloud that kept the 2023.1 RabbitMQ defaults (`om_enable_rabbitmq_high_availability: false`, `om_enable_rabbitmq_quorum_queues: false`) and does not set them in `globals.yml`; also `kolla-ansible prechecks` on such a cloud |
+| **What actually happens** | `om_enable_rabbitmq_quorum_queues` now defaults to `true`, so every service template that renders `[oslo_messaging_rabbit]` writes `rabbit_quorum_queue = true` (30 templates in 29 roles, e.g. nova, nova-cell, neutron): the config changes and those services restart when their plays run, computes included (nova-cell's `nova.conf`, neutron's `neutron.conf`), with the reach of R3. The RabbitMQ role removes the `ha-all` policy on `deploy`, `reconfigure` and `upgrade` when HA is off. `prechecks` fails when HA and quorum are **equal** (so also when both are set to `false`), and, when a `rabbitmq` container exists and quorum is on, asserts that every queue except `reply_` and `_fanout_` ones is a quorum queue, so it fails while classic queues exist; its message calls the migration manual. `upgrade`, `deploy` and `reconfigure` do not run these checks. [NOT AVAILABLE] What oslo.messaging does with existing classic queues when the services restart with `rabbit_quorum_queue = true` |
+| **Blast radius** | all hosts that run a messaging service |
+| **VM impact** | as R1 plus neutron agent restart; [NOT AVAILABLE] their effect on VMs |
+| **API impact** | [NOT AVAILABLE] whether RPC fails while queues are redeclared |
+| **Likelihood** | Certain (default kept) |
+| **Severity** | High |
+| **Precautions** | Run `prechecks` before the upgrade (the 2023.2 docs recommend it); decide on the queue type first: migrate to quorum queues, or keep classic queues with `om_enable_rabbitmq_high_availability: true` and the `ha-all` policy in place, the only classic-queue setting that passes `prechecks`. On a cloud that kept the 2023.1 default (HA off), 2023.1 runs removed `ha-all`, so this path too needs the manual migration that the HA precheck message describes (`roles/rabbitmq/tasks/precheck.yml:211-219`); then roll the messaging config out like R3 ([Q16](../troubleshooting/open-questions.md#q16)) |
+| **Evidence** | `group_vars/all.yml:266-268`; `roles/nova-cell/templates/nova.conf.j2:198-203`, `roles/neutron/templates/neutron.conf.j2:142-147`; `roles/rabbitmq/tasks/deploy.yml:4-6`, `roles/rabbitmq/tasks/upgrade.yml:2-4`, `roles/rabbitmq/tasks/remove-ha-all-policy.yml:18-22`; `roles/prechecks/tasks/service_checks.yml:76-81`; `roles/rabbitmq/tasks/precheck.yml:203-225`, `:227-254`; `site.yml:80-83` (the prechecks play runs only for `kolla_action` `precheck`), `tools/kolla-ansible:444-446`; `doc/source/user/operating-kolla.rst:163-168`; [RabbitMQ](../components/rabbitmq.md) |
+
+<a id="r28"></a>
+
+### R28 — Octavia with the amphora driver and Redis off
+
+**New in 2023.2** [CODE]: the Octavia jobboard is on by default with the amphora driver.
+
+| | |
+|---|---|
+| **Operation / trigger** | `kolla-ansible upgrade`, `deploy` or `reconfigure` of Octavia on a cloud that uses the amphora provider (the default, `roles/octavia/defaults/main.yml:372`) and has not enabled Redis (`enable_redis: "no"` by default) nor set `enable_octavia_jobboard: false` |
+| **What actually happens** | `enable_octavia_jobboard` is true whenever Octavia is enabled with the amphora driver. `octavia.conf` then gets a `[task_flow]` section with `jobboard_enabled = true`, the persistence database URL and, as jobboard hosts, the api address of every host of the `redis` inventory group, which the example inventories fill from `control` whether Redis is enabled or not. The upgrade creates the `octavia_persistence` database and user, and the `octavia-api` bootstrap runs `octavia-db-manage upgrade_persistence`. Only `prechecks` asserts that Redis is enabled; `upgrade`, `deploy` and `reconfigure` do not. The template also needs `octavia_persistence_database_password`, new in `passwords.yml` in 2023.2. [NOT AVAILABLE] What the Octavia worker does when the jobboard backend is unreachable |
+| **Blast radius** | the Octavia services; load balancer operations of the amphora driver |
+| **VM impact** | [NOT AVAILABLE] (amphora create, failover and delete flows) |
+| **API impact** | [NOT AVAILABLE] |
+| **Likelihood** | Certain for such a cloud (default kept); the effect is [NOT AVAILABLE] |
+| **Severity** | [NOT AVAILABLE] |
+| **Precautions** | Before the upgrade, run `prechecks`; either enable Redis (`enable_redis: "yes"`, then deploy it) or set `enable_octavia_jobboard: false`; merge the new passwords (`octavia_persistence_database_password`) into `passwords.yml` |
+| **Evidence** | `group_vars/all.yml:873,881`; `roles/octavia/defaults/main.yml:80-82,372`; `roles/octavia/templates/octavia.conf.j2:157-164`; `roles/octavia/tasks/precheck.yml:67-73`; `roles/octavia/tasks/upgrade.yml:6-43`; `roles/octavia/tasks/bootstrap.yml:18-28`; kolla `docker/octavia/octavia-api/extend_start.sh:5-9`; `inventory/multinode:203-204`; `etc/kolla/passwords.yml:156`; [Octavia](../components/octavia.md) |
+
 ## Heat map (likelihood × severity)
 
 ```mermaid
@@ -602,9 +664,11 @@ quadrantChart
   R16 destroy: [0.05, 0.98]
   R11 pull: [0.9, 0.15]
   R24 60s stop timeout: [0.95, 0.45]
+  R26 unit change restarts: [0.85, 0.7]
+  R27 quorum default: [0.8, 0.72]
 ```
 
-R25 is left out of the heat map: it does not apply to 2023.2.
+R25 is left out of the heat map: it does not apply to 2023.2. R28 is left out too: its severity is [NOT AVAILABLE].
 
 ## Related
 

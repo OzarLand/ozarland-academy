@@ -44,7 +44,7 @@ study says about running it is in fact sheet D: the plays the tag selects
   `fix_cephfs_owner.yml` no longer exists (`roles/manila/tasks/reconfigure.yml`, `roles/manila/tasks/deploy.yml:1-14`,
   `roles/manila/tasks/bootstrap.yml:2-38`). With `enable_manila_backend_cephfs_native` or `_cephfs_nfs`, config now
   includes `external_ceph.yml` on manila-share hosts, which copies `ceph.conf` and the keyring
-  (`roles/manila/tasks/config.yml:15-18`, `roles/manila/tasks/external_ceph.yml:2-33`) [CODE].
+  (`roles/manila/tasks/config.yml:15-18`, `roles/manila/tasks/external_ceph.yml:16-53`) [CODE].
 - [fact sheet D §4.1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#41-plays): in the default
   inventory `manila-share` is a child of `network`, and the `openvswitch` children include `manila-share`; the OVS
   agent, `openvswitch_db` and `openvswitch_vswitchd` run on manila-share hosts only with the generic backend
@@ -67,7 +67,7 @@ study says about running it is in fact sheet D: the plays the tag selects
   §4.6](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#46-operationally-notable),
   "Operationally notable", three points: Kolla does not create share types, the service image or networks; the generic
   backend's service-instance credentials default to `manila`/`manila`; endpoints use `kolla_internal_fqdn` and
-  `kolla_external_fqdn` directly. All three still hold in 2023.2 (`roles/manila/defaults/main.yml:193-194,205-206`)
+  `kolla_external_fqdn` directly. All three still hold in 2023.2 (`roles/manila/defaults/main.yml:196-197,208-209`)
   [CODE].
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item

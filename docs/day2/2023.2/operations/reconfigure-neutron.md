@@ -63,7 +63,7 @@ kolla_toolbox, run_once, delegated to neutron-server[0], skipped only with `use_
 **Change from Ussuri:** the `bootstrap_neutron` DB-sync container has no `when` in 2023.2, so it runs on every
 `reconfigure` (and `deploy`), run_once on neutron-server[0] (`roles/neutron/tasks/bootstrap_service.yml:2-21`;
 `reconfigure.yml` imports `deploy.yml`). `neutron_enable_rolling_upgrade` (`roles/neutron/defaults/main.yml:712`) is
-now read only by `upgrade.yml:5, :8`. The separate SFC bootstrap container is gone: the container runs
+now read only by `roles/neutron/tasks/upgrade.yml:5, :8`. The separate SFC bootstrap container is gone: the container runs
 `neutron-db-manage --subproject neutron upgrade head`, then the same for each enabled subproject in
 `NEUTRON_BOOTSTRAP_SERVICES` (networking-sfc with `enable_neutron_sfc`, neutron-dynamic-routing, neutron-vpnaas,
 vmware-nsx) (`roles/neutron/defaults/main.yml:658-666, :707`;

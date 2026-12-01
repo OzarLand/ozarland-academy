@@ -53,7 +53,7 @@ example is keystone ([Reconfigure a single service
   service: safe on its own "yes, it is the intended unit; it still runs Keystone registration and DB sync"; batch with
   `ANSIBLE_SERIAL`. Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP. Glance and cinder
   transfers in progress are SIGKILLed after 60 s (`docker_graceful_timeout`, `group_vars/all.yml:140,152`;
-  `module_utils/kolla_systemd_worker.py:33`; [R24](../risk/risk-register.md#r24)).
+  `module_utils/kolla_systemd_worker.py:32`; [R24](../risk/risk-register.md#r24)).
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:
   the cinder role itself does not target computes; enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to
   privileged with `/dev`, so glance-api is recreated. In 2023.2 `cinder_backend_ceph` also makes glance-api privileged,
@@ -86,8 +86,8 @@ example is keystone ([Reconfigure a single service
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
   finding that no longer holds as written in 2023.2. The role handlers pass `docker_common_options`, which carries
   `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s) (`group_vars/all.yml:105,140,
-  152-153`), and the container's systemd unit stops it with `docker stop <name> -t <graceful_timeout>`
-  (`module_utils/kolla_systemd_worker.py:33`). On every restart, a service still running 60 s after SIGTERM is killed
+  152-153`), and the container's systemd unit stops it with `/usr/bin/${engine} stop <name> -t <graceful_timeout>` (the engine is `docker` unless `kolla_container_engine` is `podman`)
+  (`module_utils/kolla_systemd_worker.py:32`). On every restart, a service still running 60 s after SIGTERM is killed
   with its in-flight work (heat-engine, cinder copies, glance uploads); the 10 s value is only the module default when
   no `graceful_timeout` is passed (`module_utils/kolla_docker_worker.py:436-438,460-462`) [CODE]
   ([R24](../risk/risk-register.md#r24)).
@@ -107,7 +107,7 @@ example is keystone ([Reconfigure a single service
   - the cinder role still sets no multipath option (no `multipath` in `roles/cinder/`); 2023.2 has a separate
     `multipathd` play, off by default (`site.yml:444`, `group_vars/all.yml:851`);
   - `external_ceph.yml` copies `ceph.conf` and keyrings to the hosts of each service's own group (`cinder-volume`,
-    `cinder-backup`), with no reference to the `storage` group (`roles/cinder/tasks/external_ceph.yml:13-15,30`);
+    `cinder-backup`), with no reference to the `storage` group (`roles/cinder/tasks/external_ceph.yml:33-35,55`);
   - the sanity check does not exist in 2023.2: the role has no `check.yml` and `tasks/deploy.yml` has no check step
     (`roles/cinder/tasks/deploy.yml:1-14`).
 - [fact sheet C §8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#8-not-available-list),

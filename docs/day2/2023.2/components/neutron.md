@@ -66,7 +66,7 @@ them.
 - [R12](../risk/risk-register.md#r12), precautions for changing `openstack_tag` / `*_tag` and running `deploy` instead
   of `upgrade`: use `pull` then `upgrade` (2023.2 docs); per-service tags; `ANSIBLE_SERIAL`.
 - [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets): the bootstrap step always runs
-  the Neutron DB and user/grant tasks (skipped only with `use_preconfigured_databases`) and, new in 2023.2, the
+  the Neutron DB and user/grant tasks (skipped only with `use_preconfigured_databases`) and, new since Ussuri, the
   `bootstrap_neutron` DB-sync container on neutron-server[0] on every `deploy` and `reconfigure`
   (`roles/neutron/tasks/bootstrap.yml:2-38`, `bootstrap_service.yml:2-21`, no `when`) [CODE], so MariaDB must be
   reachable.
@@ -118,7 +118,7 @@ them.
   there [CODE].
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": the Ussuri Neutron exception is gone in 2023.2:
   `reconfigure.yml` imports `deploy.yml`, and `bootstrap_neutron` has no `when`, so a reconfigure re-runs Neutron's DB
-  create/grant tasks **and** its DB sync; `neutron_enable_rolling_upgrade` is read only by `upgrade.yml:5, :8`
+  create/grant tasks **and** its DB sync; `neutron_enable_rolling_upgrade` is read only by `roles/neutron/tasks/upgrade.yml:5, :8`
   (`roles/neutron/tasks/reconfigure.yml:2`, `bootstrap_service.yml:2-21`) [CODE].
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files [CODE].

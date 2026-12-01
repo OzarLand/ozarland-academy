@@ -31,7 +31,7 @@ To go from a service or a tag to the right sheet section, use the [service index
 > **Key answers**
 >
 > - **Eleven corrections to the Ussuri fact sheets**, each restated for 2023.2 below ([Corrections](#corrections)).
-> - **The one with the widest effect is reversed in 2023.2:** `docker stop` now does use `docker_graceful_timeout`
+> - **The one with the widest effect is reversed since Ussuri:** `docker stop` now does use `docker_graceful_timeout`
 >   (60 s), through each container's systemd unit; the Ussuri effective timeout of 10 s no longer applies
 >   ([F3](../findings.md#f3)).
 
@@ -60,9 +60,9 @@ How the sheets were checked:
 **Ussuri:** the effective stop timeout of every `kolla_container` stop/restart was **10 s**, because the argument spec set
 `default=10` and a non-`None` module parameter overrode `common_options`. **2023.2: the erratum no longer applies**
 [CODE]. `graceful_timeout` and `client_timeout` are declared without a default (`library/kolla_container.py:313,335`), so
-the merge takes the `common_options` values (`:351-382`): `docker_graceful_timeout: 60` and `docker_client_timeout:
+the merge takes the `common_options` values (`:361-393`): `docker_graceful_timeout: 60` and `docker_client_timeout:
 120` (`group_vars/all.yml:105,140,152-153`). Containers other than one-shots run under a systemd unit
-`kolla-<name>-container.service` whose `ExecStop` is `docker stop <name> -t <graceful_timeout>`
+`kolla-<name>-container.service` whose `ExecStop` is `/usr/bin/${engine} stop <name> -t <graceful_timeout>` (the engine is `docker` unless `kolla_container_engine` is `podman`)
 (`module_utils/kolla_systemd_worker.py:20-38,68-78`); a container without a unit file is stopped by the Docker client
 with the same timeout, 10 s only when none is passed (`module_utils/kolla_docker_worker.py:434-450`).
 `docker_client_timeout` is a working knob too: it is the Docker client timeout
@@ -99,11 +99,13 @@ looped `include_tasks: cell_proxy_loadbalancer.yml`, then `import_role: loadbala
 
 **Erratum (image-side statements, kolla read later).** The kolla image sources were read after the Ussuri sheets were
 written. Re-read in kolla `2023.2-eol` [CODE]:
-- sheet A: keepalived's `/check_alive.sh` does query the haproxy stats socket (kolla
-  `docker/keepalived/check_alive.sh:37`). The haproxy image ships a reload helper (kolla
+- sheet A: keepalived's `/check_alive.sh` runs the per-service scripts under `/checks` (kolla
+  `docker/keepalived/check_alive.sh:9-32`; 2023.2 drops the legacy direct query of the haproxy stats socket), and the
+  haproxy one, rendered by Kolla-Ansible, queries that socket
+  (`roles/loadbalancer/templates/keepalived/check_alive_haproxy.sh.j2:6`). The haproxy image ships a reload helper (kolla
   `docker/haproxy/haproxy/ensure_latest_config.sh:5-12`) that no file under kolla-ansible 2023.2 `ansible/` calls;
 - sheet B: the broker's `.erlang.cookie` file is written only by the RabbitMQ bootstrap container, never on a normal
-  broker start (kolla `docker/rabbitmq/rabbitmq/extend_start.sh:7-18`; the image moved from `docker/rabbitmq/`);
+  broker start (kolla `docker/rabbitmq/extend_start.sh:7-18`; 2023.2 has a single RabbitMQ image, `docker/rabbitmq/`);
 - sheet C: the placement bootstrap container also runs `db online_data_migrations`, on every deploy and reconfigure
   (kolla `docker/placement/placement-api/extend_start.sh:5-9`). The glance bootstrap adds `db_load_metadefs` (kolla
   `docker/glance/glance-api/extend_start.sh:5-9`). The heat bootstrap creates the heat domain and user only when the

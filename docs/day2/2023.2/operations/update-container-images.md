@@ -63,8 +63,8 @@ flowchart LR
 ```
 
 The stop goes through the container's systemd unit `kolla-<name>-container.service` when it exists, whose `ExecStop`
-is `docker stop <name> -t <graceful_timeout>` (`module_utils/kolla_docker_worker.py:434-450`,
-`module_utils/kolla_systemd_worker.py:20-40, :66`); `graceful_timeout` comes from `docker_graceful_timeout: 60`
+is `/usr/bin/${engine} stop <name> -t <graceful_timeout>` (the engine is `docker` unless `kolla_container_engine` is `podman`) (`module_utils/kolla_docker_worker.py:434-450`,
+`module_utils/kolla_systemd_worker.py:20-39, :71`); `graceful_timeout` comes from `docker_graceful_timeout: 60`
 (`group_vars/all.yml:140, :152`).
 
 | Case | Who downloads | What restarts | Source |
@@ -99,7 +99,7 @@ Every host that runs at least one container whose image reference changed:
 - **controllers:** everything else.
 
 `pull` itself never restarts anything. It is safe to run in advance; the 2023.2 docs ask for `kolla-ansible pull`
-before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:174-179`).
+before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:156-161`).
 
 ## 4. Risks
 

@@ -1,21 +1,22 @@
 ---
 title: Open questions
-description: The open questions of the 2023.2 study, Q1 to Q14, each with why it matters and its status, either not available from the sources or answered from them.
+description: The open questions of the 2023.2 study, Q1 to Q18, each with why it matters and its status, either not available from the sources or answered from them.
 tags: [unknowns, evidence, nova, libvirt, neutron, openvswitch, haproxy, keepalived, mariadb, keystone, glance, swift, bootstrap-servers, check-mode, scaling, images, one-shot]
 ---
 
 # Open questions
 
-The open questions of the study, Q1 to Q14. The summary table lists them, and each question has a section that gives
+The open questions of the study, Q1 to Q18. The summary table lists them, and each question has a section that gives
 why it matters and its status.
 
 > [!NOTE]
 > **Key answers**
 >
-> - **Open questions [Q1–Q14](#q1):** all are [NOT AVAILABLE], except [Q14](#q14), which is answered from the source
+> - **Open questions [Q1–Q18](#q1):** all are [NOT AVAILABLE], except [Q14](#q14), which is answered from the source
 >   [CODE], the control-flow part of [Q6](#q6), also answered from the source [CODE], and [Q10](#q10), whose 2023.2
 >   form is partly answered: [F2](../reference/findings.md#f2) no longer applies, and the ansible-core 2.14 side is
->   not in these sources ([Questions](#questions)). [Q1](#q1) asks whether running VMs survive a `nova_libvirt`
+>   not in these sources ([Questions](#questions)). The handler part of [Q17](#q17) is answered from the source too;
+>   Q15–Q18 are new in 2023.2. [Q1](#q1) asks whether running VMs survive a `nova_libvirt`
 >   restart or recreate.
 
 ## Summary
@@ -24,7 +25,7 @@ These questions cannot be settled by reading the sources, except Q14, which is a
 kolla image sources. For Q6, the 2023.2 plays and the ansible-core 2.15.13 code answer whether later batches proceed;
 the state of the failed node and the availability risk stay [NOT AVAILABLE]. Q10 was asked for the Ansible versions
 Ussuri allows (2.8 and 2.9); 2023.2 allows ansible-core 2.14 and 2.15, and only 2.15.13 is in these sources, so its
-2023.2 form is answered only in part. The others are [NOT AVAILABLE].
+2023.2 form is answered only in part. For Q17, the etcd handlers are read from the source; the real restart order stays [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 
 | # | Question |
 |---|---|
@@ -42,6 +43,10 @@ Ussuri allows (2.8 and 2.9); 2023.2 allows ansible-core 2.14 and 2.15, and only 
 | [Q12](#q12) | Glance backend switch on enabling Swift |
 | [Q13](#q13) | `bootstrap-servers` re-run effects on a live compute |
 | [Q14](#q14) | Behaviour of the kolla images' `extend_start.sh` (what `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` run) |
+| [Q15](#q15) | Behaviour of the Podman path on a host (new in 2023.2) |
+| [Q16](#q16) | Existing classic queues under the quorum-queue default (new in 2023.2) |
+| [Q17](#q17) | Real order of the staged etcd restarts (new in 2023.2) |
+| [Q18](#q18) | Containers of removed services left on hosts (new in 2023.2) |
 
 ## Questions
 
@@ -183,7 +188,55 @@ Ussuri allows (2.8 and 2.9); 2023.2 allows ansible-core 2.14 and 2.15, and only 
 |---|---|
 | **Question** | Behaviour of the kolla images' `extend_start.sh` (what `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` run) |
 | **Why it matters** | [F5](../reference/findings.md#f5), [F15](../reference/findings.md#f15) |
-| **Status** | **Answered from the source** [CODE], see [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run). Nova's bootstrap containers run with `KOLLA_UPGRADE`: `api_db sync` + `db sync --local_cell` (nova-api, whose bootstrap `nova.conf` points `[database]` at cell0), `db sync --local_cell` (nova-conductor), so Nova's online data migrations never run outside `upgrade`; the images' `KOLLA_BOOTSTRAP` branches are unreachable. Placement's `KOLLA_BOOTSTRAP` runs `db sync` + `online_data_migrations` on every deploy/reconfigure. New in 2023.2: nova-api's `KOLLA_UPGRADE_CHECK` runs `nova-status upgrade check`, upgrade only. Glance adds `db_load_metadefs`. Heat creates `heat_user_domain`/`heat_domain_admin` only if the domain is absent, so a changed `heat_domain_admin_password` is never pushed to Keystone. neutron-server's `KOLLA_BOOTSTRAP` migrates neutron and every enabled subproject (networking-sfc, neutron-dynamic-routing, neutron-vpnaas, vmware-nsx), and the rolling upgrade migrates the same list, so the Ussuri gap on -dynamic-routing is closed (`roles/neutron/defaults/main.yml:658-666,707,713`). RabbitMQ writes the Erlang cookie only in its bootstrap container (kolla `docker/rabbitmq/rabbitmq/extend_start.sh:7-18`). Agent, OVS and OVN images have no one-shot branch |
+| **Status** | **Answered from the source** [CODE], see [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run). Nova's bootstrap containers run with `KOLLA_UPGRADE`: `api_db sync` + `db sync --local_cell` (nova-api, whose bootstrap `nova.conf` points `[database]` at cell0), `db sync --local_cell` (nova-conductor), so Nova's online data migrations never run outside `upgrade`; the images' `KOLLA_BOOTSTRAP` branches are unreachable. Placement's `KOLLA_BOOTSTRAP` runs `db sync` + `online_data_migrations` on every deploy/reconfigure. New since Ussuri: nova-api's `KOLLA_UPGRADE_CHECK` runs `nova-status upgrade check`, upgrade only. Glance adds `db_load_metadefs`. Heat creates `heat_user_domain`/`heat_domain_admin` only if the domain is absent, so a changed `heat_domain_admin_password` is never pushed to Keystone. neutron-server's `KOLLA_BOOTSTRAP` migrates neutron and every enabled subproject (networking-sfc, neutron-dynamic-routing, neutron-vpnaas, vmware-nsx), and the rolling upgrade migrates the same list, so the Ussuri gap on -dynamic-routing is closed (`roles/neutron/defaults/main.yml:658-666,707,713`). RabbitMQ writes the Erlang cookie only in its bootstrap container (kolla `docker/rabbitmq/extend_start.sh:7-18`). Agent, OVS and OVN images have no one-shot branch |
+
+<a id="q15"></a>
+
+### Q15 — Behaviour of the Podman path on a host
+
+**New in 2023.2.**
+
+| | |
+|---|---|
+| **Question** | How do the Podman worker, the Podman Python client, Podman and systemd behave on a real host when `kolla_container_engine: podman`? |
+| **Why it matters** | `kolla_container_engine` defaults to `"docker"` (`group_vars/all.yml:92`), and any other value makes `kolla_container` use the Podman worker (`library/kolla_container.py:410-421`), new in 2023.2, which talks to the Podman socket through the Podman Python client (`module_utils/kolla_podman_worker.py:14,21,73`) [CODE]. With Podman the worker writes and enables a systemd unit at creation for every container, one-shots included (`module_utils/kolla_podman_worker.py:498-506`), and stops every long-running container through its unit (`:576-597`); image pruning becomes a `podman image prune` command (`roles/prune-images/tasks/prune_images.yml:15`). Every Podman statement of the study is code-only ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container), [Limits of the study](../reference/method-and-limits.md#limits-of-this-study)) |
+| **Status** | [NOT AVAILABLE] The Podman Python client, Podman and systemd are not in these sources, and no Podman host was used |
+
+<a id="q16"></a>
+
+### Q16 — Existing classic queues under the quorum-queue default
+
+**New in 2023.2.**
+
+| | |
+|---|---|
+| **Question** | What does oslo.messaging do with existing classic queues when the services restart with `rabbit_quorum_queue = true`? |
+| **Why it matters** | [F17](../reference/findings.md#f17): `om_enable_rabbitmq_quorum_queues` defaults to `true` (`group_vars/all.yml:266-268`), so a cloud that kept the 2023.1 default gets a changed messaging config, and a restart, for every service that renders `[oslo_messaging_rabbit]`. `prechecks` fails when HA and quorum are equal (`roles/prechecks/tasks/service_checks.yml:76-81`) and, with quorum on, asserts that every queue except `reply_` and `_fanout_` ones is a quorum queue; its message calls the migration manual (`roles/rabbitmq/tasks/precheck.yml:227-254`) [CODE] ([RabbitMQ](../components/rabbitmq.md#impact-and-risk), [R27](../risk/risk-register.md#r27)) |
+| **Status** | [NOT AVAILABLE] oslo.messaging is not in these sources; nor is how long a manual migration takes |
+
+<a id="q17"></a>
+
+### Q17 — Real order of the staged etcd restarts
+
+**New in 2023.2.**
+
+| | |
+|---|---|
+| **Question** | In which order do the etcd members really restart, on `upgrade` and outside it, and do etcd clients fail meanwhile? |
+| **Why it matters** | The etcd play has no `serial` in 2023.2 (`site.yml:456-463`), so `ANSIBLE_SERIAL` does not batch it; quorum depends on the order of the handler restarts ([Repository architecture §3](../concepts/repository-architecture.md#3-anatomy-of-siteyml), [Controlled batches §1.2](../operations/controlled-batches.md#12-rolling-reconfigure-with-ansible_serial)) |
+| **Status** | **Handlers answered from the source** [CODE]. The handlers look up the leader (`roles/etcd/handlers/main.yml:9-17`); outside `upgrade` and `config` they restart the non-leaders in a loop over the four values of `groups.etcd.index(host) % 4` (`:38-55`), then the leader, whose handler is defined last (`:57-65`). On `upgrade` the non-leader handler loops over `groups.etcd` without using `item` (`:28-36`), so each non-leader includes the restart tasks once per etcd member; its comment says "one by one". Each restart waits for the client port and for `etcdctl endpoint health` (`roles/etcd/tasks/restart_services.yml:16-41`). [NOT AVAILABLE] How ansible-core orders, across hosts, the files included by one looped handler, so whether the `% 4` waves really restart one after another and whether the `upgrade` restarts are really one by one; whether etcd clients fail while the members restart |
+
+<a id="q18"></a>
+
+### Q18 — Containers of removed services left on hosts
+
+**New in 2023.2.**
+
+| | |
+|---|---|
+| **Question** | What happens to a monasca, kafka, storm or zookeeper container left on a host by an earlier release? |
+| **Why it matters** | No file under `ansible/` or `tools/` of 2023.2 names monasca, kafka, storm or zookeeper (2023.1 still had a monasca cleanup playbook), so no 2023.2 run stops, removes or checks those containers; Zun is refused by the prechecks (`roles/prechecks/tasks/service_checks.yml:67-74`) [CODE] ([fact sheet D §5.11](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#511-monasca-agents)) |
+| **Status** | [NOT AVAILABLE] What such a container does on a host, and whether it still holds ports or disk |
 
 ## Related
 

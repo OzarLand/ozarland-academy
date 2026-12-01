@@ -11,8 +11,8 @@ This page is the starting point for Keystone, the `keystone` role: the container
 `keystone` (`site.yml:465-473`). Keystone is a hard deploy-time dependency of the 37 roles whose tasks use
 `service-ks-register` (keystone itself included; grep of `roles/*/tasks`): registration runs `run_once`
 (`roles/service-ks-register/tasks/main.yml:126`) with `openstack_interface` (`internal`) and authenticates against
-`keystone_internal_url`; 2023.2 has no separate admin endpoint, `keystone_admin_url` is `keystone_internal_url`
-(`roles/service-ks-register/defaults/main.yml:5`, `group_vars/all.yml:609,864-865,895-896`) [CODE] ([Component
+`keystone_internal_url`; 2023.2 has no admin endpoint at all and no longer defines `keystone_admin_url`
+(`roles/service-ks-register/defaults/main.yml:5`, `group_vars/all.yml:744,1008,1038-1039`) [CODE] ([Component
 dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses)). The
 lists below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to check
 around a run and what stays open; the service card follows them.
@@ -80,7 +80,7 @@ around a run and what stays open; the service card follows them.
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `keystone`: fernet cron generator
   hour calculation; precheck vs generator expiry limits; push script stops at the first unreachable peer. Status: all
-  three unchanged in 2023.2 [CODE]: the generator computes `hour = time % HOUR_SPAN`
+  three unchanged since Ussuri [CODE]: the generator computes `hour = time % HOUR_SPAN`
   (`roles/keystone/files/fernet_rotate_cron_generator.py:69`, the file is identical to Ussuri apart from a Python 2
   import); the precheck asserts `fernet_token_expiry <= 604800` (`roles/keystone/tasks/precheck.yml:43-53`) while the
   generator is fed `fernet_key_rotation_interval` (`roles/keystone/tasks/config.yml:195-200`); `fernet-push.sh` runs

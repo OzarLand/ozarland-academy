@@ -6,7 +6,7 @@ tags: [haproxy, keepalived, loadbalancer, proxysql, tags, handlers, serial, inve
 
 # HAProxy + Keepalived
 
-This page is the starting point for HAProxy and keepalived. **Changed in 2023.2:** the Ussuri `haproxy` role is the
+This page is the starting point for HAProxy and keepalived. **Changed since Ussuri:** the Ussuri `haproxy` role is the
 `loadbalancer` role, applied by the "Apply role loadbalancer" play to the `loadbalancer` group (the network nodes of
 the example inventory, `inventory/multinode:83-84`) with play tags `haproxy`, `keepalived` and `loadbalancer`
 (`site.yml:100-109`). It runs the containers `haproxy`, `keepalived` (`enable_keepalived`, default: follows
@@ -110,7 +110,7 @@ the service card follows them.
   keepalived containers" task is gone, and `upgrade` is the same task flow as `deploy`/`reconfigure`
   (`roles/loadbalancer/tasks/upgrade.yml:2`, `reconfigure.yml:2`); non-local bind is still set by the role
   (`net.ipv4/ipv6.ip_nonlocal_bind`, `roles/loadbalancer/tasks/config-host.yml:8-26`, with `set_sysctl`); VRRP router id
-  collisions: `keepalived_virtual_router_id` still defaults to `51` (`group_vars/all.yml:225`). New in 2023.2:
+  collisions: `keepalived_virtual_router_id` still defaults to `51` (`group_vars/all.yml:225`). New since Ussuri:
   `keepalived_traffic_mode: unicast` (default `multicast`, `roles/loadbalancer/defaults/main.yml:62`,
   `keepalived.conf.j2:17-29`) [CODE].
 - [fact sheet A §2.4](../reference/factsheets/a-infra-lb-ovn.md#24-notable), "Notable" for the `haproxy-config` role:
@@ -118,7 +118,8 @@ the service card follows them.
   required; precedence.
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 15: the VIP follows the HAProxy stats
   socket, and the ProxySQL admin socket when ProxySQL is enabled (one `check_alive_<service>.sh` per enabled service,
-  `roles/loadbalancer/tasks/config.yml:74-108`) [CODE]; whether an HAProxy restart puts the node in FAULT, and for how
+  `roles/loadbalancer/tasks/config.yml:74-108`, only while `keepalived_track_script_enabled`, default true,
+  `roles/loadbalancer/defaults/main.yml:187`) [CODE]; whether an HAProxy restart puts the node in FAULT, and for how
   long, is
   [NOT AVAILABLE: keepalived semantics].
 

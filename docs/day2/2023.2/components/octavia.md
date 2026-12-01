@@ -10,12 +10,17 @@ This page is the starting point for Octavia, the `octavia` role: the containers 
 `octavia_housekeeping` and `octavia_worker`, plus `octavia_driver_agent` when `enable_octavia_driver_agent` (default:
 only
 with `neutron_plugin_agent: ovn`, `group_vars/all.yml:872`), on the control nodes of the example inventory, selected by
-the tag `octavia`. **Changed in 2023.2:** with `octavia_auto_configure` (default: true when `amphora` is in
+the tag `octavia`. **Changed since Ussuri:** with `octavia_auto_configure` (default: true when `amphora` is in
 `octavia_provider_drivers`, which it is by default, `group_vars/all.yml:1385`, `roles/octavia/defaults/main.yml:372`),
 `deploy` and `reconfigure` create the amphora flavor, SSH keypair, security groups, lb-mgmt network and subnet (and a
 router for IPv6), run_once on `octavia-api[0]` (`roles/octavia/tasks/deploy.yml:4-5`, `prepare.yml:2-160`). The amphora
 image and the four certificate files are still the operator's ([Component dependencies
-§3](dependencies.md#3-control-plane-services)). The lists below say where the study
+§3](dependencies.md#3-control-plane-services)). **New in 2023.2:** the amphora provider turns on the Octavia
+jobboard by default (`enable_octavia_jobboard`, `group_vars/all.yml:873`). `octavia.conf` then points the jobboard at the
+Redis hosts with `redis_master_password` (`roles/octavia/templates/octavia.conf.j2:157-164`), a precheck fails when
+`enable_redis` is off (`roles/octavia/tasks/precheck.yml:67-73`), and a second database, the persistence database, is
+created and migrated by the `octavia-api` bootstrap (`roles/octavia/tasks/bootstrap.yml:18-28`, kolla
+`docker/octavia/octavia-api/extend_start.sh:6-7`) [CODE] ([R28](../risk/risk-register.md#r28)). The lists below say where the study
 covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open;
 the service card follows them.
 
@@ -47,7 +52,7 @@ study says about running it is in fact sheet D: the plays the tag selects
   the security groups, `lb-mgmt-net`/`lb-mgmt-subnet` (`10.1.0.0/24` by default) and, for IPv6, `lb-mgmt-router`, and
   `octavia.conf` takes `amp_boot_network_list`, `amp_secgroup_list` and `amp_flavor_id` from what it looked up
   (`roles/octavia/tasks/prepare.yml:2-160`, `get_resources_info.yml`, `config.yml:2-3`,
-  `templates/octavia.conf.j2:90-107`, `defaults/main.yml:294-299, :344-354`) [CODE]. It does not create the amphora
+  `templates/octavia.conf.j2:90-107`, `defaults/main.yml:305-310, :355-365`) [CODE]. It does not create the amphora
   image (`amp_image_tag = amphora`, `octavia.conf.j2:88`). The certificates come from `kolla-ansible
   octavia-certificates` or the operator; a precheck fails when one of the four files is missing from
   `/etc/kolla/config/octavia/` (`roles/octavia/tasks/precheck.yml:40-54`). With `octavia_auto_configure: no`, the three
@@ -61,7 +66,7 @@ study says about running it is in fact sheet D: the plays the tag selects
 - [fact sheet D §2.6][sheet-d-26], health-manager network requirements: every octavia host (api, worker and housekeeping
   too) must have `octavia_network_interface` with an address, or templating fails (`octavia.conf.j2:79-81`,
   `group_vars/all.yml:281, :306`). With the default `octavia_network_type: provider`, the interface defaults to
-  `api_interface` and Kolla creates nothing on the controllers. **New in 2023.2:** with `octavia_network_type: tenant`
+  `api_interface` and Kolla creates nothing on the controllers. **New since Ussuri:** with `octavia_network_type: tenant`
   (and `octavia_auto_configure`), the interface defaults to `o-hm0`, and on each health-manager host Kolla creates a
   Neutron port, adds it to `br-int` with `docker exec openvswitch_vswitchd ovs-vsctl`, and installs and starts an
   `octavia-interface` systemd unit (`roles/octavia/tasks/config-host.yml:2-6`, `hm-interface.yml:2-100`); a precheck
@@ -78,7 +83,8 @@ study says about running it is in fact sheet D: the plays the tag selects
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `octavia`: both Ussuri items are
   gone in 2023.2. `upgrade.yml` no longer has the "Removing octavia user from admin project" task (it is config,
-  check-containers, bootstrap_service, flush, `roles/octavia/tasks/upgrade.yml:2-46`), and amphora resources other than
+  check-containers, creation of the jobboard persistence database and its user, new in 2023.2, bootstrap_service,
+  flush, `roles/octavia/tasks/upgrade.yml:2-46`), and amphora resources other than
   the image are created when `octavia_auto_configure` is on (above). Status: [CODE].
 - [fact sheet D §2.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#23-task-flow): the Ussuri
   BUG about `octavia_service_auth_project: admin` losing its role on every upgrade does not apply to 2023.2, since the

@@ -22,7 +22,7 @@ quiz:
   - q: "A file is removed from the configuration of a <code>COPY_ALWAYS</code> container. Does a restart remove it?"
     options: ["No, never", "Most removals now apply, with exceptions"]
     answer: 1
-    explain: "New in 2023.2, <code>kolla_set_configs</code> records the state of each destination at the first start and deletes or restores it at every later start."
+    explain: "New since Ussuri, <code>kolla_set_configs</code> records the state of each destination at the first start and deletes or restores it at every later start."
     see: "35-what-a-restart-applies"
 ---
 
@@ -46,7 +46,7 @@ matched against Kolla-Ansible `2023.2-eol` (`94ecb2e`). The images were read, no
 >   [§3.3](#33-exit-codes). A newly rendered `optional` file is now drift (exit 1), not an error. Run by hand, it needs
 >   `docker exec -u root` ([§3.4](#34-running-it-by-hand-needs-root)).
 > - **What a `COPY_ALWAYS` restart applies:** changed or added files, mode and owner changes and a changed command
->   [CODE]. New in 2023.2, `kolla_set_configs` records the state of each destination at the container's first start
+>   [CODE]. New since Ussuri, `kolla_set_configs` records the state of each destination at the container's first start
 >   and, at every later start, deletes or restores those destinations before copying: most removals now apply too, with
 >   exceptions ([§3.5](#35-what-a-restart-applies)).
 > - **One-shot containers:** what `KOLLA_BOOTSTRAP`, `KOLLA_UPGRADE`, `KOLLA_OSM` and the other variables run in each
@@ -110,7 +110,7 @@ Every kolla image inherits from kolla `docker/base/Dockerfile.j2` [CODE]:
 - `/var/log/kolla` gets group `kolla` and mode 2775 (`:369-371`).
 - Service users are added to group `kolla` (kolla `docker/macros.j2:50`). The base `sudoers` lets members of that
   group run two commands as root without a password, keeping their environment: `kolla_set_configs` and
-  `kolla_copy_cacerts` (kolla `docker/base/sudoers:7,18,21`). New in 2023.2, it sets a `secure_path` that puts
+  `kolla_copy_cacerts` (kolla `docker/base/sudoers:7,18,21`). New since Ussuri, it sets a `secure_path` that puts
   `/var/lib/kolla/venv/bin` first (`:9`). It also includes `/etc/sudoers.d` (`:23`), where many images add entries of
   their own, e.g. cinder-volume's `chown -R` and `chmod` (kolla `docker/cinder/cinder-volume/cinder_sudoers:2-5`) and
   mariadb's `kolla_security_reset` (kolla `docker/mariadb/mariadb-server/mariadb_sudoers:1`). The `kolla_set_configs`
@@ -190,7 +190,7 @@ Without arguments, `kolla_set_configs` loads `/var/lib/kolla/config_files/config
   re-applied and `/run_command` keeps its first value. `kolla_start` continues normally.
 - Unset or any other value: `InvalidConfig`, exit 1 (`:552-553`).
 
-Defaults handling (`handle_defaults`, new in 2023.2, `:389-532`), before the copy:
+Defaults handling (`handle_defaults`, new since Ussuri, `:389-532`), before the copy:
 
 - The state lives in `/etc/kolla/defaults/state`, a JSON file in the container layer (`:32-33,429-434,437-449`).
 - **Restore** (`remove_or_restore_configs`, `:452-474`): for every destination recorded in the state, the file or tree
@@ -212,7 +212,7 @@ Copy, per `config_files` entry (`ConfigFile.copy`, `:136-163`):
   directories (`roles/keystone/templates/keystone.json.j2:56-70`) and nova-libvirt's `/etc/libvirt/secrets`
   (`roles/nova-cell/templates/nova-libvirt.json.j2:46-52`) (grep of `roles/*/templates/*.json.j2`).
 - Directory sources are copied recursively. Every directory and file gets the entry's `owner` and `perm` (so
-  directories get the file mode, plus the execute bit wherever the read bit is set, new in 2023.2), or the source's mode
+  directories get the file mode, plus the execute bit wherever the read bit is set, new since Ussuri), or the source's mode
   and owner with `preserve_properties` (`:78-103,119-134,364-371`).
 - An `OSError` during the copy is logged and re-raised: exit 2 (`:155-163,579-581`).
 - Finally `command` is written to `/run_command`, mode 0644 (`:311-321`).
@@ -229,7 +229,7 @@ Permissions, per `permissions` entry (`handle_permissions`, `:334-386`):
 A failure here (missing required source, bad JSON, unknown user) aborts `kolla_start` through errexit. The container
 then exits non-zero. In 2023.2 the default `unless-stopped` policy (`group_vars/all.yml:117`) is not given to Docker
 (`module_utils/kolla_docker_worker.py:284-319` sets no restart policy) but written into the container's systemd unit as
-`Restart=always`, with `RestartSec` 11 s, `StartLimitIntervalSec` 120 and `StartLimitBurst` 10 from
+`Restart=always`, with `RestartSec` 11 s, `StartLimitInterval` 120 (`StartLimitIntervalSec` in 2023.1) and `StartLimitBurst` 10 from
 `docker_client_timeout` 120 and `docker_restart_policy_retry` 10 (`module_utils/kolla_systemd_worker.py:20-79`,
 `group_vars/all.yml:105,120,150-153`) [CODE]. [NOT AVAILABLE: systemd semantics] Whether the unit then restarts the
 container in a loop until the input is fixed, or stops after the start limit is reached.
@@ -278,7 +278,7 @@ instead (mariadb-clustercheck, cron and kolla-toolbox have a start script only s
   `start-ovsdb-server` (`roles/openvswitch/templates/start-ovs.j2:2`, `start-ovsdb-server.j2:11`) and `haproxy_run.sh`
   (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38-40`) [CODE]. [NOT AVAILABLE] Whether the service then gets
   any SIGTERM before the container stops. A long-running container is stopped through its systemd unit, whose `ExecStop`
-  is `docker stop <name> -t <graceful_timeout>`, `docker_graceful_timeout` 60 s by default; `kolla_container` calls the
+  is `/usr/bin/${engine} stop <name> -t <graceful_timeout>` (the engine is `docker` unless `kolla_container_engine` is `podman`), `docker_graceful_timeout` 60 s by default; `kolla_container` calls the
   Docker client's `stop` directly only for a container without a unit file, such as a one-shot
   (`module_utils/kolla_systemd_worker.py:30-35`, `module_utils/kolla_docker_worker.py:434-450,458-478`,
   `group_vars/all.yml:140,152`, [Repository architecture
@@ -380,14 +380,14 @@ and is reached only through `deploy-bifrost` (`tools/kolla-ansible:486`).
   added files, mode and owner changes and a changed command apply [CODE]. Stale files inside a listed directory
   destination go too, because the destination is deleted first (except for `merge` entries,
   [§2.3](#23-kolla_set_configs-copy-and-permissions)).
-- Removals now apply in most cases (new in 2023.2). Before copying, every start deletes each recorded destination that
+- Removals now apply in most cases (new since Ussuri). Before copying, every start deletes each recorded destination that
   did not exist at the container's first start, and restores each one that did (from the image or a volume) to that
   original (kolla `docker/base/set_configs.py:452-474,516-532,538-541`) [CODE]. So the destination of an entry dropped
   from `config.json`, or of an optional source that is gone, is removed (or reset to the original) at the next start,
   provided it was recorded. Exceptions [CODE]:
   - Glob sources are never recorded (`:502`), so their destinations still stay, e.g. prometheus `extras/*`
     (`roles/prometheus/templates/prometheus-server.json.j2:16-21`).
-  - The state and the saved originals are in `/etc/kolla/defaults`, in the container layer (`:38-39`). A recreate
+  - The state and the saved originals are in `/etc/kolla/defaults`, in the container layer (`:32-33`). A recreate
     starts a new state. A destination on a volume that already holds a file at the new container's first start is
     saved as the "original" and restored on later starts. Example: nova-compute's SASL `auth.conf`
     (`roles/nova-cell/templates/nova-compute.json.j2:58-64`) is under `/var/lib/nova`, the `nova_compute` volume when
@@ -439,8 +439,8 @@ whose `command` is `"false"` (`roles/nova/defaults/main.yml:183-184`, `roles/nov
 | nova-api | `nova-manage api_db sync`, `db sync --local_cell`, `db online_data_migrations` (kolla `docker/nova/nova-api/extend_start.sh:9-14`). Unreachable: Kolla-Ansible never sets it for Nova | `KOLLA_UPGRADE`: `api_db sync`, `db sync --local_cell` (`:16-20`). `KOLLA_OSM`: `db online_data_migrations` (`:22-25`). New: `KOLLA_UPGRADE_CHECK`: `nova-status upgrade check`, exiting with its code (`:27-30`) | `nova_api_bootstrap` with `KOLLA_UPGRADE`, run_once, deploy/reconfigure and upgrade (`roles/nova/tasks/bootstrap_service.yml:2-21`, `nova.yml:45-61`), again when `map_cell0` reports a change (`roles/nova/tasks/map_cell0.yml:66-67`). `KOLLA_OSM`, upgrade only (`nova.yml:230-247`, `roles/nova/tasks/online_data_migrations.yml:2-20`). `nova_upgrade_checks` with `KOLLA_UPGRADE_CHECK` and the normal nova-api config, upgrade only; the run fails unless rc is 0 or 1 (`roles/nova/tasks/upgrade.yml:9-39`) | `db sync --local_cell` targets cell0: the bootstrap `nova.conf` has `[database]` = cell0 (`roles/nova/templates/nova.conf.j2:93-94`, `roles/nova/tasks/config_bootstrap.yml:22-33`). The bootstrap command is `"false"` (`nova-api-bootstrap.json.j2:2`), so success relies on the `exit 0` |
 | nova-conductor | `nova-manage db sync --local_cell`, `db online_data_migrations` (kolla `docker/nova/nova-conductor/extend_start.sh:3-7`). Unreachable | `KOLLA_UPGRADE`: `db sync --local_cell` (`:9-12`). `KOLLA_OSM`: `db online_data_migrations` (`:14-17`) | `nova_cell_bootstrap` with `KOLLA_UPGRADE` on the first conductor, deploy/reconfigure and upgrade (`roles/nova-cell/tasks/bootstrap_service.yml:2-21`, `nova.yml:81-96`). `KOLLA_OSM`, upgrade only (`nova.yml:253-272`) | The same image runs `nova_super_conductor` (`roles/nova/defaults/main.yml:52-55,108`) |
 | neutron-server | `neutron-db-manage --subproject neutron upgrade head`, then `upgrade head` for each `NEUTRON_BOOTSTRAP_SERVICES` entry (kolla `docker/neutron/neutron-server/extend_start.sh:5-13`); no `--config-file` | `KOLLA_UPGRADE` with `NEUTRON_DB_EXPAND` or `NEUTRON_DB_CONTRACT`: `upgrade --expand` or `--contract` for neutron, then for each `NEUTRON_ROLLING_UPGRADE_SERVICES` entry (`:17-34`). The Ussuri `NEUTRON_SFC_BOOTSTRAP` branch is gone | `bootstrap_neutron` on every deploy/reconfigure, and on upgrade only when `neutron_enable_rolling_upgrade` is off (default `yes`) (`roles/neutron/tasks/bootstrap_service.yml:2-21`, `deploy.yml:20`, `bootstrap.yml:38`, `legacy_upgrade.yml:13`, `upgrade.yml:4-7`, `roles/neutron/defaults/main.yml:712`). Both lists are the enabled `neutron_subprojects`: networking-sfc, neutron-dynamic-routing, neutron-vpnaas, vmware-nsx (`roles/neutron/defaults/main.yml:658-666,707,713`). Expand and contract containers in `rolling_upgrade.yml:13-33,65-86` | Only enabled subprojects are migrated, on deploy and on upgrade alike ([§6](#6-day-2-consequences) item 8) |
-| mariadb | `mysql_install_db`, a temporary `mysqld_safe --wsrep-new-cluster --skip-networking --wsrep-on=OFF`, `kolla_security_reset` (root password), grants to `root@localhost` and `root@'%'`, shutdown; both steps' output is appended to `mariadb-bootstrap.log` (kolla `docker/mariadb/mariadb-server/extend_start.sh:5-29,40-44`) | `KOLLA_UPGRADE`: removes `/var/lib/mysql/.pki`, runs `mysql_upgrade` over TCP against the running local server (`:47-57`). `BOOTSTRAP_ARGS`: appended to `mysqld_safe` on any start (`:59-61`) | `bootstrap_mariadb` when a new cluster is bootstrapped (`roles/mariadb/tasks/bootstrap_cluster.yml:2-23`), then a handler starts `mariadb` with `BOOTSTRAP_ARGS=--wsrep-new-cluster` (`roles/mariadb/handlers/main.yml:2-20`). `upgrade_mariadb` on every MariaDB host, upgrade only, after the restarts (`roles/mariadb/tasks/post-upgrade.yml:2-24`, `mariadb.yml:68-72`); `roles/mariadb/tasks/upgrade.yml` now only imports `deploy.yml`. `--wsrep-recover` and `--wsrep-new-cluster` in `mariadb_recovery` (`roles/mariadb/tasks/recover_cluster.yml:37,121`) | The image forms no cluster itself and has no Galera recovery logic ([§5.4](#54-mariadb-what-the-image-does-not-do)) |
-| rabbitmq | writes `RABBITMQ_CLUSTER_COOKIE` to `/var/lib/rabbitmq/.erlang.cookie`, mode 400; nothing else: no `rabbitmqctl`, no join, no users (kolla `docker/rabbitmq/rabbitmq/extend_start.sh:7-18`; the image moved from `docker/rabbitmq/`, and Kolla-Ansible uses `rabbitmq`, `roles/rabbitmq/defaults/main.yml:53`) | none | `<project_name>_bootstrap`, only when the volume was just created on that host (`roles/rabbitmq/tasks/bootstrap.yml:10-26`) | A normal start never rewrites the cookie ([§6](#6-day-2-consequences) item 9) |
+| mariadb | `mysql_install_db`, a temporary `mysqld_safe --wsrep-new-cluster --skip-networking --wsrep-on=OFF`, `kolla_security_reset` (root password), grants to `root@localhost` and `root@'%'`, shutdown; both steps' output is appended to `mariadb-bootstrap.log` (kolla `docker/mariadb/mariadb-server/extend_start.sh:5-29,40-44`) | `KOLLA_UPGRADE`: removes `/var/lib/mysql/.pki`, runs `mysql_upgrade` over TCP against the running local server, its output now appended to `mariadb-upgrade.log` (`:47-57`). `BOOTSTRAP_ARGS`: appended to `mysqld_safe` on any start (`:59-61`) | `bootstrap_mariadb` when a new cluster is bootstrapped (`roles/mariadb/tasks/bootstrap_cluster.yml:2-23`), then a handler starts `mariadb` with `BOOTSTRAP_ARGS=--wsrep-new-cluster` (`roles/mariadb/handlers/main.yml:2-20`). `upgrade_mariadb` on every MariaDB host, upgrade only, after the restarts (`roles/mariadb/tasks/post-upgrade.yml:2-24`, `mariadb.yml:68-72`); `roles/mariadb/tasks/upgrade.yml` now only imports `deploy.yml`. `--wsrep-recover` and `--wsrep-new-cluster` in `mariadb_recovery` (`roles/mariadb/tasks/recover_cluster.yml:37,121`) | The image forms no cluster itself and has no Galera recovery logic ([§5.4](#54-mariadb-what-the-image-does-not-do)) |
+| rabbitmq | writes `RABBITMQ_CLUSTER_COOKIE` to `/var/lib/rabbitmq/.erlang.cookie`, mode 400; nothing else: no `rabbitmqctl`, no join, no users (kolla `docker/rabbitmq/extend_start.sh:7-18`; 2023.2 has a single RabbitMQ image again, built from `docker/rabbitmq/`, which Kolla-Ansible uses, `roles/rabbitmq/defaults/main.yml:53`) | none | `<project_name>_bootstrap`, only when the volume was just created on that host (`roles/rabbitmq/tasks/bootstrap.yml:10-26`) | A normal start never rewrites the cookie ([§6](#6-day-2-consequences) item 9) |
 
 No one-shot branch exists in: keystone-fernet, keystone-ssh, cinder-volume, cinder-scheduler, cinder-backup,
 heat-api-cfn, heat-engine, the barbican, octavia and manila worker images, all swift images, nova-scheduler,
@@ -522,14 +522,14 @@ mode 755.
 | ovn-nb-db-server, ovn-sb-db-server | root | ovn-base step. Kolla-Ansible calls `/usr/share/ovn/scripts/ovn-ctl run_nb_ovsdb` (or `run_sb_ovsdb`) directly, not the image's `start-nb-db-server` wrapper (`roles/ovn-db/templates/ovn-nb-db.json.j2:2`, `ovn-sb-db.json.j2:2`, `roles/ovn-db/defaults/main.yml:79-80,88-89`) | The wrapper's comment says `ovn-ctl` creates the DB file when absent and updates it when the schema changes (kolla `docker/ovn/ovn-nb-db-server/start_nb_db_server.sh:9-12`); whether the direct call does so is [NOT AVAILABLE] |
 | mariadb | mysql | `kolla_set_configs` recursively chowns `/var/log/kolla/mariadb` and `/var/lib/mysql` (`roles/mariadb/templates/mariadb.json.j2:12-23`); log dir; exec `mysqld_safe` plus `BOOTSTRAP_ARGS` if set (kolla `docker/mariadb/mariadb-server/extend_start.sh:31-37,59-61`) | No Galera recovery in the image ([§5.4](#54-mariadb-what-the-image-does-not-do)) |
 | mariadb (backup) | mysql | [§4.1](#41-one-shots-that-bypass-kolla_start). `backup.sh`: `mariabackup --backup --stream=xbstream`, gzipped into `/backup`, full or incremental from `BACKUP_TYPE` (kolla `docker/mariadb/mariadb-server/backup.sh:7-56`) | No retention or rotation in the image |
-| mariadb-clustercheck | root | Log dir (kolla `docker/mariadb/mariadb-clustercheck/extend_start.sh:3-11`, new in 2023.2). The command is `socat`, listening on the clustercheck port and running `clustercheck` per connection (`roles/mariadb/templates/mariadb-clustercheck.json.j2:2`); the Ussuri `xinetd` setup is gone | Stateless. The clustercheck script is not in the kolla source: it is downloaded from a Fedora package repository at build time (kolla `docker/mariadb/mariadb-base/Dockerfile.j2:28-34`) |
-| rabbitmq | rabbitmq | Recursive chown of `/var/lib/rabbitmq` and `/var/log/kolla/<project_name>` (`roles/rabbitmq/templates/rabbitmq.json.j2:53-64`); log dir (kolla `docker/rabbitmq/rabbitmq/extend_start.sh:20-26`); cookie untouched | Clustering is `classic_config` peer discovery (`roles/rabbitmq/templates/rabbitmq.conf.j2:18-20`), not the image |
+| mariadb-clustercheck | root | Log dir (kolla `docker/mariadb/mariadb-clustercheck/extend_start.sh:3-11`, new since Ussuri). The command is `socat`, listening on the clustercheck port and running `clustercheck` per connection (`roles/mariadb/templates/mariadb-clustercheck.json.j2:2`); the Ussuri `xinetd` setup is gone | Stateless. The clustercheck script is not in the kolla source: it is downloaded from a Fedora package repository at build time (kolla `docker/mariadb/mariadb-base/Dockerfile.j2:28-34`) |
+| rabbitmq | rabbitmq | Recursive chown of `/var/lib/rabbitmq` and `/var/log/kolla/<project_name>` (`roles/rabbitmq/templates/rabbitmq.json.j2:53-64`); log dir (kolla `docker/rabbitmq/extend_start.sh:20-26`); cookie untouched | Clustering is `classic_config` peer discovery (`roles/rabbitmq/templates/rabbitmq.conf.j2:18-20`), not the image |
 | memcached | memcached | Nothing: no start script, empty `config_files`, all settings in the command (`roles/memcached/templates/memcached.json.j2:2-3`) | No volume; whether a restart empties the cache is [NOT AVAILABLE] ([§6](#6-day-2-consequences) item 14) |
 | haproxy | root | No start script. `kolla_set_configs` replaces `haproxy.cfg` and the whole `services.d/` (`roles/loadbalancer/templates/haproxy/haproxy.json.j2:11-28`); `haproxy_run.sh` starts `haproxy -W -db` (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38-40`) | The image's reload helper `kolla_ensure_haproxy_latest_config` (kolla `docker/haproxy/haproxy/ensure_latest_config.sh:5-14`) is never called (grep of `ansible/`): config applies by restart only ([Risk register R8](../risk/risk-register.md#r8)) |
 | keepalived | root | Removes a stale `/run/keepalived.pid` (kolla `docker/keepalived/extend_start.sh:3-6`); exec `keepalived -nld` | VIP health is `check_alive.sh`, which now runs the scripts Kolla-Ansible puts in `/checks` ([§6](#6-day-2-consequences) item 15) |
-| fluentd | td-agent | Sets owner and mode 2775 on `/var/log/kolla`, the `kolla_logs` volume every container shares, and chowns `/var/lib/<binary>`, through sudo (kolla `docker/fluentd/extend_start.sh:9-28`); recursive chowns of its log dirs and `/var/lib/fluentd/data` (`roles/common/templates/fluentd.json.j2:14-32`) | [NOT AVAILABLE] Whether read positions under `/var/run/<binary>/` are lost on recreate but kept on a restart |
-| cron | root | New in 2023.2: moves the `logrotate` cron file to `/etc/cron.<KOLLA_LOGROTATE_SCHEDULE>/` when the schedule is hourly, daily, weekly or monthly (kolla `docker/cron/extend_start.sh:3-21`; Kolla-Ansible sets `cron_logrotate_schedule`, default `daily`, `roles/common/defaults/main.yml:30,132`); copies `logrotate.conf`, exec `crond -s -n` or `cron -f` (`roles/common/templates/cron.json.j2:1-7`) | A restart only delays rotation |
-| kolla-toolbox | ansible | New in 2023.2: creates `/var/log/kolla/ansible.log`, owner `ansible:kolla`, mode 664 (kolla `docker/kolla-toolbox/extend_start.sh:3-13`). When RabbitMQ is enabled, copies the Erlang cookie from `passwords.yml` (`roles/common/templates/kolla-toolbox.json.j2:4-9`); command `sleep infinity` | Gets the current cookie on every start, unlike the brokers ([§6](#6-day-2-consequences) item 9) |
+| fluentd | fluentd | Sets owner `fluentd:kolla` and mode 2775 on `/var/log/kolla`, the `kolla_logs` volume every container shares, and chowns `/var/lib/fluentd`, through sudo (kolla `docker/fluentd/extend_start.sh:9-20`; 2023.2 images use the `fluentd` binary and user on every distribution, `docker/fluentd/Dockerfile.j2:3,6`); recursive chowns of its log dirs and `/var/lib/fluentd/data` (`roles/common/templates/fluentd.json.j2:14-32`) | [NOT AVAILABLE] Whether read positions under `/var/run/<binary>/` are lost on recreate but kept on a restart |
+| cron | root | New since Ussuri: moves the `logrotate` cron file to `/etc/cron.<KOLLA_LOGROTATE_SCHEDULE>/` when the schedule is hourly, daily, weekly or monthly (kolla `docker/cron/extend_start.sh:3-21`; Kolla-Ansible sets `cron_logrotate_schedule`, default `daily`, `roles/common/defaults/main.yml:30,132`); copies `logrotate.conf`, exec `crond -s -n` or `cron -f` (`roles/common/templates/cron.json.j2:1-7`) | A restart only delays rotation |
+| kolla-toolbox | ansible | New since Ussuri: creates `/var/log/kolla/ansible.log`, owner `ansible:kolla`, mode 664 (kolla `docker/kolla-toolbox/extend_start.sh:3-13`). When RabbitMQ is enabled, copies the Erlang cookie from `passwords.yml` (`roles/common/templates/kolla-toolbox.json.j2:4-9`); command `sleep infinity` | Gets the current cookie on every start, unlike the brokers ([§6](#6-day-2-consequences) item 9) |
 | chrony | – | Gone in 2023.2: no `docker/chrony` image in kolla and no `chrony` role in Kolla-Ansible (`ls` of kolla `docker/` and of `roles/`) | – |
 | iscsid | root | Writes `/etc/iscsi/initiatorname.iscsi` with a new IQN only if the file is missing (kolla `docker/iscsid/extend_start.sh:3-7`) | `/etc/iscsi` is the `iscsi_info` volume (`roles/iscsi/defaults/main.yml:49`): the IQN is stable ([§6](#6-day-2-consequences) item 19) |
 | tgtd | root | No start script, empty `config_files`; exec `tgtd` (`roles/iscsi/templates/tgtd.json.j2:2-3`) | [NOT AVAILABLE] Whether the target table survives a restart, or exported targets drop until re-created |

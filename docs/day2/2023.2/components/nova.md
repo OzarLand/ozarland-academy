@@ -150,7 +150,7 @@ service cards follow them.
   `nova_ssh`; a scheduler-only change restarts `nova_api` [CODE].
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
   holds in 2023.2 [CODE]. Both values reach the module through `docker_common_options` and the stop timeout is written
-  into each container's systemd unit (`ExecStop=docker stop <name> -t <graceful_timeout>`), so a container still
+  into each container's systemd unit (`ExecStop=/usr/bin/${engine} stop <name> -t <graceful_timeout>`), so a container still
   running 60 s after SIGTERM is killed (`group_vars/all.yml:140,152`, `module_utils/kolla_systemd_worker.py:30-35`;
   [R24](../risk/risk-register.md#r24)); for `nova_libvirt` this matters only if libvirtd has not exited by then.
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": in 2023.2 `-t nova` starts 6 one-shot containers on

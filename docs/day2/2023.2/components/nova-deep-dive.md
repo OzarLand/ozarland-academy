@@ -37,7 +37,7 @@ quiz:
   - q: "What is the effective stop timeout of the <code>nova_libvirt</code> container?"
     options: ["10 s", "60 s", "300 s"]
     answer: 1
-    explain: "Effective stop timeout is 60 s <span class=\"ev ev-code\">CODE</span>: <code>docker stop</code> sends SIGTERM to dumb-init and, after 60 s, SIGKILL to dumb-init."
+    explain: "Effective stop timeout is 60 s <span class=\"ev ev-code\">CODE</span>: <code>docker stop</code> (or <code>podman stop</code>) sends SIGTERM to dumb-init and, after 60 s, SIGKILL to dumb-init."
     see: "5-nova-libvirt-why-its-restart-is-special"
 ---
 
@@ -81,9 +81,9 @@ Nova is split into two roles and ten plays. It is the component with the most ho
 | nova-novncproxy | `nova_novncproxy` | `nova-cell` | `nova-novncproxy` | `enabled: nova_console == 'novnc'` | – | `:22-29` |
 | nova-spicehtml5proxy | `nova_spicehtml5proxy` | `nova-cell` | `nova-spicehtml5proxy` | `nova_console == 'spice'` | – | `:30-37` |
 | nova-serialproxy | `nova_serialproxy` | `nova-cell` | `nova-serialproxy` | `enable_nova_serialconsole_proxy` | – | `:38-44` |
-| nova-compute | `nova_compute` | `nova-cell` | `compute` | `group: nova_cell_compute_group`; `enabled: not enable_nova_fake` | **privileged**, **`ipc_mode: host`**, `LIBGUESTFS_BACKEND=direct`, `/dev`, `/run:shared`, `/lib/modules`, `iscsi_info` (if iscsid), `nova_instance_datadir_volume` on `/var/lib/nova` (the `nova_compute` volume while the libvirt container is enabled, `group_vars/all.yml:1176`), `nova_libvirt_volume` on `/var/lib/libvirt` (the `libvirtd` volume, same condition, `:547`) | `:53-64`, volumes `:415-427` |
-| nova-libvirt | `nova_libvirt` | `nova-cell` | `compute` | `enabled: enable_nova_libvirt_container` (default `nova_compute_virt_type in ['kvm', 'qemu']`, `group_vars/all.yml:868`) | **privileged**, **`pid_mode: host`**, **`cgroupns_mode: host`**, `/dev`, `/run:shared`, **`/sys/fs/cgroup` (rw)**, `libvirtd:/var/lib/libvirt`, `nova_libvirt_qemu:/etc/libvirt/qemu`, instance datadir; healthcheck `virsh version --daemon` | `:3-13`, volumes `:369-382`, healthcheck `:319` |
-| nova-ssh | `nova_ssh` | `nova-cell` | `compute` | `enable_nova_ssh` (default yes) | sshd on port 8022 (`nova_ssh_port`, `:566`), listening on `api_interface_address` and, when it differs, `migration_interface_address` | `:14-21`; `templates/sshd_config.j2:1-5` |
+| nova-compute | `nova_compute` | `nova-cell` | `compute` | `group: nova_cell_compute_group`; `enabled: not enable_nova_fake` | **privileged**, **`ipc_mode: host`**, `LIBGUESTFS_BACKEND=direct`, `/dev`, `/run:shared`, `/lib/modules`, `iscsi_info` (if iscsid), `nova_instance_datadir_volume` on `/var/lib/nova` (the `nova_compute` volume while the libvirt container is enabled, `group_vars/all.yml:1176`), `nova_libvirt_volume` on `/var/lib/libvirt` (the `libvirtd` volume, same condition, `roles/nova-cell/defaults/main.yml:457`) | `:53-64`, volumes `:416-428` |
+| nova-libvirt | `nova_libvirt` | `nova-cell` | `compute` | `enabled: enable_nova_libvirt_container` (default `nova_compute_virt_type in ['kvm', 'qemu']`, `group_vars/all.yml:868`) | **privileged**, **`pid_mode: host`**, **`cgroupns_mode: host`**, `/dev`, `/run:shared`, **`/sys/fs/cgroup` (rw)**, `libvirtd:/var/lib/libvirt`, `nova_libvirt_qemu:/etc/libvirt/qemu`, instance datadir; healthcheck `virsh version --daemon` | `:3-13`, volumes `:369-383`, healthcheck `:282` |
+| nova-ssh | `nova_ssh` | `nova-cell` | `compute` | `enable_nova_ssh` (default yes) | sshd on port 8022 (`nova_ssh_port`, `:475`), listening on `api_interface_address` and, when it differs, `migration_interface_address` | `:14-21`; `templates/sshd_config.j2:1-5` |
 | nova-compute-ironic | `nova_compute_ironic` | `nova-cell` | `nova-compute-ironic` | `enable_ironic` and cell match | – | `:65-72` |
 
 Cells: `nova_cell_name` is empty by default (a single cell named `''`, the pre-Train layout). For multi-cell, every
@@ -102,7 +102,7 @@ What must work **while Kolla runs** the nova plays:
 |---|---|---|---|
 | MariaDB (through the VIP) + `kolla_toolbox` on the first `nova-api` host (`run_once`) and the first `nova-conductor` host | `mysql_db` / `mysql_user` through `kolla_toolbox`, logged in as `nova_database_shard_root_user` (`root_shard_<id>` with ProxySQL, `database_user` otherwise) | `roles/nova/tasks/bootstrap.yml:2-47`; `roles/nova-cell/tasks/bootstrap.yml:2-35`; `roles/nova-cell/defaults/main.yml:176` | play aborts; cell play has `any_errors_fatal: true` (`nova.yml:75`) |
 | RabbitMQ (first host of `nova_cell_rpc_group_name`) | vhost/user creation via `service-rabbitmq`, delegated | `roles/nova-cell/tasks/rabbitmq.yml:2-29` | cell bootstrap fails, all hosts fail |
-| Keystone, through `keystone_internal_url` (`openstack_auth.auth_url`, `group_vars/all.yml:1038-1039`) | `service-ks-register` (service `nova`; `nova_legacy` only with `nova_enable_nova_legacy_service`, default `false`; user `nova`; role `service` granted to `nova` in project `service`) | `roles/nova/tasks/register.yml`; `defaults/main.yml:222-254` | retries 5 × 10 s, then fail (`roles/service-ks-register/defaults/main.yml:39-41`) |
+| Keystone, through `keystone_internal_url` (`openstack_auth.auth_url`, `group_vars/all.yml:1038-1039`) | `service-ks-register` (service `nova`; `nova_legacy` only with `nova_enable_nova_legacy_service`, default `false`; user `nova`; role `service` granted to `nova` in project `service`) | `roles/nova/tasks/register.yml`; `roles/nova/defaults/main.yml:224-253` | retries 5 × 10 s, then fail (`roles/service-ks-register/defaults/main.yml:39-41`) |
 | Docker registry (only if the image is absent) | bootstrap and service containers | `start_container` pulls if the image is absent (`module_utils/kolla_docker_worker.py:384-386`) | fail |
 | **Running `nova_conductor` on `groups[nova_cell_conductor_group][0]`** | `discover_hosts` uses `docker exec nova_conductor` (`kolla_container_engine exec`) | `roles/nova-cell/tasks/discover_computes.yml:14-21` | discovery fails (`any_errors_fatal`) |
 | **Running `kolla_toolbox` on that conductor** + Keystone + nova-api | `openstack compute service list` to wait for compute registration | `roles/nova-cell/tasks/wait_discover_computes.yml:8-43` | 20 retries × 10 s, then fail only the hosts that did not register (`:47-69`) |
@@ -141,7 +141,7 @@ flowchart LR
 | Nova component | Requires at runtime | Evidence (template) |
 |---|---|---|
 | nova-api | MariaDB (`nova_api` and `nova_cell0`), RabbitMQ, Keystone (authtoken + memcached), Placement, Glance, Neutron, Cinder | `roles/nova/templates/nova.conf.j2:24,58-63,65-77,79-91,93-104,106-127,179-189` |
-| nova-scheduler | MariaDB (`nova_api`), RabbitMQ, Placement. Filters: Kolla leaves `[filter_scheduler] enabled_filters` unset by default, so Nova's upstream default applies; [NOT AVAILABLE] that default list (upstream Nova is not in these sources) | `nova.conf.j2:26-34` overrides `enabled_filters` only when `enable_blazar` (adds `BlazarFilter`) or `enable_nova_fake` is set; both default to `no` (`group_vars/all.yml:777,909`). `discover_hosts_in_cells_interval = -1` (`:212`): **the scheduler never discovers hosts by itself** |
+| nova-scheduler | MariaDB (`nova_api`), RabbitMQ, Placement. Filters: Kolla leaves `[filter_scheduler] enabled_filters` unset by default, so Nova's upstream default applies; [NOT AVAILABLE] that default list (upstream Nova is not in these sources) | `nova.conf.j2:26-34` overrides `enabled_filters` only when `enable_blazar` (adds `BlazarFilter`) or `enable_nova_fake` is set; both default to `no` (`group_vars/all.yml:777,909`). `discover_hosts_in_cells_interval = -1` (`:176`): **the scheduler never discovers hosts by itself** |
 | nova-conductor (cell) | MariaDB (cell DB, and the API DB because `nova_cell_conductor_has_api_database: yes`), RabbitMQ | `roles/nova-cell/templates/nova.conf.j2:142-157` |
 | nova-compute | RabbitMQ (**no DB access**: the `[database]` section is excluded for `nova-compute*`), Keystone, Placement, Glance, Neutron, Cinder, local libvirt, local OVS | `nova-cell/templates/nova.conf.j2:37,105-140,142,221-231,270-281`; libvirt `connection_uri` in `nova.conf.d/libvirt.conf.j2:1-9` |
 | nova-libvirt | `/dev/kvm` (udev rule `99-kolla-kvm.rules`), the `br_netfilter` module, Ceph (if `nova_backend: rbd`: `ceph.conf`, secret XML/base64 in `nova-libvirt/secrets`) | `nova-cell/tasks/config-host.yml:2-53`, `external_ceph.yml` |
@@ -155,12 +155,12 @@ These change `nova.conf` on **every compute**. The result is a restart of `nova_
 | Input | Template line | Why it is "global" |
 |---|---|---|
 | RabbitMQ group membership, user, password, port | `transport_url` (`nova-cell/templates/nova.conf.j2:37,184`) | `nova_cell_rpc_transport_url` / `nova_cell_notify_transport_url` list every host of `nova_cell_rpc_group_name`, default `om_rpc_group` = `rabbitmq` (`roles/nova-cell/defaults/main.yml:188-207`, `group_vars/all.yml:246`). Within Nova, the global `rpc_transport_url` (`group_vars/all.yml:249`) is used only by the API-level nova role (`roles/nova/templates/nova.conf.j2:24`), so overriding it does not change the compute `nova.conf` |
-| `enable_ceilometer`, `enable_designate` (through `designate_enable_notifications_sink`, `group_vars/all.yml:1127`), `enable_neutron_infoblox_ipam_agent`, `enable_vitrage` | `[oslo_messaging_notifications]` driver/topics and `[notifications]` (`:219-226,270-273`); topics from `nova_notification_topics` (`roles/nova-cell/defaults/main.yml:523-531`) | global flags |
+| `enable_ceilometer`, `enable_designate` (through `designate_enable_notifications_sink`, `group_vars/all.yml:1127`), `enable_neutron_infoblox_ipam_agent`, `enable_vitrage` | `[oslo_messaging_notifications]` driver/topics and `[notifications]` (`:183-190,233-236`); topics from `nova_notification_topics` (`roles/nova-cell/defaults/main.yml:523-531`) | global flags |
 | `enable_watcher` (only with `enable_ceilometer`), `enable_cinder`, `enable_osprofiler`, `enable_barbican`, `enable_cells` | `:32-34,111,238,246,255` | global flags. `enable_barbican` also changes the `common` role's fluentd input list and cron `logrotate.conf` (`roles/common/defaults/main.yml:141-142,204`, `roles/common/tasks/config.yml:213`). In 2023.2 `common` is its own play tagged `common` (`site.yml:87-98`) and the nova roles have no `meta/` (no role dependency), so a nova run does not touch `cron`, `fluentd` or `kolla_toolbox`; an untagged or `-t common` run restarts them on every host of the `common` play ([R2](../risk/risk-register.md#r2)) [CODE] |
-| Glance, Neutron, Placement, Keystone endpoints and service passwords (`placement_keystone_password`, `neutron_keystone_password`, `cinder_keystone_password`, `nova_keystone_password`, `metadata_secret`) | `[glance]`, `[cinder]`, `[neutron]`, `[placement]`, `[service_user]` (`:106,112,126-127,227,276-287`) | `passwords.yml` and VIP/FQDN settings |
-| `nova_console`, `enable_nova_serialconsole_proxy`, `kolla_external_fqdn`, `public_protocol` | `[vnc]`/`[spice]`/`[serial_console]` (`:48-87`) | console URLs embed the external FQDN |
+| Glance, Neutron, Placement, Keystone endpoints and service passwords (`placement_keystone_password`, `neutron_keystone_password`, `cinder_keystone_password`, `nova_keystone_password`, `metadata_secret`) | `[glance]`, `[cinder]`, `[neutron]`, `[placement]`, `[service_user]` (`:105,111,125-126,221,270-281`) | `passwords.yml` and VIP/FQDN settings |
+| `nova_console`, `enable_nova_serialconsole_proxy`, `kolla_external_fqdn`, `public_protocol` | `[vnc]`/`[spice]`/`[serial_console]` (`:47-86`) | console URLs embed the external FQDN |
 | `libvirt_tls`, `libvirt_enable_sasl`, `migration_interface`, `nova_backend`, Ceph settings | `nova.conf.d/libvirt.conf.j2`, `libvirtd.conf.j2`, `qemu.conf.j2` | change the libvirt **and** compute containers |
-| Operator overrides | `/etc/kolla/config/global.conf`, `nova.conf`, `nova/nova-compute.conf`, `nova/<host>/nova.conf` | merge order in `nova-cell/tasks/config.yml:73-81` |
+| Operator overrides | `/etc/kolla/config/global.conf`, `nova.conf`, `nova/nova-compute.conf`, `nova/<host>/nova.conf` and, new in 2023.2, `nova/<host>/nova-compute.conf` | merge order in `nova-cell/tasks/config.yml:73-81` |
 
 Inputs that do **not** reach the nova containers on compute hosts: the memcached membership (no memcache settings
 in the nova-cell template; it does reach computes through `neutron.conf` of the Neutron agents and `ceilometer.conf`,
@@ -240,7 +240,7 @@ reconfigure and upgrade alike (`roles/nova/tasks/bootstrap_service.yml:11`,
 `nova-manage db sync --local_cell`, whose `[database]` is cell0 (kolla `docker/nova/nova-api/extend_start.sh:16-20`;
 `roles/nova/templates/nova.conf.j2:93-94`). The nova-conductor image runs `nova-manage db sync --local_cell` (kolla
 `docker/nova/nova-conductor/extend_start.sh:9-12`). Neither runs online data migrations. Only plays 9 and 10 do, on
-upgrade, by setting `KOLLA_OSM` (`roles/nova*/tasks/online_data_migrations.yml:11`). No nova task sets
+upgrade, by setting `KOLLA_OSM` (`roles/nova/tasks/online_data_migrations.yml:11`, `roles/nova-cell/tasks/online_data_migrations.yml:11`). No nova task sets
 `KOLLA_BOOTSTRAP`, so the images' bootstrap branches, which would add online data migrations, are never used. See [Kolla
 images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run).
 
@@ -268,10 +268,10 @@ Facts [CODE]:
 - **Persistent state lives on named volumes.** The `libvirtd` volume holds `/var/lib/libvirt` and the
   `nova_libvirt_qemu` volume holds domain XML in `/etc/libvirt/qemu`. Instance disks sit in
   `nova_instance_datadir_volume` (`/var/lib/nova`; the `nova_compute` named volume by default,
-  `group_vars/all.yml:1176`). All of them survive a container recreate (`defaults/main.yml:378-381`). One more location
-  matters for a restart and is not a named volume. The host's `/run` is bind-mounted `:shared`
-  (`defaults/main.yml:374`), so whatever libvirtd writes under `/run` is on the host and survives a restart or
-  recreate; the readiness handler checks `/run/libvirtd.pid` (`handlers/main.yml:119-128`). [NOT AVAILABLE] Whether
+  `group_vars/all.yml:1176`). All of them survive a container recreate (`roles/nova-cell/defaults/main.yml:379-382`). One more location
+  matters for a restart and is not a named volume. The host's `/run` is bind-mounted (`:shared` with Docker, plain with Podman)
+  (`roles/nova-cell/defaults/main.yml:374`), so whatever libvirtd writes under `/run` is on the host and survives a restart or
+  recreate; the readiness handler checks `/run/libvirtd.pid` (`roles/nova-cell/handlers/main.yml:119-128`). [NOT AVAILABLE] Whether
   the image's `/var/run` is a symlink to `/run`, which would put the running-domain state in `/var/run/libvirt` on that
   bind mount, lost only on a host reboot. The Dockerfiles do not show this. The SASL DB, by contrast, stays in the
   container layer (see below).
@@ -296,7 +296,7 @@ Facts [CODE]:
   "Checking libvirt container is ready" (`ls /run/libvirtd.pid` inside the container, up to 10 retries) and
   `Create libvirt SASL user` (`saslpasswd2` inside the container) (`handlers/main.yml:96,116,119-141`). The SASL DB is
   `/etc/libvirt/passwd.db` (`templates/sasl.conf.j2:2`). It is on no volume (under `/etc/libvirt` only `qemu/` is,
-  `defaults/main.yml:381`) and no kolla image step creates it. It survives a plain restart (systemd restart of the same
+  `roles/nova-cell/defaults/main.yml:382`) and no kolla image step creates it. It survives a plain restart (systemd restart of the same
   container) and is lost on every recreate: changed image or parameters, or `config_strategy: COPY_ONCE`
   (`module_utils/kolla_docker_worker.py:360-382`). The in-code note says the SASL user must exist for nova-compute to
   start (`handlers/main.yml:130`).
@@ -306,7 +306,7 @@ Facts [CODE]:
   `dumb-init --single-child -- kolla_start` (kolla `docker/base/Dockerfile.j2:353,382`; `use-dumb-init` defaults to
   True, kolla `kolla/common/config.py:148`). `kolla_start` `exec`s libvirtd (kolla `docker/base/start.sh:24`), so
   libvirtd is dumb-init's direct child. The container runs under the systemd unit
-  `kolla-nova_libvirt-container.service`, whose `ExecStop` is `docker stop nova_libvirt -t <graceful_timeout>`
+  `kolla-nova_libvirt-container.service`, whose `ExecStop` is `/usr/bin/${engine} stop nova_libvirt -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:30-35,71,74`); `graceful_timeout` is `docker_graceful_timeout`, 60 s by default
   (`group_vars/all.yml:140,152`). A restart goes through systemd `RestartUnit`, a recreate through `StopUnit`
   (`module_utils/kolla_docker_worker.py:434-450,458-478`). `docker stop` sends SIGTERM to dumb-init and, after 60 s,
@@ -321,9 +321,9 @@ Facts [CODE]:
   optional standalone playbook `tools/setup-compute-libvirt.yml` (hosts: `compute`) copies the unit named after a
   `container_engine` variable, which no Kolla-Ansible group_vars define, plus the target, to `/usr/lib/systemd/system`
   and enables and starts them, but no kolla-ansible action (deploy, reconfigure, upgrade, ...) runs it, and `setup.cfg`
-  `data_files` leaves these files out of a pip install (`setup.cfg:30-39`). The units exist on a compute only if the
+  `data_files` leaves these files out of a pip install (`setup.cfg:28-38`). The units exist on a compute only if the
   operator runs that playbook by hand from a source checkout, passing `container_engine`.
-- **New in 2023.2: `kolla-ansible nova-libvirt-cleanup`.** It runs `ansible/nova-libvirt-cleanup.yml`
+- **New since Ussuri: `kolla-ansible nova-libvirt-cleanup`.** It runs `ansible/nova-libvirt-cleanup.yml`
   (`tools/kolla-ansible:213,569-571`), the `nova-cell` tasks `libvirt-cleanup.yml`, meant for removing a *disabled*
   `nova_libvirt` container; by default it fails if VMs are running (`nova_libvirt_cleanup_running_vms_fatal: true`) and
   keeps the volumes (`nova_libvirt_cleanup_remove_volumes: false`) (`roles/nova-cell/defaults/main.yml:600,602`).
@@ -339,11 +339,11 @@ What happens to running VMs is **not established by these sources** [NOT AVAILAB
   whether QEMU survives the stop of the libvirtd container: with libvirt's systemd integration, libvirtd may ask the
   host's systemd-machined over D-Bus to put each QEMU process in its own `machine.slice` scope on the *host* cgroup
   tree, or, without machined, write the cgroups directly. [CODE] Four settings give the container the host's view:
-  the host `/run` bind mount (`defaults/main.yml:374`), `pid_mode: host` (`:8`, QEMU PIDs are host PIDs),
-  `cgroupns_mode: host` (`:9`, the host cgroup namespace) and `/sys/fs/cgroup` mounted rw (`:376`). [NOT AVAILABLE]
+  the host `/run` bind mount (`roles/nova-cell/defaults/main.yml:374`), `pid_mode: host` (`:8`, QEMU PIDs are host PIDs),
+  `cgroupns_mode: host` (`:9`, the host cgroup namespace) and `/sys/fs/cgroup` mounted rw (`:377`). [NOT AVAILABLE]
   Whether, on start, libvirtd re-attaches to running domains
   from the status XML under `/var/run/libvirt/qemu` (on the host `/run` only if `/var/run` is that symlink, see above)
-  and the monitor sockets under `/var/lib/libvirt/qemu` (the `libvirtd` volume, `:378`) rather than from the
+  and the monitor sockets under `/var/lib/libvirt/qemu` (the `libvirtd` volume, `:379`) rather than from the
   persistent definitions in `/etc/libvirt/qemu`, and whether it stops a domain whose monitor it cannot reconnect to.
   [CODE] `stdio_handler = "file"` (`qemu.conf.j2:1`), and the container runs only `libvirtd --listen`
   (`templates/nova-libvirt.json.j2:2`), so Kolla starts no virtlogd in it. [NOT AVAILABLE] Whether running QEMU

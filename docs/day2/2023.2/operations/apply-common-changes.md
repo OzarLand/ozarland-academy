@@ -84,7 +84,7 @@ Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inh
   - fluentd: log shipping gap. The Elasticsearch and OpenSearch outputs buffer to files under `/var/lib/fluentd/data`,
     the `fluentd_data` volume, which a restart or a recreate keeps (`roles/common/defaults/main.yml:123`;
     `roles/common/templates/conf/output/01-es.conf.j2:27-31`, `03-opensearch.conf.j2:27-31`). The tail read positions
-    are in `/var/run/td-agent/`, on no volume (`roles/common/templates/conf/input/00-global.conf.j2:12`):
+    are in `/var/run/<fluentd_user>/` (`fluentd` with the 2023.2 image), on no volume (`roles/common/templates/conf/input/00-global.conf.j2:12`):
     [NOT AVAILABLE] whether they survive a config-only restart and whether they are lost when the container is recreated
     (e.g. an image or volume change) ([Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)).
   - cron: log rotation is delayed.
@@ -111,7 +111,7 @@ Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inh
 - **Hosts, parallelism:** all reached hosts at once, unless batched (`serial: kolla_serial`, `site.yml:94`).
 - **Interruption:** one stop/start per container. The stop goes through the container's systemd unit, `docker stop -t
   <graceful_timeout>`, with `docker_graceful_timeout: 60` (`module_utils/kolla_docker_worker.py:434-450`,
-  `module_utils/kolla_systemd_worker.py:33`, `group_vars/all.yml:140`; [Repository architecture
+  `module_utils/kolla_systemd_worker.py:32`, `group_vars/all.yml:140`; [Repository architecture
   §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)). Log shipping
   pauses, cron rotation is delayed, and Kolla's own `kolla_toolbox` tasks wait. [NOT AVAILABLE] Whether VMs, APIs,
   networking or storage are affected ([§3](#3-how-common-actually-reaches-hosts)).

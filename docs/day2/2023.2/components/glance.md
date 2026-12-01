@@ -9,7 +9,7 @@ tags: [glance, reconfigure, one-shot, inventory, risk, dependencies, bugs, unkno
 This page is the starting point for Glance, the `glance` role: the containers `glance_api` and `glance_tls_proxy`, on
 the control nodes of the example inventory, selected by the tag `glance`. With the file backend on the default named
 volume (`glance_file_datadir_volume: "glance"`), only `groups['glance-api'][0]` runs glance (`glance_api_hosts`,
-`group_vars/all.yml:906,911,915`; [Component dependencies §3](dependencies.md#3-control-plane-services)), and any
+`group_vars/all.yml:1049,1055,1059`; [Component dependencies §3](dependencies.md#3-control-plane-services)), and any
 restart is then a full Image API outage ([R20](../risk/risk-register.md#r20)). The lists below say where the study
 covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open;
 the service card follows them.
@@ -50,7 +50,7 @@ the service card follows them.
   service: safe on its own "yes, it is the intended unit; it still runs Keystone registration and DB sync"; batch with
   `ANSIBLE_SERIAL`; the glance file backend has one host ([R20](../risk/risk-register.md#r20)). Prerequisites: MariaDB,
   RabbitMQ, memcached, Keystone (registration), HAProxy VIP. Glance and cinder transfers in progress are SIGKILLed after
-  60 s (`docker_graceful_timeout`, `group_vars/all.yml:140,152`; `module_utils/kolla_systemd_worker.py:33`;
+  60 s (`docker_graceful_timeout`, `group_vars/all.yml:140,152`; `module_utils/kolla_systemd_worker.py:32`;
   [R24](../risk/risk-register.md#r24)).
 - [R20](../risk/risk-register.md#r20), precautions for a Glance reconfigure or deploy: avoid during image-heavy
   operations.
@@ -98,8 +98,8 @@ the service card follows them.
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
   finding that no longer holds as written in 2023.2. The role handlers pass `docker_common_options`, which carries
   `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s) (`group_vars/all.yml:105,140,
-  152-153`), and the container's systemd unit stops it with `docker stop <name> -t <graceful_timeout>`
-  (`module_utils/kolla_systemd_worker.py:33`). On every restart, a service still running 60 s after SIGTERM is killed
+  152-153`), and the container's systemd unit stops it with `/usr/bin/${engine} stop <name> -t <graceful_timeout>` (the engine is `docker` unless `kolla_container_engine` is `podman`)
+  (`module_utils/kolla_systemd_worker.py:32`). On every restart, a service still running 60 s after SIGTERM is killed
   with its in-flight work (heat-engine, cinder copies, glance uploads); the 10 s value is only the module default when
   no `graceful_timeout` is passed (`module_utils/kolla_docker_worker.py:436-438,460-462`) [CODE]
   ([R24](../risk/risk-register.md#r24)).

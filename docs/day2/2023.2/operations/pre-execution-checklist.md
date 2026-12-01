@@ -60,6 +60,8 @@ What to check before running `kolla-ansible` against a production cloud. The che
 >
 > - **Before every production run:** the pre-execution checklist. Know the diff, the restart set and the batch size;
 >   pull first; health gates and workload gates; scope; rollback material (steps 1 to 8 below).
+> - **First 2023.2 run after 2023.1:** settle the RabbitMQ queue type, expect the restarts caused by the new unit
+>   template, and enable Redis for the Octavia jobboard ([First 2023.2 run](#first-20232-run-on-a-cloud-deployed-by-20231)).
 
 1. **Know the diff before you run.**
    - Run `kolla-ansible genconfig` with the same tags and `--limit`. This writes config but does not restart any
@@ -112,6 +114,30 @@ What to check before running `kolla-ansible` against a production cloud. The che
    - A MariaDB backup. `kolla-ansible mariadb_backup` does nothing unless `enable_mariabackup` is `"yes"` and was
      applied to MariaDB beforehand: the default is `"no"` (`group_vars/all.yml:846`) and the play applies the role
      only `when: enable_mariabackup | bool` (`mariadb_backup.yml:7`) [CODE]. Check that a backup was really produced.
+
+## First 2023.2 run on a cloud deployed by 2023.1
+
+On the first `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that the 2023.2 code runs, two changes in the
+code restart containers even when the operator changed nothing. Add these checks to the steps above [CODE]:
+
+1. **Settle the RabbitMQ queue type first** ([F17](../reference/findings.md#f17), [R27](../risk/risk-register.md#r27)).
+   `om_enable_rabbitmq_quorum_queues` now defaults to `true` (`group_vars/all.yml:266-268`), and every service config
+   that renders `[oslo_messaging_rabbit]` then gets `rabbit_quorum_queue = true` (e.g.
+   `roles/nova-cell/templates/nova.conf.j2:198-203`): a changed file, so a restart, for those services, computes
+   included. Run `kolla-ansible prechecks`: it fails when `om_enable_rabbitmq_high_availability` and
+   `om_enable_rabbitmq_quorum_queues` are equal (`roles/prechecks/tasks/service_checks.yml:76-81`), and, when a
+   `rabbitmq` container exists and quorum is on, when a queue other than `reply_`/`_fanout_` ones is not a quorum
+   queue (`roles/rabbitmq/tasks/precheck.yml:227-254`). [NOT AVAILABLE] What oslo.messaging does with existing
+   classic queues when the services restart with quorum on ([Q16](../troubleshooting/open-questions.md#q16)).
+2. **List the units that 2023.1 wrote** ([F16](../reference/findings.md#f16), [R26](../risk/risk-register.md#r26)).
+   The check task compares the whole unit file with the 2023.2 template, which writes `StartLimitInterval=` and no
+   longer `StartLimitIntervalSec=` (`module_utils/kolla_systemd_worker.py:20-39, :154-167`). On each host,
+   `grep -l StartLimitIntervalSec /etc/systemd/system/kolla-*-container.service` lists the containers that the next
+   check will restart, with the rest of their role on that host, even when `kolla_set_configs --check` exits 0. Plan
+   those restarts in batches with `--limit` ([Controlled batches](controlled-batches.md)).
+3. **Octavia with the amphora driver needs Redis** ([R28](../risk/risk-register.md#r28)): the jobboard is on by
+   default (`group_vars/all.yml:873`), and only `prechecks` asserts that Redis is enabled
+   (`roles/octavia/tasks/precheck.yml:67-73`).
 
 ## Related
 

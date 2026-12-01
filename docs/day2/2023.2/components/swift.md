@@ -70,7 +70,7 @@ not `deploy`: `swift` and `bifrost` have their own reconfigure logic ([Repositor
   sources do not establish the runtime effects of the swift limitations.
 - [Q12](../troubleshooting/open-questions.md#q12): "Glance backend switch on enabling Swift". Status: [NOT AVAILABLE].
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`" (Ussuri: 70 of the 72 roles that have a
-  `tasks/reconfigure.yml`). In 2023.2, 59 roles have a `tasks/reconfigure.yml`: 57 run `deploy.yml` (skyline through
+  `tasks/reconfigure.yml`). In 2023.2, 60 roles have a `tasks/reconfigure.yml`: 58 run `deploy.yml` (skyline through
   `include_tasks`), and only swift and bifrost have their own logic ([Repository architecture
   §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)) [CODE].
 - [fact sheet D §3.8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#38-oddities), "Oddities":

@@ -45,7 +45,7 @@ check around a run and what stays open; the service card follows them.
 ### Before and after a run
 
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row
-  `openvswitch`: safe on its own "yes if unchanged"; **changed in 2023.2:** `system-id` and `hw-offload` are set
+  `openvswitch`: safe on its own "yes if unchanged"; **changed since Ussuri:** `system-id` and `hw-offload` are set
   through the `openvswitch_db` module in `kolla_toolbox`, and a change notifies `Restart openvswitch-vswitchd container`
   (`roles/openvswitch/tasks/post-config.yml:3-22`) [CODE]; whether the module reports *ok* when the value is already set
   is [NOT AVAILABLE] (the module is not in these sources). Image changes per host batch; prerequisite: the
@@ -68,7 +68,7 @@ check around a run and what stays open; the service card follows them.
   `openvswitch_vswitchd` when it reports changed (`roles/openvswitch/tasks/post-config.yml:3-22`) [CODE]. Whether it
   reports changed on an unchanged host: [NOT AVAILABLE].
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `ovs-dpdk`: the `pull` bug is
-  fixed in 2023.2 (`pull` imports `service-images-pull`, which reads `ovsdpdk_services` through
+  fixed since Ussuri (`pull` imports `service-images-pull`, which reads `ovsdpdk_services` through
   `kolla_role_name: "ovsdpdk"`; `roles/ovs-dpdk/tasks/pull.yml:2-3`, `vars/main.yml:4`,
   `roles/service-images-pull/tasks/main.yml:14`); the NIC mapping file is still written once (`gen_config` only if the
   file is absent, `roles/ovs-dpdk/files/ovs-dpdkctl.sh:350-353`); the 300 s wait handler still has no port

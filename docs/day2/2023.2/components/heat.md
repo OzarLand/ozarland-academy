@@ -82,8 +82,8 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`.
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
   finding that no longer holds as written in 2023.2. The role handlers pass `docker_common_options`, which carries
   `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s) (`group_vars/all.yml:105,140,
-  152-153`), and the container's systemd unit stops it with `docker stop <name> -t <graceful_timeout>`
-  (`module_utils/kolla_systemd_worker.py:33`). On every restart, a service still running 60 s after SIGTERM is killed
+  152-153`), and the container's systemd unit stops it with `/usr/bin/${engine} stop <name> -t <graceful_timeout>` (the engine is `docker` unless `kolla_container_engine` is `podman`)
+  (`module_utils/kolla_systemd_worker.py:32`). On every restart, a service still running 60 s after SIGTERM is killed
   with its in-flight work (heat-engine, cinder copies, glance uploads); the 10 s value is only the module default when
   no `graceful_timeout` is passed (`module_utils/kolla_docker_worker.py:436-438,460-462`) [CODE]
   ([R24](../risk/risk-register.md#r24)).

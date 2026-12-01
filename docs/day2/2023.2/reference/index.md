@@ -15,7 +15,7 @@ tables, the per-role fact sheets, the Ansible listings, and the method and limit
 
 <div class="grid cards" markdown>
 
-- **[Technical findings](findings.md)** — Fifteen headline findings (F1–F15), each with its evidence, its 2023.2 status
+- **[Technical findings](findings.md)** — Seventeen headline findings (F1–F17), each with its evidence, its 2023.2 status
   and why it matters. F2, F3 and
   F11 no longer hold in 2023.2; F14 changed in part.
 - **[Glossary](glossary.md)** — The terms the study uses, with the place where each is defined.

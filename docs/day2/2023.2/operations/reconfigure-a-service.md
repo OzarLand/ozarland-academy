@@ -150,7 +150,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
 - **Interruption:** the service API is unavailable while its containers restart (stop with up to
   `docker_graceful_timeout`, 60 s by default, before SIGKILL, then start) on all its hosts at once
   (`group_vars/all.yml:140, :152`; `module_utils/kolla_docker_worker.py:434-450`;
-  `module_utils/kolla_systemd_worker.py:33`).
+  `module_utils/kolla_systemd_worker.py:32`).
   Add the HAProxy restart window if the frontend changed.
 - **VM impact:** these services restart none of the containers that [Tags
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) traces to running VMs

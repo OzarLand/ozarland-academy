@@ -110,7 +110,7 @@ that establishes it:
    **60 s** by default, passed through `docker_common_options` (`group_vars/all.yml:139, :152`); Ussuri's was
    effectively 10 s. In 2023.2 each container runs under a `kolla-<name>-container.service` systemd unit, and a
    restart goes through that unit, whose `ExecStop` is `docker stop -t <graceful_timeout>`
-   (`module_utils/kolla_docker_worker.py:458-477`, `module_utils/kolla_systemd_worker.py:33, :66-69`) ([Repository
+   (`module_utils/kolla_docker_worker.py:458-477`, `module_utils/kolla_systemd_worker.py:32, :71-74`) ([Repository
    architecture
    §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)).
 2. **Loop-notify.** One changed container in a role's loop restarts *every* container of that role on that host ([Tags
