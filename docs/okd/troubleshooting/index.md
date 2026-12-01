@@ -8,7 +8,6 @@ tags: [troubleshooting, runbooks, triage, symptoms, bugs]
 
 <img src="../assets/images/S6-troubleshooting.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Kest look at a pulley loop holding a crate in the air while a brass arm pushes another crate back into its marked frame on the floor.">
 
-
 Runbooks for faults that really occurred on the lab, or that its design makes likely, with a bottom-up triage, and the
 pages that collect what the study knows to be broken, what it could not explain and what it could not establish. Each one follows the same seven
 sections (initial symptoms, read-only investigation, expected observations,
@@ -20,7 +19,6 @@ fault on purpose.
 
 Commands run on the bastion, in the `openstack` namespace unless a
 namespace is given (`oc project openstack`).
-
 
 **Lab evidence** [LAB: 2026-11-11] [LAB: 2026-11-12]: the triage and every runbook were run on the lab; each runbook
 says what was not provoked.

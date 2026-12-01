@@ -48,8 +48,8 @@ plane run does. This page is the counterpart of the Kolla-Ansible
 > - **The data plane runs only when a deployment is created,** one Job per service and NodeSet, in the order of the
 >   NodeSet's service list [CODE] ([§5](#5-the-data-plane-run)).
 
-> Creation order (this page) is not runtime dependency. A service created early waits, with a `False` condition, for
-> the inputs it needs.
+Creation order (this page) is not runtime dependency. A service created early waits, with a `False` condition, for
+the inputs it needs.
 
 ## 1. How the order is decided
 

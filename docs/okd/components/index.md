@@ -11,7 +11,6 @@ data plane and the OKD platform. Each page says where the study covers the compo
 what stays open, and ends with its service card. Two more pages cut across them:
 [Component dependencies](dependencies.md) and [Services not deployed](not-deployed.md).
 
-
 ## Operators and platform
 
 | Component | Operator | Resources | Runs as | Page |
