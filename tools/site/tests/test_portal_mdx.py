@@ -115,6 +115,11 @@ class EvidenceTest(unittest.TestCase):
             html, f"<p>Restarts every agent {CODE}; flows are {NA}.</p>"
         )
 
+    def test_lab_label_and_its_note(self) -> None:
+        lab = '<span class="ev ev-lab">LAB</span>'
+        self.assertEqual(render("Took 21 minutes [LAB]."), f"<p>Took 21 minutes {lab}.</p>")
+        self.assertIn(f'<span class="ev-note">{lab} (2026-11-12)</span>', render("Works [LAB: 2026-11-12]."))
+
     def test_only_brackets_are_removed_from_the_text(self) -> None:
         source = "Restarts every agent [CODE]; flows are [NOT AVAILABLE]."
         self.assertEqual(

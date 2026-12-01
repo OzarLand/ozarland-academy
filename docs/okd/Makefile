@@ -1,5 +1,5 @@
 # Developer conveniences. Deployment steps are plain scripts documented in
-# docs/installation/; they are intentionally not hidden behind make targets.
+# installation/; they are intentionally not hidden behind make targets.
 
 SHELL := /usr/bin/env bash
 SHELL_SCRIPTS := $(shell find scripts tests -name '*.sh')

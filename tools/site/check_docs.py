@@ -650,7 +650,7 @@ _QUOTE_LINE = re.compile(r"^ {0,3}>")
 _ADMONITION = re.compile(r"^[ \t]*(!!!|\?\?\?\+?)[ \t]+\w")
 _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 # Text in brackets that is an evidence label, not a link label.
-_EVIDENCE_LABELS = {"code", "not available"}
+_EVIDENCE_LABELS = {"code", "lab", "not available"}
 
 
 #: Fillers that replace code spans and HTML comments before links are read.

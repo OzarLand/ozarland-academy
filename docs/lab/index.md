@@ -69,7 +69,7 @@ names no provider and gives no price.
 - **Read-only checks before you create anything:** `openstack quota show` and `openstack limits show --absolute`
   (your quota), `openstack extension list --network | grep -i allowed-address-pairs` (the 5-VM size), and, on a
   test VM, `grep -cE 'vmx|svm' /proc/cpuinfo` and `ls -l /dev/kvm` (nested virtualisation). The
-  [OKD lab prerequisites](../okd/docs/prerequisites/) explain the same checks. Port security and VRRP between VMs
+  [OKD lab prerequisites](../okd/installation/prerequisites/) explain the same checks. Port security and VRRP between VMs
   cannot be read from a command alone: the multinode guide says what can tell.
 - **Without an account you can still learn:** read [LUMO's village](../village/) and the [runbooks](../runbooks/),
   which show every command with its output, and the [exercises](exercises/index.md), which show what each step prints.

@@ -78,7 +78,7 @@ oc apply -f "${rendered}/openstackcontrolplane.yaml"
 if ! (wait_until "OpenStackControlPlane Ready" 2400 controlplane_ready); then
   warn "Control plane conditions that are not True:"
   print_not_ready_conditions
-  die "The control plane did not become Ready. See docs/troubleshooting/"
+  die "The control plane did not become Ready. See troubleshooting/"
 fi
 
 info "Control plane is ready"
