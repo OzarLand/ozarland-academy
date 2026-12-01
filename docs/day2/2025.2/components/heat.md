@@ -1,6 +1,6 @@
 ---
 title: Heat
-description: Where the 2025.1 study covers Heat (role heat), from the single-service reconfigure and heat-engine restarts to the domain admin password bug and open points.
+description: Where the 2025.2 study covers Heat (role heat), from the single-service reconfigure and heat-engine restarts to the domain admin password bug and open points.
 tags: [heat, reconfigure, one-shot, risk, dependencies, bugs, unknowns]
 ---
 
@@ -11,9 +11,9 @@ This page is the starting point for Heat, the `heat` role: the containers `heat_
 control nodes of the example inventory (`inventory/multinode:125-126`, `inventory/multinode:346-353`), selected by the
 tag `heat` (`site.yml:742-756`). A changed `heat_domain_admin_password` reaches `heat.conf` but is never applied in
 Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `docker/heat/heat-api/extend_start.sh:10-14`; still holds in
-2025.1; [Component dependencies §3](dependencies.md#3-control-plane-services)).
+2025.2; [Component dependencies §3](dependencies.md#3-control-plane-services)).
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 - **Restarts:** the config tasks notify nothing; `check-containers.yml` imports `service-check-containers`
   (`roles/heat/tasks/check-containers.yml:2-3`), which restarts only the heat containers whose configuration or
   definition changed ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). A `heat.conf` change still
@@ -22,7 +22,7 @@ Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `docker/heat/heat-api/ex
 - **No rolling reconfigure or upgrade through the CLI** ([F19](../reference/findings.md#f19)): every `heat_engine`
   restarts in the same handler flush; a batched reconfigure is `kolla-ansible deploy -t heat -e kolla_serial=N`.
 - **`[volumes] backups_enabled`** follows `enable_cinder_backup` (`roles/heat/templates/heat.conf.j2:111-112`), so the
-  first 2025.1 run changes `heat.conf`, and enabling or disabling cinder-backup later restarts the heat containers.
+  first 2025.2 run changes `heat.conf`, and enabling or disabling cinder-backup later restarts the heat containers.
 - **First-run changes:** the three containers always mount `/dev/shm` (`roles/heat/defaults/main.yml:167`,
   `roles/heat/defaults/main.yml:174`, `roles/heat/defaults/main.yml:181`) and are recreated; `use_queue_manager`, the
   `processname` and the quorum settings are always rendered (`roles/heat/templates/heat.conf.j2:75-89`;
@@ -83,7 +83,7 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`. For Heat, `reconfigu
   service: safe on its own "yes, it is the intended unit; it still runs Keystone registration and DB sync"; batch with
   `deploy -e kolla_serial=N` (`reconfigure` forces `kolla_serial=0`, [F19](../reference/findings.md#f19)). Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP.
 - [fact sheet C §5.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#58-operational-notes): with
-  serial 0 (always the case for `reconfigure` in 2025.1), every heat-engine restarts in the same handler flush on any heat.conf change; a memcached or rabbit
+  serial 0 (always the case for `reconfigure` in 2025.2), every heat-engine restarts in the same handler flush on any heat.conf change; a memcached or rabbit
   membership change, a password rotation, an `openstack_service_workers` change or, new in 2025.1, a change of
   `enable_cinder_backup` is enough (`site.yml:749`;
   `roles/heat/templates/heat.conf.j2:12,16,19,46,52`, `roles/heat/defaults/main.yml:207`, `roles/heat/templates/heat.conf.j2:112`) [CODE].
@@ -93,7 +93,7 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`. For Heat, `reconfigu
 - [R24](../risk/risk-register.md#r24), container stop timeout: the stop goes through the container's systemd unit,
   whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:33`), with `docker_graceful_timeout` 60 s (`group_vars/all/common.yml:55`).
-    Precautions: drain long operations before restarts; raise `docker_graceful_timeout` if needed. The first 2025.1
+    Precautions: drain long operations before restarts; raise `docker_graceful_timeout` if needed. The first 2025.2
   check of a container whose unit 2024.1 wrote reports drift ([F16](../reference/findings.md#f16)).
 - [Reconfigure a single service
   §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure),
@@ -109,7 +109,7 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`. For Heat, `reconfigu
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `heat`: `bootstrap_heat` creates
   `heat_user_domain`/`heat_domain_admin` only when the domain is absent: a changed `heat_domain_admin_password` reaches
-  `heat.conf` but never Keystone. Status: [CODE], still holds in 2025.1 (kolla
+  `heat.conf` but never Keystone. Status: [CODE], still holds in 2025.2 (kolla
   `docker/heat/heat-api/extend_start.sh:8-14`,
   `roles/heat/tasks/bootstrap_service.yml:22`); impact [NOT AVAILABLE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: Heat creates
@@ -118,7 +118,7 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`. For Heat, `reconfigu
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": Heat's bootstrap container
   does not re-apply a changed `heat_domain_admin_password` to Keystone [CODE].
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
-  finding that no longer holds as written, in 2025.1 as in 2024.1. The role handlers pass `docker_common_options`,
+  finding that no longer holds as written, in 2025.2 as in 2024.1. The role handlers pass `docker_common_options`,
   which carries `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s)
   (`group_vars/all/common.yml:37`, `group_vars/all/common.yml:55`, `group_vars/all/common.yml:67-68`), and the container's systemd unit
   stops it with `<engine> stop <name> -t <graceful_timeout>` (`module_utils/kolla_systemd_worker.py:33`). On every
@@ -138,7 +138,7 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`. For Heat, `reconfigu
 - [fact sheet C §5.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#58-operational-notes),
   "Operational notes", four points: heat-engine restarts with stacks in progress (NOT AVAILABLE: upstream heat
   behaviour); with serial 0, every heat-engine restarts in the same handler flush on any heat.conf change; on upgrade
-  the db sync runs while old engines are still active, and all engines restart together after it (2025.1, unchanged:
+  the db sync runs while old engines are still active, and all engines restart together after it (2025.2, unchanged:
   config, check-containers, then `bootstrap_service.yml`, then the flush of handlers, `roles/heat/tasks/upgrade.yml:1-9`
   [CODE]); Heat does not touch compute hosts.
 - [fact sheet C §8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#8-not-available-list), items 8 and
@@ -182,7 +182,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 - [Stop and destroy](../operations/stop-and-destroy.md) — the `stop` command line, whose example uses `-t heat`
 - [R24](../risk/risk-register.md#r24) — heat-engine is one of the services named for the kill 60 s
   (`docker_graceful_timeout`) after SIGTERM
-- [RabbitMQ](rabbitmq.md) — the queue settings, always rendered into `heat.conf` in 2025.1
+- [RabbitMQ](rabbitmq.md) — the queue settings, always rendered into `heat.conf` in 2025.2
 - [Component dependencies §6](dependencies.md#6-deployment-order-vs-runtime-dependency) — Heat, Horizon and Octavia come
   after Nova and Neutron in the deployment order
 - [Components](index.md) — the other component pages

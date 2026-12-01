@@ -1,13 +1,13 @@
 ---
 title: Risk register
-description: 33 potentially dangerous operations on a running Kolla-Ansible 2025.1 platform, with impact, likelihood, severity, precautions and evidence.
+description: 33 potentially dangerous operations on a running Kolla-Ansible 2025.2 platform, with impact, likelihood, severity, precautions and evidence.
 tags: [risk, nova, libvirt, neutron, openvswitch, ovn, haproxy, proxysql, mariadb, rabbitmq, memcached, keystone, glance, octavia, valkey, redis, deploy, reconfigure, upgrade, pull, stop, destroy, bootstrap-servers, migrate-container-engine, mariadb-recovery, genconfig, prechecks, quorum-queues, systemd, serial, limit, images, inventory]
 remember:
   - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16) and, new in 2025.1, <code>migrate-container-engine</code> (R31)."
   - "Changed in 2025.1 (R1): a config change touching nova-compute restarts <code>nova_compute</code> only, on every affected compute, all at once with the default serial 0; loop-notify no longer restarts <code>nova_libvirt</code> and <code>nova_ssh</code> with it. <span class=\"ev ev-code\">CODE</span>"
   - "New in 2025.1 (R32): <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>, whatever you pass with <code>-e</code>; batch with <code>deploy -e kolla_serial=N</code> or <code>--limit</code>. <span class=\"ev ev-code\">CODE</span>"
-  - "R26 in 2025.1: the unit template gained <code>PartOf=kolla.target</code> and Docker hosts outside the Red Hat family get default <code>nofile</code> ulimits, so the first 2025.1 run restarts or recreates every container that the 2025.1 code has not touched yet. <span class=\"ev ev-code\">CODE</span>"
-  - "R27 in 2025.1: quorum queues are the only choice; <code>prechecks</code> fails while classic <code>reply_</code> or fanout queues remain, and the migration is manual. <span class=\"ev ev-code\">CODE</span>"
+  - "R26 in 2025.2: the unit template gained <code>PartOf=kolla.target</code> and Docker hosts outside the Red Hat family get default <code>nofile</code> ulimits, so the first 2025.2 run restarts or recreates every container that the 2025.2 code has not touched yet. <span class=\"ev ev-code\">CODE</span>"
+  - "R27 in 2025.2: quorum queues are the only choice; <code>prechecks</code> fails while classic <code>reply_</code> or fanout queues remain, and the migration is manual. <span class=\"ev ev-code\">CODE</span>"
 scenarios:
   - title: "A new image tag on a running cloud"
     situation: "You must move your production cloud from 2024.1 to 2025.1. A colleague has already changed the release in <code>globals.yml</code> and proposes to run <code>kolla-ansible deploy</code>, \"since deploy is idempotent anyway\"."
@@ -18,10 +18,10 @@ scenarios:
         why: "This is R12, rated Critical <span class=\"ev ev-code\">CODE</span>: every container is recreated (fleet-wide), and the upgrade-only steps (the Nova reload plays and online data migrations, the Neutron rolling expand and contract) do not run. For Neutron, <code>bootstrap_neutron</code> runs <code>neutron-db-manage … upgrade head</code> with the new image before the handlers restart the old <code>neutron_server</code> containers."
       - text: "Run <code>kolla-ansible upgrade -e kolla_serial=1</code> to go one host at a time."
         verdict: "risky"
-        why: "<code>upgrade</code> is the right action, but in 2025.1 the command adds its own <code>kolla_serial=0</code> after yours, so the run is not batched (R32, F19). It also skips the checks R27 and R28 ask for before the upgrade."
+        why: "<code>upgrade</code> is the right action, but in 2025.2 the command adds its own <code>kolla_serial=0</code> after yours, so the run is not batched (R32, F19). It also skips the checks R27 and R28 ask for before the upgrade."
       - text: "Run <code>kolla-ansible pull</code> and <code>prechecks</code> first, check the RabbitMQ version and queue types, then <code>upgrade</code> with per-service tags or <code>--limit</code> batches."
         verdict: "best"
-        why: "These are the precautions for R12 (<code>pull</code> then <code>upgrade</code>; per-service tags), with the batching that still works in 2025.1 (<code>--limit</code>, R32), plus <code>prechecks</code> for the queue checks (R27) and the RabbitMQ version step (R28)."
+        why: "These are the precautions for R12 (<code>pull</code> then <code>upgrade</code>; per-service tags), with the batching that still works in 2025.2 (<code>--limit</code>, R32), plus <code>prechecks</code> for the queue checks (R27) and the RabbitMQ version step (R28)."
     see: "r12"
   - title: "The first reconfigure after the upgrade"
     situation: "Your Docker cloud on Ubuntu was upgraded from 2024.1 to 2025.1 last week with <code>-t</code> limited runs, service by service; the Neutron and Open vSwitch roles were left out of it. Today you must change one Keystone option, and a colleague plans an untagged <code>kolla-ansible reconfigure</code> in business hours, \"since only keystone.conf changes\"."
@@ -29,16 +29,16 @@ scenarios:
     choices:
       - text: "Run the untagged <code>reconfigure</code> as planned."
         verdict: "avoid"
-        why: "This is R26 <span class=\"ev ev-code\">CODE</span>: every container the 2025.1 code has not touched still has a unit without <code>PartOf=kolla.target</code> and, on Docker outside the Red Hat family, no <code>nofile</code> ulimits, so the check restarts or recreates it, <code>openvswitch_vswitchd</code> included (R7); the Neutron and Open vSwitch images also still carry the 2024.1 tag, so they move to 2025.1 through the deploy path (R12)."
+        why: "This is R26 <span class=\"ev ev-code\">CODE</span>: every container the 2025.2 code has not touched still has a unit without <code>PartOf=kolla.target</code> and, on Docker outside the Red Hat family, no <code>nofile</code> ulimits, so the check restarts or recreates it, <code>openvswitch_vswitchd</code> included (R7); the Neutron and Open vSwitch images also still carry the 2024.1 tag, so they move to 2025.2 through the deploy path (R12)."
       - text: "Run <code>reconfigure -t keystone</code> only, and plan <code>upgrade -t neutron,openvswitch</code> for the roles left out, with <code>--limit</code> batches."
         verdict: "best"
         why: "A Keystone tag keeps the run to the Keystone play (R19); the roles the upgrade did not reach need their upgrade, planned like an image change: per role, in <code>--limit</code> batches, OVS hosts one at a time (R26, R7, R32)."
       - text: "Run the untagged <code>reconfigure</code> with <code>-e kolla_serial=1</code>."
         verdict: "risky"
-        why: "In 2025.1 <code>reconfigure</code> ignores <code>kolla_serial</code> (R32), so the run is still one batch, and it still restarts or recreates every container that the 2025.1 code has not touched (R26)."
+        why: "In 2025.2 <code>reconfigure</code> ignores <code>kolla_serial</code> (R32), so the run is still one batch, and it still restarts or recreates every container that the 2025.2 code has not touched (R26)."
     see: "r26"
   - title: "Prechecks fail on the queues"
-    situation: "Before the upgrade to 2025.1, <code>kolla-ansible prechecks</code> fails on the RabbitMQ queue check: some <code>reply_</code> and fanout queues are classic queues. A colleague wants to set <code>om_enable_rabbitmq_quorum_queues: false</code>, or else skip the tag <code>rabbitmq-ha-precheck</code>, and run <code>upgrade</code>."
+    situation: "Before the upgrade to 2025.2, <code>kolla-ansible prechecks</code> fails on the RabbitMQ queue check: some <code>reply_</code> and fanout queues are classic queues. A colleague wants to set <code>om_enable_rabbitmq_quorum_queues: false</code>, or else skip the tag <code>rabbitmq-ha-precheck</code>, and run <code>upgrade</code>."
     ask: "What would you do?"
     choices:
       - text: "Skip the precheck tag and upgrade."
@@ -46,10 +46,10 @@ scenarios:
         why: "This is R27 <span class=\"ev ev-code\">CODE</span>: the upgrade renders quorum, transient quorum and stream fanout for every messaging service, computes included, and restarts them; what oslo.messaging then does with the existing classic queues is <span class=\"ev ev-na\">NOT AVAILABLE</span>."
       - text: "Migrate the queues first, as the precheck message asks (a manual procedure that it says may take several hours), then rerun <code>prechecks</code>."
         verdict: "best"
-        why: "In 2025.1 quorum queues are the only choice: the precheck asserts the queue types with no switch, and its message calls the migration manual (R27)."
+        why: "In 2025.2 quorum queues are the only choice: the precheck asserts the queue types with no switch, and its message calls the migration manual (R27)."
       - text: "Set <code>om_enable_rabbitmq_quorum_queues: false</code> and rerun <code>prechecks</code>."
         verdict: "avoid"
-        why: "The variable no longer exists in 2025.1 <span class=\"ev ev-code\">CODE</span>: nothing reads it, the templates always render quorum queues, and the precheck still fails (R27)."
+        why: "The variable no longer exists in 2025.2 <span class=\"ev ev-code\">CODE</span>: nothing reads it, the templates always render quorum queues, and the precheck still fails (R27)."
     see: "r27"
 quiz:
   - q: "Which of these operations is rated Critical?"
@@ -60,7 +60,7 @@ quiz:
   - q: "A nova-compute config change is applied by <code>reconfigure</code> with the defaults. What restarts?"
     options: ["<code>nova_compute</code> on every affected compute, all at once", "<code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code>, one compute at a time"]
     answer: 0
-    explain: "This is risk R1: in 2025.1 only the container whose check reports a change restarts, and <code>reconfigure</code> always runs with serial 0, one batch."
+    explain: "This is risk R1: in 2025.2 only the container whose check reports a change restarts, and <code>reconfigure</code> always runs with serial 0, one batch."
     see: "r1"
   - q: "You run <code>kolla-ansible reconfigure -e kolla_serial=2</code>. How many hosts does each play take at once?"
     options: ["Two", "All of them: the command passes <code>kolla_serial=0</code> after your <code>-e</code>"]
@@ -76,9 +76,9 @@ quiz:
 
 # Risk register
 
-Potentially dangerous operations on a running Kolla-Ansible 2025.1 platform: their impact and the precautions to take
+Potentially dangerous operations on a running Kolla-Ansible 2025.2 platform: their impact and the precautions to take
 before running them. Ratings are relative to a production cloud with running VMs. The risk IDs are those of the earlier
-studies; each entry says whether the risk still applies to 2025.1, with the code that shows it. R31 to R33 are new in
+studies; each entry says whether the risk still applies to 2025.2, with the code that shows it. R31 to R33 are new in
 this study.
 
 > [!NOTE]
@@ -92,17 +92,17 @@ this study.
 >   migrate-container-engine`).
 > - **Computes and VMs:** [R1](#r1). Changed in 2025.1: a config change touching nova-compute restarts `nova_compute`
 >   only, on every affected compute, all at once with the default serial 0; `nova_libvirt` restarts only when its own
->   files, image or container definition change, as on the first 2025.1 run ([R26](#r26)). Whether live migrations in
+>   files, image or container definition change, as on the first 2025.2 run ([R26](#r26)). Whether live migrations in
 >   flight fail and whether running VMs keep running are [NOT AVAILABLE].
 > - **Network data plane:** [R6](#r6) (with `enable_neutron_agent_ha: yes`, the L3 agent wrapper runs
 >   `neutron-netns-cleanup --force --agent-type l3` before the agent starts), [R7](#r7) and, new, [R33](#r33) (the OVN
 >   chassis move to the Southbound relays); whether VM traffic is interrupted is [NOT AVAILABLE].
-> - **New in 2025.1:** `migrate-container-engine` ([R31](#r31)); `reconfigure` and `upgrade` cannot be batched with
+> - **Since 2025.1:** `migrate-container-engine` ([R31](#r31)); `reconfigure` and `upgrade` cannot be batched with
 >   `kolla_serial` ([R32](#r32), [F19](../reference/findings.md#f19)); the OVN Southbound relays are on by default
 >   ([R33](#r33)).
-> - **Changed in 2025.1:** loop-notify is gone, so [R1](#r1), [R5](#r5) and [R13](#r13) restart fewer containers; a
+> - **Since 2025.1:** loop-notify is gone, so [R1](#r1), [R5](#r5) and [R13](#r13) restart fewer containers; a
 >   tagged service run no longer restarts HAProxy ([R8](#r8), [R29](#r29), [F18](../reference/findings.md#f18));
->   ProxySQL carries the database traffic by default ([R8](#r8), [R9](#r9)); the first 2025.1 run restarts or
+>   ProxySQL carries the database traffic by default ([R8](#r8), [R9](#r9)); the first 2025.2 run restarts or
 >   recreates containers for a new unit text and new default ulimits ([R26](#r26)); quorum queues are the only choice
 >   ([R27](#r27)); RabbitMQ moves to 4.0 and the CLI has no `rabbitmq-upgrade` ([R10](#r10), [R28](#r28)); Swift is
 >   removed ([R21](#r21)); the Octavia jobboard accepts Valkey ([R30](#r30)); `destroy` keeps the inventories by
@@ -112,7 +112,7 @@ this study.
 
 - **Likelihood** = how likely the operation is to cause the impact *when the triggering condition is present*.
 - **Severity** = worst realistic outcome.
-- **Evidence** cites the 2025.1 source lines, or the study section that cites them. Nothing was run. [NOT AVAILABLE]
+- **Evidence** cites the 2025.2 source lines, or the study section that cites them. Nothing was run. [NOT AVAILABLE]
   marks outcomes that the sources do not establish; they are left for the community to confirm.
 
 ## Matrix
@@ -143,42 +143,42 @@ this study.
 | [R22](#r22) | Inventory reordering | Medium | High |
 | [R23](#r23) | Any run with `--limit` on a large inventory | Certain | Low (time), Medium (drift) |
 | [R24](#r24) | Effective container stop timeout is 10 s (60 s since 2023.1) | Certain | Medium |
-| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Does not apply in 2025.1 | – |
-| [R26](#r26) | First 2025.1 run on containers that the 2025.1 code has not touched | Certain (such containers) | High |
+| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Does not apply in 2025.2 | – |
+| [R26](#r26) | First 2025.2 run on containers that the 2025.2 code has not touched | Certain (such containers) | High |
 | [R27](#r27) | Quorum queues only, on a cloud with classic queues | Certain (2024.1 defaults) | High |
 | [R28](#r28) | RabbitMQ version step refused by the version check | Low on the default images; Certain after a move to 4.1 | High |
 | [R29](#r29) | HAProxy frontend change written by `genconfig` or a tagged run | High | Medium (drift) |
 | [R30](#r30) | Octavia with the amphora provider and no Redis or Valkey | Certain (default) | Medium |
 | [R31](#r31) | `kolla-ansible migrate-container-engine` (new) | Certain | Critical |
 | [R32](#r32) | `reconfigure` or `upgrade` expected to honour `kolla_serial` (new) | High | High |
-| [R33](#r33) | First 2025.1 run with OVN: chassis move to the Southbound relays (new) | Certain (OVN) | Medium–High |
+| [R33](#r33) | First 2025.2 run with OVN: chassis move to the Southbound relays (new) | Certain (OVN) | Medium–High |
 
 <a id="r1"></a>
 
 ### R1 — Config change touching nova-compute
 
-**Still applies to 2025.1, with a smaller reach** [CODE]: loop-notify is gone
+**Still applies to 2025.2, with a smaller reach** [CODE]: loop-notify is gone
 ([Tags §2.4](tags.md#24-loop-notify-is-gone-in-20251-code), [F1](../reference/findings.md#f1)), so only the container
 whose check reports a change restarts.
 
 | | |
 |---|---|
 | **Operation / trigger** | Any config change touching **nova-compute** (override, global flag, password, RabbitMQ list, the messaging options of [R27](#r27)) followed by `deploy`/`reconfigure` with a nova tag or no tag |
-| **What actually happens** | `nova_compute` restarts on every affected compute, **all at once** (serial 0; `reconfigure` cannot be batched, [R32](#r32)). The config tasks notify nothing; `service-check-containers` compares every nova-cell container in one loop and then notifies `Restart <key> container` for the changed ones only, so `nova_libvirt` and `nova_ssh` restart only when their own files, image or container definition changed. They do on the first 2025.1 run ([R26](#r26)). `nova_libvirt` is a container only when `enable_nova_libvirt_container` is true, the default for `nova_compute_virt_type` `kvm`/`qemu` |
+| **What actually happens** | `nova_compute` restarts on every affected compute, **all at once** (serial 0; `reconfigure` cannot be batched, [R32](#r32)). The config tasks notify nothing; `service-check-containers` compares every nova-cell container in one loop and then notifies `Restart <key> container` for the changed ones only, so `nova_libvirt` and `nova_ssh` restart only when their own files, image or container definition changed. They do on the first 2025.2 run ([R26](#r26)). `nova_libvirt` is a container only when `enable_nova_libvirt_container` is true, the default for `nova_compute_virt_type` `kvm`/`qemu` |
 | **Blast radius** | all computes |
 | **VM impact** | none from the libvirt side when only `nova_compute` restarts; when `nova_libvirt` restarts (retried up to 5 times: "when guests running, nova_libvirt will raise error even though it is removed"), [NOT AVAILABLE] whether live migrations in flight fail and whether running VMs keep running |
 | **API impact** | nova-compute restarts on each host; [NOT AVAILABLE] how long it is down |
 | **Likelihood** | High |
 | **Severity** | Medium–High (High when `nova_libvirt` restarts too) |
 | **Precautions** | `genconfig` + `diff`, then `deploy-containers --limit` in batches, or `deploy -e kolla_serial=<n>` (not `reconfigure`, [R32](#r32)); drain live migrations first; before a change that also reaches `nova_libvirt`, plan as R26 |
-| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:4-41` (one compare loop, then a notify built from the changed items, `:34-41`); `roles/nova-cell/tasks/config.yml:120-136`; `roles/nova-cell/defaults/main.yml:5-23`; `roles/nova-cell/handlers/main.yml:86-108` (libvirt restart and retries), `:143-158` (nova-compute); `group_vars/all/nova.yml:4,14`; `nova.yml:125-147` (`serial` at `:140`); `kolla_ansible/cli/commands.py:20-22, :136`; ansible-core 2.18.20 `lib/ansible/executor/playbook_executor.py:294-296` (serial 0 = one batch); [Tags §2.4](tags.md#24-loop-notify-is-gone-in-20251-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
+| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:4-41` (one compare loop, then a notify built from the changed items, `:34-41`); `roles/nova-cell/tasks/config.yml:120-136`; `roles/nova-cell/defaults/main.yml:5-23`; `roles/nova-cell/handlers/main.yml:86-108` (libvirt restart and retries), `:143-158` (nova-compute); `group_vars/all/nova.yml:4,14`; `nova.yml:125-147` (`serial` at `:140`); `kolla_ansible/cli/commands.py:20-22, :136`; ansible-core 2.19.15 `lib/ansible/executor/playbook_executor.py:294-296` (serial 0 = one batch); [Tags §2.4](tags.md#24-loop-notify-is-gone-in-20251-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
 
 <a id="r2"></a>
 
 ### R2 — Enabling or disabling a service with a logrotate or fluentd entry
 
-**Still applies to 2025.1** [CODE]: `common` is its own play, tagged `common` only, on the `cron`, `fluentd`,
-`kolla-logs` and `kolla-toolbox` groups. **Changed in 2025.1:** loop-notify is gone, so a fluentd-only change restarts
+**Still applies to 2025.2** [CODE]: `common` is its own play, tagged `common` only, on the `cron`, `fluentd`,
+`kolla-logs` and `kolla-toolbox` groups. **Since 2025.1:** loop-notify is gone, so a fluentd-only change restarts
 `fluentd` alone, and the common config step no longer pulls the fluentd image.
 
 | | |
@@ -197,7 +197,7 @@ whose check reports a change restarts.
 
 ### R3 — Changing RabbitMQ membership, password or port
 
-**Still applies to 2025.1** [CODE].
+**Still applies to 2025.2** [CODE].
 
 | | |
 |---|---|
@@ -215,7 +215,7 @@ whose check reports a change restarts.
 
 ### R4 — Changing memcached membership
 
-**Still applies to 2025.1** [CODE]; 26 roles loop over the list (swift is gone); a 27th, telegraf, names the group only
+**Still applies to 2025.2** [CODE]; 26 roles loop over the list (swift is gone); a 27th, telegraf, names the group only
 to test whether its own host runs memcached (`roles/telegraf/templates/telegraf.conf.j2:54-57`).
 
 | | |
@@ -234,7 +234,7 @@ to test whether its own host runs memcached (`roles/telegraf/templates/telegraf.
 
 ### R5 — `ml2_conf.ini` override meant for neutron-server
 
-**Still applies to 2025.1, narrower** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and
+**Still applies to 2025.2, narrower** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and
 `neutron-infoblox-ipam-agent`, `openvswitch_agent.ini` has its own template and override files
 ([F11](../reference/findings.md#f11)), and, new in 2025.1, an agent sharing the host is no longer restarted by
 loop-notify.
@@ -255,7 +255,7 @@ loop-notify.
 
 ### R6 — `neutron_l3_agent` restart with `enable_neutron_agent_ha: yes`
 
-**Still applies to 2025.1** [CODE]; `neutron_l3_agent_failover_delay` (default `0`) can stagger the restarts
+**Still applies to 2025.2** [CODE]; `neutron_l3_agent_failover_delay` (default `0`) can stagger the restarts
 ([F12](../reference/findings.md#f12)). New in 2025.1, `neutron_agents_wrappers` runs keepalived, haproxy and dnsmasq
 in child containers ([Neutron](../components/neutron.md)).
 
@@ -275,13 +275,13 @@ in child containers ([Neutron](../components/neutron.md)).
 
 ### R7 — `openvswitch_vswitchd` restart or recreate
 
-**Still applies to 2025.1** [CODE]. **Changed in 2025.1:** both containers run the daemon directly under kolla's
+**Still applies to 2025.2** [CODE]. **Since 2025.1:** both containers run the daemon directly under kolla's
 `ovs_wrapper`, whose stop path does not reach the daemon ([F22](../reference/findings.md#f22)), and an
 `openvswitch_db`-only change no longer restarts vswitchd.
 
 | | |
 |---|---|
-| **Operation / trigger** | `openvswitch_vswitchd` restart or recreate: image change, change of its command or container definition, `-t openvswitch` with a changed image, the first 2025.1 run on a container that the 2025.1 code has not touched ([R26](#r26)), or a change reported by the post-config step (`system-id`, `hostname`, `hw-offload`) |
+| **Operation / trigger** | `openvswitch_vswitchd` restart or recreate: image change, change of its command or container definition, `-t openvswitch` with a changed image, the first 2025.2 run on a container that the 2025.2 code has not touched ([R26](#r26)), or a change reported by the post-config step (`system-id`, `hostname`, `hw-offload`) |
 | **What actually happens** | `ovs-vswitchd` (the userspace daemon) restarts. The image only runs `modprobe openvswitch` (the kernel module is loaded, never unloaded or reloaded), and the command starts `ovs-vswitchd` with no flow save/restore. Bridges and ports persist in `conf.db` on the `openvswitch_db` volume; the db image creates `conf.db` if absent and runs `ovsdb-tool convert` when a conversion is needed. On stop, `ovs_wrapper` builds a wrong control path, so the daemon ends when the container's processes are killed ([F22](../reference/findings.md#f22)). [NOT AVAILABLE] Whether the OpenFlow tables held by the old daemon are lost, and whether `neutron-openvswitch-agent` (or `ovn-controller` with OVN) reprograms them |
 | **Blast radius** | per host (all OVS hosts at once with serial 0) |
 | **VM impact** | [NOT AVAILABLE] whether **all VM network traffic on the host** is interrupted until flows are restored, and for how long |
@@ -295,14 +295,14 @@ in child containers ([Neutron](../components/neutron.md)).
 
 ### R8 — HAProxy, ProxySQL or keepalived config change
 
-**Still applies to 2025.1, with the staged restart** [CODE]: the `loadbalancer` handlers restart the backups before the
-node that holds the VIP. **Changed in 2025.1:** ProxySQL is on by default and carries the database traffic, and its
+**Still applies to 2025.2, with the staged restart** [CODE]: the `loadbalancer` handlers restart the backups before the
+node that holds the VIP. **Since 2025.1:** ProxySQL is on by default and carries the database traffic, and its
 container is staged with HAProxy; a tagged service run (`-t keystone`) rewrites the service frontend but no longer
 restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 
 | | |
 |---|---|
-| **Operation / trigger** | HAProxy, ProxySQL or keepalived config change applied by a run that includes the loadbalancer play's final check (`-t haproxy`, `-t loadbalancer`, `-t keepalived` or no tag): any service frontend, certs, `haproxy.cfg`, ProxySQL users or backends; also the first 2025.1 run on a 2024.1 cloud: new unit text ([R26](#r26)), new TLS settings, `haproxy_run.sh` and layer-7 checks |
+| **Operation / trigger** | HAProxy, ProxySQL or keepalived config change applied by a run that includes the loadbalancer play's final check (`-t haproxy`, `-t loadbalancer`, `-t keepalived` or no tag): any service frontend, certs, `haproxy.cfg`, ProxySQL users or backends; also the first 2025.2 run on a 2024.1 cloud: new unit text ([R26](#r26)), new TLS settings, `haproxy_run.sh` and layer-7 checks |
 | **What actually happens** | the containers are **stopped and started** (never reloaded). The handlers first find which host holds `kolla_internal_vip_address`; every backup host stops and restarts its changed containers (all backups at once) and waits for `haproxy_monitor_port` and the ProxySQL admin port; then the VIP holder does the same. On a haproxy-only change keepalived is not stopped, so the VIP stays on a node whose haproxy is down until it is back. Every stop and start handler is skipped under `kolla_action` `config` ([R29](#r29)). Last, `Restart haproxy-ssh container` (Let's Encrypt only) runs on every host at once. [NOT AVAILABLE] Whether the keepalived track script moves the VIP during the master restart, and for how long the APIs and the database are unreachable |
 | **Blast radius** | all APIs; **all DB traffic** when ProxySQL restarts (`enable_proxysql` defaults to `yes`, and ProxySQL then serves `database_address`) |
 | **VM impact** | none directly; [NOT AVAILABLE] whether nova/neutron get DB errors while ProxySQL restarts |
@@ -316,13 +316,13 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 
 ### R9 — MariaDB config change or image change
 
-**Still applies to 2025.1** [CODE]: the handlers only group hosts; the restart is a separate play with `serial: "33%"`.
-**Changed in 2025.1:** with ProxySQL by default, `mariadb_clustercheck` is off, and the first 2025.1 run changes
+**Still applies to 2025.2** [CODE]: the handlers only group hosts; the restart is a separate play with `serial: "33%"`.
+**Since 2025.1:** with ProxySQL by default, `mariadb_clustercheck` is off, and the first 2025.2 run changes
 `galera.cnf` and the container command.
 
 | | |
 |---|---|
-| **Operation / trigger** | MariaDB config change or image change; the first 2025.1 run on a 2024.1 cloud ([R26](#r26)) |
+| **Operation / trigger** | MariaDB config change or image change; the first 2025.2 run on a 2024.1 cloud ([R26](#r26)) |
 | **What actually happens** | `restart mariadb` puts running nodes in group `mariadb_restart` and new nodes in `mariadb_start`. The `Restart mariadb services` play then restarts them in batches of `int(33% × hosts)` or at least 1 (one node at a time for 3 nodes); each node waits for its port and for WSREP `Synced`. If every host of a batch fails, ansible-core stops the playbook, so later batches are not restarted. ProxySQL gives one writer per shard, weight 100 for the first host of the shard; in HAProxy mode the single active backend is the first host of the default shard. [NOT AVAILABLE] In which order `group_by` places the hosts, hence whether the writer restarts first |
 | **Blast radius** | DB cluster |
 | **VM impact** | none directly |
@@ -330,14 +330,14 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | Check `wsrep_cluster_size` and `Synced` on all nodes before; take a backup (`mariadb-backup`); watch between batches |
-| **Evidence** | `roles/mariadb/handlers/main.yml:59-74`, `mariadb.yml:18-34` (`serial` at `:24`), `roles/mariadb/tasks/restart_services.yml:2-53`, `roles/mariadb/defaults/main.yml:64`, `:132`; `roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:80-113`; ansible-core 2.18.20 `lib/ansible/utils/helpers.py:25-34` (percentage → `int(...) or 1`), `lib/ansible/executor/playbook_executor.py:196-209` (a fully failed batch ends the playbook); [MariaDB](../components/mariadb.md); [fact sheet B §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
+| **Evidence** | `roles/mariadb/handlers/main.yml:59-74`, `mariadb.yml:18-34` (`serial` at `:24`), `roles/mariadb/tasks/restart_services.yml:2-53`, `roles/mariadb/defaults/main.yml:64`, `:132`; `roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:80-113`; ansible-core 2.19.15 `lib/ansible/utils/helpers.py:25-34` (percentage → `int(...) or 1`), `lib/ansible/executor/playbook_executor.py:196-209` (a fully failed batch ends the playbook); [MariaDB](../components/mariadb.md); [fact sheet B §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
 
 <a id="r10"></a>
 
 ### R10 — RabbitMQ image change (`upgrade`)
 
-**Still applies to 2025.1, with the rolling restart** [CODE]: `upgrade` does not stop all brokers; it restarts them in
-`serial: "33%"` batches, draining each one first. **Changed in 2025.1:** the default image moves from RabbitMQ 3.13 to
+**Still applies to 2025.2, with the rolling restart** [CODE]: `upgrade` does not stop all brokers; it restarts them in
+`serial: "33%"` batches, draining each one first. **Since 2025.1:** the default image moves from RabbitMQ 3.13 to
 4.0, `upgrade` enables every stable feature flag first, and the CLI has no `rabbitmq-upgrade` command.
 
 | | |
@@ -356,7 +356,7 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 
 ### R11 — `kolla-ansible pull`
 
-**Still applies to 2025.1** [CODE]; the pull goes to Docker or Podman per `kolla_container_engine`.
+**Still applies to 2025.2** [CODE]; the pull goes to Docker or Podman per `kolla_container_engine`.
 
 | | |
 |---|---|
@@ -367,14 +367,14 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 | **API impact** | none |
 | **Likelihood** | – |
 | **Severity** | Low (bandwidth) |
-| **Precautions** | Run ahead of maintenance; limit parallelism with `ANSIBLE_FORKS` or `forks` in `ansible.cfg` (the 2025.1 CLI has no `--forks` option); local registry mirror |
+| **Precautions** | Run ahead of maintenance; limit parallelism with `ANSIBLE_FORKS` or `forks` in `ansible.cfg` (the 2025.2 CLI has no `--forks` option); local registry mirror |
 | **Evidence** | `roles/service-images-pull/tasks/main.yml:2-18`, `roles/service-images-pull/defaults/main.yml:6`; `module_utils/kolla_docker_worker.py:197-231`; `module_utils/kolla_podman_worker.py:554-573`; `library/kolla_container.py:406-416` (engine dispatch) |
 
 <a id="r12"></a>
 
 ### R12 — Image tag change run with `deploy` instead of `upgrade`
 
-**Still applies to 2025.1** [CODE]. On a cloud deployed by 2024.1, the new `openstack_release` default makes every
+**Still applies to 2025.2** [CODE]. On a cloud deployed by 2024.1, the new `openstack_release` default makes every
 `deploy` of a role that the upgrade has not reached yet such a tag change
 ([Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20251-run-on-a-cloud-deployed-by-20241)).
 
@@ -387,14 +387,14 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 | **API impact** | yes |
 | **Likelihood** | Certain |
 | **Severity** | Critical |
-| **Precautions** | Use `pull` then `upgrade` (the 2025.1 docs also recommend `prechecks` before it); per-service tags or `--limit` batches (`upgrade` ignores `kolla_serial`, [R32](#r32)) |
+| **Precautions** | Use `pull` then `upgrade` (the 2025.2 docs also recommend `prechecks` before it); per-service tags or `--limit` batches (`upgrade` ignores `kolla_serial`, [R32](#r32)) |
 | **Evidence** | `group_vars/all.yml:795-797`; `module_utils/kolla_container_worker.py:75`, `module_utils/kolla_docker_worker.py:352-372` (new image → recreate); `nova.yml:180-302` (reload and online-migration plays, `kolla_action == 'upgrade'` only); `roles/neutron/tasks/deploy.yml:13-23`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:768`, `roles/neutron/tasks/upgrade.yml:21-25`, `roles/neutron/tasks/rolling_upgrade.yml:13-89`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run); [F15](../reference/findings.md#f15) |
 
 <a id="r13"></a>
 
 ### R13 — Rebuilt image under the same tag, then `deploy`/`reconfigure` without `pull`
 
-**Still applies to 2025.1** [CODE], with Docker and with Podman ([F4](../reference/findings.md#f4)).
+**Still applies to 2025.2** [CODE], with Docker and with Podman ([F4](../reference/findings.md#f4)).
 
 | | |
 |---|---|
@@ -412,7 +412,7 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 
 ### R14 — `bootstrap-servers` re-run on a live host
 
-**Still applies to 2025.1** [CODE]; the work comes from ansible-collection-kolla. **Changed in 2025.1:** the Docker
+**Still applies to 2025.2** [CODE]; the work comes from ansible-collection-kolla. **Since 2025.1:** the Docker
 handlers are flushed right after the `daemon.json` write, the role reads `docker system info`, and on hosts that use
 the containerd image store it rewrites `/etc/containerd/config.toml` and restarts containerd.
 
@@ -432,7 +432,7 @@ the containerd image store it rewrites `/etc/containerd/config.toml` and restart
 
 ### R15 — `kolla-ansible stop`
 
-**Still applies to 2025.1** [CODE]. **New in 2025.1:** `--ignore-missing` skips containers that do not exist.
+**Still applies to 2025.2** [CODE]. **Since 2025.1:** `--ignore-missing` skips containers that do not exist.
 
 | | |
 |---|---|
@@ -450,7 +450,7 @@ the containerd image store it rewrites `/etc/containerd/config.toml` and restart
 
 ### R16 — `kolla-ansible destroy`
 
-**Still applies to 2025.1** [CODE]. **Changed in 2025.1:** the inventories kept under `/etc/kolla` are Ansible's
+**Still applies to 2025.2** [CODE]. **Since 2025.1:** the inventories kept under `/etc/kolla` are Ansible's
 absolute `ansible_inventory_sources`, so an inventory in a subdirectory of `/etc/kolla` is removed.
 
 | | |
@@ -469,7 +469,7 @@ absolute `ansible_inventory_sources`, so an inventory in a subdirectory of `/etc
 
 ### R17 — `prune-images`
 
-**Still applies to 2025.1** [CODE]; the playbook and role are unchanged from 2024.1.
+**Still applies to 2025.2** [CODE]; the playbook and role are unchanged from 2024.1.
 
 | | |
 |---|---|
@@ -487,7 +487,7 @@ absolute `ansible_inventory_sources`, so an inventory in a subdirectory of `/etc
 
 ### R18 — `mariadb-recovery`
 
-**Still applies to 2025.1** [CODE]; the command is now `mariadb-recovery`, with a hyphen.
+**Still applies to 2025.2** [CODE]; the command is now `mariadb-recovery`, with a hyphen.
 
 | | |
 |---|---|
@@ -505,12 +505,12 @@ absolute `ansible_inventory_sources`, so an inventory in a subdirectory of `/etc
 
 ### R19 — Keystone `reconfigure`
 
-**Still applies to 2025.1** [CODE].
+**Still applies to 2025.2** [CODE].
 
 | | |
 |---|---|
 | **Operation / trigger** | Keystone `reconfigure` (any keystone change, including memcached/RabbitMQ membership) |
-| **What actually happens** | the changed keystone containers restart in the handler order `keystone_ssh`, `keystone_fernet`, `keystone`, each on all keystone hosts at once (serial 0, which `reconfigure` always uses, [R32](#r32)); Fernet keys are pushed with `rsync --delete` from the first host where a `keystone_fernet` container was listed (else the first keystone host), deleting others' keys; the bootstrap container (db sync) runs once. On the first 2025.1 run, the messaging options and the unit text change, so every keystone container restarts |
+| **What actually happens** | the changed keystone containers restart in the handler order `keystone_ssh`, `keystone_fernet`, `keystone`, each on all keystone hosts at once (serial 0, which `reconfigure` always uses, [R32](#r32)); Fernet keys are pushed with `rsync --delete` from the first host where a `keystone_fernet` container was listed (else the first keystone host), deleting others' keys; the bootstrap container (db sync) runs once. On the first 2025.2 run, the messaging options and the unit text change, so every keystone container restarts |
 | **Blast radius** | identity |
 | **VM impact** | none |
 | **API impact** | [NOT AVAILABLE] whether authentication fails while keystone restarts |
@@ -523,7 +523,7 @@ absolute `ansible_inventory_sources`, so an inventory in a subdirectory of `/etc
 
 ### R20 — Glance reconfigure / deploy
 
-**Still applies to 2025.1** [CODE].
+**Still applies to 2025.2** [CODE].
 
 | | |
 |---|---|
@@ -541,8 +541,8 @@ absolute `ansible_inventory_sources`, so an inventory in a subdirectory of `/etc
 
 ### R21 — Changing the Glance backend on a running cloud (Swift removed)
 
-**Still applies to 2025.1, without Swift** [CODE]: the swift role and `glance_backend_swift` are gone, so a cloud whose
-only store was Swift falls back to the file store at its first 2025.1 run, with no check
+**Still applies to 2025.2, without Swift** [CODE]: the swift role and `glance_backend_swift` are gone, so a cloud whose
+only store was Swift falls back to the file store at its first 2025.2 run, with no check
 ([Swift](../components/swift.md)).
 
 | | |
@@ -561,7 +561,7 @@ only store was Swift falls back to the file store at its first 2025.1 run, with 
 
 ### R22 — Inventory reordering
 
-**Still applies to 2025.1** [CODE].
+**Still applies to 2025.2** [CODE].
 
 | | |
 |---|---|
@@ -579,7 +579,7 @@ only store was Swift falls back to the file store at its first 2025.1 run, with 
 
 ### R23 — Any run with `--limit` on a large inventory
 
-**Still applies to 2025.1** [CODE] ([F9](../reference/findings.md#f9)); **new in 2025.1**,
+**Still applies to 2025.2** [CODE] ([F9](../reference/findings.md#f9)); **new in 2025.1**,
 `kolla_ansible_delegate_facts_hosts` can narrow the hosts whose facts are gathered.
 
 | | |
@@ -592,13 +592,13 @@ only store was Swift falls back to the file store at its first 2025.1 run, with 
 | **Likelihood** | Certain |
 | **Severity** | Low (time), Medium (drift) |
 | **Precautions** | Enable fact caching (`ansible-tuning.rst`, section "Fact caching"), or narrow `kolla_ansible_delegate_facts_hosts` to the hosts whose facts the run needs (section "Delegated fact gathering"); follow up with a full run when cross-host config changed |
-| **Evidence** | `gather-facts.yml:34-62` (`:47`: each limited host loops over its share of `kolla_ansible_delegate_facts_hosts`), `group_vars/all/common.yml:22`; ansible-core 2.18.20 `lib/ansible/executor/task_executor.py:299,347` (loop items run one after another); `doc/source/user/ansible-tuning.rst:36-85`, `:164-203`; [fact sheet E §4](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#4-ansiblegather-factsyml-confirmed-and-its-cost-model) |
+| **Evidence** | `gather-facts.yml:34-62` (`:47`: each limited host loops over its share of `kolla_ansible_delegate_facts_hosts`), `group_vars/all/common.yml:22`; ansible-core 2.19.15 `lib/ansible/executor/task_executor.py:299,347` (loop items run one after another); `doc/source/user/ansible-tuning.rst:36-85`, `:164-203`; [fact sheet E §4](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#4-ansiblegather-factsyml-confirmed-and-its-cost-model) |
 
 <a id="r24"></a>
 
 ### R24 — Effective container stop timeout is 10 s
 
-**No longer holds as written in 2025.1** [CODE], as since 2023.1: containers (except one-shot ones) run under a systemd
+**No longer holds as written in 2025.2** [CODE], as since 2023.1: containers (except one-shot ones) run under a systemd
 unit `kolla-<name>-container.service` whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
 (`docker` or `podman`), and `graceful_timeout` comes from `docker_common_options`, i.e. `docker_graceful_timeout`
 (60 s). The 10 s value remains only as the module default when no `graceful_timeout` is passed, which plays using
@@ -620,7 +620,7 @@ unit `kolla-<name>-container.service` whose `ExecStop` is `/usr/bin/<engine> sto
 
 ### R25 — `-t common` believed to reconfigure fluentd/cron
 
-**Does not apply to 2025.1** [CODE], as since 2023.1: `common` is the `Apply role common` play in `site.yml`, with
+**Does not apply to 2025.2** [CODE], as since 2023.1: `common` is the `Apply role common` play in `site.yml`, with
 play-level `tags: common`, so `-t common` runs its tasks on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`
 hosts ([F2](../reference/findings.md#f2)). There is still no `chrony` role (the Ussuri workaround `-t chrony`).
 
@@ -631,23 +631,23 @@ hosts ([F2](../reference/findings.md#f2)). There is still no `chrony` role (the 
 | **Blast radius** | the `common` hosts |
 | **VM impact** | – |
 | **API impact** | – |
-| **Likelihood** | Does not apply in 2025.1 |
+| **Likelihood** | Does not apply in 2025.2 |
 | **Severity** | – |
 | **Precautions** | Use `-t common` to apply fluentd/cron changes; verify with `docker exec … kolla_set_configs --check` |
 | **Evidence** | `site.yml:88-103`; `roles/common/tasks/main.yml:1-2`; [Apply `common` changes §2](../operations/apply-common-changes.md#2-the-tag-does-nothing); [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
 
 <a id="r26"></a>
 
-### R26 — First 2025.1 run on containers that the 2025.1 code has not touched
+### R26 — First 2025.2 run on containers that the 2025.2 code has not touched
 
-**Still applies to 2025.1, with new causes** [CODE] ([F16](../reference/findings.md#f16)): the unit template changed
+**Still applies to 2025.2, with new causes** [CODE] ([F16](../reference/findings.md#f16)): the unit template changed
 again, and Docker hosts outside the Red Hat family get default `nofile` ulimits. In 2024.1 the entry covered the first
 2024.1 run on units that 2023.1 wrote.
 
 | | |
 |---|---|
-| **Operation / trigger** | The first 2025.1 run that checks a container that no 2025.1 run has created, recreated or restarted yet: e.g. a service left out of a tagged or `--limit` upgrade, then any `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that reaches its role. Later, any change of `docker_graceful_timeout`, `docker_client_timeout`, `docker_restart_policy_retry`, or of `docker_restart_policy` to a value that renders differently, has the same effect (`unless-stopped` and `always` both render `Restart=always`) |
-| **What actually happens** | `compare_container` reports a change when `check_unit_change` finds that the unit file on disk differs from the rendered template, whole text compared: the 2025.1 template adds `PartOf=kolla.target`, so every unit that 2024.1 wrote differs. On Docker hosts outside the Red Hat family, `default_container_dimensions` now sets `nofile` ulimits, which `compare_dimensions` compares, so most containers created by 2024.1 are **recreated**, not only restarted; Podman hosts are not affected by this second cause. The shared check then notifies the restart handler of each such container. A container that the 2025.1 code creates, recreates or restarts gets the new unit then and is not flagged again; one-shot containers have no unit. A service that `upgrade` has not reached also moves to its 2025.1 image ([R12](#r12)) |
+| **Operation / trigger** | The first 2025.2 run that checks a container that no 2025.2 run has created, recreated or restarted yet: e.g. a service left out of a tagged or `--limit` upgrade, then any `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that reaches its role. Later, any change of `docker_graceful_timeout`, `docker_client_timeout`, `docker_restart_policy_retry`, or of `docker_restart_policy` to a value that renders differently, has the same effect (`unless-stopped` and `always` both render `Restart=always`) |
+| **What actually happens** | `compare_container` reports a change when `check_unit_change` finds that the unit file on disk differs from the rendered template, whole text compared: the 2025.2 template adds `PartOf=kolla.target`, so every unit that 2024.1 wrote differs. On Docker hosts outside the Red Hat family, `default_container_dimensions` now sets `nofile` ulimits, which `compare_dimensions` compares, so most containers created by 2024.1 are **recreated**, not only restarted; Podman hosts are not affected by this second cause. The shared check then notifies the restart handler of each such container. A container that the 2025.2 code creates, recreates or restarts gets the new unit then and is not flagged again; one-shot containers have no unit. A service that `upgrade` has not reached also moves to its 2025.2 image ([R12](#r12)) |
 | **Blast radius** | every host of the run, role by role; on computes `nova_libvirt` and, through the `openvswitch` role, `openvswitch_vswitchd` |
 | **VM impact** | as R1 (with `nova_libvirt`) and R7 for the containers concerned; [NOT AVAILABLE] whether running VMs or their traffic are affected |
 | **API impact** | the restarted services; [NOT AVAILABLE] for how long |
@@ -660,13 +660,13 @@ again, and Docker hosts outside the Red Hat family get default `nofile` ulimits.
 
 ### R27 — Quorum queues only, on a cloud with classic queues
 
-**Changed in 2025.1** [CODE] ([F17](../reference/findings.md#f17)): the `om_enable_rabbitmq_high_availability`,
+**Since 2025.1** [CODE] ([F17](../reference/findings.md#f17)): the `om_enable_rabbitmq_high_availability`,
 `om_enable_rabbitmq_quorum_queues` and `om_enable_rabbitmq_transient_quorum_queue` variables are gone; every service
 renders quorum queues, transient quorum queues and, by default, stream fanout.
 
 | | |
 |---|---|
-| **Operation / trigger** | The first 2025.1 `upgrade`, `deploy` or `reconfigure` on a cloud upgraded from 2024.1; also `kolla-ansible prechecks` on such a cloud |
+| **Operation / trigger** | The first 2025.2 `upgrade`, `deploy` or `reconfigure` on a cloud upgraded from 2024.1; also `kolla-ansible prechecks` on such a cloud |
 | **What actually happens** | every service template that renders `[oslo_messaging_rabbit]` (26 templates in 24 roles) now writes `use_queue_manager`, `rabbit_quorum_queue`, `rabbit_transient_quorum_queue` and, while `om_enable_rabbitmq_stream_fanout` keeps its default, `rabbit_stream_fanout`: on a cloud that ran the 2024.1 defaults (quorum queues already on) the config still changes, so those services restart when their plays run, computes included, with the reach of R3. When a `rabbitmq` container exists, `prechecks` asserts with no switch that every non-`reply_`, non-fanout queue and every `reply_` queue is a quorum queue, and that fanout queues are streams; it fails while classic queues exist, and its message calls the migration manual and says it may take several hours. `upgrade`, `deploy` and `reconfigure` do not run these checks. [NOT AVAILABLE] What oslo.messaging does with existing classic transient queues when the services restart with the new options |
 | **Blast radius** | all hosts that run a messaging service |
 | **VM impact** | `nova_compute` and neutron agent restarts; [NOT AVAILABLE] their effect on VMs |
@@ -680,13 +680,13 @@ renders quorum queues, transient quorum queues and, by default, stream fanout.
 
 ### R28 — RabbitMQ version step refused by the version check
 
-**Still applies to 2025.1** [CODE]: `deploy`, `reconfigure` and `upgrade` run the version check. **Changed in 2025.1:**
+**Still applies to 2025.2** [CODE]: `deploy`, `reconfigure` and `upgrade` run the version check. **Since 2025.1:**
 the default image moves from RabbitMQ 3.13 to 4.0, a step the check allows; the CLI no longer has `rabbitmq-upgrade`,
 which the failure message still names.
 
 | | |
 |---|---|
-| **Operation / trigger** | `kolla-ansible upgrade` (or `deploy`/`reconfigure`) while the running RabbitMQ is more than one minor version behind the target image, or newer than it: e.g. a 2024.1 cloud that moved to the `rabbitmq-4-1` image (4.1) against the default 2025.1 image (4.0) |
+| **Operation / trigger** | `kolla-ansible upgrade` (or `deploy`/`reconfigure`) while the running RabbitMQ is more than one minor version behind the target image, or newer than it: e.g. a 2024.1 cloud that moved to the `rabbitmq-4-1` image (4.1) against the default 2025.2 image (4.0) |
 | **What actually happens** | when a `rabbitmq` container exists, once on the first host of the group (`run_once`), the check reads the running version with `rabbitmqctl --version` and the new one from a one-shot `rabbitmq_version_check` container of the target image, then asserts the same major version and at most one minor version between them, or the step 3.13 → 4.0/4.1; a second assert refuses a downgrade. Under `--check` none of this runs: the `Get container facts` task that gates the block has no `check_mode: false`, and `kolla_container_facts` declares no check-mode support, so it is skipped. A failed `run_once` task fails every host of the play, so the whole batch fails and ansible-core ends the playbook. The RabbitMQ plays come after the common, loadbalancer, Redis, Valkey, MariaDB, memcached and other plays of `site.yml`, which an untagged run has already applied. [NOT AVAILABLE] Which version a given cloud runs |
 | **Blast radius** | the run: every play after the RabbitMQ play is not applied |
 | **VM impact** | none directly; [NOT AVAILABLE] the effect of a cloud left half-upgraded |
@@ -694,19 +694,19 @@ which the failure message still names.
 | **Likelihood** | Low on the default images; Certain after a move to 4.1 |
 | **Severity** | High |
 | **Precautions** | Before the upgrade, read the running RabbitMQ version (`rabbitmqctl --version`); a cloud on 4.1 keeps `rabbitmq_image` on the `rabbitmq-4-1` image. Running the upgrade with `-t rabbitmq` first runs the same check, but before any other play. `--skip-tags rabbitmq-version-check` skips the check entirely |
-| **Evidence** | `roles/rabbitmq/tasks/deploy.yml:2`, `roles/rabbitmq/tasks/upgrade.yml:2`, `roles/rabbitmq/tasks/version-check.yml:2-83` (one-shot `:13-38`, asserts `:45-65` and `:67-74`, message `:64`, condition `:76`, `run_once` and tag `:79-80`), `:3-10` (facts task); `library/kolla_container_facts.py:277-281` (no `supports_check_mode`); ansible-core 2.18.20 `lib/ansible/module_utils/basic.py:452-453` (such a module is skipped under `--check`), `lib/ansible/plugins/strategy/__init__.py:562-566` (`run_once` failure marks every host failed), `lib/ansible/executor/playbook_executor.py:202-204`; `site.yml:518`, `:88-481` (earlier plays); `roles/rabbitmq/defaults/main.yml:30`; kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`, `docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:1-4`; `setup.cfg:50-77`; [RabbitMQ](../components/rabbitmq.md) |
+| **Evidence** | `roles/rabbitmq/tasks/deploy.yml:2`, `roles/rabbitmq/tasks/upgrade.yml:2`, `roles/rabbitmq/tasks/version-check.yml:2-83` (one-shot `:13-38`, asserts `:45-65` and `:67-74`, message `:64`, condition `:76`, `run_once` and tag `:79-80`), `:3-10` (facts task); `library/kolla_container_facts.py:277-281` (no `supports_check_mode`); ansible-core 2.19.15 `lib/ansible/module_utils/basic.py:452-453` (such a module is skipped under `--check`), `lib/ansible/plugins/strategy/__init__.py:562-566` (`run_once` failure marks every host failed), `lib/ansible/executor/playbook_executor.py:202-204`; `site.yml:518`, `:88-481` (earlier plays); `roles/rabbitmq/defaults/main.yml:30`; kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`, `docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:1-4`; `setup.cfg:50-77`; [RabbitMQ](../components/rabbitmq.md) |
 
 <a id="r29"></a>
 
 ### R29 — HAProxy frontend change written by `genconfig` or a tagged run
 
-**Wider in 2025.1** [CODE] ([F18](../reference/findings.md#f18)): besides `genconfig`, any tagged service run now writes
+**Wider in 2025.2** [CODE] ([F18](../reference/findings.md#f18)): besides `genconfig`, any tagged service run now writes
 a frontend without restarting HAProxy.
 
 | | |
 |---|---|
 | **Operation / trigger** | A change that alters a service's HAProxy frontend (port, TLS, external FQDN, single external frontend, health check), written by `genconfig` (`kolla_action=config`) or by a run tagged with the service (`-t keystone`) |
-| **What actually happens** | each service's `loadbalancer.yml` imports `loadbalancer-config` with `tags: always`, so `/etc/kolla/haproxy/services.d/<svc>.cfg` is rewritten. The `haproxy-config` tasks no longer notify; the restart comes only from the final `check-containers` include of the loadbalancer play, which carries only the play tags (`haproxy`, `keepalived`, `loadbalancer`) and is skipped under `config`. HAProxy keeps the old frontend until a run with `-t haproxy`, `-t loadbalancer` or no tag, whose check compares `services.d` and restarts HAProxy (staged, [R8](#r8)). On the first 2025.1 run, the new `option httpchk` lines change most frontends this way |
+| **What actually happens** | each service's `loadbalancer.yml` imports `loadbalancer-config` with `tags: always`, so `/etc/kolla/haproxy/services.d/<svc>.cfg` is rewritten. The `haproxy-config` tasks no longer notify; the restart comes only from the final `check-containers` include of the loadbalancer play, which carries only the play tags (`haproxy`, `keepalived`, `loadbalancer`) and is skipped under `config`. HAProxy keeps the old frontend until a run with `-t haproxy`, `-t loadbalancer` or no tag, whose check compares `services.d` and restarts HAProxy (staged, [R8](#r8)). On the first 2025.2 run, the new `option httpchk` lines change most frontends this way |
 | **Blast radius** | the service's API (old frontend) |
 | **VM impact** | none |
 | **API impact** | the old frontend stays live; [NOT AVAILABLE] whether clients fail against it |
@@ -719,7 +719,7 @@ a frontend without restarting HAProxy.
 
 ### R30 — Octavia with the amphora provider and no Redis or Valkey
 
-**Still applies to 2025.1** [CODE]; **changed in 2025.1:** the jobboard runs on Valkey or Redis, and `upgrade` no
+**Still applies to 2025.2** [CODE]; **changed in 2025.1:** the jobboard runs on Valkey or Redis, and `upgrade` no
 longer creates the persistence database.
 
 | | |
@@ -738,7 +738,7 @@ longer creates the persistence database.
 
 ### R31 — `kolla-ansible migrate-container-engine`
 
-**New in 2025.1** [CODE].
+**Since 2025.1** [CODE].
 
 | | |
 |---|---|
@@ -756,7 +756,7 @@ longer creates the persistence database.
 
 ### R32 — `reconfigure` or `upgrade` expected to honour `kolla_serial`
 
-**New in 2025.1** [CODE] ([F19](../reference/findings.md#f19)).
+**Since 2025.1** [CODE] ([F19](../reference/findings.md#f19)).
 
 | | |
 |---|---|
@@ -772,13 +772,13 @@ longer creates the persistence database.
 
 <a id="r33"></a>
 
-### R33 — First 2025.1 run with OVN: chassis move to the Southbound relays
+### R33 — First 2025.2 run with OVN: chassis move to the Southbound relays
 
-**New in 2025.1** [CODE].
+**Since 2025.1** [CODE].
 
 | | |
 |---|---|
-| **Operation / trigger** | The first 2025.1 `upgrade` or `deploy` on a cloud with `enable_ovn: yes` that keeps the new default `enable_ovn_sb_db_relay` |
+| **Operation / trigger** | The first 2025.2 `upgrade` or `deploy` on a cloud with `enable_ovn: yes` that keeps the new default `enable_ovn_sb_db_relay` |
 | **What actually happens** | the `ovn-controller` play sets `ovn-remote` of every chassis to a relay, picked per host, before the `ovn-db` play has created the relay containers, which start on the `ovn-sb-db-relay` hosts, one per 50 `ovn-controller` hosts. The Neutron OVN metadata and OVN agents also move to a relay; `ovn-northd`, neutron-server and Octavia stay on the Southbound cluster. `ovn_controller` itself is not restarted by the move. [NOT AVAILABLE] How long each chassis stays without a Southbound connection, and what that does to the data plane |
 | **Blast radius** | every OVN chassis |
 | **VM impact** | [NOT AVAILABLE] |
@@ -818,7 +818,7 @@ quadrantChart
   R33 OVN relays: [0.8, 0.6]
 ```
 
-R25 is left out of the heat map: it does not apply to 2025.1.
+R25 is left out of the heat map: it does not apply to 2025.2.
 
 ## Related
 

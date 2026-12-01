@@ -1,14 +1,14 @@
 ---
 title: Ansible listings
-description: "ansible-core 2.18.20's own parse of the unmodified Kolla-Ansible 2025.1-eom playbooks: the --list-tags and --list-tasks listings and their limits."
+description: "ansible-core 2.19.15's own parse of the unmodified Kolla-Ansible 21.3.0 playbooks: the --list-tags and --list-tasks listings and their limits."
 tags: [tags, evidence]
 ---
 
 # Ansible listings
 
-These two files are ansible-core 2.18.20's own parse of the unmodified Kolla-Ansible `2025.1-eom` playbooks (commit
-`7222f0f`), produced with the `multinode` example inventory, Kolla-Ansible 2025.1 installed in the virtual environment
-and ansible-collection-kolla `2025.1-eom` (commit `09189c7`) on the collections path. They list what the playbooks
+These two files are ansible-core 2.19.15's own parse of the unmodified Kolla-Ansible `21.3.0` playbooks (commit
+`50d85c5`), produced with the `multinode` example inventory, Kolla-Ansible 2025.2 installed in the virtual environment
+and ansible-collection-kolla `stable/2025.2` (commit `30de60c`) on the collections path. They list what the playbooks
 contain; nothing was executed against a host. They replace the ansible-core 2.16.20 listings of the 2024.1 study,
 which do not carry over.
 
@@ -17,7 +17,7 @@ which do not carry over.
 | [list-tags-site.txt](list-tags-site.txt) | `ansible-playbook -i ansible/inventory/multinode ansible/site.yml --list-tags` |
 | [list-tasks-nova.txt](list-tasks-nova.txt) | `ansible-playbook -i ansible/inventory/multinode ansible/site.yml --list-tasks -t nova` |
 
-The commands call `ansible-playbook` directly. **Changed in 2025.1:** the `kolla-ansible` CLI has no way to pass
+The commands call `ansible-playbook` directly. **Since 2025.1:** the `kolla-ansible` CLI has no way to pass
 `--list-tags`, and its own `-lt`/`--list-tasks` option says in its help that it "has no affect on kolla-ansible"
 (`kolla_ansible/ansible.py:88-94`), so the listings cannot be produced through it.
 

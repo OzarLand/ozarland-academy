@@ -1,6 +1,6 @@
 ---
 title: Placement
-description: Where the 2025.1 study covers Placement (role placement), from its uWSGI switch and reconfigure to what its bootstrap container runs, Nova and open points.
+description: Where the 2025.2 study covers Placement (role placement), from its uWSGI switch and reconfigure to what its bootstrap container runs, Nova and open points.
 tags: [placement, reconfigure, one-shot, uwsgi, risk, dependencies, bugs, unknowns]
 ---
 
@@ -13,12 +13,12 @@ This page is the starting point for Placement, the `placement` role: one contain
 the DB sync and the online data migrations on every deploy and reconfigure ([Component dependencies
 §3](dependencies.md#3-control-plane-services)).
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 - **uWSGI instead of Apache:** `placement_wsgi_provider` defaults to `uwsgi` (`roles/placement/defaults/main.yml:165`).
   The container command becomes `uwsgi /etc/placement/placement-api-uwsgi.ini`
   (`roles/placement/templates/placement-api.json.j2:3`), the role renders `placement-api-uwsgi.ini` through the shared
   `service-uwsgi-config` role (`roles/placement/tasks/config.yml:76-92`) and skips the Apache virtual host
-  (`roles/placement/tasks/config.yml:58-74`). On the first 2025.1 run the `config.json` and the new uWSGI file change,
+  (`roles/placement/tasks/config.yml:58-74`). On the first 2025.2 run the `config.json` and the new uWSGI file change,
   so `placement_api` restarts on every placement host. Setting `placement_wsgi_provider: apache` keeps the 2024.1
   Apache path.
 - **Log files:** with uWSGI, `placement-api-error.log` and `placement-api-access.log` are no longer written (they come
@@ -95,7 +95,7 @@ check around a run and what stays open; the service card follows them.
   `roles/cyborg/templates/cyborg.conf.j2:38`; `group_vars/all/cyborg.yml:2`). No other template under `ansible/roles`
   renders it (grep).
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `--skip-tags haproxy` when you don't
-  intend to change frontends; in 2025.1 a `-t placement` run renders the frontends without restarting HAProxy, so they
+  intend to change frontends; in 2025.2 a `-t placement` run renders the frontends without restarting HAProxy, so they
   apply at the next `-t haproxy` run ([F18](../reference/findings.md#f18)).
 - [R24](../risk/risk-register.md#r24), container stop timeout: the stop goes through the container's systemd unit,
   whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
@@ -114,7 +114,7 @@ check around a run and what stays open; the service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), second row `site.yml`: placement
-  haproxy include lacks `when: enable_placement` (`site.yml:274-277`). Status: still holds in 2025.1 [CODE].
+  haproxy include lacks `when: enable_placement` (`site.yml:274-277`). Status: still holds in 2025.2 [CODE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: Placement's `KOLLA_BOOTSTRAP` runs
   `db sync` + `online_data_migrations` on every deploy/reconfigure (`roles/placement/tasks/bootstrap_service.yml:10-12`,
   `roles/placement/tasks/deploy.yml:11`, `roles/placement/tasks/bootstrap.yml:40`; kolla

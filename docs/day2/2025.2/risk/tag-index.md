@@ -1,6 +1,6 @@
 ---
 title: Tag index
-description: From each Kolla-Ansible 2025.1 tag to its component page, with the full row kept for the tags that have no component page.
+description: From each Kolla-Ansible 2025.2 tag to its component page, with the full row kept for the tags that have no component page.
 tags: [tags, risk, bootstrap-servers, letsencrypt, etcd, valkey]
 ---
 
@@ -14,8 +14,8 @@ a component page (*(no tag)*, `letsencrypt`, `etcd`, `valkey`, the tags of the r
 Risk numbers link to the risk's own section of the [Risk register](risk-register.md).
 
 Changed in 2025.1: `valkey` is a new tag with its own play (`site.yml:420-432`), and `swift` selects nothing any more:
-the `swift` role and play are gone, so its row joins the removed services, and the 2025.1 [Swift](../components/swift.md)
-page describes only what the removal leaves behind. The other rows are as in 2024.1, with their 2025.1 lines.
+the `swift` role and play are gone, so its row joins the removed services, and the 2025.2 [Swift](../components/swift.md)
+page describes only what the removal leaves behind. The other rows are as in 2024.1, with their 2025.2 lines.
 
 | Tag | What it executes ([Tags](tags.md)) | Scenario ([Operations](../operations/index.md)) | Command ([Operations](../operations/index.md)) | Risks ([Risk register](risk-register.md)) | Service card |
 |---|---|---|---|---|---|
@@ -44,9 +44,9 @@ page describes only what the removal leaves behind. The other rows are as in 202
 | `etcd` (only with `enable_etcd`, default `no`, `group_vars/all/etcd.yml:2`; its play has no `serial`, `site.yml:520-531`) | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table) and [Tags §3.1](tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `etcd` | [Change control-plane membership §2](../operations/change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller) (under `-t etcd`) | [Command quick lookup by tag](../operations/command-quick-lookup.md), row `-t etcd reconfigure` | – | – |
 | `valkey` (new in 2025.1; only with `enable_valkey`, default `no`, `group_vars/all/valkey.yml:2`; its play is `site.yml:420-432`) | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table), row `valkey`: the play applies the `valkey` role (`valkey_server` and `valkey_sentinel` containers, [Generated inventory §2](../reference/generated-inventory.md#2-containers-defined-by-each-role-role_services-in-defaultsmainyml)); moving from Redis is the separate `kolla-ansible migrate-valkey` command (`kolla_ansible/cli/commands.py:522-532`) | – | – | – | – |
 | `memcached` / `memcache` | → [Memcached](../components/memcached.md#where-to-look) | | | | [Memcached](../components/memcached.md#service-card) |
-| `chrony` (still no play in 2025.1 `site.yml` and no role: selects nothing) | → [Chrony](../components/chrony.md#where-to-look) | | | | [Chrony](../components/chrony.md#service-card) |
+| `chrony` (still no play in 2025.2 `site.yml` and no role: selects nothing) | → [Chrony](../components/chrony.md#where-to-look) | | | | [Chrony](../components/chrony.md#service-card) |
 | `iscsi` | → [iscsid / tgtd](../components/iscsi.md#where-to-look) | | | | [iscsid / tgtd](../components/iscsi.md#service-card) |
-| removed: `swift` (in 2025.1), and the services removed in 2024.1: `freezer`, `monasca`, `murano`, `sahara`, `senlin`, `solum`, `vitrage`, `kafka`, `storm`, `zookeeper`, `outward-rabbitmq` (no role, no play: select nothing) | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table), row "removed services" | – | – (no row: [Command quick lookup by tag](../operations/command-quick-lookup.md)) | – | – |
+| removed: `swift` (in 2025.2), and the services removed in 2024.1: `freezer`, `monasca`, `murano`, `sahara`, `senlin`, `solum`, `vitrage`, `kafka`, `storm`, `zookeeper`, `outward-rabbitmq` (no role, no play: select nothing) | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table), row "removed services" | – | – (no row: [Command quick lookup by tag](../operations/command-quick-lookup.md)) | – | – |
 | `service-rabbitmq` | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table), row `service-rabbitmq` (not usable as a selector: the tag sits on a block of the `service-rabbitmq` role, `roles/service-rabbitmq/tasks/main.yml:44-45`, which `roles/nova-cell/tasks/rabbitmq.yml:3-29` imports; that file is reached only through the dynamic `include_role` of `nova.yml:85-91`, which carries the nova tags, not this one) | – | – | – | – |
 | `baremetal` (`bootstrap-servers`) | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table) and [Tags §3.1](tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `baremetal` (`kolla-host.yml:4-14`) | [Add a compute node §2](../operations/add-a-compute-node.md#2-add-a-compute-node) | [Add a compute node §1.1](../operations/add-a-compute-node.md#11-add-a-compute-node) | [R14](risk-register.md#r14) | – |
 

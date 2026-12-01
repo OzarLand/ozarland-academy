@@ -1,6 +1,6 @@
 ---
 title: iscsid / tgtd
-description: Where the 2025.1 study covers iscsid and tgtd (role iscsi), from the configfs load and what the tag runs to restart effects the sources do not establish.
+description: Where the 2025.2 study covers iscsid and tgtd (role iscsi), from the configfs load and what the tag runs to restart effects the sources do not establish.
 tags: [iscsi, bootstrap-servers, dependencies, bugs, unknowns]
 ---
 
@@ -8,7 +8,7 @@ tags: [iscsi, bootstrap-servers, dependencies, bugs, unknowns]
 
 This page is the starting point for the `iscsi` role: the containers `iscsid` and `tgtd`, on the compute, control and
 storage nodes of the example inventory (`inventory/multinode:314-320`), selected by the tag `iscsi`. Its play runs only
-on hosts where `enable_iscsid` is true (`site.yml:489-502`, pattern `&enable_iscsid_True` at `:459`), and in 2025.1
+on hosts where `enable_iscsid` is true (`site.yml:489-502`, pattern `&enable_iscsid_True` at `:459`), and in 2025.2
 `enable_iscsid` is still `enable_cinder` and `enable_cinder_backend_iscsi` only (`group_vars/all/iscsi.yml:2`), as in
 2024.1. Inside the play, `iscsid` runs on `compute`, `cinder-volume` and `cinder-backup` hosts for cinder, and on
 `ironic-conductor` hosts when `enable_ironic` is set; `tgtd` runs only with the LVM backend and
@@ -36,7 +36,7 @@ the study says about running it is in the rows linked under [Impact and risk](#i
 - **Sequence** [CODE]: `deploy`, `reconfigure` and `upgrade` all run `deploy.yml`
   (`roles/iscsi/tasks/reconfigure.yml:2`, `upgrade.yml:2`): `config-host.yml` (the `configfs` module), `config.yml`
   (config directories and `config.json`), `check-containers.yml`, then a flush of the handlers
-  (`roles/iscsi/tasks/deploy.yml:2-9`). **Changed in 2025.1:** `config.yml` notifies no handler any more
+  (`roles/iscsi/tasks/deploy.yml:2-9`). **Since 2025.1:** `config.yml` notifies no handler any more
   (`roles/iscsi/tasks/config.yml:2-18`); `check-containers.yml` imports the shared `service-check-containers` role
   (`roles/iscsi/tasks/check-containers.yml:2-3`), which notifies `Restart iscsid container` or `Restart tgtd container`
   only for a container that `compare_container` reports changed
@@ -76,7 +76,7 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   (`roles/iscsi/tasks/config-host.yml:2-10`). The `module-load` role runs `modprobe configfs` and writes
   `/etc/modules-load.d/configfs.conf` (from `roles/module-load/templates/module-load.conf.j2:1-2`), both skipped when
   `kolla_action` is `config` (`roles/module-load/tasks/main.yml:4-27`). So `genconfig` does not load the module, while
-  `deploy`, `reconfigure` and `upgrade` do, on every run (the tasks are idempotent). **Still holds in 2025.1**:
+  `deploy`, `reconfigure` and `upgrade` do, on every run (the tasks are idempotent). **Still holds in 2025.2**:
   `config-host.yml` and the `module-load` role are unchanged since 2023.1.
 - The condition names only the `iscsid` side: a host that runs `tgtd` but is not an enabled `iscsid` host gets no
   `configfs` load from this role, although `tgtd` also mounts `/sys/kernel/config` (`roles/iscsi/defaults/main.yml:58`).
@@ -94,15 +94,15 @@ the study says about running it is in the rows linked under [Impact and risk](#i
 - **Settings that live only in the command, now seen by the drift check** [CODE]: both `config.json` files have
   `"config_files": []`, so every setting is in the command: `iscsid -d 8 -f`, and
   `tgtd … --iscsi portal=<tgtd_interface_address>:<iscsi_port>` (`roles/iscsi/templates/iscsid.json.j2:2-3`,
-  `tgtd.json.j2:2-3`). **Changed in 2025.1:** `kolla_set_configs --check` compares the `command` of `config.json` with
+  `tgtd.json.j2:2-3`). **Since 2025.1:** `kolla_set_configs --check` compares the `command` of `config.json` with
   the command the container started with (kolla `docker/base/set_configs.py:580-586`,
   [F14](../reference/findings.md#f14)). A change of `tgtd_interface_address` or `iscsi_port` is therefore detected by
   the check of the next `deploy`, `reconfigure` or `deploy-containers`, also after a separate `genconfig`, and restarts
   `tgtd` ([Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 1). In 2024.1 only the
   notification of the `config.json` task applied it, and `deploy-containers` after `genconfig` did not.
-- **First 2025.1 check of a container that 2024.1 created** [CODE]: the systemd unit text changed again
-  ([F16](../reference/findings.md#f16)), so a container that no 2025.1 run has recreated or restarted yet is reported as
-  changed and restarted at its first 2025.1 `deploy`/`reconfigure` check; with Docker on Debian or Ubuntu the new
+- **First 2025.2 check of a container that 2024.1 created** [CODE]: the systemd unit text changed again
+  ([F16](../reference/findings.md#f16)), so a container that no 2025.2 run has recreated or restarted yet is reported as
+  changed and restarted at its first 2025.2 `deploy`/`reconfigure` check; with Docker on Debian or Ubuntu the new
   default `nofile` ulimit recreates it instead.
 
 ### Known limits and open points
@@ -117,24 +117,24 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   (NOT AVAILABLE)", "tgtd restart (consequences NOT AVAILABLE)" and "Precheck oddity" (it checks that `iscsi_port` 3260
   is free on the iscsid hosts, but 3260 is the target (tgtd) port).
 - [fact sheet D
-  §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item 11: both still hold in 2025.1. iscsid runs `iscsid -d 8 -f` (`roles/iscsi/templates/iscsid.json.j2:2`); the precheck
+  §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item 11: both still hold in 2025.2. iscsid runs `iscsid -d 8 -f` (`roles/iscsi/templates/iscsid.json.j2:2`); the precheck
   tests that `iscsi_port` (3260, `group_vars/all/iscsi.yml:4`) is free on `tgtd_interface_address` of the iscsid hosts
   while no `iscsid` container exists yet (`roles/iscsi/tasks/precheck.yml:17-27`) [CODE].
 - **Since 2024.1: the `/run` mount** [CODE], unchanged in 2025.1. 2023.1 mounted `/run/:/run/:shared`; 2024.1 and
-  2025.1 mount `/run:/run:shared`
+  2025.2 mount `/run:/run:shared`
   with Docker and `/run:/run` without `:shared` with Podman (`roles/iscsi/defaults/main.yml:46, :56`), and appends
   `run_default_volumes_<engine>` to both containers' volumes (`:10, :19`): nothing with Docker, five `/run/...:shared`
   sub-mounts with Podman (`group_vars/all/common.yml:81-88`). The volume check compares the bind strings as sets, without
   normalising a trailing slash (`module_utils/kolla_docker_worker.py:124-144`,
   `module_utils/kolla_container_worker.py:400-434`). [NOT AVAILABLE: Docker semantics] Whether Docker reports the 2023.1
   bind with its trailing slashes; it matters only for a container still created by 2023.1 code.
-- Still holds in 2025.1 [CODE]: the precheck fails on RedHat-family hosts when `enable_tgtd` is true
+- Still holds in 2025.2 [CODE]: the precheck fails on RedHat-family hosts when `enable_tgtd` is true
   (`roles/iscsi/tasks/precheck.yml:30-36`); `cinder_target_helper` defaults to `lioadm` there
   (`group_vars/all/cinder.yml:21`), so `tgtd` is not enabled by default on those hosts. The containers mount neither the
   `cinder` volume nor `/sys/fs/cgroup`, and `tgtd` does not mount `iscsi_info` (`roles/iscsi/defaults/main.yml:40-58`).
 - Ironic without the cinder iSCSI backend [CODE]: the `iscsid` service is enabled for `ironic-conductor` hosts
   (`roles/iscsi/defaults/main.yml:6, :68-69`), but the play only targets `&enable_iscsid_True` hosts (`site.yml:44, :459`) and `enable_iscsid` does not include `enable_ironic` (`group_vars/all.yml:794`), so in that case the play
-  matches no host and no `iscsid` container is deployed. **Still holds in 2025.1.** [NOT AVAILABLE] Whether ironic
+  matches no host and no `iscsid` container is deployed. **Still holds in 2025.2.** [NOT AVAILABLE] Whether ironic
   needs one there.
 - [fact sheet D §8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#8-not-available-list):
   NOT AVAILABLE: what an iscsid, tgtd or multipathd restart does to attached volumes under I/O (session state, path

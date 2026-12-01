@@ -1,20 +1,20 @@
 ---
 title: Component dependencies
-description: What depends on what in Kolla-Ansible 2025.1, in four kinds of dependency, from the shared substrate and infrastructure to compute hosts and deployment order.
+description: What depends on what in Kolla-Ansible 2025.2, in four kinds of dependency, from the shared substrate and infrastructure to compute hosts and deployment order.
 tags: [dependencies, haproxy, keepalived, proxysql, mariadb, rabbitmq, memcached, etcd, redis, valkey, keystone, nova, neutron, openvswitch, ovn, chrony, iscsi, fluentd, kolla-toolbox]
 remember:
   - "The database and etcd are reached through the internal VIP, the database now through ProxySQL by default; RabbitMQ and memcached hosts are listed one by one in the configs of the services that use them (26 roles loop over <code>groups['memcached']</code>). <span class=\"ev ev-code\">CODE</span>"
-  - "Adding or removing a RabbitMQ node changes the config of every messaging service, including <code>nova-compute</code> and the neutron agents on every compute; in 2025.1 the same configs always carry the quorum-queue settings. <span class=\"ev ev-code\">CODE</span>"
+  - "Adding or removing a RabbitMQ node changes the config of every messaging service, including <code>nova-compute</code> and the neutron agents on every compute; in 2025.2 the same configs always carry the quorum-queue settings. <span class=\"ev ev-code\">CODE</span>"
   - "A compute host's configuration depends on global state, not only on the host itself: that is why changes that look small trigger fleet-wide restarts. <span class=\"ev ev-code\">CODE</span>"
   - "HAProxy and ProxySQL are restarted, never reloaded: on the backup hosts first, then on the host that holds the VIP. <span class=\"ev ev-code\">CODE</span>"
   - "Nova is deployed before Open vSwitch, OVN and Neutron, and nothing enforces a dependency when you use tags. <span class=\"ev ev-code\">CODE</span>"
 quiz:
-  - q: "How do OpenStack services reach RabbitMQ in 2025.1?"
+  - q: "How do OpenStack services reach RabbitMQ in 2025.2?"
     options: ["Through the internal VIP and HAProxy, like the database", "Every host of <code>groups['rabbitmq']</code> is listed directly in their configs"]
     answer: 1
     explain: "<code>rpc_transport_url</code> / <code>notify_transport_url</code> loop over every host of <code>groups['rabbitmq']</code>; clients use their own failover, not the VIP. Adding or removing a RabbitMQ node changes the config of every messaging service, including <code>nova-compute</code> and the neutron agents on every compute."
     see: "1-the-shared-substrate-what-every-openstack-service-uses"
-  - q: "Which coordination backend does Cinder use in 2025.1 when Valkey, Redis and etcd are all enabled?"
+  - q: "Which coordination backend does Cinder use in 2025.2 when Valkey, Redis and etcd are all enabled?"
     options: ["etcd, through the internal VIP", "Valkey, with every Valkey host listed", "Redis, with every Redis host listed"]
     answer: 1
     explain: "<code>cinder_coordination_backend</code> picks Valkey first, then Redis, then etcd. Valkey and Redis list every host of their group in the connection string; only etcd is reached through <code>kolla_internal_fqdn</code>."
@@ -53,7 +53,7 @@ order in `site.yml`, a variable, a template, or a `delegate_to`.
 >   the configs of the services that use them.** Adding or removing a RabbitMQ node therefore changes the config of
 >   every messaging service, including `nova-compute` and the neutron agents on every compute; 26 roles loop over the
 >   memcached group (27 in 2024.1, Swift is gone) [CODE] ([§1](#1-the-shared-substrate-what-every-openstack-service-uses)).
-> - **Changed in 2025.1:** ProxySQL is the default database load balancer ([MariaDB](mariadb.md)); the queue settings
+> - **Since 2025.1:** ProxySQL is the default database load balancer ([MariaDB](mariadb.md)); the queue settings
 >   (quorum and transient quorum queues, `use_queue_manager`) are always rendered ([F17](../reference/findings.md#f17));
 >   Valkey is a new optional backend, preferred over Redis and etcd for coordination and over Redis for Octavia's
 >   jobboard; Swift is removed ([Swift](swift.md)); `ovn-controller` and the metadata agents talk to SB relays by
@@ -90,12 +90,12 @@ dive](nova-deep-dive.md).
 
 | Shared component | How services reach it | Evidence | Consequence |
 |---|---|---|---|
-| **MariaDB / Galera** | `database_address: "{{ kolla_internal_fqdn }}"`, i.e. through the **internal VIP**. **Changed in 2025.1:** the load balancer behind the VIP is **ProxySQL by default** (`enable_proxysql: "yes"`, `group_vars/all.yml:958`; `mariadb_loadbalancer`, `group_vars/all.yml:554`) | `ansible/group_vars/all.yml:55, :89` | Every DB connection depends on keepalived and the database load balancer (ProxySQL, or HAProxy with `enable_proxysql: "no"`) as well as on Galera. With HAProxy, DB traffic goes to **one** active backend; the others are `backup` (`roles/mariadb/defaults/main.yml:29, :64`). A 2024.1 cloud that did not set `enable_proxysql` moves to ProxySQL with its upgrade ([MariaDB](mariadb.md), [fact sheet B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb)) |
-| **RabbitMQ** | `rpc_transport_url` / `notify_transport_url` loop over **every host** of `groups['rabbitmq']` (`om_rpc_group`, `om_notify_group`). Clients use their own failover, **not** the VIP | `ansible/group_vars/all.yml:270, :274, :280, :284`; nova-cell builds its own URLs from the same group by default (`roles/nova-cell/defaults/main.yml:202, :211, :217-218`) | Adding or removing a RabbitMQ node changes the config of every messaging service, including `nova-compute` and the neutron agents on **every compute** ([Change control-plane membership §2](../operations/change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller)). **Changed in 2025.1:** `use_queue_manager`, `rabbit_quorum_queue = true` and `rabbit_transient_quorum_queue = true` are always rendered, with no variable to turn them off, and stream fanout follows `om_enable_rabbitmq_stream_fanout` (default `true`, `group_vars/all/common.yml:293`) (e.g. `roles/nova-cell/templates/nova.conf.j2:173-188`) ([F17](../reference/findings.md#f17)) |
+| **MariaDB / Galera** | `database_address: "{{ kolla_internal_fqdn }}"`, i.e. through the **internal VIP**. **Since 2025.1:** the load balancer behind the VIP is **ProxySQL by default** (`enable_proxysql: "yes"`, `group_vars/all.yml:958`; `mariadb_loadbalancer`, `group_vars/all.yml:554`) | `ansible/group_vars/all.yml:55, :89` | Every DB connection depends on keepalived and the database load balancer (ProxySQL, or HAProxy with `enable_proxysql: "no"`) as well as on Galera. With HAProxy, DB traffic goes to **one** active backend; the others are `backup` (`roles/mariadb/defaults/main.yml:29, :64`). A 2024.1 cloud that did not set `enable_proxysql` moves to ProxySQL with its upgrade ([MariaDB](mariadb.md), [fact sheet B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb)) |
+| **RabbitMQ** | `rpc_transport_url` / `notify_transport_url` loop over **every host** of `groups['rabbitmq']` (`om_rpc_group`, `om_notify_group`). Clients use their own failover, **not** the VIP | `ansible/group_vars/all.yml:270, :274, :280, :284`; nova-cell builds its own URLs from the same group by default (`roles/nova-cell/defaults/main.yml:202, :211, :217-218`) | Adding or removing a RabbitMQ node changes the config of every messaging service, including `nova-compute` and the neutron agents on **every compute** ([Change control-plane membership §2](../operations/change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller)). **Since 2025.1:** `use_queue_manager`, `rabbit_quorum_queue = true` and `rabbit_transient_quorum_queue = true` are always rendered, with no variable to turn them off, and stream fanout follows `om_enable_rabbitmq_stream_fanout` (default `true`, `group_vars/all/common.yml:293`) (e.g. `roles/nova-cell/templates/nova.conf.j2:173-188`) ([F17](../reference/findings.md#f17)) |
 | **Memcached** | Templates loop `{% for host in groups['memcached'] %}` for `keystone_authtoken` / `[cache]` | e.g. `roles/ceilometer/templates/ceilometer.conf.j2:45`; the templates of **26 roles** contain this loop (27 in 2024.1: Swift is gone). Telegraf only tests whether the host itself is in the group (`roles/telegraf/templates/telegraf.conf.j2:54`) | Membership change = config change in 26 services ([Memcached](memcached.md)). [NOT AVAILABLE] Whether a memcached restart empties the token caches and the Horizon sessions kept there ([fact sheet A §3.8](../reference/factsheets/a-infra-lb-ovn.md#38-operationally-notable), [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences)) |
 | **Keystone** | `auth_url` → internal VIP endpoint (`keystone_internal_url`, `group_vars/all/keystone.yml:11`); `www_authenticate_uri` is now the **public** URL in most services ([Keystone](keystone.md)); `service-ks-register` at deploy time | `roles/service-ks-register/tasks/main.yml` (30 roles use it; 31 in 2024.1) | Hard deploy-time dependency: registration runs `run_once` (`roles/service-ks-register/tasks/main.yml:133`) with the `auth` each role passes, e.g. `openstack_nova_auth` (`roles/nova/tasks/register.yml:5`), which is `openstack_auth` (`roles/nova/defaults/main.yml:239`), whose `auth_url` is `keystone_internal_url` (`group_vars/all/common.yml:297-298`). Runtime: the services' `[keystone_authtoken]` sections point keystonemiddleware at Keystone, with memcached as token cache (e.g. `roles/nova/templates/nova.conf.j2:112-127`); [NOT AVAILABLE] whether API requests fail while Keystone is down |
-| **etcd** (optional, `enable_etcd: "no"`, `group_vars/all/etcd.yml:2`) | Through the **internal VIP**: `backend_url = etcd3+…://{{ kolla_internal_fqdn }}:{{ etcd_client_port }}`; the etcd role defines an internal HAProxy frontend | `roles/cinder/templates/cinder.conf.j2:269-280`, `roles/masakari/templates/masakari.conf.j2:82-90`, `roles/ironic/templates/ironic-inspector.conf.j2:85-96`; frontend `roles/etcd/defaults/main.yml:11-17`. **Changed in 2025.1:** the coordination backend is Valkey first, then Redis, then etcd (`cinder_coordination_backend`, `group_vars/all.yml:1178`; masakari `:573`, ironic `:1403`) | etcd membership is **not** embedded in service configs: outside the etcd role, only Prometheus's config loops over `groups["etcd"]` (`roles/prometheus/templates/prometheus.yml.j2:221`). Valkey and Redis, when chosen, list **every host** of their group in the connection string (`group_vars/all.yml:1010, :1016`). The etcd play has no `serial` (`site.yml:520-531`), and its handlers restart non-leaders in `% 4` waves, then the leader (`roles/etcd/handlers/main.yml:38-62`); on upgrade the order across hosts is [NOT AVAILABLE] (`roles/etcd/handlers/main.yml:26-34`) ([Change control-plane membership](../operations/change-control-plane-membership.md)) |
-| **HAProxy, ProxySQL + keepalived** | Every internal/admin/public endpoint and the DB address resolve to the VIPs | `roles/*/defaults/main.yml` `haproxy:` dicts → each role's `tasks/loadbalancer.yml` → `roles/loadbalancer-config` → `roles/haproxy-config`, and `roles/proxysql-config` with `enable_proxysql` (`roles/loadbalancer-config/tasks/main.yml:1-8`) | A single point of *path* failure for APIs, DB and etcd. HAProxy and ProxySQL are **restarted, never reloaded**: the handlers stop and start them on the backup hosts first, then on the host that holds the VIP (`roles/loadbalancer/handlers/main.yml:36-180, :181-332`) ([fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour)). **Changed in 2025.1:** `-t <service>` renders the service's HAProxy file but no longer restarts HAProxy ([F18](../reference/findings.md#f18)). A `Restart haproxy-ssh container` handler (`:333-347`) serves the `haproxy_ssh` container, enabled only with `enable_letsencrypt` (`roles/loadbalancer/defaults/main.yml:29-36`) ([HAProxy and keepalived](haproxy-keepalived.md)) |
+| **etcd** (optional, `enable_etcd: "no"`, `group_vars/all/etcd.yml:2`) | Through the **internal VIP**: `backend_url = etcd3+…://{{ kolla_internal_fqdn }}:{{ etcd_client_port }}`; the etcd role defines an internal HAProxy frontend | `roles/cinder/templates/cinder.conf.j2:269-280`, `roles/masakari/templates/masakari.conf.j2:82-90`, `roles/ironic/templates/ironic-inspector.conf.j2:85-96`; frontend `roles/etcd/defaults/main.yml:11-17`. **Since 2025.1:** the coordination backend is Valkey first, then Redis, then etcd (`cinder_coordination_backend`, `group_vars/all.yml:1178`; masakari `:573`, ironic `:1403`) | etcd membership is **not** embedded in service configs: outside the etcd role, only Prometheus's config loops over `groups["etcd"]` (`roles/prometheus/templates/prometheus.yml.j2:221`). Valkey and Redis, when chosen, list **every host** of their group in the connection string (`group_vars/all.yml:1010, :1016`). The etcd play has no `serial` (`site.yml:520-531`), and its handlers restart non-leaders in `% 4` waves, then the leader (`roles/etcd/handlers/main.yml:38-62`); on upgrade the order across hosts is [NOT AVAILABLE] (`roles/etcd/handlers/main.yml:26-34`) ([Change control-plane membership](../operations/change-control-plane-membership.md)) |
+| **HAProxy, ProxySQL + keepalived** | Every internal/admin/public endpoint and the DB address resolve to the VIPs | `roles/*/defaults/main.yml` `haproxy:` dicts → each role's `tasks/loadbalancer.yml` → `roles/loadbalancer-config` → `roles/haproxy-config`, and `roles/proxysql-config` with `enable_proxysql` (`roles/loadbalancer-config/tasks/main.yml:1-8`) | A single point of *path* failure for APIs, DB and etcd. HAProxy and ProxySQL are **restarted, never reloaded**: the handlers stop and start them on the backup hosts first, then on the host that holds the VIP (`roles/loadbalancer/handlers/main.yml:36-180, :181-332`) ([fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour)). **Since 2025.1:** `-t <service>` renders the service's HAProxy file but no longer restarts HAProxy ([F18](../reference/findings.md#f18)). A `Restart haproxy-ssh container` handler (`:333-347`) serves the `haproxy_ssh` container, enabled only with `enable_letsencrypt` (`roles/loadbalancer/defaults/main.yml:29-36`) ([HAProxy and keepalived](haproxy-keepalived.md)) |
 | **fluentd / cron / kolla_toolbox** (`common`) | Deployed on the hosts of the groups `fluentd`, `kolla-toolbox` and `cron` (children of `common`: control, network, compute, storage, monitoring) | `roles/common/defaults/main.yml:5, :14, :26`; `site.yml:88-103`; `inventory/multinode:49-54, :202-212` | `kolla_toolbox` is a **deploy-time** dependency of every role that touches MySQL, Keystone, RabbitMQ or the OVS database (`kolla_toolbox` module needs it running). fluentd is runtime-optional (logging only) ([Common](common.md)) |
 
 ```mermaid
@@ -125,7 +125,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | **Keepalived** | `loadbalancer` role, `site.yml:131-147` | `loadbalancer` → `network` (`inventory/multinode:84-85`) | `ip_vs` module, sysctl `ip_nonlocal_bind`, set through the `sysctl` role (`roles/loadbalancer/tasks/config-host.yml:8-16`) | VRRP between loadbalancer hosts (multicast default, `roles/loadbalancer/defaults/main.yml:62`; router id 51, `group_vars/all/keepalived.yml:8`) | Everything addressed by VIP |
 | **HAProxy** | `loadbalancer` role + 38 `loadbalancer.yml` includes (`site.yml:105-327`; 39 in 2024.1, Swift is gone); **new in 2025.1**, the play ends with a loadbalancer check-containers step (`site.yml:341-348`) | `loadbalancer` | facts of **all backend hosts** (backend lists use `hostvars[host].ansible_facts.hostname`, `roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:106`) | backends | All APIs, etcd, and MariaDB when ProxySQL is off |
-| **ProxySQL** (default in 2025.1) | `loadbalancer` role, through `proxysql-config` (`roles/loadbalancer-config/tasks/main.yml:6-8`) | `loadbalancer` | `enable_proxysql` (default `"yes"`, `group_vars/all.yml:958`) | the MariaDB shards | Every service with a DB ([MariaDB](mariadb.md)) |
+| **ProxySQL** (default in 2025.2) | `loadbalancer` role, through `proxysql-config` (`roles/loadbalancer-config/tasks/main.yml:6-8`) | `loadbalancer` | `enable_proxysql` (default `"yes"`, `group_vars/all.yml:958`) | the MariaDB shards | Every service with a DB ([MariaDB](mariadb.md)) |
 | **Let's Encrypt** | `letsencrypt` play, right after the loadbalancer play (`site.yml:364-376`) | `letsencrypt` → `loadbalancer` (`inventory/multinode:189-190`) | only if `enable_letsencrypt` (default `no`, `group_vars/all/letsencrypt.yml:2`) | – | HAProxy certificates (`haproxy_ssh`) |
 | **MariaDB/Galera** | `mariadb` role, `mariadb.yml:3-16` (no `serial`; restarts in separate plays with `serial: "33%"`, `mariadb.yml:18-52`) | `mariadb` → `control` | `kolla_toolbox`; Galera bootstrap logic ([fact sheet B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb)) | ProxySQL or HAProxy (clustercheck on port 4569 for HAProxy, `group_vars/all.yml:542`) | Every service with a DB |
 | **RabbitMQ** | `rabbitmq` role, `ansible/rabbitmq.yml:3-28` (no `serial`; restarts with `serial: "33%"`, `ansible/rabbitmq.yml:30-49`; then a post-configuration play, `ansible/rabbitmq.yml:51-70`) | `rabbitmq` → `control` | erlang cookie, `/etc/hosts` (from `bootstrap-servers`, ansible-collection-kolla `roles/baremetal/tasks/main.yml:3`, role `etc_hosts`) | – | Every service with RPC/notifications ([RabbitMQ](rabbitmq.md)) |
@@ -210,9 +210,9 @@ flowchart LR
 The dotted edges are configuration couplings that are easy to overlook:
 
 - **Cinder → Nova** with Nova's own credentials (`roles/cinder/templates/cinder.conf.j2:98-108`).
-- **Glance → Cinder** as an image store. **Changed in 2025.1:** the Swift store is gone, with no check, and
+- **Glance → Cinder** as an image store. **Since 2025.1:** the Swift store is gone, with no check, and
   `glance_default_backend` is `vmware`, else the first Ceph entry, else `s3`, else `file`
-  (`roles/glance/defaults/main.yml:250`): a cloud whose only store was Swift gets `file` on its first 2025.1 run
+  (`roles/glance/defaults/main.yml:250`): a cloud whose only store was Swift gets `file` on its first 2025.2 run
   ([Glance](glance.md), [fact sheet C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance)).
 - **Nova and Neutron → Placement** with the placement user (`roles/nova-cell/templates/nova.conf.j2:206-216`).
 - **Octavia → Valkey or Redis**: the jobboard lists every host of the chosen group, and it is on by default with the
@@ -222,7 +222,7 @@ The dotted edges are configuration couplings that are easy to overlook:
 
 ## 4. Networking components (ML2/OVS default, ML2/OVN optional)
 
-**Changed in 2025.1:** the Linux Bridge agent is gone ([Neutron](neutron.md)).
+**Since 2025.1:** the Linux Bridge agent is gone ([Neutron](neutron.md)).
 
 | Container | Placement rule (`host_in_groups`) | Needs | Data-plane role |
 |---|---|---|---|
@@ -265,14 +265,14 @@ Runtime facts [CODE]:
 - **The L3 agent wrapper runs a namespace cleanup on start.** With `enable_neutron_agent_ha: yes` (default `no`,
   `group_vars/all/neutron.yml:10`), its start wrapper runs `neutron-netns-cleanup --force --agent-type l3` *before* starting
   the agent, on every restart or recreate of `neutron_l3_agent` on such a host (the wrapper's comment: "Remove all l3
-  related netns"). **Changed in 2025.1:** it does so only when `neutron_agents_wrappers` is off, which is the default
+  related netns"). **Since 2025.1:** it does so only when `neutron_agents_wrappers` is off, which is the default
   (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`; `roles/neutron/defaults/main.yml:709`). [NOT
   AVAILABLE] What the command deletes: it is neutron code, which is not in these sources
   ([F12](../reference/findings.md#f12)); whether and when `neutron-l3-agent` rebuilds the namespaces ([Risk register
   R6](../risk/risk-register.md#r6)).
 - **Agent containers do not share the host PID namespace by default.** With the default `neutron_agents_wrappers: "no"`
   they have no `pid_mode` (`roles/neutron/defaults/main.yml:54-90`). Processes they spawn (dnsmasq, keepalived, haproxy
-  for metadata) live in the container's PID namespace. **New in 2025.1:** with `neutron_agents_wrappers: "yes"` the DHCP
+  for metadata) live in the container's PID namespace. **Since 2025.1:** with `neutron_agents_wrappers: "yes"` the DHCP
   and L3 agents run those processes in child containers, with `pid_mode: host` and `cgroupns_mode: host`
   ([Neutron](neutron.md)). [NOT AVAILABLE] Whether, without wrappers, the spawned processes die with the container and
   are respawned by the agent on start. For the L3 agent, its wrapper starts `neutron-l3-agent` without `exec`, and
@@ -296,7 +296,7 @@ Runtime facts [CODE]:
 
 ## 5. Compute-node dependency summary
 
-Everything that lands on a compute host in a default 2025.1 deployment (`enable_*` defaults in
+Everything that lands on a compute host in a default 2025.2 deployment (`enable_*` defaults in
 `ansible/group_vars/all.yml:829-984`, placement from each role's `<role>_services`):
 
 | Container | Role | Config source that is *global* (changes fleet-wide) |
@@ -309,7 +309,7 @@ Everything that lands on a compute host in a default 2025.1 deployment (`enable_
 | `neutron_openvswitch_agent` | neutron | `neutron.conf` (all RabbitMQ hosts, memcached list, `roles/neutron/templates/neutron.conf.j2:100`) **and** `openvswitch_agent.ini` (merged from the role template, the operator's `openvswitch_agent.ini` and the per-host `<inventory_hostname>/openvswitch_agent.ini`; no `ml2_conf.ini` override, `roles/neutron/tasks/config.yml:146-158`) |
 
 With OVN instead of ML2/OVS, `ovn_controller` and `neutron_ovn_metadata_agent` replace the OVS agent; their SB
-connection points at the SB relays by default in 2025.1 ([fact sheet D
+connection points at the SB relays by default in 2025.2 ([fact sheet D
 §5.14](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#514-cross-reference-ovn-controller-on-compute)).
 
 Optional compute-side containers come from ceilometer, collectd, telegraf, prometheus exporters, masakari, zun, kuryr
@@ -325,7 +325,7 @@ in [Generated inventory §4](../reference/generated-inventory.md#4-templates-tha
 the RabbitMQ and memcached groups, the internal VIP, service passwords), not only on the compute host itself. That is
 why changes that look small trigger fleet-wide restarts ([Compute
 scaling](../concepts/compute-scaling-and-performance.md), [F6](../reference/findings.md#f6),
-[Operations](../operations/index.md)). In 2025.1 the first run after the upgrade also flags every container whose
+[Operations](../operations/index.md)). In 2025.2 the first run after the upgrade also flags every container whose
 systemd unit 2024.1 wrote ([F16](../reference/findings.md#f16)).
 
 ---
@@ -342,7 +342,7 @@ respects runtime dependencies, with these caveats [CODE]:
 | **Placement is deployed before Nova; Glance and Cinder too** | `site.yml:542-604` (glance `:542`, cinder `:574`, placement `:591`; `nova.yml` at `:667`) | Nova bootstrap can use Placement and Glance at once |
 | **Nova is deployed *before* Open vSwitch, OVN and Neutron** | `site.yml:687` (`nova.yml`) vs `site.yml:625-712` (openvswitch `:605`, ovn-controller `:635`, ovn-db `:649`, neutron `:669`) | On a first deploy nova-compute starts before the OVS agent exists, and Kolla waits for its registration in the nova-cell play, before the OVS and Neutron plays run (`roles/nova-cell/tasks/deploy.yml:21-39`, `roles/nova-cell/tasks/wait_discover_computes.yml:8-29`) ([F13](../reference/findings.md#f13)). [NOT AVAILABLE] Whether instances can be scheduled there before those plays finish ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)) |
 | Heat, Horizon and Octavia come after Nova and Neutron | `site.yml:742-1014` (heat `:722`, horizon `:738`, octavia `:979`) | – |
-| Nothing enforces a dependency when you **use tags** | `--tags` filters plays | `-t nova` on a fresh cloud reaches Keystone registration (`service-ks-register`, against `keystone_internal_url`) with no Keystone deployed. On an existing cloud it assumes MariaDB, RabbitMQ and Keystone are healthy. With `-t octavia` and the 2025.1 defaults, the Octavia config lists the Valkey or Redis hosts whether or not that backend was deployed |
+| Nothing enforces a dependency when you **use tags** | `--tags` filters plays | `-t nova` on a fresh cloud reaches Keystone registration (`service-ks-register`, against `keystone_internal_url`) with no Keystone deployed. On an existing cloud it assumes MariaDB, RabbitMQ and Keystone are healthy. With `-t octavia` and the 2025.2 defaults, the Octavia config lists the Valkey or Redis hosts whether or not that backend was deployed |
 | Bootstrap and registration tasks target `groups[...][0]` | e.g. `roles/nova-cell/tasks/bootstrap.yml:15, :34`; `roles/keystone/tasks/bootstrap.yml:14, :34` | The first host of a group is a hidden dependency: it must be reachable and have `kolla_toolbox` running |
 
 ## Related

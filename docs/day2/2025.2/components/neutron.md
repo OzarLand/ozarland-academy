@@ -1,6 +1,6 @@
 ---
 title: Neutron
-description: "Where the 2025.1 study covers Neutron: Linux Bridge removed, restarts limited to changed agents, first-run recreates, L3 agent HA and upgrade traps."
+description: "Where the 2025.2 study covers Neutron: Linux Bridge removed, restarts limited to changed agents, first-run recreates, L3 agent HA and upgrade traps."
 tags: [neutron, reconfigure, upgrade, limit, one-shot, risk, dependencies, bugs, unknowns]
 ---
 
@@ -10,15 +10,15 @@ This page is the starting point for Neutron, the `neutron` role: `neutron_server
 agents, `ironic_neutron_agent` and `neutron_tls_proxy`, `roles/neutron/defaults/main.yml:2-209`), on the compute,
 control and network nodes of the example inventory, selected by the tag `neutron`. The neutron play includes every
 compute and `manila-share` (`site.yml:689-711`). Open vSwitch is not touched by `-t neutron`: it has a separate play
-and tag, which in 2025.1 runs before the nova and neutron plays (`site.yml:625-639`; [Open vSwitch](openvswitch.md);
+and tag, which in 2025.2 runs before the nova and neutron plays (`site.yml:625-639`; [Open vSwitch](openvswitch.md);
 [Reconfigure Neutron](../operations/reconfigure-neutron.md)). `common` is not run by `-t neutron`: it is its own play,
 tagged `common` (`site.yml:88-103`).
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 
 - **Linux Bridge is gone.** The `neutron-linuxbridge-agent` service, its template, handler and the `linuxbridge`
   branch of `neutron.conf` are removed (`roles/neutron/defaults/main.yml:2-209`, `roles/neutron/tasks/config.yml:73-104`;
-  release note `remove-neutron-linuxbridge-b1a2457e848709f7.yaml`). No task of the 2025.1 tree mentions `linuxbridge`
+  release note `remove-neutron-linuxbridge-b1a2457e848709f7.yaml`). No task of the 2025.2 tree mentions `linuxbridge`
   any more (a search of `ansible/`), so a cloud still on `neutron_plugin_agent: linuxbridge` gets no Linux Bridge agent
   and no precheck message. [NOT AVAILABLE] What such a run does to the existing `neutron_linuxbridge_agent` container
   and its networks; to be confirmed by the community.
@@ -27,7 +27,7 @@ tagged `common` (`site.yml:88-103`).
   `Restart <service> container` for each changed container. An `ml2_conf.ini` change restarts `neutron_server` only,
   not the other neutron containers of its host ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code);
   [F1](../reference/findings.md#f1) no longer holds).
-- **The first 2025.1 run recreates most neutron containers**, even with no operator change: every neutron container
+- **The first 2025.2 run recreates most neutron containers**, even with no operator change: every neutron container
   now always mounts `/dev/shm` (2024.1 only with `om_enable_queue_manager`, default `false`), the DHCP and L3 agents
   get new environment variables (`KOLLA_IMAGE`, `KOLLA_NAME`, `KOLLA_NEUTRON_WRAPPERS`) and an explicit
   `cgroupns_mode`, and the metadata agent's healthcheck is now off by default
@@ -51,7 +51,7 @@ tagged `common` (`site.yml:88-103`).
 - **Upgrade:** `upgrade.yml` no longer re-runs the Keystone registration; the `service` role grant is done by
   `register.yml` on deploy and reconfigure (`roles/neutron/tasks/upgrade.yml:1-8`,
   `roles/neutron/tasks/register.yml:2-8`, `roles/neutron/defaults/main.yml:906-909`).
-- **Still holds in 2025.1:** `bootstrap_neutron` on every deploy and reconfigure ([F5](../reference/findings.md#f5));
+- **Still holds in 2025.2:** `bootstrap_neutron` on every deploy and reconfigure ([F5](../reference/findings.md#f5));
   the L3 agent handler chain with `neutron_l3_agent_failover_delay` (`roles/neutron/handlers/main.yml:67-134`); the
   ML2 plugin check at the start of deploy and upgrade (`roles/neutron/tasks/deploy.yml:2`,
   `roles/neutron/tasks/upgrade.yml:19`).
@@ -65,7 +65,7 @@ check around a run and what stays open; the service card follows them.
 
 - **Scenario:** [Reconfigure Neutron](../operations/reconfigure-neutron.md)
 - **Command:** [Reconfigure Neutron §1.1](../operations/reconfigure-neutron.md#11-neutron)
-- **Batches:** `reconfigure` cannot be batched in 2025.1; use `deploy -t neutron -e kolla_serial=N` or
+- **Batches:** `reconfigure` cannot be batched in 2025.2; use `deploy -t neutron -e kolla_serial=N` or
   `--limit` ([F19](../reference/findings.md#f19); [Write config first, apply in controlled batches
   §1.2](../operations/controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure))
 
@@ -75,8 +75,8 @@ check around a run and what stays open; the service card follows them.
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `neutron`
 - **Risks:** [R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7);
   membership changes: [R3](../risk/risk-register.md#r3), [R4](../risk/risk-register.md#r4)
-- **First 2025.1 run after 2024.1:** [Reconfigure Neutron §3](../operations/reconfigure-neutron.md#3-what-restarts-code),
-  paragraph "First run of the 2025.1 code"; [F16](../reference/findings.md#f16), [F17](../reference/findings.md#f17)
+- **First 2025.2 run after 2024.1:** [Reconfigure Neutron §3](../operations/reconfigure-neutron.md#3-what-restarts-code),
+  paragraph "First run of the 2025.2 code"; [F16](../reference/findings.md#f16), [F17](../reference/findings.md#f17)
 
 ### Dependencies
 
@@ -104,13 +104,13 @@ check around a run and what stays open; the service card follows them.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `neutron`:
   safe on its own "risky without batching" ([R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6));
   prerequisites: Open vSwitch or OVN running, MariaDB, RabbitMQ, Keystone.
-- **Agents on computes, still holds in 2025.1** [CODE]: with the default `neutron_plugin_agent: "openvswitch"`
+- **Agents on computes, still holds in 2025.2** [CODE]: with the default `neutron_plugin_agent: "openvswitch"`
   (`group_vars/all/neutron.yml:26`), every compute runs `neutron_openvswitch_agent` (`roles/neutron/defaults/main.yml:30-53`).
   With `enable_neutron_dvr` (default `no`, `group_vars/all/neutron.yml:7`) computes also run `neutron_l3_agent` and
   `neutron_metadata_agent` (`roles/neutron/defaults/main.yml:108-111`, `roles/neutron/defaults/main.yml:146-150`); with
   SR-IOV or Mellanox enabled, the `neutron_sriov_agent`, `neutron_mlnx_agent` and `neutron_eswitchd` containers run on
   computes only (`roles/neutron/defaults/main.yml:91-114`).
-- [R5](../risk/risk-register.md#r5), narrower in 2025.1: an `ml2_conf.ini` override reaches only `neutron_server` (and
+- [R5](../risk/risk-register.md#r5), narrower in 2025.2: an `ml2_conf.ini` override reaches only `neutron_server` (and
   `neutron_infoblox_ipam_agent`), and only that container restarts (`roles/neutron/tasks/config.yml:134-150`); put agent
   options in `neutron/openvswitch_agent.ini` (`roles/neutron/tasks/config.yml:146-158`) and check the rendered diff.
 - [R6](../risk/risk-register.md#r6), precautions for any restart of `neutron_l3_agent` with
@@ -118,7 +118,7 @@ check around a run and what stays open; the service card follows them.
   unchanged apart from the container facts call and the new `pid_mode`/`cgroupns_mode` options: stopped L3 agents are
   started first, then each host loops over the hosts with a running L3 agent and restarts its own container on its own
   item, with a pause of `neutron_l3_agent_failover_delay` seconds (default `0`) between items
-  (`roles/neutron/handlers/main.yml:67-134`, `roles/neutron/defaults/main.yml:689`; ansible-core 2.18.20
+  (`roles/neutron/handlers/main.yml:67-134`, `roles/neutron/defaults/main.yml:689`; ansible-core 2.19.15
   `lib/ansible/executor/task_executor.py:289-291`) [CODE]. Only the hosts where the L3 agent's check reported a change
   run the chain.
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
@@ -127,19 +127,19 @@ check around a run and what stays open; the service card follows them.
   R3: batch with `--limit` or `deploy -e kolla_serial=N`, network nodes one at a time; low-traffic window. Every
   container that renders `neutron.conf` carries the memcached list (`roles/neutron/templates/neutron.conf.j2:100`).
 - [R12](../risk/risk-register.md#r12), precautions for changing `openstack_tag` / `*_tag` and running `deploy` instead
-  of `upgrade`: use `pull` then `upgrade`; per-service tags. `upgrade` cannot be batched in 2025.1
+  of `upgrade`: use `pull` then `upgrade`; per-service tags. `upgrade` cannot be batched in 2025.2
   ([F19](../reference/findings.md#f19)).
-- [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets), still holds in 2025.1: the
+- [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets), still holds in 2025.2: the
   bootstrap step always runs the Neutron DB and user/grant tasks (skipped only with `use_preconfigured_databases`) and
   the `bootstrap_neutron` DB-sync container on neutron-server[0] on every `deploy` and `reconfigure`
   (`roles/neutron/tasks/bootstrap.yml:2-38`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, no `when`) [CODE], so
   MariaDB must be reachable.
-- **Host settings, still hold in 2025.1:** the L3-host `gc_thresh` sysctl values go through the `sysctl` role
+- **Host settings, still hold in 2025.2:** the L3-host `gc_thresh` sysctl values go through the `sysctl` role
   (`roles/neutron/tasks/config-host.yml:20-34`, `roles/sysctl/tasks/main.yml:1-20`); the role's own `Check IPv6
   support` task still runs on every host, and no task reads its result (`roles/neutron/tasks/config-host.yml:15-18`).
   The kernel-module step now covers L3 and Open vSwitch agent hosts only (`roles/neutron/tasks/config-host.yml:2-13`)
   [CODE].
-- **FWaaS and TaaS, still hold in 2025.1:** `enable_neutron_fwaas` and `enable_neutron_taas` (both default `no`,
+- **FWaaS and TaaS, still hold in 2025.2:** `enable_neutron_fwaas` and `enable_neutron_taas` (both default `no`,
   `group_vars/all.yml:932, :940`) add `fwaas_driver.ini` (neutron-server and L3 agents) and `neutron_taas.conf`
   (neutron-server and the Open vSwitch agents, so every compute) (`roles/neutron/tasks/config.yml:248-264`,
   `roles/neutron/tasks/config.yml:375-392`), a service plugin in `neutron.conf` (`roles/neutron/defaults/main.yml:781-811`,
@@ -161,7 +161,7 @@ check around a run and what stays open; the service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `neutron`. **Still holds in
-  2025.1:** `upgrade` with the default `neutron_enable_rolling_upgrade: "yes"` expands/contracts `neutron` plus every
+  2025.2:** `upgrade` with the default `neutron_enable_rolling_upgrade: "yes"` expands/contracts `neutron` plus every
   enabled subproject of `neutron_subprojects`, the same list the bootstrap container migrates
   (`roles/neutron/defaults/main.yml:651-663, :702, :707-708`). The `has_offline_migrations` check loops over the
   enabled subprojects only, never `neutron` itself: any non-zero rc (or a failed `exec`, `ignore_errors`) stops
@@ -170,7 +170,7 @@ check around a run and what stays open; the service card follows them.
   (`roles/neutron/tasks/rolling_upgrade.yml:38-89`) [CODE]. Impact on the Neutron API, and whether a neutron contract
   migration is safe against running servers: [NOT AVAILABLE] ([Kolla images
   §6](../concepts/kolla-images.md#6-day-2-consequences), item 8).
-- **New in 2025.1, the ML2 plugin check misses one case** [CODE]: the container facts module now returns its results
+- **Since 2025.1, the ML2 plugin check misses one case** [CODE]: the container facts module now returns its results
   under `containers` and `volumes`, and the "Check for ML2/OVN presence" condition reads the OVN DB volumes at the top
   level of the result (`container_volume_facts['ovn_nb_db']`), which no longer exists; the ML2/OVS check reads them
   under `volumes` (`roles/neutron/tasks/neutron_plugin_agent_check.yml:13-37`;
@@ -202,7 +202,7 @@ check around a run and what stays open; the service card follows them.
 - [Update container images §4](../operations/update-container-images.md#4-risks): with a tag change applied by `deploy`
   instead of `upgrade`, `bootstrap_neutron` runs `neutron-db-manage … upgrade head` with the new image before the
   handlers restart the old `neutron_server` containers (`roles/neutron/tasks/deploy.yml:13-23`) [CODE].
-- [F1](../reference/findings.md#f1), "Loop-notify amplification": **no longer holds in 2025.1** [CODE]; a change on a
+- [F1](../reference/findings.md#f1), "Loop-notify amplification": **no longer holds in 2025.2** [CODE]; a change on a
   network node restarts only the agents whose own files or definition changed.
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": still holds: `reconfigure.yml` imports `deploy.yml`,
   and `bootstrap_neutron` has no `when`, so a reconfigure re-runs Neutron's DB create/grant tasks **and** its DB sync;

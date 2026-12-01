@@ -1,16 +1,16 @@
 ---
 title: "Common: fluentd, cron, kolla_toolbox"
-description: "Where the 2025.1 study covers the common role (fluentd, cron, kolla_toolbox): its own play, the -t common tag, how changes reach hosts, risks."
+description: "Where the 2025.2 study covers the common role (fluentd, cron, kolla_toolbox): its own play, the -t common tag, how changes reach hosts, risks."
 tags: [fluentd, cron, kolla-toolbox, tags, kolla-set-configs, risk, dependencies, bugs, unknowns]
 ---
 
 # Common: fluentd, cron, kolla_toolbox
 
 This page is the starting point for the `common` role: the containers `fluentd`, `kolla_toolbox` and `cron`, on the
-compute, control, monitoring, network and storage nodes of the example inventory. In 2025.1 the role is still no meta
+compute, control, monitoring, network and storage nodes of the example inventory. In 2025.2 the role is still no meta
 dependency of any other role (no `roles/*/meta` directory): it runs only in its own play, "Apply role common", on the
 groups `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`, with the play tag `common` (`site.yml:88-103`). `-t common`
-therefore runs it, and a service tag such as `-t nova` does not [CODE]. **Changed in 2025.1** [CODE]: the 2024.1 step
+therefore runs it, and a service tag such as `-t nova` does not [CODE]. **Since 2025.1** [CODE]: the 2024.1 step
 that pulled the fluentd image and read its labels during the config step is gone; the fluentd command, file names and
 user are fixed to `fluentd` (`roles/fluentd/templates/fluentd.json.j2:2-8`). The config step now also writes
 `/etc/systemd/system/kolla.target` on every host of the play (`roles/common/tasks/config.yml:54-58`), and the restart
@@ -34,7 +34,7 @@ card follows them.
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `common`; why
   the
   tag reaches the included tasks: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)
-- **Risks:** [R2](../risk/risk-register.md#r2); [R25](../risk/risk-register.md#r25) does not apply to 2025.1 (the risk register keeps the entry and says why)
+- **Risks:** [R2](../risk/risk-register.md#r2); [R25](../risk/risk-register.md#r25) does not apply to 2025.2 (the risk register keeps the entry and says why)
 
 ### Dependencies
 
@@ -43,7 +43,7 @@ card follows them.
   §2](dependencies.md#2-infrastructure-components) (row "Fluentd"), [Component dependencies
   §5](dependencies.md#5-compute-node-dependency-summary)
 - **Image registry, changed in 2025.1:** the config step no longer touches the image. 2024.1 ran `kolla_container`
-  `ensure_image` on the fluentd image and read its labels with `docker_image_info` or `podman_image_info`; 2025.1 has
+  `ensure_image` on the fluentd image and read its labels with `docker_image_info` or `podman_image_info`; 2025.2 has
   neither task (`roles/common/tasks/config.yml:1-289`), so `genconfig` and `-t common` need no registry access. The
   image is pulled by `pull`, or by the container creation of `deploy` [CODE].
 - **CA certificates, new in 2025.1:** with `kolla_copy_ca_into_containers`, the `config.json` of all three containers
@@ -64,9 +64,9 @@ card follows them.
 
 ### What changed in 2025.1
 
-Read in the 2025.1 sources and compared with 2024.1 [CODE]:
+Read in the 2025.2 sources and compared with 2024.1 [CODE]:
 
-| Item | 2025.1 | Evidence |
+| Item | 2025.2 | Evidence |
 |---|---|---|
 | Restart decision | The config tasks notify no handler; `check-containers.yml` imports `service-check-containers`, which notifies only the handlers of the containers that `compare_container` reports changed. The handlers lost their `kolla_action != "config"` guard | `roles/common/tasks/check-containers.yml:2-3`; `roles/common/tasks/config.yml:24-30`, `:104-169`; `roles/service-check-containers/tasks/main.yml:4-41`; `roles/common/handlers/main.yml:2-50` |
 | fluentd image labels | No `ensure_image`, no image label read: the command is `fluentd -c /etc/fluentd/fluentd.conf -o /var/log/kolla/fluentd/fluentd.log` and the owner of every path is `fluentd`. The rendered file is `fluentd.conf` (2024.1: `td-agent.conf`) | `roles/common/templates/fluentd.json.j2:2-8, :26, :33`; `roles/common/tasks/config.yml:104-169`; kolla `docker/fluentd/Dockerfile.j2:3, :6` |
@@ -98,31 +98,31 @@ Read in the 2025.1 sources and compared with 2024.1 [CODE]:
   config files that can change: `config.json`, `fluentd.conf`, the cron `logrotate.conf` and the kolla_toolbox files,
   on every host of `common` [CODE] (`roles/common/tasks/config.yml:60-289`); safe on its own: "yes; the way to push
   common config fleet-wide".
-- **First 2025.1 run after the upgrade** [CODE]: the fluentd `config.json` changes source file (`fluentd.conf` instead
+- **First 2025.2 run after the upgrade** [CODE]: the fluentd `config.json` changes source file (`fluentd.conf` instead
   of `td-agent.conf`, `roles/fluentd/templates/fluentd.json.j2:5-6`), and the systemd unit text of every container
-  changed ([F16](../reference/findings.md#f16)), so all three common containers restart at their first 2025.1 check,
+  changed ([F16](../reference/findings.md#f16)), so all three common containers restart at their first 2025.2 check,
   on every host of the play at once unless batched. The `td-agent.conf` written by 2024.1 stays in
   `/etc/kolla/fluentd/`; no task removes it.
 
 ### Known limits and open points
 
-- [F2](../reference/findings.md#f2), "`-t common` is a no-op": does not hold in 2025.1. The tag `common` is on the play
+- [F2](../reference/findings.md#f2), "`-t common` is a no-op": does not hold in 2025.2. The tag `common` is on the play
   (`site.yml:97-98`), and the tasks of the dynamic include in `roles/common/tasks/main.yml:2` inherit it (ansible-core
-  2.18.20 `lib/ansible/playbook/block.py:310-360`; `tags` is an extending field, `lib/ansible/playbook/taggable.py:42`)
+  2.19.15 `lib/ansible/playbook/block.py:310-360`; `tags` is an extending field, `lib/ansible/playbook/taggable.py:42`)
   [CODE] ([Apply `common` changes §2](../operations/apply-common-changes.md#2-the-tag-does-nothing)). The reverse
   surprise stays: a tagged service run does not apply pending `common` changes, which wait for an untagged run or
   `-t common`.
-- [F1](../reference/findings.md#f1), "Loop-notify amplification": **no longer holds in 2025.1**. A change for one common
+- [F1](../reference/findings.md#f1), "Loop-notify amplification": **no longer holds in 2025.2**. A change for one common
   container restarts that container only (`roles/service-check-containers/tasks/main.yml:34-41`) [CODE].
 - [F16](../reference/findings.md#f16): a common container whose systemd unit was written by 2024.1 code is reported as
-  changed at its first 2025.1 check; with Docker on Debian or Ubuntu the new default `nofile` ulimit recreates it
+  changed at its first 2025.2 check; with Docker on Debian or Ubuntu the new default `nofile` ulimit recreates it
   [CODE].
 - [Q10](../troubleshooting/open-questions.md#q10) compares Ansible 2.8.20 and 2.9.27 and does not cover
-  ansible-core 2.18.20; for 2025.1, F1 and F2 are settled by the code cited in the items above.
+  ansible-core 2.19.15; for 2025.2, F1 and F2 are settled by the code cited in the items above.
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": for `common`, the
   `enable_*` flags of the OpenStack services (`fluentd_input_openstack_services`,
   `roles/common/defaults/main.yml:146-201`) and the logrotate services list (`roles/common/tasks/config.yml:178-228`)
-  end up in `fluentd.conf` and `logrotate.conf` on every common host [CODE]. Flags worth knowing in 2025.1:
+  end up in `fluentd.conf` and `logrotate.conf` on every common host [CODE]. Flags worth knowing in 2025.2:
   - `enable_valkey` (default `no`, `group_vars/all/valkey.yml:2`) adds the valkey input to `fluentd.conf` on every fluentd
     host and the valkey entry to `logrotate.conf` on every cron host (`roles/common/tasks/config.yml:136-137`, `:225`).
     The Octavia jobboard (on by default with Octavia and the amphora driver, `group_vars/all/octavia.yml:4`) needs Redis or
@@ -180,12 +180,12 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 - [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md) — the commands that
   push `common` changes, what restarts and how to verify
-- [Chrony](chrony.md) — `-t chrony`, the Ussuri way to push `common` changes; no chrony role or play in 2025.1
+- [Chrony](chrony.md) — `-t chrony`, the Ussuri way to push `common` changes; no chrony role or play in 2025.2
 - [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) — the tag semantics that make
-  `-t common` work in 2025.1
+  `-t common` work in 2025.2
 - [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard) —
   the `common_run` guard (gone since 2023.1) and the global `fluentd` and `cron` configs
-- [Findings F16](../reference/findings.md#f16) — the first 2025.1 check of a container whose unit 2024.1 wrote
+- [Findings F16](../reference/findings.md#f16) — the first 2025.2 check of a container whose unit 2024.1 wrote
 - [Why a small change creates a large workload](../risk/small-change-large-workload.md) — `enable_<new service>: yes`
   changes fluentd/logrotate on every host
 - [Components](index.md) — the other component pages

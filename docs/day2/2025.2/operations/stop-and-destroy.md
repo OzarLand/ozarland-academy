@@ -1,14 +1,14 @@
 ---
 title: Stop and destroy
-description: The stop and destroy command lines in 2025.1, both rated Critical, with the new Python CLI, max_fail_percentage and the inventory paths destroy keeps.
+description: The stop and destroy command lines in 2025.2, both rated Critical, with the new Python CLI, max_fail_percentage and the inventory paths destroy keeps.
 tags: [stop, destroy, migrate-container-engine, risk, podman, max-fail-percentage]
 impact: [critical]
 ---
 
 # Stop and destroy
 
-The command lines of `kolla-ansible stop` and `kolla-ansible destroy` in 2025.1, which the study files under
-"dangerous", and the changes of 2025.1 that touch them: the Python CLI that now parses their options, the new
+The command lines of `kolla-ansible stop` and `kolla-ansible destroy` in 2025.2, which the study files under
+"dangerous", and the changes of 2025.2 that touch them: the Python CLI that now parses their options, the new
 `stop --ignore-missing`, and the inventory paths that `destroy` keeps, now read from Ansible itself. What each command
 stops or removes in detail is described in the sections listed under [Related](#related).
 
@@ -16,7 +16,7 @@ stops or removes in detail is described in the sections listed under [Related](#
 > The risk register rates both commands Critical: `kolla-ansible stop` ([R15](../risk/risk-register.md#r15)) and
 > `kolla-ansible destroy` ([R16](../risk/risk-register.md#r16)). `destroy` targets `hosts: all`, which includes the
 > deploy host (`destroy.yml:2-3`, `inventory/multinode:32-33`); only what you pass with `--limit` narrows it. Never run
-> it on production. **New in 2025.1:** `kolla-ansible migrate-container-engine` also stops every container on every
+> it on production. **Since 2025.1:** `kolla-ansible migrate-container-engine` also stops every container on every
 > baremetal host, and asks for no confirmation ([Fact sheet E
 > §6.1](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#61-migrate-container-engine-new-in-20251)).
 
@@ -25,9 +25,9 @@ kolla-ansible stop -i multinode --yes-i-really-really-mean-it -t heat --limit co
 kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on production
 ```
 
-- **Confirmation.** Both refuse to run without `--yes-i-really-really-mean-it` [CODE]: in the 2025.1 Python CLI the
+- **Confirmation.** Both refuse to run without `--yes-i-really-really-mean-it` [CODE]: in the 2025.2 Python CLI the
   option is declared `required=True` for both sub-commands (`kolla_ansible/cli/commands.py:285-296, :318-329`).
-  **Changed in 2025.1:** the sub-command comes first and its options follow it, as in the example above
+  **Since 2025.1:** the sub-command comes first and its options follow it, as in the example above
   ([Fact sheet E §11](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#11-kolla-ansible-cli)). `stop` runs
   `site.yml` with `kolla_action=stop`, so `-t` and `--limit` narrow it; `destroy` runs `destroy.yml`
   (`kolla_ansible/cli/commands.py:304-315, :343-359`).
@@ -41,16 +41,16 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
   `module_utils/kolla_systemd_worker.py:33`, `group_vars/all.yml:148, :160`). The stop path does not disable the unit,
   which `create_unit_file` enabled (`module_utils/kolla_systemd_worker.py:38-39, :173-186`). [NOT AVAILABLE] Whether
   systemd starts a stopped container again at the next boot of the host.
-- **New in 2025.1: `stop --ignore-missing`.** By default `stop_container` fails the task when a container does not
+- **Since 2025.1: `stop --ignore-missing`.** By default `stop_container` fails the task when a container does not
   exist; with `--ignore-missing` the CLI passes `kolla_action_stop_ignore_missing=yes` and the task skips missing
   containers instead (`kolla_ansible/cli/commands.py:297-311`, `roles/service-stop/tasks/main.yml:10`,
   `module_utils/kolla_docker_worker.py:431-436`) [CODE].
 - `stop` honours `skip_stop_containers` (e.g. `-e '{"skip_stop_containers": ["nova_libvirt"]}'`) [CODE]
   (`roles/service-stop/tasks/main.yml:11-12`, default `[]` in `group_vars/all/common.yml:262`).
-- **Still holds in 2025.1: `max_fail_percentage` on the plays of both commands.** Every play of `site.yml`, and the
+- **Still holds in 2025.2: `max_fail_percentage` on the plays of both commands.** Every play of `site.yml`, and the
   single play of `destroy.yml`, sets `max_fail_percentage: {{ <svc>_max_fail_percentage |
   default(kolla_max_fail_percentage) | default(100) }}` (e.g. `site.yml:93-96`, `destroy.yml:4-7`) [CODE]. With the
-  default 100, a host that fails drops out and the others carry on: ansible-core 2.18.20 breaks a play only when the
+  default 100, a host that fails drops out and the others carry on: ansible-core 2.19.15 breaks a play only when the
   failed hosts of the current batch exceed that share of the batch, and otherwise stops the playbook only when every
   host of a batch failed (`lib/ansible/plugins/strategy/linear.py:336-350`,
   `lib/ansible/executor/playbook_executor.py:196-209, :214-215`). `stop` passes no `kolla_serial` and `destroy.yml` sets
@@ -66,15 +66,15 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
   given `kolla_container_engine`, and `cleanup-containers` accepts only `docker` or `podman`
   (`tools/cleanup-containers:4-10`). It exits with an error, before it removes anything, when `nova_libvirt` runs and
   QEMU processes are found (`:16-22`).
-- **Still holds in 2025.1: `cleanup-containers` disables the units.** For each Kolla container it disables, stops and,
+- **Still holds in 2025.2: `cleanup-containers` disables the units.** For each Kolla container it disables, stops and,
   if failed, resets `kolla-<name>-container.service`, then removes the containers, their volumes, the `/var/log/kolla`
   link and every `kolla-*-container.service` file (`tools/cleanup-containers:43-67`) [CODE].
-- **Changed in 2025.1: the inventories come from Ansible.** The role hands `ansible_inventory_sources`, joined with
+- **Since 2025.1: the inventories come from Ansible.** The role hands `ansible_inventory_sources`, joined with
   spaces, to `cleanup-host` as `kolla_ansible_inventories` (`roles/destroy/tasks/cleanup_host.yml:16`); the CLI no
   longer passes `inventories_comma_separated`. `cleanup-host` removes every entry of `/etc/kolla` except
   `passwords.yml`, `globals.yml`, `globals.d`, `kolla-build.conf`, `config`, `certificates` and the entries equal to
   one of those inventory paths (`tools/cleanup-host:65, :72-97`) [CODE]. ansible-core makes every `-i` path absolute and
-  normalised, relative to the current directory and without resolving symlinks (ansible-core 2.18.20
+  normalised, relative to the current directory and without resolving symlinks (ansible-core 2.19.15
   `lib/ansible/cli/__init__.py:445`, `lib/ansible/utils/path.py:30-62`, `lib/ansible/utils/vars.py:213-232`). So a
   relative `-i multinode` given from `/etc/kolla` now keeps `/etc/kolla/multinode`; an inventory inside a
   subdirectory of `/etc/kolla` (for example `/etc/kolla/inventory/hosts`) matches no entry, and that entry is removed.
@@ -86,7 +86,7 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
   `kolla_version` label, `tools/cleanup-images:60-63, :94`). With `--include-dev` (`destroy_include_dev`), it removes the
   dev-mode repositories under `kolla_dev_repos_directory` (`roles/destroy/defaults/main.yml:3`,
   `group_vars/all/common.yml:189`; `tools/cleanup-host:99-102`).
-- **Changed in 2025.1: `--include-dev` is a plain flag** (`action="store_true"`, `kolla_ansible/cli/commands.py:331-335,
+- **Since 2025.1: `--include-dev` is a plain flag** (`action="store_true"`, `kolla_ansible/cli/commands.py:331-335,
   :350-352`) [CODE]. The 2024.1 getopt declaration that made it look like an option taking a value is gone with the
   Bash wrapper.
 
@@ -100,7 +100,7 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
   §6](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#6-destroy-ansibledestroyyml-role-destroy-toolscleanup-)
   — `destroy` in detail: `destroy.yml`, the `destroy` role and the `tools/cleanup-*` scripts, and §6.1,
   `migrate-container-engine`
-- [Fact sheet E §11](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#11-kolla-ansible-cli) — the 2025.1 CLI
+- [Fact sheet E §11](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#11-kolla-ansible-cli) — the 2025.2 CLI
   and its confirmation guard
 - [Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does) — the row
   `stop` of the action matrix

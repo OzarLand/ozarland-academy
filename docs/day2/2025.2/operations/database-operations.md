@@ -1,6 +1,6 @@
 ---
 title: Database operations
-description: The 2025.1 mariadb-backup and mariadb-recovery command lines, what their playbooks run, and the risk item and fact-sheet sections behind them.
+description: The 2025.2 mariadb-backup and mariadb-recovery command lines, what their playbooks run, and the risk item and fact-sheet sections behind them.
 tags: [mariadb, mariadb-backup, mariadb-recovery, risk]
 impact: [recovery]
 ---
@@ -8,7 +8,7 @@ impact: [recovery]
 # Database operations
 
 The command lines of the MariaDB backup (`mariadb-backup`) and of the Galera cluster recovery (`mariadb-recovery`) in
-2025.1, with what changed since 2024.1. What the two playbooks do in detail is described in the sections listed under
+2025.2, with what changed since 2024.1. What the two playbooks do in detail is described in the sections listed under
 [Related](#related).
 
 > [!WARNING]
@@ -24,13 +24,13 @@ kolla-ansible mariadb-backup -i multinode               # full (default) or --in
 kolla-ansible mariadb-recovery -i multinode             # ONLY when the whole Galera cluster is down
 ```
 
-**Changed in 2025.1: the command names** [CODE]. The Python command line registers `mariadb-backup` and
+**Since 2025.1: the command names** [CODE]. The Python command line registers `mariadb-backup` and
 `mariadb-recovery`, with hyphens (`setup.cfg:71-72`); the 2024.1 names `mariadb_backup` and `mariadb_recovery` are not
 registered any more, so scripts and cron entries that call them must be updated. `mariadb-backup` runs
 `mariadb_backup.yml` with `kolla_action=backup` and `mariadb_backup_type` set by `--full` (default) or `--incremental`
 (`kolla_ansible/cli/commands.py:437-467`); `mariadb-recovery` runs `mariadb_recovery.yml` with `kolla_action=deploy`
 (`kolla_ansible/cli/commands.py:470-481`), and the playbook itself sets `mariadb_recover: true`
-(`mariadb_recovery.yml:12-13`). **Still holds in 2025.1:** both plays set `max_fail_percentage`, from
+(`mariadb_recovery.yml:12-13`). **Still holds in 2025.2:** both plays set `max_fail_percentage`, from
 `mariadb_backup_max_fail_percentage` or `mariadb_recovery_max_fail_percentage`, then `kolla_max_fail_percentage`, then
 100 (`mariadb_backup.yml:4-7`, `mariadb_recovery.yml:4-7`); with the default 100 nothing changes ([Write config first,
 apply in controlled batches §1.3](controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
@@ -50,7 +50,7 @@ backup schema (`mysql`) and the backup user's privileges are the same as in 2024
 (`roles/mariadb/defaults/main.yml:84`, `roles/mariadb/tasks/register.yml:52-53`,
 `roles/mariadb/tasks/register.yml:72-73`).
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 
 - **The backup reads the backup host itself.** The client in `backup.my.cnf` connects to `api_interface_address` and
   `mariadb_port` (`roles/mariadb/templates/backup.my.cnf.j2:5-6`), that is the MariaDB server of the node whose datadir
@@ -84,7 +84,7 @@ starts with `--wsrep-new-cluster` and is set primary; the others start, then the
 (`roles/mariadb/tasks/recover_cluster.yml:102-235`), and the run ends with `check.yml`
 (`roles/mariadb/tasks/recover_cluster.yml:286`). The log copy and `grastate.dat` use `container_engine_volumes_path`
 (`roles/mariadb/tasks/recover_cluster.yml:47`, `roles/mariadb/tasks/recover_cluster.yml:106`;
-`group_vars/all/common.yml:72-74`). **Changed in 2025.1:**
+`group_vars/all/common.yml:72-74`). **Since 2025.1:**
 
 - The restarts loop only over the services enabled and mapped to the host
   (`roles/mariadb/tasks/recover_cluster.yml:194`, `roles/mariadb/tasks/recover_cluster.yml:266`), so a disabled

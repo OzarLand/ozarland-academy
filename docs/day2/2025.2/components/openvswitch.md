@@ -1,6 +1,6 @@
 ---
 title: Open vSwitch
-description: Where the 2025.1 study covers Open vSwitch (role openvswitch), from what the tag runs on compute and network nodes to the vswitchd restart risk.
+description: Where the 2025.2 study covers Open vSwitch (role openvswitch), from what the tag runs on compute and network nodes to the vswitchd restart risk.
 tags: [openvswitch, upgrade, serial, images, risk, dependencies, bugs, unknowns]
 ---
 
@@ -68,13 +68,13 @@ dependencies and the evidence, what to check around a run and what stays open; t
 
 ### Before and after a run
 
-- **The order inside the role still holds in 2025.1:** config-host, config, check-containers, a flush of the handlers, then
+- **The order inside the role still holds in 2025.2:** config-host, config, check-containers, a flush of the handlers, then
   post-config (`roles/openvswitch/tasks/deploy.yml:2-11`); `reconfigure` imports that file (`reconfigure.yml:2`) and
   `upgrade` lists the same five steps itself (`upgrade.yml:2-11`) [CODE]. The handlers are, in this order,
   `Restart openvswitch-db-server container` (which notifies `Waiting for openvswitch_db service to be ready`, an
   `ovs-vsctl --no-wait show` retried 30 times with a 2 s delay) and `Restart openvswitch-vswitchd container`, both
   `recreate_or_restart_container` (`roles/openvswitch/handlers/main.yml:2-40`) [CODE]. They lost their
-  `kolla_action != "config"` guard in 2025.1; `genconfig` runs no check and no post-config, so nothing notifies them
+  `kolla_action != "config"` guard in 2025.2; `genconfig` runs no check and no post-config, so nothing notifies them
   there. A db restart does not notify the vswitchd handler (`:14-15`).
 - **Post-config runs after the flush** (`roles/openvswitch/tasks/deploy.yml:8-11`), so a change it reports notifies `Restart
   openvswitch-vswitchd container` again, and that restart runs at the end of the play [CODE]:
@@ -83,7 +83,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
     `ansible_facts.hostname`), the new `external_ids:hostname` (`openvswitch_hostname`, default `ansible_facts.fqdn`)
     and `other_config:hw-offload` (present or absent from `openvswitch_hw_offload`), on the hosts that run
     `openvswitch_vswitchd` (`roles/openvswitch/tasks/post-config.yml:3-23`, `roles/openvswitch/defaults/main.yml:105-107`) [CODE], unchanged in
-  2025.1. Whether the module reports *changed* when it adds the new key, or *ok*
+  2025.2. Whether the module reports *changed* when it adds the new key, or *ok*
     when a value is already set, is [NOT AVAILABLE]: its code is not in the studied sources (the kolla-toolbox image
     installs the `openvswitch.openvswitch` collection, `<3`, kolla `docker/kolla-toolbox/requirements.yml:13-14`).
     Nothing in the container commands sets `hostname` (`roles/openvswitch/templates/openvswitch-db-server.json.j2:2`).
@@ -92,24 +92,24 @@ dependencies and the evidence, what to check around a run and what stays open; t
     runs the `openvswitch_port` module for each bridge and interface pair of `neutron_bridge_name` and
     `neutron_external_interface`, both through `kolla_toolbox`, on network hosts and on computes when
     `computes_need_external_bridge` (`roles/openvswitch/tasks/post-config.yml:25-53`) [CODE]. Neither task has a
-  `notify`. The image script `kolla_ensure_openvswitch_configured` that 2023.1 called is gone from kolla 2025.1. Whether the modules fail on a missing
+  `notify`. The image script `kolla_ensure_openvswitch_configured` that 2023.1 called is gone from kolla 2025.2. Whether the modules fail on a missing
     interface, and what setting `fail_mode` does to an existing bridge, is [NOT AVAILABLE].
 - **Image changes and upgrade:** an OVS image change makes the check report drift on every `openvswitch` host of the
   batch, and the handlers recreate the containers there; with the default `kolla_serial` of `0` the batch is the whole
-  group (`roles/openvswitch/tasks/check-containers.yml:2-3`, `site.yml:625-638`) [CODE]. **Changed in 2025.1:**
+  group (`roles/openvswitch/tasks/check-containers.yml:2-3`, `site.yml:625-638`) [CODE]. **Since 2025.1:**
   `upgrade` and `reconfigure` always pass `kolla_serial=0` (`kolla_ansible/cli/commands.py:128-141`, `:270-283`;
   [F19](../reference/findings.md#f19)), so `ANSIBLE_SERIAL` no longer batches them; bound the recreated hosts with
   `--limit` batches, or pull the image and apply it with `deploy -e kolla_serial=<n> -t openvswitch`. Whether VM
   networking is interrupted on every compute at the same time is [NOT AVAILABLE] ([Update container images
   §4](../operations/update-container-images.md#4-risks), [R7](../risk/risk-register.md#r7)).
-- **First 2025.1 run after an upgrade from 2024.1** [CODE]: the `config.json` of both containers changes (new command,
+- **First 2025.2 run after an upgrade from 2024.1** [CODE]: the `config.json` of both containers changes (new command,
   no `config_files`), the systemd unit text changed ([F16](../reference/findings.md#f16)), and the image changes with
-  the release, so both containers are recreated by the first 2025.1 `upgrade` or `deploy`. Recreating gives them a
+  the release, so both containers are recreated by the first 2025.2 `upgrade` or `deploy`. Recreating gives them a
   fresh defaults state, so the dropped `start-ovs` entries do not trigger [F21](../reference/findings.md#f21).
 - **conf.db at start:** `kolla_start` sources the image's extend_start chain before it runs the command (kolla
   `docker/base/start.sh:21-27`). In `openvswitch-db-server` that chain creates `conf.db` if absent, then runs
   `ovsdb-tool convert` when `ovsdb-tool needs-conversion` answers `yes` (kolla
-  `docker/openvswitch/openvswitch-db-server/extend_start.sh:3-10`). **Changed in 2025.1:** no Kolla-Ansible script
+  `docker/openvswitch/openvswitch-db-server/extend_start.sh:3-10`). **Since 2025.1:** no Kolla-Ansible script
   repeats the test afterwards; the command starts `ovsdb-server` on `/var/lib/openvswitch/conf.db` directly, on the
   unix socket and on `ptcp:<ovsdb_port>:127.0.0.1` (`roles/openvswitch/templates/openvswitch-db-server.json.j2:2`)
   [CODE]. What a failed conversion does to the start is [NOT AVAILABLE].
@@ -145,8 +145,8 @@ dependencies and the evidence, what to check around a run and what stays open; t
   mapping file is still written once (`gen_config` only if the file is absent,
   `roles/ovs-dpdk/files/ovs-dpdkctl.sh:350-353`). Since 2024.1 the notify is spelled `Wait for dpdk tunnel
   ip`, like the handler (`roles/ovs-dpdk/handlers/main.yml:19, :84`), so a restart of `ovsdpdk_db` reaches it; the
-  handler still has no port (`:84-88`), and ansible-core 2.18.20 `wait_for` with neither `port` nor `path` sleeps for
-  the whole `timeout`, here 300 s (`lib/ansible/modules/wait_for.py:546-547`) [CODE]. **Changed in 2025.1:** the
+  handler still has no port (`:84-88`), and ansible-core 2.19.15 `wait_for` with neither `port` nor `path` sleeps for
+  the whole `timeout`, here 300 s (`lib/ansible/modules/wait_for.py:546-547`) [CODE]. **Since 2025.1:** the
   bridge and port mappings now take the physical network names from `neutron_physical_networks`
   (`roles/ovs-dpdk/defaults/main.yml:40-43`). See [fact sheet A
   §6](../reference/factsheets/a-infra-lb-ovn.md#6-ovs-dpdk-role).
@@ -158,7 +158,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
   whether VM network traffic stops under `kolla-ansible stop`.
 - [F22](../reference/findings.md#f22) and [What is not
   known](../troubleshooting/what-is-not-known.md#signals-the-container-runtime-and-image-start-behaviour): **changed in
-  2025.1**, both daemons run under `ovs_wrapper`, which traps TERM and QUIT but builds the `ovs-appctl` control path
+  2025.2**, both daemons run under `ovs_wrapper`, which traps TERM and QUIT but builds the `ovs-appctl` control path
   from an empty `$1`, so the daemon is not asked to exit before the wrapper does (kolla
   `docker/openvswitch/openvswitch-base/ovs_wrapper.sh:3-19`) [CODE]. How the daemons then end, and whether that
   matters for flows and `conf.db`, is [NOT AVAILABLE] ([Kolla images §2.6](../concepts/kolla-images.md#26-signals-and-pid-1));

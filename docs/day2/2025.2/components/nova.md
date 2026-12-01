@@ -1,6 +1,6 @@
 ---
 title: Nova
-description: "Where the 2025.1 study covers Nova: the new nova_metadata container, restarts limited to changed containers, unbatchable reconfigure, open points."
+description: "Where the 2025.2 study covers Nova: the new nova_metadata container, restarts limited to changed containers, unbatchable reconfigure, open points."
 tags: [nova, libvirt, reconfigure, serial, limit, one-shot, risk, dependencies, unknowns]
 ---
 
@@ -15,7 +15,7 @@ This page is the starting point for Nova, which is split into two roles: `nova` 
 [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)). `nova.yml` is the same file as in 2024.1, and
 `site.yml` imports it after the Open vSwitch and OVN plays and before the neutron play (`site.yml:625-689`) [CODE].
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 
 - **The metadata API has its own container.** The nova role defines a `nova-metadata` service: container
   `nova_metadata`, group `nova-metadata`, the nova-api image, WSGI module `nova.wsgi.metadata:application`, and the
@@ -59,14 +59,14 @@ This page is the starting point for Nova, which is split into two roles: `nova` 
   (`roles/nova/templates/nova.conf.j2:67`, `roles/nova-cell/templates/nova.conf.j2:110`); the API-level
   `www_authenticate_uri` points to the public Keystone URL (`roles/nova/templates/nova.conf.j2:114`;
   [Keystone](keystone.md)). These
-  change every Nova `nova.conf` at the first 2025.1 run ([Nova deep dive
+  change every Nova `nova.conf` at the first 2025.2 run ([Nova deep dive
   §2.3](nova-deep-dive.md#23-configuration-dependencies-inputs-that-change-novas-files)).
 - **Ceph:** the libvirt secret usage names become `ceph-ephemeral-nova` and `ceph-persistent-cinder`, and the external
   Ceph tasks no longer notify ([Nova deep dive §5](nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)).
 - **Upgrade:** `roles/nova/tasks/rolling_upgrade.yml` and `roles/nova-cell/tasks/post-config.yml` are gone; the nova
   upgrade runs config, the upgrade checks, the safety stop and check-containers (`roles/nova/tasks/upgrade.yml:1-58`)
   ([Nova deep dive §7](nova-deep-dive.md#7-upgrade-path-specifics)).
-- **Still holds in 2025.1:** the ten plays of `nova.yml` with their tags, `serial` from `kolla_serial` and
+- **Still holds in 2025.2:** the ten plays of `nova.yml` with their tags, `serial` from `kolla_serial` and
   `max_fail_percentage` (`nova.yml:29-302`, e.g. `nova.yml:140-144`); the handler order of the cell role, `nova_ssh`
   then `nova_libvirt` then `nova_compute` (`roles/nova-cell/handlers/main.yml:70-158`); the bootstrap containers
   running with `KOLLA_UPGRADE` (`roles/nova/tasks/bootstrap_service.yml:11`,
@@ -118,9 +118,9 @@ check around a run and what stays open; the two service cards follow them.
   [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows
   `nova-cell`
 - **Risks (`nova-cell`):** [R1](../risk/risk-register.md#r1)
-- **First 2025.1 run after 2024.1:** [F16](../reference/findings.md#f16) (changed systemd unit text and `ulimits`),
+- **First 2025.2 run after 2024.1:** [F16](../reference/findings.md#f16) (changed systemd unit text and `ulimits`),
   [F17](../reference/findings.md#f17) (queue settings), [F20](../reference/findings.md#f20) (`compute_id`), and the
-  row "First 2025.1 run on a compute deployed by 2024.1" of [Nova deep dive
+  row "First 2025.2 run on a compute deployed by 2024.1" of [Nova deep dive
   §2.4](nova-deep-dive.md#24-operational-dependencies-what-restarts-what)
 - **What the tag executes (`nova-bootstrap`, `nova-reload`, `nova-online-data-migrations` (with their `-api-`/`-cell-`
   variants) and `nova-refresh-scheduler-cell-cache`):** [Tags
@@ -163,7 +163,7 @@ check around a run and what stays open; the two service cards follow them.
   `nova-api` and `nova-cell`: `nova` is safe on its own "only with batching and a window; prefer `genconfig` +
   `deploy-containers --limit`", `nova-cell` "as `nova`", `nova-api` "yes; does not touch computes". Prerequisites of
   `nova`: MariaDB, RabbitMQ, memcached, Keystone, Placement, Glance, Neutron registered; of `nova-api`: as `nova`; of
-  `nova-cell`: the API DB and cell0 mapping (`nova-api`/`nova`), RabbitMQ. In 2025.1 the Nova API must also answer for
+  `nova-cell`: the API DB and cell0 mapping (`nova-api`/`nova`), RabbitMQ. In 2025.2 the Nova API must also answer for
   every compute, since `config.yml` reads the hypervisor list ([F20](../reference/findings.md#f20)).
 - **Before an upgrade from 2024.1:** add the `nova-metadata` group to the inventory (in the example inventory,
   `[nova-metadata:children]` with `nova`), and run `kolla-ansible pull` first: no task of the Nova upgrade pulls
@@ -178,9 +178,9 @@ check around a run and what stays open; the two service cards follow them.
 - [Nova deep dive §2.2](nova-deep-dive.md#22-runtime-dependencies-what-nova-needs-to-operate), runtime dependencies:
   what each Nova component requires at runtime.
 - [R1](../risk/risk-register.md#r1), precautions for any config change touching nova-compute: `genconfig` + `diff`, then
-  `deploy-containers --limit` in batches, or `deploy -e kolla_serial=N`; drain live migrations first. In 2025.1 a
+  `deploy-containers --limit` in batches, or `deploy -e kolla_serial=N`; drain live migrations first. In 2025.2 a
   nova-compute change restarts `nova_compute` only; `nova_libvirt` restarts when its own files, image or container
-  definition changed, as at the first 2025.1 run (`roles/nova-cell/tasks/check-containers.yml:2-3`; [Tags
+  definition changed, as at the first 2025.2 run (`roles/nova-cell/tasks/check-containers.yml:2-3`; [Tags
   §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)) [CODE].
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
   input entry: treat `enable_*` changes as fleet-wide changes; roll out with `--limit` batches; apply the `common` side
@@ -238,7 +238,7 @@ check around a run and what stays open; the two service cards follow them.
   which runs the schema syncs and exits (kolla `docker/nova/nova-api/extend_start.sh:16-20`,
   `docker/nova/nova-conductor/extend_start.sh:9-12`); the online data migrations run only in the upgrade-only plays
   (`nova.yml:258-302`), and the images' `KOLLA_BOOTSTRAP` branches are not reached from the nova roles.
-- [F1](../reference/findings.md#f1), "Loop-notify amplification": **no longer holds in 2025.1** [CODE]. A
+- [F1](../reference/findings.md#f1), "Loop-notify amplification": **no longer holds in 2025.2** [CODE]. A
   nova-compute-only change restarts `nova_compute` only, a scheduler-only change `nova_scheduler` only ([Tags
   §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
@@ -246,7 +246,7 @@ check around a run and what stays open; the two service cards follow them.
   stop timeout is written into each container's systemd unit (`module_utils/kolla_systemd_worker.py:33`); for
   `nova_libvirt` this matters only if libvirtd has not exited by then.
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": still holds; `-t nova` starts the one-shot containers
-  of the API and cell bootstraps, `map_cell0` and `list_cells` on `control01`, and in 2025.1 also the two version-check
+  of the API and cell bootstraps, `map_cell0` and `list_cells` on `control01`, and in 2025.2 also the two version-check
   one-shots on the first compute ([Reconfigure Nova
   §1.1](../operations/reconfigure-nova.md#11-reconfigure-nova-control-plane-and-computes)) [CODE].
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,
@@ -269,7 +269,7 @@ check around a run and what stays open; the two service cards follow them.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": Nova's bootstrap
   containers run with `KOLLA_UPGRADE` (schema sync, no online data migrations outside `upgrade`) [CODE], as in Q14
   above.
-- [F16](../reference/findings.md#f16), holds again in 2025.1: the first 2025.1 check of a Nova container whose unit
+- [F16](../reference/findings.md#f16), holds again in 2025.2: the first 2025.2 check of a Nova container whose unit
   2024.1 wrote reports drift, so on a compute `nova_compute`, `nova_libvirt` and `nova_ssh` all restart at that first
   run, each through its own check (`module_utils/kolla_systemd_worker.py:155-168`,
   `module_utils/kolla_container_worker.py:58-65`) [CODE].

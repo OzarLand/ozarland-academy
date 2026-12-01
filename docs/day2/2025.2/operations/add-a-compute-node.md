@@ -1,6 +1,6 @@
 ---
 title: Add a compute node
-description: "The three limited commands that add a compute in 2025.1, what deploy --limit touches on the new host and on the others, and the /etc/hosts caveat."
+description: "The three limited commands that add a compute in 2025.2, what deploy --limit touches on the new host and on the others, and the /etc/hosts caveat."
 tags: [nova, neutron, bootstrap-servers, pull, deploy, limit, facts, scaling]
 ---
 
@@ -8,7 +8,7 @@ tags: [nova, neutron, bootstrap-servers, pull, deploy, limit, facts, scaling]
 
 How to add a compute node with `bootstrap-servers`, `pull` and `deploy`, each with `--limit` on the new host, and what
 `deploy --limit` then touches: it creates the containers of the new compute, delegates tasks to a controller **and, new
-in 2025.1, to the first existing compute**, gathers facts for all hosts, and needs the Nova API to answer. The sources
+in 2025.2, to the first existing compute**, gathers facts for all hosts, and needs the Nova API to answer. The sources
 give no verification steps for the new compute beyond the one wait that `deploy` performs: see [§3](#3-verification).
 
 The scenario section is written for the [assumed deployment](index.md#assumed-deployment), with `compute004` as the new
@@ -30,7 +30,7 @@ kolla-ansible deploy -i multinode --limit compute004
 
 Details in [§2](#2-add-a-compute-node).
 
-- **Changed in 2025.1, the CLI:** `bootstrap-servers` is a command of the Python CLI; it runs `kolla-host.yml` with
+- **Since 2025.1, the CLI:** `bootstrap-servers` is a command of the Python CLI; it runs `kolla-host.yml` with
   `kolla_action=bootstrap-servers` (`kolla_ansible/cli/commands.py:158-170`): facts first, then the
   `openstack.kolla.baremetal` role of ansible-collection-kolla on the `baremetal` hosts of the limit
   (`kolla-host.yml:1-14`). The role installs the engine named by `kolla_container_engine` (`docker` by default):
@@ -40,15 +40,15 @@ Details in [§2](#2-add-a-compute-node).
   deployment.
 - Facts for **all** hosts are still gathered, sequentially from `compute004`: the second play of `gather-facts.yml`
   loops over `kolla_ansible_delegate_facts_hosts` (default `groups['all']`) with a delegated `setup`
-  (`gather-facts.yml:34-62`, `group_vars/all/common.yml:22`; loop items run one after another, ansible-core 2.18.20
+  (`gather-facts.yml:34-62`, `group_vars/all/common.yml:22`; loop items run one after another, ansible-core 2.19.15
   `lib/ansible/executor/task_executor.py:259-296`). Enable fact caching for large inventories: with cached facts the
   delegated `setup` is skipped (`gather-facts.yml:60-61`).
 - Discovery runs from the first compute of the batch, delegated to `nova-conductor[0]`
   (`roles/nova-cell/tasks/deploy.yml:21-40`, `roles/nova-cell/tasks/wait_discover_computes.yml:42-43, :87-90`,
   `roles/nova-cell/tasks/discover_computes.yml:21`). That host is outside the limit, but `delegate_to` works: Ansible
-  looks the delegated host up in the whole inventory [CODE ansible-core 2.18.20 `lib/ansible/vars/manager.py:520-533`].
+  looks the delegated host up in the whole inventory [CODE ansible-core 2.19.15 `lib/ansible/vars/manager.py:520-533`].
 - `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited). Still holds
-  in 2025.1: the file is written by the `openstack.kolla.etc_hosts` role, imported first by `openstack.kolla.baremetal`
+  in 2025.2: the file is written by the `openstack.kolla.etc_hosts` role, imported first by `openstack.kolla.baremetal`
   and run on the play hosts only (collection `roles/baremetal/tasks/main.yml:2-3`, `roles/etc_hosts/tasks/main.yml:2-4`,
   `roles/etc_hosts/tasks/etc-hosts.yml:25-41`; `kolla-host.yml:4-14`). Live migration with `libvirt_tls`
   (hostname-based) and RabbitMQ name resolution may need a full `bootstrap-servers` run later ([fact sheet E
@@ -70,12 +70,12 @@ task files:
   2024.1 ([Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). The number of
   task results is [NOT AVAILABLE].
-- **New in 2025.1, `compute_id`:** before the containers start, the nova-cell config step lists all hypervisors through
+- **Since 2025.1, `compute_id`:** before the containers start, the nova-cell config step lists all hypervisors through
   `kolla_toolbox` on the first conductor. A new compute is not in that list, so the step writes
   `/etc/kolla/nova-compute/compute_id` with a UUID derived from the host's node name (`hypervisor_nodename | to_uuid`),
   and `config.json` copies it to `/var/lib/nova/compute_id` (`roles/nova-cell/tasks/config.yml:53-110`, generated at
   `:104-110`; `roles/nova-cell/templates/nova-compute.json.j2:10-15`). The UUID is a name-based `uuid5` [CODE
-  ansible-core 2.18.20 `lib/ansible/plugins/filter/core.py:336-344`], so a new compute that reuses a former host's node
+  ansible-core 2.19.15 `lib/ansible/plugins/filter/core.py:336-344`], so a new compute that reuses a former host's node
   name gets the same `compute_id`. [NOT AVAILABLE] What Nova does when that id still belongs to a deleted compute node
   record; to be confirmed by the community. The list call needs the Nova API: if it fails, the new compute fails
   ([F20](../reference/findings.md#f20)).
@@ -84,7 +84,7 @@ task files:
   (`roles/nova-cell/tasks/config.yml:217-226`, `roles/nova-cell/templates/hostnqn.j2:1`); `kolla_set_configs` copies it
   to `/etc/nvme/hostnqn` (`roles/nova-cell/templates/nova-compute.json.j2:59-64`). Whether a storage backend uses it is
   [NOT AVAILABLE].
-- **New in 2025.1, the libvirt checks run on another compute:** the version and script checks start two one-shot
+- **Since 2025.1, the libvirt checks run on another compute:** the version and script checks start two one-shot
   containers from the `nova_libvirt` image, `run_once` and delegated to the first host of the `compute` group, an
   existing compute outside the limit, which must have the image or pull it
   (`roles/nova-cell/tasks/version-check.yml:2-21`, `roles/nova-cell/tasks/version-check.yml:79-98`). The current-version
@@ -151,7 +151,7 @@ task files:
 > **Outside this study.** The Academy has a page that shows these checks on a lab, with the commands and the expected
 > result of each: [Adding a compute node to a running Kolla-Ansible
 > deployment](../../../deploy/operations/adding-a-compute-node/), step 6, "Verify, then test with an instance". It is a
-> deployment pattern, status `draft`, written for 2026.1, not for 2025.1. It is a pointer, not evidence for 2025.1:
+> deployment pattern, status `draft`, written for 2026.1, not for 2025.2. It is a pointer, not evidence for 2025.2:
 > check the commands against your own release. The case of a host not mapped to a cell is explained in [No valid host
 > was found, although capacity exists](../../../runbooks/scheduling/no-valid-host-with-free-capacity/) (runbook,
 > 2026.1).

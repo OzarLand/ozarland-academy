@@ -1,6 +1,6 @@
 ---
 title: Ten things to know before a production run
-description: Ten things to know before running Kolla-Ansible 2025.1 on production, each with the section that gives the evidence.
+description: Ten things to know before running Kolla-Ansible 2025.2 on production, each with the section that gives the evidence.
 tags: [reconfigure, deploy, serial, tags, limit, images, kolla-set-configs, genconfig, handlers, haproxy, rabbitmq, risk]
 remember:
   - "<code>reconfigure</code> is <code>deploy</code> for 53 of the 54 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code> <span class=\"ev ev-code\">CODE</span>."
@@ -24,12 +24,12 @@ quiz:
   - q: "After the move from 2024.1, a <code>reconfigure</code> with no operator change restarts many containers. Which cause does <code>kolla_set_configs --check</code> not show?"
     options: ["A dropped <code>config.json</code> entry", "The changed systemd unit text"]
     answer: 1
-    explain: "The unit text is compared by <code>compare_container</code>, not by <code>kolla_set_configs --check</code>; a dropped entry is what the 2025.1 check now reports <span class=\"ev ev-code\">CODE</span>."
+    explain: "The unit text is compared by <code>compare_container</code>, not by <code>kolla_set_configs --check</code>; a dropped entry is what the 2025.2 check now reports <span class=\"ev ev-code\">CODE</span>."
 ---
 
 # Ten things to know before a production run
 
-Ten things to know before running Kolla-Ansible 2025.1 on production. Each item restates a 2025.1 page and links to
+Ten things to know before running Kolla-Ansible 2025.2 on production. Each item restates a 2025.2 page and links to
 the section that gives the evidence; the main citations are repeated here. What a lab run has not confirmed is left
 for the community to confirm.
 
@@ -50,7 +50,7 @@ for the community to confirm.
    only signal Kolla sends to a running container is a `SIGHUP` to `nova_scheduler`, which refreshes its cell cache
    (`roles/nova/tasks/refresh_scheduler_cell_cache.yml:10`). How the Podman path behaves on a real host is
    [NOT AVAILABLE].
-3. **Changed in 2025.1: only the containers that drifted restart.** The config tasks no longer notify handlers; the
+3. **Since 2025.1: only the containers that drifted restart.** The config tasks no longer notify handlers; the
    shared `service-check-containers` step compares every container of the role and notifies the restart handlers of
    the changed ones only (`roles/service-check-containers/tasks/main.yml:4-41`, the notify at `:34-41`). A nova-compute
    config change no longer restarts `nova_libvirt` and `nova_ssh` with it ([Tags
@@ -64,13 +64,13 @@ for the community to confirm.
    one node at a time with three nodes), and each RabbitMQ node is drained first
    (`roles/rabbitmq/tasks/restart_services.yml:10-20`). Every play sets `max_fail_percentage`, 100 by default
    (`site.yml:93-96`): a failed host only drops out, unless every host of a batch fails, which ends the playbook
-   (ansible-core 2.18.20 `lib/ansible/executor/playbook_executor.py:202-204`) ([Execution flow
+   (ansible-core 2.19.15 `lib/ansible/executor/playbook_executor.py:202-204`) ([Execution flow
    §5](../concepts/deployment-execution-flow.md#5-batching-serial-and-its-interaction-with-order)) [CODE].
 5. **A service tag is never just that service.** For API services it runs Keystone registration and DB sync, and it
    reaches hosts outside the service's own group through delegated steps. It does not run `common` ([Tags
    §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), [Reconfigure a single service
    §2](../operations/reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects)) [CODE]. Changed in
-   2025.1: it writes the service's HAProxy frontend file on every loadbalancer host but no longer restarts HAProxy;
+   2025.2: it writes the service's HAProxy frontend file on every loadbalancer host but no longer restarts HAProxy;
    the restart comes from the loadbalancer play's final check (`site.yml:340-345`), which runs only with `-t haproxy`,
    `-t loadbalancer`, `-t keepalived` or no tag, so the change stays pending until then
    ([F18](../reference/findings.md#f18), [R29](../risk/risk-register.md#r29)). `--skip-tags haproxy` keeps the
@@ -81,14 +81,14 @@ for the community to confirm.
    ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [Apply `common`
    changes](../operations/apply-common-changes.md)) [CODE]. Changed in 2025.1: the common config step no longer pulls
    the fluentd image.
-7. **Global settings land in per-host files, and the first 2025.1 run changes some of them everywhere.** `enable_*`,
+7. **Global settings land in per-host files, and the first 2025.2 run changes some of them everywhere.** `enable_*`,
    RabbitMQ/memcached membership and passwords end up in compute-side configs, so small central changes cause
    fleet-wide restarts ([F6](../reference/findings.md#f6), [Why a small change creates a large
    workload](../risk/small-change-large-workload.md)). On a cloud deployed by 2024.1, code changes restart containers
    whose operator config did not change ([Predict and inspect a run
    §2](../operations/predict-a-run.md#2-the-first-20251-run-on-a-cloud-deployed-by-20241)) [CODE]:
-   - **the systemd unit text** ([F16](../reference/findings.md#f16)): the 2025.1 template adds `PartOf=kolla.target`
-     (`module_utils/kolla_systemd_worker.py:27`) and the whole unit file is compared (`:155-168`), so the first 2025.1
+   - **the systemd unit text** ([F16](../reference/findings.md#f16)): the 2025.2 template adds `PartOf=kolla.target`
+     (`module_utils/kolla_systemd_worker.py:27`) and the whole unit file is compared (`:155-168`), so the first 2025.2
      check of a container whose unit 2024.1 wrote reports drift;
    - **the default ulimits**, with Docker outside the Red Hat family (`group_vars/all/common.yml:101-124`);
    - **quorum queues only** ([F17](../reference/findings.md#f17)): classic queues must be migrated before the run
@@ -96,8 +96,8 @@ for the community to confirm.
    - **with OVN, the Southbound relays**, on by default, which move the chassis ([R33](../risk/risk-register.md#r33)).
 
    In addition, every service that `kolla-ansible upgrade` has not reached still runs a 2024.1 image:
-   `openstack_release` defaults to `2025.1` (`group_vars/all.yml:795`), so a `deploy` or `reconfigure` recreates it on
-   the 2025.1 image without the role's upgrade tasks. Upgrade first, migrate the queues and list the affected
+   `openstack_release` defaults to `2025.2` (`group_vars/all.yml:795`), so a `deploy` or `reconfigure` recreates it on
+   the 2025.2 image without the role's upgrade tasks. Upgrade first, migrate the queues and list the affected
    containers ([Pre-execution checklist
    §2](../operations/pre-execution-checklist.md#2-first-20251-run-on-a-cloud-deployed-by-20241)).
 8. **`deploy` never pulls an image that is already present.** Rebuilt images under the same tag need `pull`
@@ -111,7 +111,7 @@ for the community to confirm.
    scaling](../concepts/compute-scaling-and-performance.md), [Add a compute node
    §2](../operations/add-a-compute-node.md#2-add-a-compute-node)) [CODE].
 10. **`--list-tasks` cannot predict a run.** Use `genconfig` plus `kolla_set_configs --check`, or staging ([Predict and
-    inspect a run](../operations/predict-a-run.md)). Three things to know about the 2025.1 check [CODE]
+    inspect a run](../operations/predict-a-run.md)). Three things to know about the 2025.2 check [CODE]
     ([F14](../reference/findings.md#f14)):
     - **It now compares the command too.** kolla's `set_configs.py` reports a difference when the running command
       differs from the `command` of `config.json`, so memcached's settings, all in its command, are now detected; a
@@ -127,7 +127,7 @@ for the community to confirm.
 
 - [Find it fast](find-it-fast.md) — typical operator questions and the section that answers them
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run, and before the first
-  2025.1 run on a cloud deployed by 2024.1
+  2025.2 run on a cloud deployed by 2024.1
 - [Risk register](../risk/risk-register.md) — the risks [R1–R33](../risk/risk-register.md#r1), with their precautions
 - [Technical findings](../reference/findings.md) — the headline findings, each with its evidence
   ([F18](../reference/findings.md#f18) to [F22](../reference/findings.md#f22) are new in 2025.1)

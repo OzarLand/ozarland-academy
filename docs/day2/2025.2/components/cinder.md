@@ -1,6 +1,6 @@
 ---
 title: Cinder
-description: Where the 2025.1 study covers Cinder (role cinder), from the multi-cluster Ceph layout and the 60 s stop timeout to the upgrade restarts and open points.
+description: Where the 2025.2 study covers Cinder (role cinder), from the multi-cluster Ceph layout and the 60 s stop timeout to the upgrade restarts and open points.
 tags: [cinder, reconfigure, one-shot, risk, dependencies, bugs, unknowns]
 ---
 
@@ -13,7 +13,7 @@ example inventory (`cinder-api` and `cinder-scheduler` on `cinder`, i.e. `contro
 `cinder` (`site.yml:594-609`). `iscsid` and `tgtd` are in the `iscsi` play, not under `-t cinder` ([Tags
 §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites)).
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 - **Two new prechecks can stop an upgrade with several `cinder-volume` hosts.** `kolla-ansible prechecks` now fails
   when `cinder-volume` has more than one host and `cinder_cluster_name` is empty, and when it has exactly one host and
   `cinder_cluster_name` is set (`roles/cinder/tasks/precheck.yml:90-113`); `cinder_cluster_skip_precheck` skips both
@@ -25,7 +25,7 @@ example inventory (`cinder-api` and `cinder-scheduler` on `cinder`, i.e. `contro
   the cluster is set on a running cloud is service-side: [NOT AVAILABLE], to be confirmed by the community.
 - **`cinder.conf` differs per service:** `enabled_backends` and the Ceph backend sections are now written only for
   `cinder-volume` (`roles/cinder/templates/cinder.conf.j2:27-31`, `roles/cinder/templates/cinder.conf.j2:150-170`), so
-  the first 2025.1 run changes the `cinder.conf` of `cinder-api`, `cinder-scheduler` and `cinder-backup`.
+  the first 2025.2 run changes the `cinder.conf` of `cinder-api`, `cinder-scheduler` and `cinder-backup`.
 - **Ceph: user, pool and backend name per entry:** each entry of `cinder_ceph_backends` carries `backend_name`,
   `cluster` (default `ceph_cluster`), `user` and `pool` (`roles/cinder/defaults/main.yml:275-282`); the section writes
   `volume_backend_name`, `rbd_pool`, `rbd_user` and `rbd_keyring_conf` from it
@@ -56,7 +56,7 @@ example inventory (`cinder-api` and `cinder-scheduler` on `cinder`, i.e. `contro
   (`roles/cinder/templates/cinder.conf.j2:74,83,88`; [F17](../reference/findings.md#f17)), `www_authenticate_uri` is
   `keystone_public_url` and `memcache_security_strategy` is a variable
   (`roles/cinder/templates/cinder.conf.j2:122,133`). So every cinder container restarts or is recreated on the first
-  2025.1 run.
+  2025.2 run.
 - **Backends:** Hitachi HNAS NFS is removed; Pure NVMe/TCP, Lightbits and Huawei XML files are new
   (`roles/cinder/defaults/main.yml:260-263`, `roles/cinder/tasks/config.yml:12-16`); the Swift backup driver is gone
   with the Swift role; coordination can use valkey (`roles/cinder/templates/cinder.conf.j2:269-273`).
@@ -133,12 +133,12 @@ example is keystone ([Reconfigure a single service
 - **First run after the upgrade from 2024.1** [CODE]: expect every cinder container to restart or be recreated (queue
   settings, `www_authenticate_uri`, the per-service `cinder.conf`, `/dev/shm` on `cinder_api` and `cinder_scheduler`,
   `ipc_mode: host` on `cinder_backup`, uWSGI on `cinder_api`; [F17](../reference/findings.md#f17)). A container that no
-  2025.1 run has recreated or restarted yet is also flagged by the changed systemd unit text
+  2025.2 run has recreated or restarted yet is also flagged by the changed systemd unit text
   ([F16](../reference/findings.md#f16)). Run a `deploy` or `reconfigure` after the upgrade to register the
   `block-storage` endpoints.
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:
   the cinder role itself does not target computes; enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to
-  privileged with `/dev`, so glance-api is recreated. In 2025.1 `cinder_backend_ceph` (with Cinder enabled) still makes
+  privileged with `/dev`, so glance-api is recreated. In 2025.2 `cinder_backend_ceph` (with Cinder enabled) still makes
   glance-api privileged, without `/dev` (`roles/glance/defaults/main.yml:10`,
     `roles/glance/defaults/main.yml:209-210`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `--skip-tags haproxy` when you don't
@@ -154,8 +154,8 @@ example is keystone ([Reconfigure a single service
   verification of `-t <svc> reconfigure`: before, `kolla-ansible genconfig -t <svc>`, then `kolla_set_configs --check`
   in each `<svc>` container and a diff of `/etc/kolla/haproxy/services.d/<svc>*.cfg` against the previous version;
     after, `openstack endpoint list --service <name>` is unchanged for each Keystone service the role registers; for
-  cinder in 2025.1 that is `block-storage` and the deprecated `cinderv3`, each with an `internal` and a `public`
-  endpoint (`roles/cinder/defaults/main.yml:343-356`), and the first 2025.1 deploy or reconfigure adds the
+  cinder in 2025.2 that is `block-storage` and the deprecated `cinderv3`, each with an `internal` and a `public`
+  endpoint (`roles/cinder/defaults/main.yml:343-356`), and the first 2025.2 deploy or reconfigure adds the
   `block-storage` ones. The API answers through the VIP and the container start times show which hosts restarted;
   HAProxy no longer restarts on a service tag ([F18](../reference/findings.md#f18)).
 
@@ -163,7 +163,7 @@ example is keystone ([Reconfigure a single service
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `cinder`: no
   `host`/`backend_host`/`cluster`; etcd coordination uses only the first etcd host; Ceph backup driver default without a
-  Ceph config. Checked against 2025.1 [CODE]: `cinder.conf.j2` still sets no `host` or `backend_host`, but it now sets
+  Ceph config. Checked against 2025.2 [CODE]: `cinder.conf.j2` still sets no `host` or `backend_host`, but it now sets
   `cluster` for `cinder-volume` when `cinder_cluster_name` is set, and a precheck asks for it with several
   `cinder-volume` hosts (Changed in 2025.1 above); the etcd item
   still does not hold as written: with `cinder_coordination_backend: etcd` (the default only when valkey and Redis are disabled and
@@ -174,7 +174,7 @@ example is keystone ([Reconfigure a single service
   Ceph files are written only with `cinder_backend_ceph` (`roles/cinder/tasks/config.yml:18-22`,
   `roles/cinder/templates/cinder-backup.json.j2:15-21`).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
-  finding that still does not hold in 2025.1. The role handlers pass `docker_common_options`
+  finding that still does not hold in 2025.2. The role handlers pass `docker_common_options`
   (`roles/cinder/handlers/main.yml:7-9`), which carries `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and
   `client_timeout` (120 s) (`group_vars/all/common.yml:37`, `group_vars/all/common.yml:55`, `group_vars/all/common.yml:58-69`), and the
   container's systemd unit stops it with `<engine> stop <name> -t <graceful_timeout>`
@@ -189,7 +189,7 @@ example is keystone ([Reconfigure a single service
   cinder-backup restart; upgrade restarts every cinder-volume and cinder-backup at once; oddity: backup driver vs. ceph
   files; multipath is never configured; compute-host touchpoints; external Ceph needs cinder-volume and cinder-backup
   hosts in the `storage` group; the sanity check (if enabled) creates a 1 GB volume on every deploy/reconfigure.
-    Checked against 2025.1 [CODE]:
+    Checked against 2025.2 [CODE]:
   - the upgrade still restarts every cinder container of the play at once (handlers; `upgrade` always runs with
     `kolla_serial=0`, [F19](../reference/findings.md#f19)), and then a second time. `upgrade.yml` renders the config on
     the first `cinder-api` host, runs the `db sync` bootstrap, renders the config everywhere, checks the containers,
@@ -213,7 +213,7 @@ example is keystone ([Reconfigure a single service
   "NOT AVAILABLE list", items 5 to 7: NOT AVAILABLE: whether cinder-backup works with default
   `cinder_backup_driver=ceph` and `cinder_backend_ceph=no`; whether the volumes owned by one of several RBD
   cinder-volume nodes can still be managed while that node is down, and what state an in-flight create-from-image is in
-  after a cinder-volume restart; Cinder RPC pinning after `kolla-ansible upgrade`. In 2025.1 the role still restarts all
+  after a cinder-volume restart; Cinder RPC pinning after `kolla-ansible upgrade`. In 2025.2 the role still restarts all
   cinder services after an upgrade to remove the RPC version pin (`roles/cinder/tasks/reload.yml:2`); whether the pin
   is in fact lifted is service-side behaviour: [NOT AVAILABLE].
 - Multi-cluster Ceph: what Cinder does with several RBD backends on different clusters, and whether Nova can attach a
@@ -260,9 +260,9 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
   service such as cinder, with the risks and the verification
 - [iscsid / tgtd](iscsi.md) — the `iscsi` role, on which cinder-volume (LVM) depends
 - [Glance](glance.md) — enabling the cinder iSCSI/LVM or Ceph backend recreates glance-api; Glance has the same
-  per-cluster Ceph layout, with the user per backend in 2025.1
+  per-cluster Ceph layout, with the user per backend in 2025.2
 - [Nova](nova.md) — Nova needs Cinder for volume-backed boots
-- [RabbitMQ](rabbitmq.md) — the queue settings, always on in 2025.1, that change `cinder.conf`
+- [RabbitMQ](rabbitmq.md) — the queue settings, always on in 2025.2, that change `cinder.conf`
   ([F17](../reference/findings.md#f17))
 - [R24](../risk/risk-register.md#r24) — cinder-volume copies are among the in-flight work killed 60 s
   (`docker_graceful_timeout`) after SIGTERM

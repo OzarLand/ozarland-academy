@@ -1,6 +1,6 @@
 ---
 title: Memcached
-description: Where the 2025.1 study covers memcached (role memcached, two tags), from the membership risk and its command-only settings to dependencies and open points.
+description: Where the 2025.2 study covers memcached (role memcached, two tags), from the membership risk and its command-only settings to dependencies and open points.
 tags: [memcached, kolla-set-configs, inventory, risk, dependencies, bugs, unknowns]
 ---
 
@@ -10,7 +10,7 @@ This page is the starting point for memcached, the `memcached` role: one contain
 the example inventory (`inventory/multinode:116-117`), selected by the tags `memcached` and `memcache`
 (`site.yml:438-450`). As in 2024.1, no role has a `common` dependency: `common` is its own play, tagged `common` only
 (`site.yml:88-103`), and no role under `ansible/roles/` has a `meta/` directory, so memcached is not an exception
-([Tags §1](../risk/tags.md#1-where-tags-are-defined), row "Role-level tags") [CODE]. **Changed in 2025.1** [CODE]: the config task notifies no handler any more and the container check is the shared
+([Tags §1](../risk/tags.md#1-where-tags-are-defined), row "Role-level tags") [CODE]. **Since 2025.1** [CODE]: the config task notifies no handler any more and the container check is the shared
 `service-check-containers` role (below); the image name takes `docker_image_name_prefix`
 (`roles/memcached/defaults/main.yml:27`); `check.yml` runs the `service-check` role of `kolla-ansible check`
 (`roles/memcached/tasks/check.yml:2-4`). The lists below say where the study covers how
@@ -36,7 +36,7 @@ service card follows them.
 - **Sequence** [CODE]: `deploy` and `reconfigure` run `config.yml` (config directory and `config.json`) then
   `check-containers.yml`, with no flush, so the restart handler runs at the end of the play
   (`roles/memcached/tasks/deploy.yml:2-4`, `reconfigure.yml:2`); `upgrade` runs the same two files
-  (`roles/memcached/tasks/upgrade.yml:2-4`). **Changed in 2025.1:** the `config.json` task notifies nothing (`roles/memcached/tasks/config.yml:13-23`);
+  (`roles/memcached/tasks/upgrade.yml:2-4`). **Since 2025.1:** the `config.json` task notifies nothing (`roles/memcached/tasks/config.yml:13-23`);
   `check-containers.yml` imports `service-check-containers` (`roles/memcached/tasks/check-containers.yml:2-3`), which
   notifies `Restart memcached container` only when `compare_container` reports the container changed. The handler
   has no `kolla_action != "config"` guard any more (`roles/memcached/handlers/main.yml:2-13`).
@@ -69,7 +69,7 @@ service card follows them.
   `config.json`, and its `config_files` list is empty: listen address `api_interface_address`, `memcached_port`,
   `memcached_connection_limit` and `memcached_max_memory` (`roles/memcached/templates/memcached.json.j2:1-4`; defaults
   `roles/memcached/defaults/main.yml:54-57`, `group_vars/all/memcached.yml:9`). In 2024.1 `kolla_set_configs --check` saw none
-  of them. **Changed in 2025.1:** it compares the `command` of `config.json` with the command saved in `/run_command`
+  of them. **Since 2025.1:** it compares the `command` of `config.json` with the command saved in `/run_command`
   when the container started (kolla `docker/base/set_configs.py:580-586`, [F14](../reference/findings.md#f14),
   [Kolla images §3.1](../concepts/kolla-images.md#31-what-is-compared)). What follows for a change of one of these
   settings:
@@ -77,7 +77,7 @@ service card follows them.
      notifies `Restart memcached container`. The restart runs `kolla_set_configs` again, which writes the new
      `command` to `/run_command`, and `kolla_start` executes it ([Kolla images
      §2.2](../concepts/kolla-images.md#22-kolla_start-step-by-step)).
-  2. **Changed in 2025.1:** after a separate `genconfig` (`kolla_action=config`), the next `deploy-containers`,
+  2. **Since 2025.1:** after a separate `genconfig` (`kolla_action=config`), the next `deploy-containers`,
      `deploy` or `reconfigure` detects the change the same way and restarts the container. In 2024.1 the change
      applied only at the next restart for another reason ([Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences),
      item 1; [Predict and inspect a run](../operations/predict-a-run.md), row "See what will restart").
@@ -86,15 +86,15 @@ service card follows them.
      `module_utils/kolla_container_worker.py:58-89`), plus the systemd unit text. The healthcheck is
      `healthcheck_listen memcached <memcached_port>` (`roles/memcached/defaults/main.yml:36-43`), so a port change also
      changes a compared parameter.
-- **First 2025.1 check of a container that 2024.1 created** [CODE]: the systemd unit text changed again
-  ([F16](../reference/findings.md#f16)), so a memcached container that no 2025.1 run has recreated or restarted yet is
-  restarted at its first 2025.1 `deploy`/`reconfigure` (recreated with Docker on Debian or Ubuntu, for the new default
+- **First 2025.2 check of a container that 2024.1 created** [CODE]: the systemd unit text changed again
+  ([F16](../reference/findings.md#f16)), so a memcached container that no 2025.2 run has recreated or restarted yet is
+  restarted at its first 2025.2 `deploy`/`reconfigure` (recreated with Docker on Debian or Ubuntu, for the new default
   `nofile` ulimit), on all memcached hosts at once (the play's `serial`, below).
 
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `kolla images`, and
-  [F14](../reference/findings.md#f14): **narrower in 2025.1**, the command is now compared, so memcached's settings
+  [F14](../reference/findings.md#f14): **narrower in 2025.2**, the command is now compared, so memcached's settings
   are detected; only a `permissions`-only change of `config.json` is still missed [CODE].
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files [CODE].
@@ -103,7 +103,7 @@ service card follows them.
   "memcached": the sources do not establish whether cached tokens are lost when the membership changes or the container
   restarts, and the effect on auth latency and Horizon sessions.
 - [fact sheet A §3.8](../reference/factsheets/a-infra-lb-ovn.md#38-operationally-notable), "Operationally notable", four
-  items. Checked against 2025.1 [CODE]: all memcached instances restart at once (the play's `serial` is `kolla_serial`,
+  items. Checked against 2025.2 [CODE]: all memcached instances restart at once (the play's `serial` is `kolla_serial`,
   default `0`, `site.yml:443`; the play's new `max_fail_percentage` defaults to 100, `site.yml:444-447`, and so never
   stops it early); adding or removing a memcached host is expensive (27 roles loop over `groups['memcached']` in their
   templates or defaults, [R4](../risk/risk-register.md#r4)); tag aliases differ: only `-t memcached` selects the

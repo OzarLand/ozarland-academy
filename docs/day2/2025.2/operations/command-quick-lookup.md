@@ -1,19 +1,19 @@
 ---
 title: Command quick lookup by tag
-description: "In 2025.1, one row per command and tag, with the hosts touched, the containers that can restart, the one-shot containers and what scales the work."
+description: "In 2025.2, one row per command and tag, with the hosts touched, the containers that can restart, the one-shot containers and what scales the work."
 tags: [tags, reconfigure, deploy-containers, genconfig, pull, one-shot, keystone, glance, placement, nova, neutron, openvswitch, haproxy, letsencrypt, chrony, common, mariadb, rabbitmq, etcd]
 impact: [restarts-on-drift, writes-config, pulls-images]
 ---
 
 # Command quick lookup by tag
 
-One row per command: the hosts it touches with the 2025.1 `multinode` example inventory, the containers that can
+One row per command: the hosts it touches with the 2025.2 `multinode` example inventory, the containers that can
 restart, the one-shot containers it runs and what scales its work. Fifteen rows are `-t <tag> reconfigure` (the
-`-t chrony` row is kept to record that the tag still selects nothing in 2025.1); the last four are `reconfigure` without
-a tag, `deploy-containers`, `genconfig` and `pull`. Each row is checked against the 2025.1 code;
+`-t chrony` row is kept to record that the tag still selects nothing in 2025.2); the last four are `reconfigure` without
+a tag, `deploy-containers`, `genconfig` and `pull`. Each row is checked against the 2025.2 code;
 [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) gives the full detail.
 
-**Changed in 2025.1, for every row** [CODE]:
+**Since 2025.1, for every row** [CODE]:
 - A restart now needs the container itself to have drifted: the shared `service-check-containers` step notifies only
   the containers it found changed, and loop-notify is gone ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)).
 - A service tag no longer restarts `haproxy`: the loadbalancer play's final `check-containers` step
@@ -25,9 +25,9 @@ a tag, `deploy-containers`, `genconfig` and `pull`. Each row is checked against 
   with `-e kolla_serial=N`, which runs the same tasks
   ([Write config first, apply in controlled batches](controlled-batches.md)).
 
-Still holds in 2025.1: no row brings the `common` containers along except `-t common` and `reconfigure` without a tag.
+Still holds in 2025.2: no row brings the `common` containers along except `-t common` and `reconfigure` without a tag.
 `common` is a play of its own, tagged `common` (`site.yml:88-103`), and no role declares a dependency (there is no
-`roles/*/meta` directory in 2025.1). "haproxy" below is the `loadbalancer` group (the `network` hosts in `multinode`,
+`roles/*/meta` directory in 2025.2). "haproxy" below is the `loadbalancer` group (the `network` hosts in `multinode`,
 `inventory/multinode:84-85`), reached through the per-service `include_role … tasks_from: loadbalancer` of the
 loadbalancer play, which runs only with `enable_haproxy` and for `deploy`, `reconfigure`, `upgrade` and `config`
 (`site.yml:105-327`, condition at `:325-327`). Every play carries `max_fail_percentage`, default 100, which does not
@@ -51,13 +51,13 @@ hosts and tasks a run covers; no run was timed, so durations themselves are [NOT
 | `-t nova reconfigure` | haproxy, control, **all computes** | the nova containers that drifted, `nova_libvirt` included; not haproxy | 6 runs (those of `nova-api` and `nova-cell` below) when cell0 and the cell are unchanged | number of computes |
 | `-t nova-api reconfigure` | haproxy, control (`nova.yml:29-65, :103-122, :152-172`) | nova-api, scheduler (super-conductor only with `enable_cells`); not haproxy | 3: API DB sync (`roles/nova/tasks/bootstrap.yml:56`, `bootstrap_service.yml:2-21`), `map_cell0` and a `list_cells` for cell0 (`map_cell0.yml:3-30`; `roles/nova-cell/tasks/get_cell_settings.yml:2-21`); `update_cell` for cell0 and a second API DB sync only on change (`map_cell0.yml:32-67`) | small |
 | `-t nova-cell reconfigure` | haproxy (console-proxy frontends, `site.yml:285-291`), control (conductor, consoles), **all computes** (`nova.yml:125-147`) | conductor, consoles, compute, libvirt, ssh, each only if it drifted; not haproxy | 3: cell DB sync (`roles/nova-cell/tasks/bootstrap_service.yml:2-21`), `list_cells` ×2: cell lookup (`create_cells.yml:2-4`) and discovery (`discover_computes.yml:4-5`, once per batch that holds computes, `wait_discover_computes.yml:87-90`); `create_cell`/`update_cell` only when the cell is missing or its URLs changed (`create_cells.yml:6-55`); `discover_hosts` itself is an `exec` into `nova_conductor` (`discover_computes.yml:14-18`) | number of computes |
-| `-t neutron reconfigure` | haproxy, control, network, **all computes** (play hosts include `compute` and `manila-share`, `site.yml:689-711`) | server and the agents that drifted; not haproxy | `bootstrap_neutron` (`neutron-db-manage upgrade head` for neutron and each enabled subproject). Still holds in 2025.1: it runs on every deploy **and reconfigure**, whatever `neutron_enable_rolling_upgrade` (`roles/neutron/tasks/reconfigure.yml:2`, `deploy.yml:20`, `bootstrap.yml:40`, `bootstrap_service.yml:2-21`, no `when`) | number of computes |
+| `-t neutron reconfigure` | haproxy, control, network, **all computes** (play hosts include `compute` and `manila-share`, `site.yml:689-711`) | server and the agents that drifted; not haproxy | `bootstrap_neutron` (`neutron-db-manage upgrade head` for neutron and each enabled subproject). Still holds in 2025.2: it runs on every deploy **and reconfigure**, whatever `neutron_enable_rolling_upgrade` (`roles/neutron/tasks/reconfigure.yml:2`, `deploy.yml:20`, `bootstrap.yml:40`, `bootstrap_service.yml:2-21`, no `when`) | number of computes |
 | `-t openvswitch reconfigure` | network, **all computes** (`openvswitch` group, `inventory/multinode:105-108`; play `site.yml:625-638`, only while `enable_ovs_dpdk` is off) | openvswitch_db/vswitchd (`roles/openvswitch/handlers/main.yml:2-41`); a changed `system-id`, `hostname` or `hw-offload` restarts vswitchd (`roles/openvswitch/tasks/post-config.yml:22-23`) | – | number of computes |
 | `-t haproxy reconfigure` | haproxy (`site.yml:131-146`); also applies the frontend files that earlier `-t <svc>` runs wrote (`site.yml:340-345`) | haproxy, keepalived, proxysql when enabled (backup hosts before the master, `roles/loadbalancer/handlers/main.yml:36-320`); haproxy_ssh with `enable_letsencrypt` (`roles/loadbalancer/defaults/main.yml:29-36`, `handlers/main.yml:333-347`) | – | small |
 | `-t letsencrypt reconfigure` | only with `enable_letsencrypt` (default `"no"`, `group_vars/all/letsencrypt.yml:2`): haproxy (letsencrypt include, `site.yml:234-238`) and the `letsencrypt` group, a child of `loadbalancer` (`inventory/multinode:189-190`; play `site.yml:364-376`) | letsencrypt_webserver, letsencrypt_lego (`roles/letsencrypt/handlers/main.yml`), not haproxy, and not haproxy_ssh, which belongs to the loadbalancer play | – (`roles/letsencrypt/tasks/deploy.yml:2-7`) | small |
-| `-t chrony reconfigure` | none: still no `chrony` role or play in 2025.1 (only the `always`-tagged plays run) | – | – | – |
+| `-t chrony reconfigure` | none: still no `chrony` role or play in 2025.2 (only the `always`-tagged plays run) | – | – | – |
 | `-t common reconfigure` | **all hosts** of the `common` group (`site.yml:88-103`; `inventory/multinode:49-54, :202-212`) | fluentd, cron, kolla_toolbox, each only if it drifted (`roles/common/tasks/check-containers.yml:2-3`, the shared `service-check-containers` step) | –; changed in 2025.1: no fluentd image pull any more (`roles/common/tasks/config.yml` has no `ensure_image` task) | number of hosts |
-| `-t mariadb reconfigure` | haproxy, mariadb | mariadb (restart play with `serial: "33%"`: one host per batch with 3 nodes, `mariadb.yml:18-34`; ansible-core 2.18.20 `lib/ansible/utils/helpers.py:30`), clustercheck only when `mariadb_loadbalancer` is `haproxy` (`roles/mariadb/defaults/main.yml:132`; changed in 2025.1: the default is `proxysql`, because `enable_proxysql` is `yes`, `group_vars/all.yml:554,958`); not haproxy | – | Galera sync |
+| `-t mariadb reconfigure` | haproxy, mariadb | mariadb (restart play with `serial: "33%"`: one host per batch with 3 nodes, `mariadb.yml:18-34`; ansible-core 2.19.15 `lib/ansible/utils/helpers.py:30`), clustercheck only when `mariadb_loadbalancer` is `haproxy` (`roles/mariadb/defaults/main.yml:132`; changed in 2025.1: the default is `proxysql`, because `enable_proxysql` is `yes`, `group_vars/all.yml:554,958`); not haproxy | – | Galera sync |
 | `-t rabbitmq reconfigure` | haproxy, rabbitmq (no outward RabbitMQ any more: `rabbitmq.yml:3-70` has three plays) | rabbitmq one by one (`serial: "33%"`, each node put in maintenance mode first when the cluster has more than one node: `rabbitmq.yml:30-49`, `roles/rabbitmq/tasks/restart_services.yml:10-27`); not haproxy | `rabbitmq_version_check` on the first RabbitMQ host when the container exists (`roles/rabbitmq/tasks/deploy.yml:2`, `version-check.yml:19-37, :76-79`); `rabbitmq_bootstrap` only for a new volume (`bootstrap.yml:10-26`) | broker start |
 | `-t etcd reconfigure` | only with `enable_etcd` (default `"no"`, `group_vars/all/etcd.yml:2`): haproxy (etcd include, `site.yml:189-193`), `etcd` hosts (control, `inventory/multinode:62-63`; play `site.yml:520-531`, no `serial`) | etcd: non-leaders in `% 4` waves, then the leader (`roles/etcd/handlers/main.yml:38-62`); not batched by `kolla_serial`; not haproxy | –; a new cluster or a member without a volume is bootstrapped by starting the `etcd` container itself (`roles/etcd/tasks/bootstrap.yml:9-25`, `bootstrap_cluster.yml:2-14`) | cluster size |
 | `reconfigure` (no tag) | all, all at once (`kolla_serial=0`) | everything that drifted, haproxy included | db sync of every enabled service, neutron included (see the neutron row), the 6 nova runs, `rabbitmq_version_check` | number of hosts × tasks |

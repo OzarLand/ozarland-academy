@@ -1,6 +1,6 @@
 ---
 title: Components
-description: One page per component of the 2025.1 study, with its role, tags, containers and node types, plus the pages on component dependencies and on Nova in depth.
+description: One page per component of the 2025.2 study, with its role, tags, containers and node types, plus the pages on component dependencies and on Nova in depth.
 tags: [keystone, glance, placement, nova, neutron, cinder, horizon, heat, barbican, octavia, swift, manila, mariadb, rabbitmq, memcached, haproxy, keepalived, loadbalancer, proxysql, letsencrypt, valkey, fluentd, cron, kolla-toolbox, openvswitch, ovn, chrony, iscsi, inventory, tags]
 ---
 
@@ -14,7 +14,7 @@ dependencies](dependencies.md) and [Nova deep dive](nova-deep-dive.md).
 <img src="../assets/images/S3-components.webp" width="1536" height="1024" loading="lazy" alt="LUMO, Ilyan and Noor, in a wheelchair and holding a brass inventory frame, look at two workbenches set with distinct models and brass instruments.">
 
 One row per service card. The columns "Role and tag", "Containers" and "Runs on" restate the card; "Runs on" is the
-card row "Node types running its containers", read with the 2025.1 example `multinode` inventory ([How to read a
+card row "Node types running its containers", read with the 2025.2 example `multinode` inventory ([How to read a
 service card](#how-to-read-a-service-card)). Two cards leave a row empty, and their rows below are read from the code
 instead [CODE]:
 
@@ -23,7 +23,7 @@ instead [CODE]:
   `rabbitmq` at `rabbitmq.yml:21`). Their plays are in `mariadb.yml` and `rabbitmq.yml`, imported at `site.yml:436`
   and `site.yml:518`, and the `mariadb` and `rabbitmq` groups are children of `control` (`inventory/multinode:87-91`).
 
-Chrony has no card: still no `chrony` role in 2025.1 (no `roles/chrony` directory, no chrony play in `site.yml`).
+Chrony has no card: still no `chrony` role in 2025.2 (no `roles/chrony` directory, no chrony play in `site.yml`).
 
 ## OpenStack services
 
@@ -54,7 +54,7 @@ Chrony has no card: still no `chrony` role in 2025.1 (no `roles/chrony` director
 | [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`, tag `common` (its own play, `site.yml:88-103`; no other play runs it) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
 | [Open vSwitch](openvswitch.md) | role `openvswitch`, tag `openvswitch` | `openvswitch_db`, `openvswitch_vswitchd` | compute, network |
 | [OVN](ovn.md) | roles `ovn-controller` (tags `ovn`, `ovn-controller`) and `ovn-db` (tags `ovn`, `ovn-db`) | `ovn_controller`, `ovn_northd`, `ovn_nb_db`, `ovn_sb_db`, `ovn_sb_db_relay` (new in 2025.1) | compute, control, network |
-| [Chrony](chrony.md) | none in 2025.1: no `roles/chrony`, no chrony play in `site.yml` | – | – |
+| [Chrony](chrony.md) | none in 2025.2: no `roles/chrony`, no chrony play in `site.yml` | – | – |
 | [iscsid / tgtd](iscsi.md) | role `iscsi`, tag `iscsi` | `iscsid`, `tgtd` | compute, control, storage |
 
 ## Across components
@@ -102,14 +102,14 @@ traced instead.
 ## How to read a service card
 
 For each core service: Kolla role, play in `site.yml`, tags, task flow for `deploy`/`reconfigure`, templates, handlers,
-key variables, and the node types its play touches with the 2025.1 example `multinode` inventory. "Play hosts" = every
+key variables, and the node types its play touches with the 2025.2 example `multinode` inventory. "Play hosts" = every
 host matched by the play's host patterns (before `enable_*` filtering). "Container hosts" = hosts where at least one
 container of the role is placed (group-based placement; `host_in_groups` expressions are summarised by their groups).
 
 In the cards, "Play hosts" is the row "Node types in play (example inventory)" and "Container hosts" is the row "Node
 types running its containers". There are 21 cards on 19 of the 21 component pages: the [Nova](nova.md) page has one for
 the role `nova` and one for the role `nova-cell`, the [OVN](ovn.md) page one for `ovn-controller` and one for `ovn-db`,
-and the [Chrony](chrony.md) and [Swift](swift.md) pages have none. The cards are generated from the 2025.1 tree by
+and the [Chrony](chrony.md) and [Swift](swift.md) pages have none. The cards are generated from the 2025.2 tree by
 [tools/service_cards.py](https://github.com/OzarLand/ozarland-academy/blob/main/tools/service_cards.py); a row
 the tool cannot resolve shows "–" (see the introduction for the cards concerned).
 

@@ -1,6 +1,6 @@
 ---
 title: Reconfigure Nova
-description: "What -t nova reconfigure runs in 2025.1 on controllers and every compute, which changes restart which Nova container, how to batch it, checks."
+description: "What -t nova reconfigure runs in 2025.2 on controllers and every compute, which changes restart which Nova container, how to batch it, checks."
 tags: [nova, libvirt, reconfigure, genconfig, serial, one-shot, kolla-set-configs, max-fail-percentage]
 impact: [restarts-on-drift]
 ---
@@ -9,7 +9,7 @@ impact: [restarts-on-drift]
 
 What `kolla-ansible -t nova reconfigure` does on the loadbalancer hosts, on the controllers and on every compute, with
 the two narrower commands `-t nova-api reconfigure` (only the Nova control plane, no compute impact) and
-`-t nova-cell reconfigure` (only the cell part: conductors, consoles, computes), and the batched form, which in 2025.1
+`-t nova-cell reconfigure` (only the cell part: conductors, consoles, computes), and the batched form, which in 2025.2
 is a `deploy`.
 
 The scenario sections are written for the [assumed deployment](index.md#assumed-deployment); the page uses the
@@ -21,18 +21,18 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 > **Key answers**
 >
 > - **`-t nova reconfigure` ([§2 to §6](#2-execution-sequence-kolla-ansible--t-nova-reconfigure)):** every compute runs
->   the tasks, all computes in one batch. Restarts happen only where drift is detected, and in 2025.1 only for the
+>   the tasks, all computes in one batch. Restarts happen only where drift is detected, and in 2025.2 only for the
 >   container that drifted: a `nova_compute` change no longer restarts `nova_libvirt` and `nova_ssh`
 >   ([§4](#4-are-all-compute-nodes-affected-does-nova-compute-restart-on-every-compute)). Whether running VMs survive a
 >   `nova_libvirt` restart is [NOT AVAILABLE] ([§5](#5-running-vms-live-migration-scheduling)).
-> - **Changed in 2025.1: `reconfigure` cannot be batched.** It always runs with `kolla_serial=0`; use
+> - **Since 2025.1: `reconfigure` cannot be batched.** It always runs with `kolla_serial=0`; use
 >   `deploy -t nova -e kolla_serial=N` ([§1.4](#14-a-batched-run-deploy-with-kolla_serial);
 >   [F19](../reference/findings.md#f19)).
-> - **First 2025.1 run after 2024.1:** expect drift on every Nova container, computes included: the systemd unit text
+> - **First 2025.2 run after 2024.1:** expect drift on every Nova container, computes included: the systemd unit text
 >   changed ([F16](../reference/findings.md#f16)), the queue and catalog settings of `nova.conf` changed
 >   ([F17](../reference/findings.md#f17)), `nova_compute` gets a `compute_id` file and `nova_libvirt` a new command and
 >   new libvirt settings ([§3](#3-what-changes-per-type-of-change-code)).
-> - **New in 2025.1, every run needs the Nova API:** each compute reads the hypervisor list through the first conductor,
+> - **Since 2025.1, every run needs the Nova API:** each compute reads the hypervisor list through the first conductor,
 >   in `genconfig` too ([F20](../reference/findings.md#f20)).
 > - **Nova without touching computes:** `-t nova-api reconfigure`
 >   ([§1.2](#12-reconfigure-only-the-nova-control-plane-no-compute-impact)).
@@ -54,7 +54,7 @@ kolla-ansible reconfigure -i multinode -t nova
 - **Scope:**
   - loadbalancer play: the nova and nova-cell frontend includes (`site.yml:278-291`, inside a block that runs for
     `deploy`, `reconfigure`, `upgrade` and `config` when `enable_haproxy` is set, `site.yml:346-348`). **Changed in
-    2025.1:** they write `services.d/nova*.cfg` but HAProxy is not restarted under `-t nova`; the final
+    2025.2:** they write `services.d/nova*.cfg` but HAProxy is not restarted under `-t nova`; the final
     `check-containers` include of the loadbalancer play carries only its own play tags
     ([F18](../reference/findings.md#f18));
   - the 10 nova plays (`nova.yml:29-302`), the nova-cell play on **every compute** (`nova.yml:125-147`);
@@ -64,7 +64,7 @@ kolla-ansible reconfigure -i multinode -t nova
   [CODE, when cell0 is mapped with an unchanged connection and the cell is unchanged:
   `roles/nova/tasks/bootstrap.yml:55-58`, `roles/nova/tasks/map_cell0.yml:2-30`,
   `roles/nova-cell/tasks/bootstrap.yml:39-45`, `roles/nova-cell/tasks/create_cells.yml:2-4`,
-  `roles/nova-cell/tasks/discover_computes.yml:4-18`, `roles/nova/tasks/deploy.yml:1`]. **New in 2025.1:** two
+  `roles/nova-cell/tasks/discover_computes.yml:4-18`, `roles/nova/tasks/deploy.yml:1`]. **Since 2025.1:** two
   one-shots from the new `nova_libvirt` image on the first compute (`libvirt_version_check`,
   `nova_libvirt_script_check`, `roles/nova-cell/tasks/version-check.yml:2-21`,
   `roles/nova-cell/tasks/version-check.yml:79-98`), and a hypervisor list through `kolla_toolbox` on the first conductor
@@ -77,7 +77,7 @@ kolla-ansible reconfigure -i multinode -t nova
 - **Failures:** seven of the ten plays set `max_fail_percentage` (default 100, which never stops a play early); the
   cell DB bootstrap play and the two online-data-migration plays set `any_errors_fatal: true` instead
   (`nova.yml:40-43`, `nova.yml:79`, `nova.yml:141-144`, `nova.yml:269-270`, `nova.yml:294-295`) [CODE]. **New in
-  2025.1:** the libvirt version check fails the run when the new `nova_libvirt` image carries an older libvirt than
+  2025.2:** the libvirt version check fails the run when the new `nova_libvirt` image carries an older libvirt than
   the running container, and the script check fails it when the image lacks `kolla_nova_libvirt_start`
   (`roles/nova-cell/tasks/version-check.yml:58-73`, `roles/nova-cell/tasks/version-check.yml:100-116`).
 
@@ -155,7 +155,7 @@ sequenceDiagram
   Note over CT,CP: Plays 6-10 — skipped (upgrade only)
 ```
 
-Read from the 2025.1 code [CODE]: the loadbalancer includes render the frontends without notifying
+Read from the 2025.2 code [CODE]: the loadbalancer includes render the frontends without notifying
 (`roles/nova/tasks/loadbalancer.yml:2-7`, `roles/haproxy-config/tasks/main.yml:2-21`); play 1 (`nova.yml:29-65`;
 `roles/nova/tasks/bootstrap.yml:2-56`, `roles/nova/tasks/map_cell0.yml:2-67`); play 2 (`nova.yml:67-100`;
 `roles/nova-cell/tasks/bootstrap.yml:2-43`, `roles/nova-cell/tasks/create_cells.yml:2-55`); play 3
@@ -172,7 +172,7 @@ Read from the 2025.1 code [CODE]: the loadbalancer includes render the frontends
 | Change | Files rewritten | Restarted on controllers | Restarted on **every compute** | Source |
 |---|---|---|---|---|
 | none | – | none unless a container check reports a change | none unless a container check reports a change | the config tasks of both roles no longer notify; `service-check-containers` notifies only the containers whose `compare_container` reported a change: a missing container, a differing compared parameter, a `kolla_set_configs --check` exit 1/137 or Docker client error, or a missing or different systemd unit file (`roles/service-check-containers/tasks/main.yml:4-41`, `module_utils/kolla_container_worker.py:58-65`, `module_utils/kolla_docker_worker.py:146-181`, `module_utils/kolla_systemd_worker.py:155-168`; [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)); [NOT AVAILABLE] whether every task reports unchanged on an unchanged cloud, and a config file that disappears from `config.json` makes the check report a change on every run ([F21](../reference/findings.md#f21)) |
-| first 2025.1 run after 2024.1, no operator change (new in 2025.1) | `nova.conf` of every nova service (queue manager, transient quorum and stream options; `catalog_info = block-storage::internalURL`; on the API side `www_authenticate_uri` to the public URL); `nova-compute/config.json` and the new `compute_id`; `nova-libvirt/config.json` (new command), `qemu.conf` (`stdio_handler = "logd"`), `libvirtd.conf` (`max_workers`, `max_client_requests`); uWSGI files for `nova_api`; with Ceph, the libvirt secret XML | every nova container (unit text, `nova.conf`); `nova_metadata` is created where the group exists | **nova_compute, nova_libvirt, nova_ssh**, each through its own check | unit text: [F16](../reference/findings.md#f16) (`module_utils/kolla_systemd_worker.py:20-40`, `:155-168`); queues: [F17](../reference/findings.md#f17) (`roles/nova/templates/nova.conf.j2:141-157`, `roles/nova-cell/templates/nova.conf.j2:173-188`); catalog: `roles/nova-cell/templates/nova.conf.j2:110`, `roles/nova/templates/nova.conf.j2:67`; `compute_id`: [F20](../reference/findings.md#f20) (`roles/nova-cell/tasks/config.yml:53-110`, `roles/nova-cell/templates/nova-compute.json.j2:10-15`); libvirt: `roles/nova-cell/templates/nova-libvirt.json.j2:2`, `roles/nova-cell/templates/qemu.conf.j2:1`, `roles/nova-cell/templates/libvirtd.conf.j2:36-37`; [Nova deep dive §2.4](../components/nova-deep-dive.md#24-operational-dependencies-what-restarts-what). In an `upgrade`, the new images recreate the containers anyway |
+| first 2025.2 run after 2024.1, no operator change (new in 2025.1) | `nova.conf` of every nova service (queue manager, transient quorum and stream options; `catalog_info = block-storage::internalURL`; on the API side `www_authenticate_uri` to the public URL); `nova-compute/config.json` and the new `compute_id`; `nova-libvirt/config.json` (new command), `qemu.conf` (`stdio_handler = "logd"`), `libvirtd.conf` (`max_workers`, `max_client_requests`); uWSGI files for `nova_api`; with Ceph, the libvirt secret XML | every nova container (unit text, `nova.conf`); `nova_metadata` is created where the group exists | **nova_compute, nova_libvirt, nova_ssh**, each through its own check | unit text: [F16](../reference/findings.md#f16) (`module_utils/kolla_systemd_worker.py:20-40`, `:155-168`); queues: [F17](../reference/findings.md#f17) (`roles/nova/templates/nova.conf.j2:141-157`, `roles/nova-cell/templates/nova.conf.j2:173-188`); catalog: `roles/nova-cell/templates/nova.conf.j2:110`, `roles/nova/templates/nova.conf.j2:67`; `compute_id`: [F20](../reference/findings.md#f20) (`roles/nova-cell/tasks/config.yml:53-110`, `roles/nova-cell/templates/nova-compute.json.j2:10-15`); libvirt: `roles/nova-cell/templates/nova-libvirt.json.j2:2`, `roles/nova-cell/templates/qemu.conf.j2:1`, `roles/nova-cell/templates/libvirtd.conf.j2:36-37`; [Nova deep dive §2.4](../components/nova-deep-dive.md#24-operational-dependencies-what-restarts-what). In an `upgrade`, the new images recreate the containers anyway |
 | `/etc/kolla/config/nova.conf` (global override) | `nova.conf` of every nova service | nova_api, nova_metadata, nova_scheduler, nova_super_conductor (with `enable_cells`), nova_conductor, the console proxies | **nova_compute** (`nova_libvirt` and `nova_ssh` do not read `nova.conf`) | both `Copying over nova.conf` loops merge `{{ node_custom_config }}/nova.conf` (`roles/nova/tasks/config.yml:56-69`, `roles/nova-cell/tasks/config.yml:120-136`); which cell services get a `nova.conf`: `nova_cell_services_require_nova_conf` (`roles/nova-cell/tasks/config.yml:134`, `roles/nova-cell/defaults/main.yml:526-532`) |
 | `/etc/kolla/config/nova/nova-compute.conf` | `nova-compute/nova.conf` only | – | **nova_compute only** (2024.1: also nova_libvirt and nova_ssh, by loop-notify) | `roles/nova-cell/tasks/config.yml:120-136`, source at `:129`; [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code) |
 | `/etc/kolla/config/nova/<host>/nova-compute.conf` | `nova-compute/nova.conf` of that host only | – | **nova_compute** on that compute only | `roles/nova-cell/tasks/config.yml:131`; the nova role has a per-host `nova.conf` source but no per-host, per-service one (`roles/nova/tasks/config.yml:61-66`) |
@@ -183,7 +183,7 @@ Read from the 2025.1 code [CODE]: the loadbalancer includes render the frontends
 
 ## 4. Are all compute nodes affected? Does nova-compute restart on every compute?
 
-- **Tasks:** yes. The nova-cell play targets the whole `compute` group (`nova.yml:125-147`). Read from the 2025.1 task
+- **Tasks:** yes. The nova-cell play targets the whole `compute` group (`nova.yml:125-147`). Read from the 2025.2 task
   files, a no-change run makes 29 remote module invocations per compute and 36 on the first compute (default service
   set with Cinder LVM, `kvm`, Docker and a non-Ubuntu host); 2024.1 made 27 and 31. The additions are the container
   facts call of the version check, the hypervisor list (run on the first conductor) and the `compute_id` copy ([Compute
@@ -195,11 +195,11 @@ Read from the 2025.1 code [CODE]: the loadbalancer includes render the frontends
   practice either *no* compute restarts it or *all* computes do, in the same handler step: `reconfigure` cannot be
   batched (`kolla_ansible/cli/commands.py:136`, `nova.yml:140`; [F19](../reference/findings.md#f19)). Use
   [§1.4](#14-a-batched-run-deploy-with-kolla_serial) or `--limit` to spread it.
-- **libvirt no longer goes with it.** **Changed in 2025.1** [CODE]: a `nova_compute` drift restarts `nova_compute`
+- **libvirt no longer goes with it.** **Since 2025.1** [CODE]: a `nova_compute` drift restarts `nova_compute`
   only; `nova_libvirt` restarts when its own check reports a change (its files, its image, its container definition
-  or unit), as at the first 2025.1 run ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). When
+  or unit), as at the first 2025.2 run ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). When
   several restart in the same flush, the handlers run in definition order: `nova_ssh`, then `nova_libvirt`, then
-  `nova_compute` (`roles/nova-cell/handlers/main.yml:70-158`; ansible-core 2.18.20
+  `nova_compute` (`roles/nova-cell/handlers/main.yml:70-158`; ansible-core 2.19.15
   `lib/ansible/executor/play_iterator.py:190-195`, `lib/ansible/executor/play_iterator.py:420-434`). With
   `libvirt_enable_sasl` (default `true`, `roles/nova-cell/defaults/main.yml:602`), the libvirt handler also notifies a
   readiness check and the SASL user creation, defined before the nova-compute handler
@@ -210,7 +210,7 @@ Read from the 2025.1 code [CODE]: the loadbalancer includes render the frontends
 | Effect | Guaranteed by code | Depends on environment |
 |---|---|---|
 | nova-compute stop/start (stop with `docker_graceful_timeout`, 60 s by default, `group_vars/all/common.yml:55`) | yes, when `nova_compute` drifts | [NOT AVAILABLE] Whether VMs are unaffected, whether in-flight operations on that host fail or are left mid-task, and whether the service is reported down only if the restart exceeds `service_down_time` ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
-| libvirtd stop/start | yes, when `nova_libvirt` drifts (no longer with every nova-compute drift) | [NOT AVAILABLE] Whether VMs survive. [CODE] The container has `pid_mode: host`, `cgroupns_mode: host`, the host `/run` bind mount and `/sys/fs/cgroup` mounted rw (`roles/nova-cell/defaults/main.yml:10-11`, `roles/nova-cell/defaults/main.yml:415`, `roles/nova-cell/defaults/main.yml:418`), and the image's start scripts do nothing to QEMU, cgroups or `/var/run/libvirt` (kolla `docker/base/start.sh:1-24`, `docker/nova/nova-libvirt/extend_start.sh:1-11`; [Kolla images §5.1](../concepts/kolla-images.md#51-nova-libvirt-the-start-path-is-passive)). **New in 2025.1:** virtlogd runs in the same container (`roles/nova-cell/templates/nova-libvirt.json.j2:2`) and QEMU's console output goes through it (`roles/nova-cell/templates/qemu.conf.j2:1`); what happens to guest console logging across the restart is [NOT AVAILABLE] ([Q22](../troubleshooting/open-questions.md#q22)). The stop goes through the container's systemd unit `kolla-<name>-container.service`, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`; a restart of an unchanged container restarts that unit, a recreate stops it, removes the container and starts a new one (`module_utils/kolla_systemd_worker.py:20-40`, `module_utils/kolla_docker_worker.py:352-374`, `module_utils/kolla_docker_worker.py:426-442`, `module_utils/kolla_docker_worker.py:450-470`). [NOT AVAILABLE] Whether live migrations in progress fail, and whether libvirt API calls fail until libvirtd is back |
+| libvirtd stop/start | yes, when `nova_libvirt` drifts (no longer with every nova-compute drift) | [NOT AVAILABLE] Whether VMs survive. [CODE] The container has `pid_mode: host`, `cgroupns_mode: host`, the host `/run` bind mount and `/sys/fs/cgroup` mounted rw (`roles/nova-cell/defaults/main.yml:10-11`, `roles/nova-cell/defaults/main.yml:415`, `roles/nova-cell/defaults/main.yml:418`), and the image's start scripts do nothing to QEMU, cgroups or `/var/run/libvirt` (kolla `docker/base/start.sh:1-24`, `docker/nova/nova-libvirt/extend_start.sh:1-11`; [Kolla images §5.1](../concepts/kolla-images.md#51-nova-libvirt-the-start-path-is-passive)). **Since 2025.1:** virtlogd runs in the same container (`roles/nova-cell/templates/nova-libvirt.json.j2:2`) and QEMU's console output goes through it (`roles/nova-cell/templates/qemu.conf.j2:1`); what happens to guest console logging across the restart is [NOT AVAILABLE] ([Q22](../troubleshooting/open-questions.md#q22)). The stop goes through the container's systemd unit `kolla-<name>-container.service`, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`; a restart of an unchanged container restarts that unit, a recreate stops it, removes the container and starts a new one (`module_utils/kolla_systemd_worker.py:20-40`, `module_utils/kolla_docker_worker.py:352-374`, `module_utils/kolla_docker_worker.py:426-442`, `module_utils/kolla_docker_worker.py:450-470`). [NOT AVAILABLE] Whether live migrations in progress fail, and whether libvirt API calls fail until libvirtd is back |
 | nova-ssh stop/start | yes, when `nova_ssh` drifts | [NOT AVAILABLE] Whether resize or cold-migration disk copies over port 8022 (`roles/nova-cell/defaults/main.yml:521`) are interrupted |
 | Scheduling | API, metadata and scheduler restarts are parallel on all controllers (serial 0, `nova.yml:115`) | [NOT AVAILABLE] Whether API calls fail during the restart window. [CODE] The scheduler gets SIGHUP on every deploy or reconfigure run that reaches its hosts (cell-cache refresh, `nova.yml:152-172`, `roles/nova/tasks/refresh_scheduler_cell_cache.yml:4-12`); [NOT AVAILABLE] whether that is harmless |
 | Metadata | `nova_metadata` restarts only when its own check reports a change (`roles/nova/handlers/main.yml:53`) | [NOT AVAILABLE] Whether instances that boot during its restart get their metadata |

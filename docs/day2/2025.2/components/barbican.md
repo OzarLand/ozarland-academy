@@ -1,6 +1,6 @@
 ---
 title: Barbican
-description: Where the 2025.1 study covers Barbican (role barbican), which has no operation page of its own, from its fact sheet to the fleet-wide effect of enable_barbican.
+description: Where the 2025.2 study covers Barbican (role barbican), which has no operation page of its own, from its fact sheet to the fleet-wide effect of enable_barbican.
 tags: [barbican, one-shot, risk, dependencies, unknowns]
 ---
 
@@ -16,7 +16,7 @@ comes from `passwords.yml` (`etc/kolla/passwords.yml:46`, rendered as `kek` in
 `roles/barbican/templates/barbican.conf.j2:50` with the default `simple_crypto` plugin, `group_vars/all/barbican.yml:8`)
 [CODE] ([Component dependencies §3](dependencies.md#3-control-plane-services)).
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 - **Restarts:** the config tasks notify nothing; `check-containers.yml` imports `service-check-containers`
   (`roles/barbican/tasks/check-containers.yml:2-3`), which restarts only the containers whose configuration or
   definition changed ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). The handlers have no
@@ -53,7 +53,7 @@ study says about running it is in fact sheet D: the plays the tag selects
 ([§1.1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#11-plays-in-siteyml)) and the task flow
 per action
 ([§1.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#13-task-flow-per-kolla_action)). In
-2025.1 the deploy flow is registration, config, check-containers, clone (dev mode only), bootstrap, then the handlers
+2025.2 the deploy flow is registration, config, check-containers, clone (dev mode only), bootstrap, then the handlers
 (`roles/barbican/tasks/deploy.yml:2-14`); upgrade is config, check-containers, `bootstrap_service.yml`, then the
 handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
 
@@ -83,7 +83,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
   input entry (`enable_X` for most OpenStack services, e.g. barbican: `roles/common/defaults/main.yml:149-150` for the
   fluentd input, `roles/common/tasks/config.yml:181` for logrotate): treat `enable_*` changes as fleet-wide changes;
-  roll out with `--limit` batches; apply the `common` side deliberately with `-t common`. In 2025.1, as in 2024.1,
+  roll out with `--limit` batches; apply the `common` side deliberately with `-t common`. In 2025.2, as in 2024.1,
   `td-agent.conf` and `logrotate.conf` change only when the `common` play runs (an untagged run or `-t common`,
   `site.yml:88-103`), not under `-t barbican` [CODE].
 - [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code), row
@@ -95,7 +95,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
 - [R24](../risk/risk-register.md#r24), container stop timeout: the stop goes through the container's systemd unit,
   whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:33`), with `docker_graceful_timeout` 60 s (`group_vars/all/common.yml:55`). The
-  first 2025.1 check of a container whose unit 2024.1 wrote reports drift ([F16](../reference/findings.md#f16)).
+  first 2025.2 check of a container whose unit 2024.1 wrote reports drift ([F16](../reference/findings.md#f16)).
 
 ### Known limits and open points
 
@@ -111,7 +111,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
   containers and no task generates the MKEK or HMAC keys (NOT AVAILABLE: what else an HSM setup needs); running
   `kolla-ansible deploy -t barbican` alone does not run the keystone play, so the `barbican_notifications` topic is not
   enabled in keystone.conf (NOT AVAILABLE: whether barbican-keystone-listener then receives project-deletion events);
-  copying the policy file uses `become: true`. All four still hold in 2025.1 [CODE]: `etc/kolla/passwords.yml:46`;
+  copying the policy file uses `become: true`. All four still hold in 2025.2 [CODE]: `etc/kolla/passwords.yml:46`;
   `roles/barbican/templates/barbican.conf.j2:34-46` sets `library_path`, `mkek_label` and `hmac_label`, while `barbican_library_path`
   (`group_vars/all/barbican.yml:9`) appears nowhere else under `ansible/` (no task, no volume); the topic is enabled from the
   keystone role (`roles/keystone/defaults/main.yml:230-231`); `roles/barbican/tasks/config.yml:107-112` copies the
@@ -119,7 +119,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
   15: Barbican and other bootstraps (octavia, manila, ceilometer, masakari, zun, cyborg) re-run their DB sync container
-  on every deploy/reconfigure. For Barbican, still holds in 2025.1: `bootstrap_barbican` has no `kolla_action` guard
+  on every deploy/reconfigure. For Barbican, still holds in 2025.2: `bootstrap_barbican` has no `kolla_action` guard
   (`roles/barbican/tasks/bootstrap_service.yml:2-20`) [CODE].
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": a reconfigure re-runs Keystone registration, DB
   creation/grants and the DB-sync bootstrap containers of most services [CODE].
@@ -161,7 +161,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 - [Nova](nova.md) — the compute `nova.conf` changes when barbican is enabled
 - [Common: fluentd, cron, kolla_toolbox](common.md) — enabling a service such as barbican changes `td-agent.conf` and/or
   `logrotate.conf` on every host of the `common` play, when that play runs
-- [RabbitMQ](rabbitmq.md) — the queue settings, always rendered into `barbican.conf` in 2025.1
+- [RabbitMQ](rabbitmq.md) — the queue settings, always rendered into `barbican.conf` in 2025.2
 - [Why a small change creates a large workload](../risk/small-change-large-workload.md) — `enable_<new service>: yes`
   changes fluentd/logrotate on every host and `nova.conf` sections on every compute
 - [Components](index.md) — the other component pages

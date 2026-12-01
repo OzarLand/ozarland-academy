@@ -1,17 +1,17 @@
 ---
 title: Operations
-description: Catalogue of the 2025.1 Day-2 operation pages with their commands, impact classes and risks, and the assumptions and conventions they share.
+description: Catalogue of the 2025.2 Day-2 operation pages with their commands, impact classes and risks, and the assumptions and conventions they share.
 tags: [reconfigure, deploy, upgrade, genconfig, deploy-containers, pull, serial, limit, max-fail-percentage, risk]
 ---
 
 # Operations
 
-What Kolla-Ansible 2025.1 commands do when they run against a live platform, read from the source of the **unmodified
-`site.yml`**, its roles and ansible-core 2.18.20. Nothing was run against a host.
+What Kolla-Ansible 2025.2 commands do when they run against a live platform, read from the source of the **unmodified
+`site.yml`**, its roles and ansible-core 2.19.15. Nothing was run against a host.
 
 <img src="../assets/images/S3-predict-a-run.webp" width="1536" height="1024" loading="lazy" alt="LUMO holds a parchment beside a small brass server model on a workbench while Jo, carrying a crate, waits before touching anything.">
 
-Real `kolla-ansible` (2025.1) invocations with what they select, their scope and their impact. Changed in 2025.1: the
+Real `kolla-ansible` (2025.2) invocations with what they select, their scope and their impact. Changed in 2025.1: the
 CLI is a Python program, and its options follow the sub-command (`kolla-ansible reconfigure -i multinode -t keystone`).
 
 > [!NOTE]
@@ -30,7 +30,7 @@ CLI is a Python program, and its options follow the sub-command (`kolla-ansible 
 >   apply in controlled batches §1.2](controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure)).
 >   Every play sets `max_fail_percentage`, default 100, which never stops a play early; lower it to stop a rolling run
 >   on failures ([§1.3](controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
-> - **First 2025.1 run on a cloud deployed by 2024.1:** expect restarts whose operator config did not change: the
+> - **First 2025.2 run on a cloud deployed by 2024.1:** expect restarts whose operator config did not change: the
 >   systemd unit text changed and, with Docker outside the Red Hat family, the default ulimits
 >   ([F16](../reference/findings.md#f16)); classic RabbitMQ queues must be migrated first
 >   ([R27](../risk/risk-register.md#r27)); with OVN, the chassis move to the Southbound relays
@@ -58,7 +58,7 @@ the page cites, in its text or in its "Related" list.
 
 | Operation | Commands covered | Impact | Risks |
 |---|---|---|---|
-| [Pre-execution checklist](pre-execution-checklist.md) | `kolla-ansible genconfig`<br>`docker exec -u root <c> /usr/local/bin/kolla_set_configs --check`<br>`kolla-ansible pull`<br>`kolla-ansible mariadb-backup`<br>`kolla-ansible prechecks` (first 2025.1 run)<br>and the `openstack` checks of its steps 5 and 6 | `writes-config` | – |
+| [Pre-execution checklist](pre-execution-checklist.md) | `kolla-ansible genconfig`<br>`docker exec -u root <c> /usr/local/bin/kolla_set_configs --check`<br>`kolla-ansible pull`<br>`kolla-ansible mariadb-backup`<br>`kolla-ansible prechecks` (first 2025.2 run)<br>and the `openstack` checks of its steps 5 and 6 | `writes-config` | – |
 | [Predict and inspect a run](predict-a-run.md) | `ansible-playbook -i multinode --list-tags …/site.yml`<br>`ansible-playbook -i multinode -t nova --list-hosts …/site.yml`<br>`kolla-ansible deploy -i multinode --list-tasks`<br>`kolla-ansible genconfig -i multinode [-t <svc>] [--limit <hosts>]`<br>`docker exec -u root <container> /usr/local/bin/kolla_set_configs --check; echo $?` (Podman: `podman exec -u root …`)<br>`kolla-ansible reconfigure -i multinode --check --diff`<br>`kolla-ansible prechecks -i multinode [-t <svc>]` | `read-only`, `writes-config` | – |
 | [Reconfigure a single service](reconfigure-a-service.md) | `kolla-ansible reconfigure -i multinode -t keystone`<br>`kolla-ansible reconfigure -i multinode -t nova --skip-tags haproxy` | `restarts-on-drift` | [R8](../risk/risk-register.md#r8), [R14](../risk/risk-register.md#r14), [R19](../risk/risk-register.md#r19), [R20](../risk/risk-register.md#r20), [R23](../risk/risk-register.md#r23), [R24](../risk/risk-register.md#r24) |
 | [Reconfigure Nova](reconfigure-nova.md) | `kolla-ansible reconfigure -i multinode -t nova`<br>`kolla-ansible reconfigure -i multinode -t nova-api`<br>`kolla-ansible reconfigure -i multinode -t nova-cell`<br>`kolla-ansible deploy -i multinode -t nova -e kolla_serial=10` | `restarts-on-drift` | [R1](../risk/risk-register.md#r1), [R2](../risk/risk-register.md#r2), [R3](../risk/risk-register.md#r3), [R24](../risk/risk-register.md#r24) |
@@ -72,7 +72,7 @@ the page cites, in its text or in its "Related" list.
 | [Stop and destroy](stop-and-destroy.md) | `kolla-ansible stop -i multinode --yes-i-really-really-mean-it -t heat --limit control03`<br>`kolla-ansible destroy -i multinode --yes-i-really-really-mean-it` | `critical` | [R15](../risk/risk-register.md#r15), [R16](../risk/risk-register.md#r16) |
 | [Command quick lookup by tag](command-quick-lookup.md) | `-t <tag> reconfigure` for 15 tags<br>`reconfigure` (no tag)<br>`deploy-containers -t X`<br>`genconfig -t X`<br>`pull -t X` | `restarts-on-drift`, `writes-config`, `pulls-images` | by tag, in the "Risks" bullet of the [component pages](../components/index.md) |
 
-Two changes of the 2025.1 CLI have no operation page: the new `migrate-container-engine`, which moves every container from one
+Two changes of the 2025.2 CLI have no operation page: the new `migrate-container-engine`, which moves every container from one
 engine to the other without asking for confirmation ([R31](../risk/risk-register.md#r31)), and the removal of
 `rabbitmq-upgrade`, which the RabbitMQ version check still names ([R28](../risk/risk-register.md#r28)).
 
@@ -80,7 +80,7 @@ engine to the other without asking for confirmation ([R31](../risk/risk-register
 
 Every scenario assumes the same deployed state: 3 controllers, 2 network nodes, 3 computes, 1 storage node and 1
 monitoring node, with Keystone, Glance, Placement, Nova, Neutron/OVS, Cinder/LVM, Heat and Horizon. The container engine
-is Docker, the 2025.1 default (`kolla_container_engine: "docker"`, `group_vars/all/common.yml:217`) [CODE]; where a page
+is Docker, the 2025.2 default (`kolla_container_engine: "docker"`, `group_vars/all/common.yml:217`) [CODE]; where a page
 describes the Podman path, it says so. Changed in 2025.1: ProxySQL is on by default in front of MariaDB, and RabbitMQ
 4.0 is the default image; Swift is no longer deployed ([Swift](../components/swift.md)).
 
@@ -93,7 +93,7 @@ The examples assume:
 
 - the inventory is `/etc/kolla/multinode` (adapt `-i`);
 - `globals.yml` and `passwords.yml` are in `/etc/kolla`;
-- Ansible is ansible-core 2.18 (`requirements.txt:14` accepts 2.17 to 2.18; only 2.18.20 was read).
+- Ansible is ansible-core 2.18 (`requirements.txt:14` accepts 2.18 to 2.19; only 2.19.15 was read).
 
 Conventions:
 
@@ -112,7 +112,7 @@ drift, 1 is drift, and any other non-zero code fails the task (`module_utils/kol
 ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
 Changed in 2025.1, the check also reports a command that differs from `/run_command` and a dropped `config.json` entry
 ([F14](../reference/findings.md#f14), [F21](../reference/findings.md#f21)). The unit-file comparison is what makes the
-first 2025.1 check report drift for a container whose unit 2024.1 wrote ([F16](../reference/findings.md#f16)).
+first 2025.2 check report drift for a container whose unit 2024.1 wrote ([F16](../reference/findings.md#f16)).
 
 ## Code guarantees and environment dependence
 
@@ -133,7 +133,7 @@ labels](../start/conventions.md#evidence-labels).
 Three mechanisms explain almost every surprise on the operation pages, so they are restated here, each with the section
 that establishes it. The 2024.1 list had loop-notify as its second item; it is gone in 2025.1.
 
-1. **Config drift ⇒ full container stop/start.** It is never a reload. Still holds in 2025.1: the stop timeout is
+1. **Config drift ⇒ full container stop/start.** It is never a reload. Still holds in 2025.2: the stop timeout is
    `docker_graceful_timeout`, **60 s** by default (`group_vars/all/common.yml:55`), passed to the module as
    `graceful_timeout` in `docker_common_options` (`group_vars/all/common.yml:67`). Each container runs under a
    `kolla-<name>-container.service` systemd unit, and a restart goes through that unit
@@ -152,9 +152,9 @@ that establishes it. The 2024.1 list had loop-notify as its second item; it is g
 
 - [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) (what each tag executes)
 - [Risk register](../risk/risk-register.md) (risks [R1–R33](../risk/risk-register.md#r1))
-- [Technical findings](../reference/findings.md) (the 2025.1 findings [F18](../reference/findings.md#f18) to
+- [Technical findings](../reference/findings.md) (the 2025.2 findings [F18](../reference/findings.md#f18) to
   [F22](../reference/findings.md#f22), and [F16](../reference/findings.md#f16) and [F17](../reference/findings.md#f17)
-  behind the first 2025.1 run)
+  behind the first 2025.2 run)
 - [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) (nova-libvirt restarts)
 - [Tag index](../risk/tag-index.md) and [What is not known](../troubleshooting/what-is-not-known.md) (tag index,
   everything marked [NOT AVAILABLE])

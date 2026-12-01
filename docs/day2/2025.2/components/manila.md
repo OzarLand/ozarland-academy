@@ -1,6 +1,6 @@
 ---
 title: Manila
-description: Where the 2025.1 study covers Manila (role manila), from its fact sheet and the external Ceph layout to the neutron agents on manila-share hosts.
+description: Where the 2025.2 study covers Manila (role manila), from its fact sheet and the external Ceph layout to the neutron agents on manila-share hosts.
 tags: [manila, neutron, one-shot, dependencies, bugs, unknowns]
 ---
 
@@ -13,7 +13,7 @@ by the tag `manila` (`site.yml:804-819`) [CODE]. The manila-share hosts also get
 §3](dependencies.md#3-control-plane-services)): the neutron play includes `manila-share` (`site.yml:689-711`; [fact
 sheet D §4.1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#41-plays)).
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 - **Restarts:** the config tasks notify nothing; `check-containers.yml` imports `service-check-containers`, which
   restarts only the containers whose configuration or definition changed
   ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)); the handlers have no `kolla_action != "config"`
@@ -95,38 +95,38 @@ selects the manila include of the loadbalancer play (`site.yml:244-248`) [CODE].
     4. Changed in 2025.1, the Ceph file tasks notify nothing (`roles/manila/tasks/external_ceph.yml:14-36`); a changed
      file restarts `manila_share` through the container check.
 - **Containers** [CODE]: `manila_share` and `manila_data` mount `/run` as `/run:/run:shared` under Docker
-  (`roles/manila/defaults/main.yml:169`, `roles/manila/defaults/main.yml:193`), as in 2024.1. On the first 2025.1
-  run the containers are recreated for `/dev/shm` (Changed in 2025.1 above), and a container that no 2025.1 run has
+  (`roles/manila/defaults/main.yml:169`, `roles/manila/defaults/main.yml:193`), as in 2024.1. On the first 2025.2
+  run the containers are recreated for `/dev/shm` (Changed in 2025.1 above), and a container that no 2025.2 run has
   recreated yet is also flagged by the changed systemd unit text ([F16](../reference/findings.md#f16)).
 - [fact sheet D §4.1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#41-plays): in the
   default inventory `manila-share` is a child of `network`, and the `openvswitch` children include `manila-share`
   (`inventory/multinode:105-108,329-330`); the OVS agent, `openvswitch_db` and `openvswitch_vswitchd` run on
   manila-share hosts only with the generic backend (`roles/neutron/defaults/main.yml:68`,
-  `roles/openvswitch/defaults/main.yml:11,27`) [CODE]. Still holds in 2025.1.
+  `roles/openvswitch/defaults/main.yml:11,27`) [CODE]. Still holds in 2025.2.
 - [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets): `-t neutron reconfigure` runs
   the neutron play on `neutron-server`, every agent group, every compute and `manila-share` (`site.yml:689-711`) [CODE].
 - [fact sheet D
   §4.6](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#46-operationally-notable): Kolla does
-  not create share types, the service image or networks (no such task in `roles/manila/tasks/` in 2025.1) [CODE].
+  not create share types, the service image or networks (no such task in `roles/manila/tasks/` in 2025.2) [CODE].
 
 ### Known limits and open points
 
 - [fact sheet D §4.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#43-task-flow): the
   Ussuri `fix_cephfs_owner.yml`, which mounted CephFS with `secret=<keyring secret>` on the command line, is still
-  absent in 2025.1: no task under `roles/manila/tasks/` mounts anything or passes `secret=` [CODE].
+  absent in 2025.2: no task under `roles/manila/tasks/` mounts anything or passes `secret=` [CODE].
 - [fact sheet D
   §4.6](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#46-operationally-notable),
-  "Operationally notable", three points, checked against 2025.1 [CODE]: Kolla does not create share types, the service
+  "Operationally notable", three points, checked against 2025.2 [CODE]: Kolla does not create share types, the service
   image or networks (still holds); the generic backend's service-instance credentials default to `manila`/`manila`
   (still holds, `roles/manila/defaults/main.yml:215-216`); endpoints use `kolla_internal_fqdn` and
-  `kolla_external_fqdn` directly: no longer holds since 2024.1; in 2025.1 the base endpoints are defined in
+  `kolla_external_fqdn` directly: no longer holds since 2024.1; in 2025.2 the base endpoints are defined in
   `group_vars/all.yml` from `manila_internal_fqdn` and `manila_external_fqdn` through the `kolla_url` filter
   (`group_vars/all/manila.yml:12-15`), and the public endpoint uses `manila_api_public_port`, the single external frontend
   port when `haproxy_single_external_frontend` is set (`group_vars/all/manila.yml:17`).
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
   6: CephFS secret on the command line on every deploy; policy copy has no `become`; service-instance password defaults
-  to `manila`; neutron `host_in_groups` for manila-share are asymmetric (OVS: generic only; LB: any backend). In 2025.1
+  to `manila`; neutron `host_in_groups` for manila-share are asymmetric (OVS: generic only; LB: any backend). In 2025.2
   the CephFS point is still gone (see above); the policy copy now has `become: true`
   (`roles/manila/tasks/config.yml:85-92`); the password default still holds (`roles/manila/defaults/main.yml:216`);
   the asymmetry is gone with the Linux Bridge agent, and only the OVS condition is left
@@ -181,5 +181,5 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 - [Open vSwitch](openvswitch.md) — the `openvswitch` group includes `manila-share`
 - [Component dependencies §3](dependencies.md#3-control-plane-services) — Manila's config references Glance, Neutron,
   Nova, Cinder and Ceph (CephFS)
-- [Findings F16](../reference/findings.md#f16) — why the first 2025.1 check restarts the manila containers
+- [Findings F16](../reference/findings.md#f16) — why the first 2025.2 check restarts the manila containers
 - [Components](index.md) — the other component pages

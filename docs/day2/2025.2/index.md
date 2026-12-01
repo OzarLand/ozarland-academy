@@ -1,7 +1,7 @@
 ---
 template: home.html
 title: Kolla-Ansible Academy
-description: "Source-level study of Kolla-Ansible 20.x (OpenStack 2025.1, tag 2025.1-eom): what each tag really executes and what commands do to a running platform."
+description: "Source-level study of Kolla-Ansible 20.x (OpenStack 2025.2, tag 21.3.0): what each tag really executes and what commands do to a running platform."
 tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 ---
 
@@ -60,7 +60,7 @@ situation](start/find-it-fast.md#start-from-a-situation).
 
 ## New in 2025.1
 
-What changes for an operator with 2025.1, and what a cloud deployed by 2024.1 meets on its first 2025.1 run, each with
+What changes for an operator with 2025.2, and what a cloud deployed by 2024.1 meets on its first 2025.2 run, each with
 the section that gives the evidence. The study reads the code only: what a lab run has not confirmed is left for the
 community to confirm, and feedback is welcome through an issue on the repository.
 
@@ -101,7 +101,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 ## Before any production run
 
 - [Pre-execution checklist](operations/pre-execution-checklist.md) — the eight checks to make before every production
-  run, and what to add on the first 2025.1 run after 2024.1
+  run, and what to add on the first 2025.2 run after 2024.1
 - [Predict and inspect a run](operations/predict-a-run.md) — the commands that show what a run would target, render
   and restart
 - [Ten things to know before a production run](start/ten-things-to-know.md) — ten points, most of them with the
@@ -112,7 +112,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 <div data-portal-recent="8" markdown>
 
 Every change is in the
-[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/2025.1).
+[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/2025.2).
 
 </div>
 
@@ -150,25 +150,25 @@ linked section says, and the linked section is the reference.
 
 <img src="assets/images/S3-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds an open book, with a compass, route pins and a small lantern on the satchel and belt.">
 
-The portal is a source-level study of Kolla-Ansible `2025.1-eom` (`openstack/kolla-ansible`, tag `2025.1-eom`, commit
-`7222f0f`). All conclusions come from the 2025.1 implementation, not from older or newer releases ([Method and limits
+The portal is a source-level study of Kolla-Ansible `21.3.0` (`openstack/kolla-ansible`, tag `21.3.0`, commit
+`50d85c5`). All conclusions come from the 2025.2 implementation, not from older or newer releases ([Method and limits
 of the study](reference/method-and-limits.md)). The study of the previous release is the [2024.1
 study](../2024.1/).
 
 | Component | Version |
 |---|---|
-| OpenStack release | 2025.1 (`openstack_release: "2025.1"`, `group_vars/all.yml:795`) |
-| Kolla-Ansible | 20.x series, the 2025.1 series: tag `2025.1-eom`, commit `7222f0f` |
-| Kolla (images) | tag `2025.1-eom` of `openstack/kolla`, commit `c4b53a2` |
-| ansible-collection-kolla | tag `2025.1-eom`, commit `09189c7` (`requirements.yml` pins `stable/2025.1`, `requirements.yml:5`) |
-| Ansible | ansible-core 2.18.20 (`requirements.txt:14` accepts 2.17 to 2.18) |
+| OpenStack release | 2025.2 (`openstack_release: "2025.2"`, `group_vars/all.yml:795`) |
+| Kolla-Ansible | 20.x series, the 2025.2 series: tag `21.3.0`, commit `50d85c5` |
+| Kolla (images) | tag `21.3.0` of `openstack/kolla`, commit `7fdda0c` |
+| ansible-collection-kolla | tag `21.3.0`, commit `30de60c` (`requirements.yml` pins `stable/2025.2`, `requirements.yml:5`) |
+| Ansible | ansible-core 2.19.15 (`requirements.txt:14` accepts 2.18 to 2.19) |
 
-- **Source code only.** The study rests only on reading source code: kolla-ansible `2025.1-eom`, the kolla image
-  repository `2025.1-eom`, ansible-collection-kolla `2025.1-eom` and the ansible-core 2.18.20 source. The only Ansible
+- **Source code only.** The study rests only on reading source code: kolla-ansible `21.3.0`, the kolla image
+  repository `21.3.0`, ansible-collection-kolla `stable/2025.2` and the ansible-core 2.19.15 source. The only Ansible
   output used is its `--list-tags`/`--list-tasks` parse of the playbooks, which runs nothing against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.
 - **No container or VM behaviour is used as evidence.** Every statement about data-plane or VM impact is
-  [NOT AVAILABLE]. The Podman paths were read in the code only, and ansible-core 2.17 was not read. These points are
+  [NOT AVAILABLE]. The Podman paths were read in the code only, and ansible-core 2.18 was not read. These points are
   left for the community to confirm.
 
 The other limits are in [Limits of this study](reference/method-and-limits.md#limits-of-this-study).

@@ -1,6 +1,6 @@
 ---
 title: OVN
-description: "Where the 2025.1 study covers OVN (roles ovn-controller and ovn-db): the new SB relays, what the tags run, what restarts at once, open points."
+description: "Where the 2025.2 study covers OVN (roles ovn-controller and ovn-db): the new SB relays, what the tags run, what restarts at once, open points."
 tags: [ovn, openvswitch, serial, kolla-set-configs, dependencies, unknowns]
 ---
 
@@ -35,7 +35,7 @@ them.
 >   `setup-ovs.yml:2-50`) [CODE]. The bridge mappings now take the physical network names from
 >   `neutron_physical_networks` (default `physnet1`, `physnet2`, … as before, `group_vars/all/neutron.yml:38`).
 > - **Upgrade order to check** [CODE]: the `ovn-controller` play runs before the `ovn-db` play (`site.yml:655`, `:649`),
->   so on the first 2025.1 run `setup-ovs` points every chassis at a relay (`ovn-remote`) before the `ovn-db` play has
+>   so on the first 2025.2 run `setup-ovs` points every chassis at a relay (`ovn-remote`) before the `ovn-db` play has
 >   created the relays. [NOT AVAILABLE] How long `ovn-controller` stays without an SB connection, and what that does to
 >   the data plane; to be confirmed by the community.
 
@@ -79,8 +79,8 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
 - **Chassis settings:** `setup-ovs` creates `br-int` with `fail_mode: secure` through the `openvswitch_bridge` module,
   then sets the `external_ids` keys of the local OVSDB through the `openvswitch_db` module, both in `kolla_toolbox`
   (`roles/ovn-controller/tasks/setup-ovs.yml:2-50`) [CODE]. Neither task notifies a handler, and they run before the
-  flush (`roles/ovn-controller/tasks/deploy.yml:6-9`). **Changed in 2025.1:** `ovn-remote` is the relay connection
-  when relays are on (`setup-ovs.yml:42`, `group_vars/all/ovn.yml:14`), so the first 2025.1 run moves every chassis from
+  flush (`roles/ovn-controller/tasks/deploy.yml:6-9`). **Since 2025.1:** `ovn-remote` is the relay connection
+  when relays are on (`setup-ovs.yml:42`, `group_vars/all/ovn.yml:14`), so the first 2025.2 run moves every chassis from
   the SB cluster to a relay without restarting `ovn_controller`. Whether those modules report *changed* on an
   unchanged host is [NOT AVAILABLE]: their code is not in the studied sources (the kolla-toolbox image installs the
   `openvswitch.openvswitch` collection, kolla `docker/kolla-toolbox/requirements.yml:13-14`).
@@ -88,9 +88,9 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   `ovn-cms-options` value is overwritten or removed on every deploy, reconfigure and upgrade of `ovn-controller`. The
   value is `enable-chassis-as-gw` on `ovn-controller-network` hosts, plus `availability-zones=` from
   `neutron_ovn_availability_zones` when set; elsewhere the key is removed
-  (`roles/ovn-controller/tasks/setup-ovs.yml:19-26`, `:48`) [CODE]. **Changed in 2025.1:** several zones are now
+  (`roles/ovn-controller/tasks/setup-ovs.yml:19-26`, `:48`) [CODE]. **Since 2025.1:** several zones are now
   joined with `:` (`:24`); 2024.1 joined them with `,`, the separator of the options themselves, so a host with two
-  or more zones gets a different value at the first 2025.1 run. Availability-zone hints belong in
+  or more zones gets a different value at the first 2025.2 run. Availability-zone hints belong in
   `neutron_ovn_availability_zones` (`group_vars/all/neutron.yml:62`), not in a manual value. Bridge mappings are removed on
   hosts that are neither network nodes nor covered by `computes_need_external_bridge` (`:46`) [CODE].
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (A): any change to the
@@ -118,7 +118,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   3 times, and **new**, run against the local unix socket (`roles/ovn-db/tasks/deploy.yml:2-22`,
   `roles/ovn-db/tasks/bootstrap-initial.yml:35-67`, `roles/ovn-db/tasks/bootstrap-db.yml:25-31`, `:50-56`) [CODE].
   What `set-connection` does to established client connections is [NOT AVAILABLE].
-- **First 2025.1 check after an upgrade from 2024.1:** the systemd unit text changed ([F16](../reference/findings.md#f16)),
+- **First 2025.2 check after an upgrade from 2024.1:** the systemd unit text changed ([F16](../reference/findings.md#f16)),
   and the DB containers gain an `environment` (`OVN_NB_DB`, `OVN_SB_DB`, `roles/ovn-db/defaults/main.yml:7-9, :17-18,
   :26-27`), which `compare_container` compares, so every OVN DB container of the batch is restarted, all members at
   once [CODE]. `ovn-northd`'s command also changes (`--ovnsb-db` is now the cluster list without relays,
@@ -139,14 +139,14 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
 - [What is not known](../troubleshooting/what-is-not-known.md#network-data-plane), row "OVN": the sources do not
   establish whether an `ovn-controller` restart re-programs flows on the host, and whether Kolla-Ansible's direct
   `ovn-ctl` call creates and upgrades the DB schema (`roles/ovn-db/defaults/main.yml:120-121, :129-130`).
-- **New in 2025.1, [NOT AVAILABLE]:** what a relay restart or a relay change does to the chassis connected to it, and
-  the SB gap during the first 2025.1 run described in the key answers. To be confirmed by the community.
+- **Since 2025.1, [NOT AVAILABLE]:** what a relay restart or a relay change does to the chassis connected to it, and
+  the SB gap during the first 2025.2 run described in the key answers. To be confirmed by the community.
 - [Q3](../troubleshooting/open-questions.md#q3): "Data-plane loss during an `openvswitch_vswitchd` restart or recreate".
   Status: [NOT AVAILABLE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: the OVN images have no one-shot
   branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in kolla `docker/ovn/*`, grep).
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), "Operationally notable",
-  items (A) to (H), read against 2025.1:
+  items (A) to (H), read against 2025.2:
   - the whole DB cluster batch restarts at once (above);
   - a new cluster is seeded from the first `ovn-nb-db`/`ovn-sb-db` host, while a member re-created on an existing
     cluster joins the current leader (`roles/ovn-db/tasks/bootstrap-initial.yml:5-13, :59-67`) [CODE]; there is still
@@ -163,7 +163,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
     `ovn-controller` is empty (`roles/ovn-db/tasks/precheck.yml:2-32`, `roles/ovn-controller/tasks/precheck.yml:1`)
     [CODE]. A missing `ovn-sb-db-relay` group with relays on is not checked either.
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (C), **changed in
-  2025.1**: the NB, SB, northd and controller manifests still have no `config_files`, but `kolla_set_configs --check`
+  2025.2**: the NB, SB, northd and controller manifests still have no `config_files`, but `kolla_set_configs --check`
   now compares the `command` (kolla `docker/base/set_configs.py:580-586`), so a command-line change written by
   `genconfig` is applied by the next `deploy-containers`, `deploy` or `reconfigure` [CODE] ([Kolla images
   §3.1](../concepts/kolla-images.md#31-what-is-compared)).

@@ -1,6 +1,6 @@
 ---
 title: Keystone
-description: "The 2025.1 study of Keystone: a reconfigure that can no longer be batched, its restart risk, Fernet keys, the public authentication URL and open points."
+description: "The 2025.2 study of Keystone: a reconfigure that can no longer be batched, its restart risk, Fernet keys, the public authentication URL and open points."
 tags: [keystone, reconfigure, serial, one-shot, risk, dependencies, bugs, unknowns]
 ---
 
@@ -16,7 +16,7 @@ dependency of the 30 roles whose tasks use `service-ks-register` (keystone itsel
 `group_vars/all/common.yml:297-303`) [CODE] ([Component
 dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses)).
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 - **No rolling reconfigure or upgrade:** `kolla-ansible reconfigure` and `kolla-ansible upgrade` always pass
   `kolla_serial=0` after the user's `-e`, so the keystone play (`serial` from `kolla_serial`, `site.yml:538`) runs on
   every keystone host at once for these two actions ([F19](../reference/findings.md#f19)). A batched run is now
@@ -27,7 +27,7 @@ dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-se
   `kolla-ansible check` now fails when one of the three containers is missing, stopped or unhealthy
   (`roles/keystone/tasks/check.yml:2-4`).
 - **Other services authenticate users against the public URL:** `www_authenticate_uri` is now `keystone_public_url`
-  in 25 template lines of 23 roles (2024.1 used `keystone_internal_url`), so the first 2025.1 run changes the
+  in 25 template lines of 23 roles (2024.1 used `keystone_internal_url`), so the first 2025.2 run changes the
   configuration of every API service that has a `[keystone_authtoken]` section ([fact sheet B §3.10][sheet-b-310]).
 - **Messaging:** `keystone.conf` always renders `use_queue_manager = true`, `rabbit_quorum_queue = true` and
   `rabbit_transient_quorum_queue = true` (`roles/keystone/templates/keystone.conf.j2:63,72,77`), and the `keystone`
@@ -98,7 +98,7 @@ check around a run and what stays open; the service card follows them.
   definition order (`roles/keystone/handlers/main.yml:29-69`), each on all keystone hosts at once [CODE]. Nothing waits
   for the API or the healthcheck before registration runs. The details are in [fact sheet B
   §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities).
-- The first 2025.1 run after an upgrade from 2024.1 changes `keystone.conf` (messaging options) and the container
+- The first 2025.2 run after an upgrade from 2024.1 changes `keystone.conf` (messaging options) and the container
   units ([F16](../reference/findings.md#f16)), and the `www_authenticate_uri` change touches every API service: expect
   all keystone containers, and the API containers of the other services, to restart once [CODE]. [NOT AVAILABLE] What
   clients see in the `WWW-Authenticate` header after the change; to be confirmed by the community.
@@ -107,7 +107,7 @@ check around a run and what stays open; the service card follows them.
   Fernet keys (`roles/keystone/tasks/bootstrap_service.yml:22-31`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `--skip-tags haproxy` when you don't
   intend to change frontends. The `-t keystone` run renders the keystone frontends through the loadbalancer play
-  (`site.yml:229-233`), and the new `option httpchk` lines change them on the first 2025.1 run, but changed in 2025.1
+  (`site.yml:229-233`), and the new `option httpchk` lines change them on the first 2025.2 run, but changed in 2025.1
   it no longer restarts HAProxy: the new frontends apply at the next run with `-t haproxy`, `-t loadbalancer` or no tag
   ([F18](../reference/findings.md#f18)) [CODE].
 - [R24](../risk/risk-register.md#r24), container stop timeout: the stop goes through the container's systemd unit,
@@ -134,7 +134,7 @@ check around a run and what stays open; the service card follows them.
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `keystone`: fernet cron generator
   hour calculation; precheck vs generator expiry limits; push script stops at the first unreachable peer. Status: all
-  three still hold in 2025.1 [CODE], and the files involved are unchanged from 2024.1: the generator computes
+  three still hold in 2025.2 [CODE], and the files involved are unchanged from 2024.1: the generator computes
   `hour = time % HOUR_SPAN` (`roles/keystone/files/fernet_rotate_cron_generator.py:69`); the precheck asserts
   `fernet_token_expiry <= 604800` (`roles/keystone/tasks/precheck.yml:44-61`) while the generator is fed
   `fernet_key_rotation_interval` (`roles/keystone/tasks/config.yml:204-209`); `fernet-push.sh` runs under
@@ -207,7 +207,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 <!-- END GENERATED -->
 
-The card's tool lists `keystone_token_provider` as a key variable for every release; 2025.1 defines no such variable,
+The card's tool lists `keystone_token_provider` as a key variable for every release; 2025.2 defines no such variable,
 and `keystone.conf` sets `provider = fernet` unconditionally (`roles/keystone/templates/keystone.conf.j2:32`) [CODE].
 
 

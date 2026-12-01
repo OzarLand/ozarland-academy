@@ -1,6 +1,6 @@
 ---
 title: Octavia
-description: "Where the 2025.1 study covers Octavia (role octavia): the amphora resources it creates, the jobboard on Redis or Valkey, the persistence DB and known bugs."
+description: "Where the 2025.2 study covers Octavia (role octavia): the amphora resources it creates, the jobboard on Redis or Valkey, the persistence DB and known bugs."
 tags: [octavia, upgrade, one-shot, prechecks, dependencies, bugs, unknowns]
 ---
 
@@ -11,7 +11,7 @@ This page is the starting point for Octavia, the `octavia` role: the containers 
 `enable_octavia_driver_agent` (default: only with `neutron_plugin_agent: ovn`, `group_vars/all/octavia.yml:3`)
 (`roles/octavia/defaults/main.yml:2-57`), on the control
 nodes of the example inventory (`inventory/multinode:161-162`), selected by the tag `octavia` (`site.yml:999-1014`).
-**Still holds in 2025.1:** with `octavia_auto_configure` (default: true when `amphora` is in `octavia_provider_drivers`,
+**Still holds in 2025.2:** with `octavia_auto_configure` (default: true when `amphora` is in `octavia_provider_drivers`,
 which it is by default, `group_vars/all/octavia.yml:12`, `roles/octavia/defaults/main.yml:394`), `deploy` and `reconfigure`
 create the amphora flavor, SSH keypair, security groups, lb-mgmt network and subnet (and a router for IPv6), run_once
 on `octavia-api[0]` (`roles/octavia/tasks/deploy.yml:4-5`, `roles/octavia/tasks/prepare.yml:2-161`) [CODE]. The amphora
@@ -20,7 +20,7 @@ image and the four certificate files are still the operator's ([Component depend
 jobboard by default (`group_vars/all/octavia.yml:4`), which needs Redis or, new in 2025.1, Valkey, and a second database,
 `octavia_persistence` [CODE].
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 - **Jobboard on Valkey or Redis:** with `enable_valkey`, the `[task_flow]` section lists the `valkey` hosts with
   `valkey_master_password` and `valkey_sentinel_port`; otherwise, with `enable_redis`, the `redis` hosts as in 2024.1
   (`roles/octavia/templates/octavia.conf.j2:168-186`). The precheck now accepts either (`roles/octavia/tasks/precheck.yml:68-74`).
@@ -56,7 +56,7 @@ jobboard by default (`group_vars/all/octavia.yml:4`), which needs Redis or, new 
 The lists below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to
 check around a run and what stays open; the service card follows them.
 
-## Since 2024.1, still in 2025.1
+## Since 2024.1, still in 2025.2
 
 - **The jobboard and its database** [CODE]: `octavia.conf` gets a `[task_flow]` section with
   `persistence_connection` to `octavia_persistence` (`roles/octavia/templates/octavia.conf.j2:168-186`,
@@ -117,7 +117,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   has `octavia_persistence_database_password` (see [Since 2024.1](#since-20241-still-in-20251)) [CODE]. Switching an
   existing jobboard from Redis to Valkey changes `octavia.conf` on every octavia host; what happens to jobs in flight
   is [NOT AVAILABLE], to be confirmed by the community.
-- [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": **still not true in 2025.1** with the
+- [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": **still not true in 2025.2** with the
   default `octavia_auto_configure`. The role then creates the flavor (`amphora`, 1 vCPU, 1024 MB, 5 GB), the keypair,
   the security groups, `lb-mgmt-net`/`lb-mgmt-subnet` (`10.1.0.0/24` by default) and, for IPv6, `lb-mgmt-router`, and
   `octavia.conf` takes `amp_boot_network_list`, `amp_secgroup_list` and `amp_flavor_id` from what it looked up
@@ -130,7 +130,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   (`roles/octavia/tasks/precheck.yml:41-55`). With `octavia_auto_configure: no`, the four `amp_*` options are written
   only if the operator defines them (`roles/octavia/templates/octavia.conf.j2:91-103`), with no precheck.
 - `octavia_auto_configure` and older upgrades: the comment that says to set it to `no` when upgrading from Ussuri is
-  still there (`group_vars/all/octavia.yml:10-11`), although 2025.1 upgrades from 2024.1. With it left at its default,
+  still there (`group_vars/all/octavia.yml:10-11`), although 2025.2 upgrades from 2024.1. With it left at its default,
   `upgrade` runs `config.yml`, whose first step looks up the
   flavor, project, security groups and network by name (`roles/octavia/tasks/upgrade.yml:2`,
   `roles/octavia/tasks/config.yml:2-3`, `roles/octavia/tasks/get_resources_info.yml:2-75`) [CODE]; what happens when
@@ -163,7 +163,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   gone in 2025.1. `upgrade.yml` has no "Removing octavia user from admin project" task
   (`roles/octavia/tasks/upgrade.yml:1-9`), and amphora resources other than the image are created when
   `octavia_auto_configure` is on (above). Status: [CODE].
-- Since 2024.1: the Redis (in 2025.1, Redis or Valkey) requirement of the jobboard is checked only by `prechecks`; an
+- Since 2024.1: the Redis (in 2025.2, Redis or Valkey) requirement of the jobboard is checked only by `prechecks`; an
   `upgrade` or `deploy` run without `prechecks` renders a jobboard configuration whether or not either is deployed
   (`roles/octavia/tasks/precheck.yml:68-74`, `roles/octavia/templates/octavia.conf.j2:168-186`) [CODE]. The effect on
   the Octavia services is [NOT AVAILABLE].
@@ -176,7 +176,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   hosts [CODE].
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
-  5, read against 2025.1: `heartbeat_key = insecure` is still hard-coded (`roles/octavia/templates/octavia.conf.j2:81`);
+  5, read against 2025.2: `heartbeat_key = insecure` is still hard-coded (`roles/octavia/templates/octavia.conf.j2:81`);
   the amp network, secgroup and flavor are filled in by default (`octavia_auto_configure`) and stay unchecked only with
   it off; the admin-role removal on upgrade is gone; the HM precheck still tests the port on `api_interface_address`
   while the health manager binds `octavia_network_interface_address` (`roles/octavia/tasks/precheck.yml:30-39`,

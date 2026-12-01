@@ -1,6 +1,6 @@
 ---
 title: Horizon
-description: Where the 2025.1 study covers Horizon (role horizon), from what -t horizon runs and its settings files to the single compress attempt and sessions in memcached.
+description: Where the 2025.2 study covers Horizon (role horizon), from what -t horizon runs and its settings files to the single compress attempt and sessions in memcached.
 tags: [horizon, memcached, images, risk, dependencies, unknowns]
 ---
 
@@ -12,7 +12,7 @@ example inventory (`inventory/multinode:119-120`), selected by the tag `horizon`
 only when `horizon_backend_database` is true (`roles/horizon/tasks/deploy.yml:10-11`). As in 2024.1, that variable is
 a plain `false` (`group_vars/all/horizon.yml:23`) [CODE] ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)).
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 - **One `compress` attempt:** the image start script runs `manage.py compress --force` once, under `set -o errexit`
   (kolla `docker/horizon/extend_start.sh:3`, `:244-248`); the 2024.1 loop of five attempts is gone. A failing
   `compress` now stops the start at the first failure (below).
@@ -22,12 +22,12 @@ a plain `false` (`group_vars/all/horizon.yml:23`) [CODE] ([Tags §3](../risk/tag
   guard any more (`roles/horizon/handlers/main.yml:2-15`). New `check.yml` (`roles/horizon/tasks/check.yml:2-4`).
 - **`ENABLE_VENUS` is now set** from `enable_horizon_venus`, which follows `enable_venus`
   (`roles/horizon/defaults/main.yml:23`, `group_vars/all.yml:902`): the container environment gains a variable, so the
-  first 2025.1 run recreates `horizon` and regenerates the static assets.
+  first 2025.2 run recreates `horizon` and regenerates the static assets.
 - **Swift settings removed** from `_9998-kolla-settings.py` (`SWIFT_FILE_TRANSFER_CHUNK_SIZE` and the `swiftclient`
   logger), with the Swift role ([Swift](swift.md)).
 - **Glance CORS:** `horizon_public_endpoint`, which Glance allows as CORS origin, is now built from
   `horizon_external_fqdn` instead of `kolla_external_fqdn` (`group_vars/all/horizon.yml:43-45`,
-  `roles/glance/templates/glance-api.conf.j2:138-139`); with `horizon_external_fqdn` overridden, the first 2025.1 run
+  `roles/glance/templates/glance-api.conf.j2:138-139`); with `horizon_external_fqdn` overridden, the first 2025.2 run
   changes `glance-api.conf`.
 - **Other:** both HAProxy backends add `option httpchk` (`roles/horizon/defaults/main.yml:41,62`), which a
   `-t horizon` run renders without restarting HAProxy ([F18](../reference/findings.md#f18)); `horizon_copy_certs` drives
@@ -104,7 +104,7 @@ below the table). It does not run `common`: as in 2024.1, `common` is its own pl
 - [Kolla images §5.2](../concepts/kolla-images.md#52-horizon-static-assets): a recreate (new image, changed parameters)
   or a settings change makes the next start regenerate the static assets; a plain restart with unchanged settings does
   not [CODE]. The settings hash covers `/etc/openstack-dashboard/local_settings.d`, where the two kolla files now live
-  (kolla `docker/horizon/extend_start.sh:198-216`). **Changed in 2025.1:** `manage.py compress --force` runs once
+  (kolla `docker/horizon/extend_start.sh:198-216`). **Since 2025.1:** `manage.py compress --force` runs once
   (`:244-248`); the script runs under `set -o errexit` (`:3`), so a failing `compress` ends the script at once.
   `kolla_start` sources this script (kolla `docker/base/start.sh:23`), so the start fails before `kolla_httpd_setup`
   and httpd (kolla `docker/horizon/extend_start.sh:259`) [CODE]. [NOT AVAILABLE] How long such a start takes, and why
@@ -124,7 +124,7 @@ below the table). It does not run `common`: as in 2024.1, `common` is its own pl
 - [R24](../risk/risk-register.md#r24), container stop timeout: the stop goes through the container's systemd unit,
   whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:33`), with `docker_graceful_timeout` 60 s (`group_vars/all/common.yml:55`).
-  Precautions: drain long operations before restarts; raise `docker_graceful_timeout` if needed. The first 2025.1 check
+  Precautions: drain long operations before restarts; raise `docker_graceful_timeout` if needed. The first 2025.2 check
   of a container whose unit 2024.1 wrote reports drift ([F16](../reference/findings.md#f16)).
 
 ### Known limits and open points
@@ -136,8 +136,8 @@ below the table). It does not run `common`: as in 2024.1, `common` is its own pl
   "memcached": the sources do not establish whether cached tokens are lost when the membership changes or the container
   restarts, and the effect on auth latency and Horizon sessions.
 - [fact sheet C §4.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#48-operational-notes),
-  "Operational notes", three points, checked against 2025.1: sessions live in memcached unless the DB backend is used
-  (in 2025.1: when `horizon_backend_database` is false and the `memcached` group is not empty,
+  "Operational notes", three points, checked against 2025.2: sessions live in memcached unless the DB backend is used
+  (in 2025.2: when `horizon_backend_database` is false and the `memcached` group is not empty,
   `roles/horizon/templates/_9998-kolla-settings.py.j2:7-23` [CODE]; NOT AVAILABLE: whether a horizon restart or a
   memcached restart logs users out); image side: when `collectstatic` and `compress` run (NOT AVAILABLE: how long they
   take); Horizon config is independent of host count except for the memcached list (the only `groups[...]` lookup of
@@ -148,11 +148,11 @@ below the table). It does not run `common`: as in 2024.1, `common` is its own pl
   persistence option [CODE]; whether every restart therefore empties the cache, with token-cache misses and lost Horizon
   sessions where they are kept in memcached, is [NOT AVAILABLE: memcached semantics].
 - [Kolla images §7](../concepts/kolla-images.md#7-what-is-not-available-from-the-sources): not available from the
-  sources: Horizon regeneration time after a recreate or a settings change, and why `compress` could fail (in 2025.1 a
+  sources: Horizon regeneration time after a recreate or a settings change, and why `compress` could fail (in 2025.2 a
   single failure stops the start).
 - The image start script still handles the pre-2024.1 names: it links `/etc/openstack-dashboard/custom_local_settings` when
   that file exists and includes `local_settings` and `custom_local_settings` in the settings hash (kolla
-  `docker/horizon/extend_start.sh:17-23,201-204`) [CODE]. Kolla-Ansible 2025.1 does not write either file
+  `docker/horizon/extend_start.sh:17-23,201-204`) [CODE]. Kolla-Ansible 2025.2 does not write either file
   (`roles/horizon/templates/horizon.json.j2:30-41`), so under Kolla-Ansible these branches find nothing.
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), [Open
   questions](../troubleshooting/open-questions.md) and [Findings](../reference/findings.md) have no entry specific to

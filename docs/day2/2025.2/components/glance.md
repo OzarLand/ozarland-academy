@@ -1,6 +1,6 @@
 ---
 title: Glance
-description: Where the 2025.1 study covers Glance (role glance), from the file-backend outage risk and the Swift store removal to per-backend Ceph users and open points.
+description: Where the 2025.2 study covers Glance (role glance), from the file-backend outage risk and the Swift store removal to per-backend Ceph users and open points.
 tags: [glance, reconfigure, one-shot, inventory, risk, dependencies, bugs, unknowns]
 ---
 
@@ -16,14 +16,14 @@ the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all.
 §3](dependencies.md#3-control-plane-services)), and any restart is then a full Image API outage
 ([R20](../risk/risk-register.md#r20)).
 
-**Changed in 2025.1** [CODE]:
+**Since 2025.1** [CODE]:
 - **The Swift store is gone, with no check:** `glance_backend_swift` and the `swift` entry of `glance_backends` are
   removed (`roles/glance/defaults/main.yml:224-239`), with the `[swift]` section, `glance-swift.conf` and its
   `config.json` entry. `glance_backend_file` is now true unless Ceph, S3 or VMware is on (`group_vars/all.yml:1137`) and
   `glance_default_backend` is `vmware`, else the first Ceph entry, else `s3`, else `file`
   (`roles/glance/defaults/main.yml:250`). No precheck looks at `enable_swift` or at a 2024.1 `glance_backend_swift`
   (no match for `swift` under `roles/glance/`, `roles/prechecks/` or `group_vars/all.yml`). A cloud whose images were
-  in Swift therefore gets, on its first 2025.1 run, a Glance whose default store is `file`, on the first `glance-api`
+  in Swift therefore gets, on its first 2025.2 run, a Glance whose default store is `file`, on the first `glance-api`
   host only, and with no `swift` store configured ([Swift](swift.md)). What then happens to the images whose
   locations are in Swift is service-side: [NOT AVAILABLE], to be confirmed by the community.
 - **Ceph: user and pool per backend:** each entry of `glance_ceph_backends` now carries `cluster` (default
@@ -117,7 +117,7 @@ check around a run and what stays open; the service card follows them.
 - **First run after the upgrade from 2024.1** [CODE]: expect `glance_api` (and `glance_tls_proxy` when enabled) to be
   recreated for the `/dev/shm` mount, and `glance-api.conf` to change for the queue settings, the public
   `www_authenticate_uri` and the removed `cinder_catalog_info` (Changed in 2025.1 above,
-  [F17](../reference/findings.md#f17)). A container that no 2025.1 run has recreated or restarted yet is also flagged
+  [F17](../reference/findings.md#f17)). A container that no 2025.2 run has recreated or restarted yet is also flagged
   by the changed systemd unit text ([F16](../reference/findings.md#f16)). On a cloud that used the Swift store, stop
   before the run: Glance falls back to `file` (above).
 - [R20](../risk/risk-register.md#r20), precautions for a Glance reconfigure or deploy: avoid during image-heavy
@@ -131,7 +131,7 @@ check around a run and what stays open; the service card follows them.
   host of `glance-api` (`group_vars/all/glance.yml:17`) [CODE].
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:
   enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to privileged with `/dev`, so glance-api is
-  recreated. In 2025.1 `cinder_backend_ceph` (with Cinder enabled) still makes glance-api privileged, without `/dev`
+  recreated. In 2025.2 `cinder_backend_ceph` (with Cinder enabled) still makes glance-api privileged, without `/dev`
   (`roles/glance/defaults/main.yml:10`, `roles/glance/defaults/main.yml:209-210`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `--skip-tags haproxy` when you don't
   intend to change frontends; a `-t glance` run renders the frontends without restarting HAProxy
@@ -154,11 +154,11 @@ check around a run and what stays open; the service card follows them.
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `glance`: global
   `log_bin_trust_function_creators` toggle on every deploy/reconfigure; file backend = single host; backend switches
-  silently when another store is enabled. Status: all three still hold in 2025.1 [CODE]
+  silently when another store is enabled. Status: all three still hold in 2025.2 [CODE]
   (`roles/glance/tasks/bootstrap_service.yml:2-17`, `roles/glance/tasks/bootstrap_service.yml:39-54`;
   `group_vars/all/glance.yml:17`; `group_vars/all.yml:1137`, `roles/glance/defaults/main.yml:250`), with Ceph, S3 and VMware as the
   flags that turn the file store off; the Swift removal adds a silent switch to `file` for clouds that used Swift.
-- [Q12](../troubleshooting/open-questions.md#q12): "Glance backend switch on enabling Swift". Status in 2025.1: no
+- [Q12](../troubleshooting/open-questions.md#q12): "Glance backend switch on enabling Swift". Status in 2025.2: no
   longer applies as asked (Kolla Ansible no longer deploys Swift); the reverse question, what Glance does with images
   stored in Swift once its `swift` store is gone, is [NOT AVAILABLE], to be confirmed by the community.
 - [What is not known](../troubleshooting/what-is-not-known.md#storage-and-images), row "Glance": the sources do not
@@ -178,7 +178,7 @@ check around a run and what stays open; the service card follows them.
   `docker/glance/glance-api/extend_start.sh:5-9`; `bootstrap_glance` runs once, on `glance_api_hosts[0]`,
   `roles/glance/tasks/bootstrap_service.yml:20-38`).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
-  finding that still does not hold in 2025.1. The role handlers pass `docker_common_options`
+  finding that still does not hold in 2025.2. The role handlers pass `docker_common_options`
   (`roles/glance/handlers/main.yml:7-9`), which carries `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and
   `client_timeout` (120 s) (`group_vars/all/common.yml:37`, `group_vars/all/common.yml:55`, `group_vars/all/common.yml:58-69`), and the
   container's systemd unit stops it with `<engine> stop <name> -t <graceful_timeout>`
@@ -190,16 +190,16 @@ check around a run and what stays open; the service card follows them.
   creation/grants and the DB-sync bootstrap containers of most services [CODE].
 - [fact sheet C §1.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#18-operational-notes),
   "Operational notes", seven items: backend switch via unrelated flags; inventory order matters; restart impact; rolling
-  upgrade; the image cache is never pruned (no task or image of 2025.1 runs a glance cache pruner or cleaner: no match
+  upgrade; the image cache is never pruned (no task or image of 2025.2 runs a glance cache pruner or cleaner: no match
   under `roles/glance/` or kolla `docker/glance/`); the sanity check (if enabled) creates and deletes an image on every
-  deploy/reconfigure; Glance does not touch compute hosts. The image sanity check still does not exist in 2025.1: the new
+  deploy/reconfigure; Glance does not touch compute hosts. The image sanity check still does not exist in 2025.2: the new
   `check.yml` only runs the `service-check` role, which looks at the containers (`roles/glance/tasks/check.yml:2-4`),
   `tasks/deploy.yml` has no check step (`roles/glance/tasks/deploy.yml:1-15`), and `kolla_enable_sanity_glance` is not
   defined in `group_vars/all.yml` [CODE].
 - **Upgrade paths** [CODE]: `upgrade.yml` runs `rolling_upgrade.yml` when `glance_enable_rolling_upgrade` (default
   `no`, `group_vars/all/glance.yml:14`), else `legacy_upgrade.yml` (`roles/glance/tasks/upgrade.yml:1-6`). The legacy path
   renders the config, checks the containers, runs the `db_sync` bootstrap, then flushes the handlers
-  (`roles/glance/tasks/legacy_upgrade.yml:1-9`), so every `glance_api` restarts at once; in 2025.1 `upgrade` always
+  (`roles/glance/tasks/legacy_upgrade.yml:1-9`), so every `glance_api` restarts at once; in 2025.2 `upgrade` always
   runs with `kolla_serial=0` ([F19](../reference/findings.md#f19)). The
   rolling path stops `glance_api` on `glance_api_hosts[0]` after rendering its config, runs the `expand` and `migrate`
   one-shots there (`KOLLA_UPGRADE` with `GLANCE_DB_EXPAND` or `GLANCE_DB_MIGRATE`), renders the config of the other
@@ -209,7 +209,7 @@ check around a run and what stays open; the service card follows them.
   "NOT AVAILABLE list", items 1 to 4: NOT AVAILABLE: whether an existing glance file-store image stays readable after
   `glance_backend_ceph: yes` is applied by reconfigure (and, new in 2025.1, what happens to Swift-stored images once the
   store is gone); glance-api start time with a large NFS `glance_file_datadir_volume`; whether the glance cinder store
-  works with no `[cinder]` store section (in 2025.1 `cinder_catalog_info` is no longer set either). Changed in 2025.1
+  works with no `[cinder]` store section (in 2025.2 `cinder_catalog_info` is no longer set either). Changed in 2025.1
   [CODE]: the 2024.1 answer "a rolling upgrade with `ANSIBLE_SERIAL=1` runs the contract at the end of batch 1" no
   longer applies through the CLI, since `upgrade` runs every host at once ([F19](../reference/findings.md#f19)); the
   contract container is still `run_once`, delegated to `glance_api_hosts[0]`, after the flush of handlers
@@ -249,9 +249,9 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
   `log_bin_trust_function_creators`
 - [Swift](swift.md) — removed in 2025.1; a cloud that used the Swift store falls back to `file`
 - [Cinder](cinder.md) — enabling its iSCSI/LVM or Ceph backend flips glance-api to privileged, so glance-api is
-  recreated; Cinder has the same per-cluster Ceph layout, with the user per backend in 2025.1
+  recreated; Cinder has the same per-cluster Ceph layout, with the user per backend in 2025.2
 - [Nova](nova.md) — Nova needs Glance for image-backed boots
-- [RabbitMQ](rabbitmq.md) — the queue settings, always on in 2025.1, that change `glance-api.conf`
+- [RabbitMQ](rabbitmq.md) — the queue settings, always on in 2025.2, that change `glance-api.conf`
   ([F17](../reference/findings.md#f17))
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — the checks before every production run
 - [Components](index.md) — the other component pages
