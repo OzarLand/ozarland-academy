@@ -100,7 +100,7 @@ The examples assume:
 
 - the inventory is `/etc/kolla/multinode` (adapt `-i`);
 - `globals.yml` and `passwords.yml` are in `/etc/kolla`;
-- Ansible is ansible-core 2.20 (`requirements.txt:14` accepts 2.19.1 to 2.20; only 2.21.7 was read).
+- Ansible is ansible-core 2.20 or 2.21 (`requirements.txt:14`, `>=2.20,<2.22`; only 2.21.7 was read).
 
 Conventions:
 

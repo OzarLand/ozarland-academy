@@ -139,7 +139,7 @@ ansible-core 2.21.7. Whether ansible-core 2.20 behaves the same is [NOT AVAILABL
 
 ### 2.1 Dynamic `include_tasks` and tag inheritance [CODE]
 
-Every role starts with `include_tasks: "{{ kolla_action }}.yml"` (dynamic). In ansible-core 2.20, tasks inside a
+Every role starts with `include_tasks: "{{ kolla_action }}.yml"` (dynamic). In ansible-core 2.21, tasks inside a
 dynamically included file:
 
 - **do inherit** the tags of the enclosing *role* and *play*: `nova`, `neutron`, `common`, `haproxy`, …;

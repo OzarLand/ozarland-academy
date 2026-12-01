@@ -42,8 +42,8 @@ them.
 >   lose `--db-nb-addr`/`--db-sb-addr` (`roles/ovn-db/defaults/main.yml:113-128`); the Debian-only relay command line is
 >   gone (`:111-112`); `ovn-northd` takes `ovn_northd_cmdline_extras` (`:145`); and the `setup-ovs` tasks run through
 >   `ansible-runner` in the 2026.1 `kolla_toolbox` image ([F23](../reference/findings.md#f23)). The first 2026.1 run
->   therefore recreates every OVN container, all DB members at once. CentOS Stream 10 and Rocky 10 images carry OVN
->   26.03 (kolla `kolla/docker/base/Dockerfile.j2:40-41`). What the DB cluster does when all members restart on a new OVN
+>   therefore recreates every OVN container, all DB members at once. Rocky 10 images carry OVN
+>   26.03 in 2026.2 too, and Kolla 2026.2 no longer builds CentOS Stream images (kolla `kolla/docker/base/Dockerfile.j2:40-41`). What the DB cluster does when all members restart on a new OVN
 >   release: [NOT AVAILABLE], to be confirmed by the community.
 
 ## Where to look
@@ -134,9 +134,11 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   (`roles/ovn-db/templates/ovn-northd.json.j2:2`).
 - **Image start, since 2024.1:** the ovn-base start script ends by sourcing `kolla_ovn_extend_start`, which creates
   the container's log file owned by `openvswitch` when it is not readable (kolla `kolla/docker/ovn/ovn-base/extend_start.sh:13`,
-  `kolla/docker/ovn/ovn-controller/extend_start.sh:3-6`) [CODE]. Kolla-Ansible's manifests, the relay one included, set
-  `/var/log/kolla/openvswitch` to `root:root`, recursively (`roles/ovn-db/templates/ovn-sb-db-relay.json.j2:30-35`)
-  [CODE]; what the two ownerships do to logging is [NOT AVAILABLE]. On RPM-based images the OVN
+  `kolla/docker/ovn/ovn-controller/extend_start.sh:3-6`) [CODE]. **Changed in 2026.2:** Kolla-Ansible's manifests,
+  the relay one included, no longer set `/var/log/kolla/openvswitch` to `root:root` recursively; they create it
+  `openvswitch:kolla` with mode `2775`, create the container's log file `openvswitch:kolla` `0664`, and set every
+  `*.log` there to the same (`roles/ovn-db/templates/ovn-sb-db-relay.json.j2:11-35`; kolla
+  `kolla/docker/base/set_configs.py:378-410`, `:488-489`) [CODE]. The two ownerships now agree. On RPM-based images the OVN
   packages are `ovn${KOLLA_RPM_OVN_VERSION}` (kolla `kolla/docker/ovn/ovn-base/Dockerfile.j2:12-18`), with
   `KOLLA_RPM_OVN_VERSION=26.03` (kolla `kolla/docker/base/Dockerfile.j2:40-41`); Debian and Ubuntu images install the
   distribution's `ovn-common` (`kolla/docker/ovn/ovn-base/Dockerfile.j2:20-23`).

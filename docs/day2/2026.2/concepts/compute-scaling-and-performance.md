@@ -83,7 +83,7 @@ Which Kolla-Ansible 2026.2 operations grow with the number of compute nodes, why
 <a id="1-how-ansible-core-214-spends-time-in-kolla-ansible"></a>
 <a id="1-how-ansible-core-216-spends-time-in-kolla-ansible"></a>
 
-## 1. How ansible-core 2.20 spends time in Kolla-Ansible
+## 1. How ansible-core 2.21 spends time in Kolla-Ansible
 
 | Factor | Mechanism | Consequence for Kolla |
 |---|---|---|
@@ -475,7 +475,7 @@ What the code shows:
 |---|---|---|
 | **Ansible forks** | Divides the number of waves per task (⌈H/F⌉). Bounded by deploy-host CPU (templating, AnsiballZ build per invocation) and memory (one worker process per queued host/task, up to forks). **Since 2025.1:** no `--forks` on the `kolla-ansible` CLI; set `forks` in `ansible.cfg` or `ANSIBLE_FORKS` | Raise until deploy-host CPU saturates; where that happens is [NOT AVAILABLE] ([§6](#6-scaling-at-3-10-and-30-computes-read-from-the-code)). Size the deploy host for templating |
 | **Serial (`kolla_serial`)** | Bounds simultaneous *restarts* per play, but **adds** time: every batch re-runs `run_once` steps (now including the libvirt version check) and the compute registration wait, and each batch waits for the slowest host. **Since 2025.1:** `reconfigure` and `upgrade` force `kolla_serial=0` after your `-e` (`kolla_ansible/cli/commands.py:151`, `:300`) | Use `deploy -e kolla_serial=N` for restart safety on changes with drift, not for no-change runs ([Controlled batches §1.2](../operations/controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure)). Prefer `genconfig` + `deploy-containers --limit` batches |
-| **`max_fail_percentage`** | Set on every play, 100 unless `kolla_max_fail_percentage` or a per-service variable is set (`doc/source/user/ansible-tuning.rst:143-162`); compared with the failures of the current batch only ([§1](#1-how-ansible-core-220-spends-time-in-kolla-ansible)) | Leave at 100 for no-change runs; a lower value makes a batch stop the play when too many of its hosts fail |
+| **`max_fail_percentage`** | Set on every play, 100 unless `kolla_max_fail_percentage` or a per-service variable is set (`doc/source/user/ansible-tuning.rst:143-162`); compared with the failures of the current batch only ([§1](#1-how-ansible-core-221-spends-time-in-kolla-ansible)) | Leave at 100 for no-change runs; a lower value makes a batch stop the play when too many of its hosts fail |
 | **`kolla_ansible_delegate_facts_hosts`** (since 2025.1) | Sets which hosts a `--limit` run gathers facts for by delegation; default `groups['all']` (`group_vars/all/common.yml:22`) | Narrow it for compute-only `--limit` runs on large inventories, per `doc/source/user/ansible-tuning.rst:188-203`; check the rendered files on a lab first |
 | **Task delegation** | `delegate_to` steps serialise on one host (conductor[0], neutron-server[0], rabbitmq[0]). In 2026.2 conductor[0] also runs one hypervisor list per compute | That host's health gates the whole run |
 | **SSH overhead** | Each remote invocation pays several SSH round trips (tmp dir, transfer, exec, cleanup). The connection itself is reused: ansible-core defaults to `ControlMaster=auto` with `ControlPersist=60s` (ansible-core 2.21.7 `lib/ansible/plugins/connection/ssh.py:94-96`), so a new handshake happens only after a host has been idle for 60 s | `pipelining = True` (requires no `requiretty` in sudoers) is the main lever. On large fleets, a longer `ControlPersist` (keep `-C -o ControlMaster=auto` in `ssh_args`) and a short `ControlPath` |

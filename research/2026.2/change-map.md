@@ -172,7 +172,12 @@ Short IDs (X1…X18) are used in the impact table (§2). The lots add their own 
 
 - Most `*.json.j2` templates now declare `/var/log/kolla` (`fluentd:kolla`, `2775`) and the service log directory in
   `directories`, and set `0664` on `*.log` instead of a recursive `chown` (e.g.
-  `ansible/roles/rabbitmq/templates/rabbitmq.json.j2`). Behaviour of existing log files: re-read in lot 4.
+  `ansible/roles/rabbitmq/templates/rabbitmq.json.j2`). `kolla_set_configs` creates each `directories` entry
+  (`os.makedirs`) and each `files` entry, then sets owner and mode (kolla `kolla/docker/base/set_configs.py:378-410`);
+  a `permissions` path is a glob, so every existing `*.log` of the directory is set to `0664` and the new owner at
+  each start (`set_configs.py:488-489`). The directory itself is no longer chowned recursively, so files other than
+  `*.log` keep their owner. 34 templates still use `recurse: true` somewhere; `iscsid`, `tgtd` and `ovsdb-relay`
+  have no `directories`.
 
 ### X14 — Glance privileged mode [CODE]
 

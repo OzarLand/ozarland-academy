@@ -9,7 +9,7 @@ tags: [glance, placement, cinder, horizon, heat, reconfigure, one-shot]
 All paths are relative to the repo root (`$SRC`). Every claim comes from reading source code only: kolla-ansible at the
 tag `22.2.0` (commit `4b493ef`), the kolla images repo at the tag `22.2.0` (commit `27e4241`), and, for Ansible
 semantics, the Ansible source (cited as ansible-core 2.21.7 `lib/ansible/...:N`). Modules run inside the kolla-toolbox
-image come from that image's `ansible-core==2.20.*` plus Ansible collections (kolla `kolla/docker/kolla-toolbox/Dockerfile.j2:87`,
+image come from that image's `ansible-core==2.21.*` plus Ansible collections (kolla `kolla/docker/kolla-toolbox/Dockerfile.j2:87`,
 `kolla/docker/kolla-toolbox/requirements.yml`); the collection sources installed in that image are not among the studied
 trees.
 - **FACT** (the default, not written out): shown by the cited source lines.

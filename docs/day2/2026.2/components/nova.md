@@ -20,7 +20,7 @@ formatting changed), and `site.yml` imports it after the Open vSwitch and OVN pl
 
 - **Cell mappings are never updated ([F32](../reference/findings.md#f32)).** The create and update tasks test
   `nova_cell_settings | bool`, but `nova_cell_settings` is the dict of an existing cell or `None`, and the `bool`
-  filter of ansible-core 2.20 turns both into `false` (`roles/nova-cell/tasks/create_cells.yml:31-33`, `:60-63`,
+  filter of ansible-core 2.21 turns both into `false` (`roles/nova-cell/tasks/create_cells.yml:31-33`, `:60-63`,
   `roles/nova/tasks/map_cell0.yml:79-81`; ansible-core 2.21.7 `lib/ansible/plugins/filter/core.py:101-134`). So
   `nova-manage cell_v2 create_cell` runs on every deploy and reconfigure, and `update_cell` never runs, even when the
   cell's transport or database URL changed. 2025.1 tested `| length` (2025.1 `roles/nova-cell/tasks/create_cells.yml:29`).

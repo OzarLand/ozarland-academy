@@ -72,12 +72,14 @@ each says what applies in 2026.2.
   1. `systemctl is-active chrony chronyd ntp ntpd systemd-timesyncd`; fails with "No host NTP daemon is running" when
      the command's return code is not 0 (`timesync_checks.yml:5-30`);
   2. `timedatectl status`; fails when its output lacks `synchronized: yes` (`timesync_checks.yml:32-48`).
-- `roles/prechecks/tasks/datetime_checks.yml:2-13` also fails when `/etc/localtime` is missing, on all hosts; it is
-  bind-mounted into the containers (e.g. `roles/iscsi/defaults/main.yml:43`) [CODE]. **Since 2026.1:** the
+- `roles/prechecks/tasks/datetime_checks.yml:2-13` also fails when `/etc/localtime` is missing, on all hosts [CODE]. **Changed in 2026.2:**
+  the file is no longer bind-mounted into the containers; `kolla_container` adds `TZ` to each container's environment,
+  read from `/etc/timezone`, else from the `/etc/localtime` link, else `UTC`
+  (`ansible/module_utils/kolla_container_worker.py:726-749`) [CODE]. **Since 2026.1:** the
   `/etc/timezone` check of the Debian family is gone, together with the `/etc/timezone` bind mount of almost every
   container (Debian trixie no longer ships the file; upstream commit `536f4ae1a`). Three containers still mount it on
   Debian-family hosts: the Prometheus OpenStack network and Valkey exporters and `neutron_ovn_vpn_agent`
-  (`roles/prometheus/defaults/main.yml:483`, `:477`, `roles/neutron/defaults/main.yml:671`); on a host without the file,
+  (`roles/prometheus/defaults/main.yml:483`, `:487`, `roles/neutron/defaults/main.yml:671`); on a host without the file,
   what the engine does with that mount is [NOT AVAILABLE]. It is imported for every host the prechecks play runs on
   (`roles/prechecks/tasks/main.yml:11-12`), the `deployment` group included.
 - Set `prechecks_enable_host_ntp_checks: false` only when the host runs a daemon the check does not know, or one

@@ -75,7 +75,7 @@ evidence, what to check around a run and what stays open; the service card follo
 >   HAProxy entry left in `mariadb_services` is `mariadb_external_lb`, for an external database
 >   (`roles/mariadb/defaults/main.yml:11-23`; commit `7beb0c8d8`). With Kolla's own MariaDB, `enable_proxysql: false`
 >   therefore leaves nothing in front of the database on the VIP [CODE reasoning] ([MariaDB](mariadb.md)).
->   `mariadb_loadbalancer: proxysql` (`group_vars/all/mariadb.yml:41`) is set but read nowhere else in 22.2.0.
+>   `mariadb_loadbalancer: proxysql` (`group_vars/all/mariadb.yml:41`) is set but read nowhere else in 23.0.0.
 > - **ProxySQL 3:** there is one `proxysql` image (`roles/loadbalancer/defaults/main.yml:50`), built from the ProxySQL
 >   3.0.x repositories (kolla `kolla/template/repos.yaml:48-49`, `:86-87`, `:168-169`). In 2025.1 `proxysql_version`
 >   chose between ProxySQL 2 (the default) and a `proxysql-3` image; that choice is gone. The upgrade therefore moves a
@@ -85,13 +85,15 @@ evidence, what to check around a run and what stays open; the service card follo
 >   (`roles/loadbalancer/defaults/main.yml:221`, `roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:70-71`), and
 >   a shard rule can route by user as well as by schema
 >   (`roles/proxysql-config/templates/rules.yaml.j2:13-25`).
-> - **No `/etc/timezone` bind mount:** the volumes of `haproxy`, `proxysql`, `keepalived` and `haproxy_ssh` keep only
->   `/etc/localtime` (`roles/loadbalancer/defaults/main.yml:116-135`), as in most roles (Debian trixie support). On
->   Debian and Ubuntu hosts the container definition therefore changes.
-> - **Upgrade clean-up:** besides the old haproxy exporter, `upgrade` deletes the `services.d` files
->   `glance-tls-proxy.cfg`, `neutron-tls-proxy.cfg` and `ironic-inspector.cfg`
->   (`roles/loadbalancer/tasks/upgrade.yml:21-46`) before the deploy tasks (`:48-49`). `deploy` and `reconfigure` do
->   not delete them.
+> - **No `/etc/timezone` bind mount:** in 2026.1 the volumes of `haproxy`, `proxysql`, `keepalived` and
+>   `haproxy_ssh` kept only `/etc/localtime`, as in most roles (Debian trixie support). **Changed in 2026.2:**
+>   `/etc/localtime` is not mounted either (`roles/loadbalancer/defaults/main.yml:116-135`); `kolla_container` passes
+>   `TZ` instead (`ansible/module_utils/kolla_container_worker.py:726-749`), so the first 2026.2 run recreates the four
+>   containers ([F35](../reference/findings.md#f35)).
+> - **Upgrade clean-up:** in 2026.1, `upgrade` removed the old haproxy exporter and deleted the `services.d` files
+>   `glance-tls-proxy.cfg`, `neutron-tls-proxy.cfg` and `ironic-inspector.cfg`. **Removed in 2026.2:**
+>   `roles/loadbalancer/tasks/upgrade.yml:1-3` only imports `deploy.yml`; files or containers left by an older release
+>   stay where they are.
 
 ## Where to look
 
@@ -174,13 +176,12 @@ evidence, what to check around a run and what stays open; the service card follo
   single external frontend, of `/etc/kolla/haproxy/external-frontend-map`) against the previous version. **Since 2025.1:** the service's frontend file and its map block notify nothing (`roles/haproxy-config/tasks/main.yml:2-21,
   :23-49`), so after a service-tagged run HAProxy still serves the old frontend; apply it with `-t haproxy` and check
   with `docker ps --filter name=haproxy` that HAProxy restarted ([F18](../reference/findings.md#f18)) [CODE].
-- **Upgrade tasks:** `upgrade` still stops and removes `prometheus_haproxy_exporter` (a 2023.1 leftover) and, new in
-  2026.1, deletes three stale `services.d` files before the deploy tasks
-  (`roles/loadbalancer/tasks/upgrade.yml:4-49`); `deploy` and `reconfigure` do not
-  (`roles/loadbalancer/tasks/deploy.yml:2-9`, `reconfigure.yml:2-3`). The old exporter listened on the same port 9101
-  that HAProxy's own `listen metrics` now binds
-  (`group_vars/all/prometheus.yml:52`, `roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:46-51`) [CODE]; what happens if
-  a `deploy` runs while the old container still holds the port is [NOT AVAILABLE].
+- **Upgrade tasks, changed in 2026.2:** `upgrade` is the same as `deploy` (`roles/loadbalancer/tasks/upgrade.yml:1-3`).
+  The removal of `prometheus_haproxy_exporter` (a 2023.1 leftover) and of three stale `services.d` files, present in
+  2026.1, is gone. The old exporter listened on the same port 9101 that HAProxy's own `listen metrics` binds
+  (`group_vars/all/prometheus.yml:52`, `roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:46-51`) [CODE]; a
+  cloud that skipped the 2023.1 to 2026.1 upgrades could still carry that container, and what happens then is
+  [NOT AVAILABLE].
 - **Overrides, since 2025.1:** an override of the old role default `haproxy_external_single_frontend_public_port` is now ignored;
   set `haproxy_single_external_frontend_public_port` instead (`roles/loadbalancer/defaults/main.yml:187`) [CODE]. To
   keep TLS 1.2 clients working, keep `kolla_haproxy_ssl_settings: intermediate` if you set it for 2025.1

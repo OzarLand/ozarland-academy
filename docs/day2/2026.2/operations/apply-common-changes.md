@@ -105,7 +105,7 @@ it. Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag
     `{{ node_custom_config }}/cron/cron-logrotate-global.conf` replaces the template (`:85-88`);
   - in kolla_toolbox (kolla_toolbox play): the RabbitMQ Erlang cookie, `rabbitmq-env.conf` and `erl_inetrc` (only with
     `enable_rabbitmq`, `roles/kolla_toolbox/tasks/config.yml:28-74`) and, **since 2026.1**, `clouds.yaml` (`:76-83`);
-  - on CentOS and Rocky hosts, the host directory `/var/log/journal` (fluentd play,
+  - on Rocky hosts (CentOS is no longer supported in 2026.2), the host directory `/var/log/journal` (fluentd play,
     `roles/fluentd/tasks/config.yml:20-27`; EL10 only in 2025.1);
   - the `kolla_logs` volume and the `/var/log/kolla` link (logs play, `roles/logs/tasks/main.yml:2-17`, `deploy` and
     `reconfigure` only);

@@ -75,7 +75,7 @@ same.
 >   `compute_id` file or image restarts `nova_compute` only; `nova_libvirt` and `nova_ssh` restart only when their own
 >   files, image or unit change [CODE] ([§2.4](#24-operational-dependencies-what-restarts-what)).
 > - **Since 2026.1, cell mappings ([F32](../reference/findings.md#f32)):** `create_cells.yml` and `map_cell0.yml`
->   test `nova_cell_settings | bool`, which ansible-core 2.20 always evaluates to false for a cell dict or `None`. So
+>   test `nova_cell_settings | bool`, which ansible-core 2.21 always evaluates to false for a cell dict or `None`. So
 >   `create_cell` runs on every deploy and reconfigure, and `update_cell` never runs, even when a cell's transport or
 >   database URL changed [CODE] ([§4](#4-the-nova-plays-step-by-step-ansiblenovayml)).
 > - **Since 2026.1, on every compute:** new images, no `/etc/timezone` volume on Debian and Ubuntu, and

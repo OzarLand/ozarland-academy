@@ -90,7 +90,7 @@ Common mechanics that apply to every role below (all verified in code):
 - **Handlers fire in definition order across all hosts of the batch in lockstep** (linear strategy).
   - With the default serial 0, a handler restarts that container on **every host of the play at the same time**
     (unless the handler itself selects hosts, as the loadbalancer handlers do, section 1.5).
-  - In ansible-core 2.20 a notification is first saved per host by name (ansible-core 2.21.7
+  - In ansible-core 2.21 a notification is first saved per host by name (ansible-core 2.21.7
     `lib/ansible/plugins/strategy/__init__.py:635-659`, `lib/ansible/executor/play_iterator.py:653-657`) and
     resolved to handlers at the flush (`lib/ansible/plugins/strategy/__init__.py:870-880`). A name reaches the handler of that exact name
     and every handler that `listen`s to it (`lib/ansible/plugins/strategy/__init__.py:465-518`). At a flush, every host walks the play's
@@ -98,7 +98,7 @@ Common mechanics that apply to every role below (all verified in code):
     linear strategy keeps the hosts on the same handler (`lib/ansible/plugins/strategy/linear.py:52-96`). A notify sent
     by a handler while handlers run is applied at once (`lib/ansible/plugins/strategy/__init__.py:639-644`), so a handler defined later
     and notified that way runs in the same flush.
-- **Handlers are not tag-filtered in ansible-core 2.20.**
+- **Handlers are not tag-filtered in ansible-core 2.21.**
   - Tags filter only the play's compiled task blocks and the blocks of non-handler includes (ansible-core 2.21.7
     `lib/ansible/executor/play_iterator.py:204-208`, `lib/ansible/plugins/strategy/linear.py:280-295`). The handler
     list is copied unfiltered (`lib/ansible/executor/play_iterator.py:215`) and handler selection has no tag check
@@ -210,7 +210,7 @@ hosts), so on Debian and Ubuntu hosts each container's volume list changes at th
 |---|---|---|
 | deploy | `config-host.yml` → `config.yml` → `check-containers.yml` (`roles/loadbalancer/tasks/deploy.yml:2-9`) | **No `flush_handlers`.** Comment `roles/loadbalancer/tasks/deploy.yml:11-14`: "haproxy role handlers should not be flushed early. site.yml handles all haproxy things in a dedicated play… See bug 1875228". The per-service loadbalancer includes then run (site.yml block), **then the final `check-containers` include runs a second compare (since 2025.1, `site.yml:385-391`)**, and the handlers flush once at the end of the play. |
 | reconfigure | `roles/loadbalancer/tasks/reconfigure.yml:2-3` → `import_tasks: deploy.yml` | identical to deploy |
-| upgrade | first `stop_and_remove_container` of `prometheus_haproxy_exporter` and removal of `/etc/kolla/prometheus-haproxy-exporter` on loadbalancer hosts (`roles/loadbalancer/tasks/upgrade.yml:4-19`, unchanged since 2024.1); **since 2026.1**, removal of `services.d/glance-tls-proxy.cfg`, `neutron-tls-proxy.cfg` and `ironic-inspector.cfg` (21-46); then `import_tasks: deploy.yml` (48-49) | otherwise identical to deploy; the staged handlers (1.5) apply image changes. See 1.8 (F). |
+| upgrade | **changed in 2026.2:** only `import_tasks: deploy.yml` (`roles/loadbalancer/tasks/upgrade.yml:1-3`); the removal of `prometheus_haproxy_exporter` and of three stale `services.d` files that 2026.1 ran first is gone | identical to deploy; the staged handlers (1.5) apply image changes. See 1.8 (F). |
 | deploy-containers | `check-containers.yml` (`roles/loadbalancer/tasks/deploy-containers.yml:2-3`) | the loadbalancer block is **not** run (`site.yml:167-168`) |
 | pull | `service-images-pull` (`roles/loadbalancer/tasks/pull.yml:2-4`): pulls the images of `loadbalancer_services` (`project_name: "loadbalancer"`, `roles/loadbalancer/vars/main.yml:2`) | `haproxy_ssh` only where enabled |
 | stop | `service-stop` with `loadbalancer_services` (`roles/loadbalancer/tasks/stop.yml:2-7`) | stops **haproxy, keepalived (and proxysql, haproxy_ssh) on all loadbalancer hosts**, so no API frontend runs; whether the VIP is then released is NOT AVAILABLE. `skip_stop_containers` can exclude them (`ansible/roles/service-stop/tasks/main.yml:11-12`). |
@@ -856,10 +856,14 @@ In 2026.2: `ovn_controller_services` (`roles/ovn-controller/defaults/main.yml:2-
 | ovn-sb-db | `ovn_sb_db` | ovn-sb-db | true | `environment` `OVN_SB_DB` (26-27); named volume **`ovn_sb_db:/var/lib/openvswitch/ovn-sb/`**, `/run/ovn` shared (81-86) |
 | ovn-sb-db-relay (since 2025.1) | `ovn_sb_db_relay_<n>`, n = 1 … `ovn_sb_db_relay_count` | ovn-sb-db-relay | `enable_ovn_sb_db_relay` | `iterate: true`, `environment` `RELAY_ID` (31-41); config dir `/etc/kolla/ovn-sb-db-relay-<n>/`, localtime, `/run/ovn` shared, logs, no data volume (87-91) |
 
-**Since 2026.1:** every OVN container shares the host's `/run/ovn` (the `ovn-controller` and `ovn-db` config
-steps create it, `roles/ovn-controller/tasks/config.yml:12-19`, `roles/ovn-db/tasks/config.yml:2-9`), and none mounts
-`/etc/timezone`. Both are changes of the container definition, so the first 2026.1 run recreates every OVN container,
-as the image change of the upgrade does anyway. The Podman list of `/run` sub-mounts given to `kolla_toolbox` does not
+**Since 2026.1:** every OVN container shares the host's `/run/ovn` (`roles/ovn-db/defaults/main.yml:72`, `:77`,
+`:82`, `:86`, `roles/ovn-controller/defaults/main.yml:25`), and none mounts `/etc/timezone`. **Changed in 2026.2:**
+the config steps no longer create `/run/ovn` on the host (2026.1 created it with mode `0770` and the config owner);
+with Podman, `kolla_container` creates a missing bind-mount source with `os.makedirs` and default permissions
+(`ansible/module_utils/kolla_podman_worker.py:606`, `:756-767`); with Docker the engine creates it. Whether a
+directory with other permissions matters to the OVN processes is [NOT AVAILABLE]. `/etc/localtime` is not mounted
+either and `TZ` is added, so the first 2026.2 run recreates every OVN container
+([F35](../findings.md#f35)), as the image change of the upgrade does anyway. The Podman list of `/run` sub-mounts given to `kolla_toolbox` does not
 include `/run/ovn` (`group_vars/all/common.yml:81-86`).
 
 - `ovn_remote_probe_interval: "60000"` (`roles/ovn-controller/defaults/main.yml:36`), `ovn_openflow_probe_interval: "60"`
@@ -915,7 +919,9 @@ parses its result from the runner events (`library/kolla_toolbox.py:371-435`, `:
 
 `config.json` per service (`roles/ovn-controller/tasks/config.yml:12-18`, `roles/ovn-db/tasks/config.yml:13-20`).
 **Since 2025.1:** no config task notifies. The NB, SB, northd and controller `config.json` files have a `command`
-and a `permissions` entry for the log directory, but no `config_files`
+and no `config_files`; **since 2026.2** they declare `/var/log/kolla` and `/var/log/kolla/openvswitch` in
+`directories`, the service's log file in `files`, and a `0664` `permissions` entry on `*.log` instead of the recursive
+`root:root` chown of 2026.1
 (`roles/ovn-db/templates/ovn-nb-db.json.j2:1-29`, `roles/ovn-controller/templates/ovn-controller.json.j2:1-29`).
 **Since 2025.1:** each relay gets `/etc/kolla/ovn-sb-db-relay-<n>/config.json` and `ovsdb-relay.json`
 (`roles/ovn-db/tasks/config.yml:22-25`, `roles/ovn-db/tasks/config-relay.yml:2-32`); the relay's `config.json` copies
