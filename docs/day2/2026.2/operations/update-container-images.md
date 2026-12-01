@@ -59,7 +59,7 @@ kolla-ansible upgrade -i multinode -t nova --limit 'compute[0:19]'   # split by 
   one-shot container from the configured rabbitmq image once the `rabbitmq` container exists
   (`roles/rabbitmq/tasks/version-check.yml:28-47,19-26`; `roles/rabbitmq/tasks/reconfigure.yml:2-3`), and
   `start_container` pulls an absent image first; **since 2025.1**, the nova-cell role does the same with the
-  `nova_libvirt` image on the first compute (`roles/nova-cell/tasks/version-check.yml:9-27,86-104`).
+  `nova_libvirt` image on the first compute (`roles/nova-cell/tasks/version-check.yml:9-27`).
 - After a `pull` that downloaded something, the next `deploy`, `reconfigure` or `upgrade` **recreates** the affected
   containers. **Since 2025.1:** only those, not their siblings: the shared check step notifies the handler of each
   changed container only [CODE `module_utils/kolla_container_worker.py:63-132`,
@@ -196,7 +196,7 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:162-166`).
     on the running nodes (`roles/rabbitmq/tasks/upgrade.yml:11-12`, `roles/rabbitmq/tasks/feature-flags.yml:2-5`), and
     `deploy` runs `bootstrap.yml` (`roles/rabbitmq/tasks/deploy.yml:14-15`). Neither has a cluster-wide stop. The queue
     type checks are in the rabbitmq precheck ([F17](../reference/findings.md#f17));
-  - Neutron (default `neutron_enable_rolling_upgrade: yes`, `roles/neutron/defaults/main.yml:808`): instead of
+  - Neutron (since 2026.2 the rolling path is the only `upgrade` path, `roles/neutron/tasks/upgrade.yml:1-6`): instead of
     expand → restart → contract (`roles/neutron/tasks/rolling_upgrade.yml:17-92`), `bootstrap_neutron` runs
     `neutron-db-manage … upgrade head` for neutron and for each enabled subproject with the new image **before** the
     handlers restart the old `neutron_server` containers (kolla `kolla/docker/neutron/neutron-server/extend_start.sh:5-13`;

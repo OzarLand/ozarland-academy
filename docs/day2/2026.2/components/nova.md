@@ -198,8 +198,8 @@ check around a run and what stays open; the two service cards follow them.
   it), and run `kolla-ansible pull` first: no task of the Nova upgrade pulls
   images, and a restart handler pulls a missing image just before it stops the old container
   (`roles/nova/tasks/upgrade.yml:1-60`, `roles/nova-cell/tasks/upgrade.yml:1-18`,
-  `module_utils/kolla_docker_worker.py:370-378`) [CODE]. A `nova_libvirt` image without `kolla_nova_libvirt_start`
-  fails the script check ([Nova deep dive §7](nova-deep-dive.md#7-upgrade-path-specifics)).
+  `module_utils/kolla_docker_worker.py:370-378`) [CODE]. In 2026.1 a `nova_libvirt` image without `kolla_nova_libvirt_start`
+  failed a script check; 2026.2 no longer checks it ([Nova deep dive §7](nova-deep-dive.md#7-upgrade-path-specifics)).
 - [Nova deep dive §3](nova-deep-dive.md#3-what-must-be-available-before-nova-can-operate), "What must be available
   before Nova can operate": what Kolla configures is [CODE]; upstream Nova behaviour is marked [NOT AVAILABLE].
 - [Nova deep dive §2.1](nova-deep-dive.md#21-installation-deploy-time-dependencies), installation (deploy-time)

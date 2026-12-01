@@ -85,10 +85,10 @@ task files:
   (`roles/nova-cell/tasks/config.yml:253-262`, `roles/nova-cell/templates/hostnqn.j2:1`); `kolla_set_configs` copies it
   to `/etc/nvme/hostnqn` (`roles/nova-cell/templates/nova-compute.json.j2:59-64`). Whether a storage backend uses it is
   [NOT AVAILABLE].
-- **Since 2025.1, the libvirt checks run on another compute:** the version and script checks start two one-shot
-  containers from the `nova_libvirt` image, `run_once` and delegated to the first host of the `compute` group, an
-  existing compute outside the limit, which must have the image or pull it
-  (`roles/nova-cell/tasks/version-check.yml:8-27`, `roles/nova-cell/tasks/version-check.yml:85-104`). The current-version
+- **Since 2025.1, the libvirt checks run on another compute:** the version check starts a one-shot container from the
+  `nova_libvirt` image, `run_once` and delegated to the first host of the `compute` group, an existing compute outside
+  the limit, which must have the image or pull it (`roles/nova-cell/tasks/version-check.yml:8-27`); the second one-shot
+  of the 2026.1 script check is gone in 2026.2. The current-version
   read runs only where a `nova_libvirt` container exists with another image, so not on compute004
   (`roles/nova-cell/tasks/version-check.yml:51-62`) ([F8](../reference/findings.md#f8)).
 - **Order on the new host, since 2025.1:** the `openvswitch` play now runs before `nova.yml`, and the `neutron`

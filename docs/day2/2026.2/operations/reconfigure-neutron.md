@@ -91,8 +91,8 @@ so MariaDB must be reachable.
 
 **Still holds in 2026.2:** the `bootstrap_neutron` DB-sync container has no `when`, so it runs on every `reconfigure`
 (and `deploy`), run_once on neutron-server[0] (`roles/neutron/tasks/bootstrap.yml:40-41`,
-`roles/neutron/tasks/bootstrap_service.yml:2-21`). `neutron_enable_rolling_upgrade`
-(`roles/neutron/defaults/main.yml:808`) is read only by `roles/neutron/tasks/upgrade.yml:22-28`. The container runs
+`roles/neutron/tasks/bootstrap_service.yml:2-21`). The expand/contract path runs only on `upgrade` (`roles/neutron/tasks/upgrade.yml:1-6`; since 2026.2 there is no
+`neutron_enable_rolling_upgrade` switch). The container runs
 `neutron-db-manage --subproject neutron upgrade head`, then the same for each enabled subproject in
 `NEUTRON_BOOTSTRAP_SERVICES` (kolla `kolla/docker/neutron/neutron-server/extend_start.sh:5-13`;
 `roles/neutron/defaults/main.yml:728-738`, `:803`). What a no-op `upgrade head` does to a running neutron-server is
@@ -107,7 +107,7 @@ copied into it by its `config.json`, which `kolla_set_configs --check` compares.
 
 | Change | Restarted | Source |
 |---|---|---|
-| `/etc/kolla/config/neutron/ml2_conf.ini` (meant for the server) | neutron_server only (controllers), plus neutron_infoblox_ipam_agent where enabled. **Since 2025.1:** no longer the other neutron containers of a host that runs neutron-server. `openvswitch_agent.ini` does not merge `ml2_conf.ini`, so the agents on computes and network nodes do not restart | `roles/neutron/tasks/config.yml:129-161`; `roles/neutron/tasks/check-containers.yml:2-4` |
+| `/etc/kolla/config/neutron/ml2_conf.ini` (meant for the server) | neutron_server and its RPC, periodic and OVN maintenance workers (controllers). **Since 2025.1:** no longer the other neutron containers of a host that runs neutron-server. `openvswitch_agent.ini` does not merge `ml2_conf.ini`, so the agents on computes and network nodes do not restart | `roles/neutron/tasks/config.yml:129-161`; `roles/neutron/tasks/check-containers.yml:2-4` |
 | `/etc/kolla/config/neutron/openvswitch_agent.ini` | neutron_openvswitch_agent on all computes and network nodes | `roles/neutron/tasks/config.yml:149-161` |
 | `/etc/kolla/config/neutron.conf` (also `global.conf`, `neutron/<host>/neutron.conf`) | every neutron container on every host (all but neutron_tls_proxy render `neutron.conf`) | `roles/neutron/tasks/config.yml:59-95` |
 | `/etc/kolla/config/neutron/<service>.conf`, e.g. `neutron/neutron-openvswitch-agent.conf` | that container only, on every host that runs it | `roles/neutron/tasks/config.yml:89` |

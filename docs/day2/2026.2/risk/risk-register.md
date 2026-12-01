@@ -244,15 +244,14 @@ roles are gone).
 
 ### R5 — `ml2_conf.ini` override meant for neutron-server
 
-**Still applies to 2026.2, narrower** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and
-`neutron-infoblox-ipam-agent`, `openvswitch_agent.ini` has its own template and override files
+**Still applies to 2026.2, narrower** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and its RPC, periodic and OVN maintenance workers, `openvswitch_agent.ini` has its own template and override files
 ([F11](../reference/findings.md#f11)), and, since 2025.1, an agent sharing the host is no longer restarted by
 loop-notify.
 
 | | |
 |---|---|
 | **Operation / trigger** | `/etc/kolla/config/neutron/ml2_conf.ini` override (meant for neutron-server) |
-| **What actually happens** | `neutron_server` (and `neutron_infoblox_ipam_agent` if enabled) restarts. Since 2025.1: on a host that also runs neutron agents, the agents keep running, since their files did not change. The OVS agent override is `neutron/openvswitch_agent.ini` |
+| **What actually happens** | `neutron_server` and the RPC, periodic and OVN maintenance worker containers restart (2026.1 also `neutron_infoblox_ipam_agent` if enabled). Since 2025.1: on a host that also runs neutron agents, the agents keep running, since their files did not change. The OVS agent override is `neutron/openvswitch_agent.ini` |
 | **Blast radius** | neutron-server hosts |
 | **VM impact** | none |
 | **API impact** | neutron-server restart |
@@ -398,7 +397,7 @@ image 4.1.
 | | |
 |---|---|
 | **Operation / trigger** | Changing `openstack_release`, `openstack_tag` or a `*_tag` and running `deploy` (or `reconfigure`, `deploy-containers`) instead of `upgrade` |
-| **What actually happens** | every container is **recreated** (fleet-wide); upgrade-specific steps (the Nova reload plays and the online data migrations, except Placement's, which run inside `bootstrap_placement`) do **not** run. Neutron: instead of the rolling expand → restart → contract (default `neutron_enable_rolling_upgrade: yes`), `bootstrap_neutron` runs `neutron-db-manage … upgrade head` for neutron and each enabled subproject with the new image **before** the handlers restart the old `neutron_server` containers; [NOT AVAILABLE] whether `upgrade head` applies the expand and contract branches together, which would run contract migrations under live old-version servers |
+| **What actually happens** | every container is **recreated** (fleet-wide); upgrade-specific steps (the Nova reload plays and the online data migrations, except Placement's, which run inside `bootstrap_placement`) do **not** run. Neutron: instead of the rolling expand → restart → contract (the only `upgrade` path since 2026.2), `bootstrap_neutron` runs `neutron-db-manage … upgrade head` for neutron and each enabled subproject with the new image **before** the handlers restart the old `neutron_server` containers; [NOT AVAILABLE] whether `upgrade head` applies the expand and contract branches together, which would run contract migrations under live old-version servers |
 | **Blast radius** | fleet-wide |
 | **VM impact** | as R1 + R7 + R8 together |
 | **API impact** | yes |

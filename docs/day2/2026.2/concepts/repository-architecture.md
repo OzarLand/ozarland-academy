@@ -724,7 +724,7 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
    changed file; `nova_libvirt` and `nova_ssh` are no longer restarted by loop-notify
    ([§4.3](#43-the-config--check--handler-pattern)) [CODE]. A real run is [NOT AVAILABLE].
 3. **Some overrides do not reach other services.** Neutron's `ml2_conf.ini` (template plus `neutron/ml2_conf.ini` and
-   `neutron/<host>/ml2_conf.ini` overrides) is rendered only for `neutron-server` and `neutron-infoblox-ipam-agent`
+   `neutron/<host>/ml2_conf.ini` overrides) is rendered only for `neutron-server` and its RPC, periodic and OVN maintenance workers
    (`roles/neutron/tasks/config.yml:129-147`), and `openvswitch_agent.ini` merges its own template,
    `neutron/openvswitch_agent.ini` and, **since 2025.1**, `neutron/<host>/openvswitch_agent.ini` (`:151-163`). A
    change meant for `neutron-server` therefore does not restart `neutron_openvswitch_agent` [CODE; [Reconfigure

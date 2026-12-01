@@ -81,8 +81,8 @@ kolla-ansible reconfigure -i multinode -t nova
 - **Failures:** seven of the ten plays set `max_fail_percentage` (default 100, which never stops a play early); the
   cell DB bootstrap play and the two online-data-migration plays set `any_errors_fatal: true` instead
   (`nova.yml:40-43`, `nova.yml:79`, `nova.yml:141-144`, `nova.yml:273-274`, `nova.yml:299-300`) [CODE]. **Since 2025.1:** the libvirt version check fails the run when the new `nova_libvirt` image carries an older libvirt than
-  the running container, and the script check fails it when the image lacks `kolla_nova_libvirt_start`
-  (`roles/nova-cell/tasks/version-check.yml:64-77`, `roles/nova-cell/tasks/version-check.yml:84-121`).
+  the running container (`roles/nova-cell/tasks/version-check.yml:64-77`). The 2026.1 script check, which failed the run
+  when the image lacked `kolla_nova_libvirt_start`, is gone in 2026.2.
 
 ### 1.2 Reconfigure only the Nova control plane (no compute impact)
 
@@ -163,7 +163,7 @@ Read from the 22.2.0 code [CODE]: the loadbalancer includes render the frontends
 `roles/nova/tasks/bootstrap.yml:2-62`, `roles/nova/tasks/map_cell0.yml:2-85`); play 2 (`nova.yml:67-100`;
 `roles/nova-cell/tasks/bootstrap.yml:2-49`, `roles/nova-cell/tasks/create_cells.yml:2-63`); play 3
 (`nova.yml:103-122`; `roles/nova/tasks/deploy.yml:1-12`); play 4 (`nova.yml:125-147`;
-`roles/nova-cell/tasks/deploy.yml:1-50`, `roles/nova-cell/tasks/version-check.yml:8-89`,
+`roles/nova-cell/tasks/deploy.yml:1-50`, `roles/nova-cell/tasks/version-check.yml:8-77`,
 `roles/nova-cell/tasks/config.yml:57-115`, `roles/nova-cell/tasks/wait_discover_computes.yml:25-98`,
 `roles/nova-cell/tasks/discover_computes.yml:4-24`); play 5 (`nova.yml:152-173`;
 `roles/nova/tasks/refresh_scheduler_cell_cache.yml:4-13`); plays 6 to 10 run their tasks only when `kolla_action` is
