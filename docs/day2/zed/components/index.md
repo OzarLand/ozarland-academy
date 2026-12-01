@@ -14,9 +14,8 @@ dependencies](dependencies.md) and [Nova deep dive](nova-deep-dive.md).
 
 One row per service card. The columns "Role and tag", "Containers" and "Runs on" restate the card; "Runs on" is the
 card row "Node types running its containers", read with the Zed example `multinode` inventory ([How to read a
-service card](#how-to-read-a-service-card)). The MariaDB and RabbitMQ cards leave the play rows empty (their plays are
-in `mariadb.yml` and `rabbitmq.yml`, imported at `site.yml:385` and `:438`); their rows below are read from those
-playbooks and from `inventory/multinode` [CODE]. Chrony has no card: there is no `chrony` role in Zed.
+service card](#how-to-read-a-service-card)). MariaDB and RabbitMQ are plain plays of `site.yml` in Zed
+(`site.yml:383-390`, `:443-480`), so their cards carry the play rows like the others [CODE]. Chrony has no card: there is no `chrony` role in Zed.
 
 ## OpenStack services
 
@@ -27,7 +26,7 @@ playbooks and from `inventory/multinode` [CODE]. Chrony has no card: there is no
 | [Placement](placement.md) | role `placement`, tag `placement` | `placement_api` | control |
 | [Nova](nova.md), API level | role `nova`, tags `nova`, `nova-api(-*)` | `nova_api`, `nova_scheduler`, `nova_super_conductor` | control |
 | [Nova](nova.md), cell level | role `nova-cell`, tags `nova`, `nova-cell(-*)` | `nova_libvirt`, `nova_ssh`, `nova_novncproxy`, `nova_spicehtml5proxy`, `nova_serialproxy`, `nova_conductor`, `nova_compute`, `nova_compute_ironic` | compute, control |
-| [Neutron](neutron.md) | role `neutron`, tag `neutron` | `neutron_server`, `neutron_openvswitch_agent`, `neutron_linuxbridge_agent`, `neutron_dhcp_agent`, `neutron_l3_agent`, `neutron_sriov_agent`, `neutron_mlnx_agent`, `neutron_eswitchd`, `neutron_metadata_agent`, `neutron_ovn_metadata_agent`, `neutron_bgp_dragent`, `neutron_infoblox_ipam_agent`, `neutron_metering_agent`, `ironic_neutron_agent`, `neutron_tls_proxy`, `neutron_ovn_agent` | compute, control, network |
+| [Neutron](neutron.md) | role `neutron`, tag `neutron` | `neutron_server`, `neutron_openvswitch_agent`, `neutron_linuxbridge_agent`, `neutron_dhcp_agent`, `neutron_l3_agent`, `neutron_sriov_agent`, `neutron_mlnx_agent`, `neutron_eswitchd`, `neutron_metadata_agent`, `neutron_ovn_metadata_agent`, `neutron_bgp_dragent`, `neutron_infoblox_ipam_agent`, `neutron_metering_agent`, `ironic_neutron_agent`, `neutron_tls_proxy` | compute, control, network |
 | [Cinder](cinder.md) | role `cinder`, tag `cinder` | `cinder_api`, `cinder_scheduler`, `cinder_volume`, `cinder_backup` | control, storage |
 | [Horizon](horizon.md) | role `horizon`, tag `horizon` | `horizon` | control |
 | [Heat](heat.md) | role `heat`, tag `heat` | `heat_api`, `heat_api_cfn`, `heat_engine` | control |
@@ -40,8 +39,8 @@ playbooks and from `inventory/multinode` [CODE]. Chrony has no card: there is no
 
 | Component | Role and tag | Containers | Runs on |
 |---|---|---|---|
-| [MariaDB/Galera](mariadb.md) | role `mariadb`, tag `mariadb` (`mariadb.yml:3-12`) | `mariadb`, `mariadb_clustercheck` | control |
-| [RabbitMQ](rabbitmq.md) | role `rabbitmq`, tag `rabbitmq` (`rabbitmq.yml:3-9`, `:60-66`) | `rabbitmq`, `outward_rabbitmq` | control |
+| [MariaDB/Galera](mariadb.md) | role `mariadb`, tag `mariadb` (`site.yml:383-390`) | `mariadb`, `mariadb_clustercheck` | control |
+| [RabbitMQ](rabbitmq.md) | role `rabbitmq`, tag `rabbitmq` (`site.yml:443-480`) | `rabbitmq`, `outward_rabbitmq` | control |
 | [Memcached](memcached.md) | role `memcached`, tags `memcache`, `memcached` | `memcached` | control |
 | [HAProxy + Keepalived](haproxy-keepalived.md) | role `loadbalancer`, tags `haproxy`, `keepalived`, `loadbalancer`; each of the 44 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag | `haproxy`, `proxysql`, `keepalived` | network |
 | [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`, tag `common` (its own play, `site.yml:86-97`; no other play runs it) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
@@ -60,10 +59,10 @@ playbooks and from `inventory/multinode` [CODE]. Chrony has no card: there is no
 ## Roles without a component page
 
 Other roles: the roles that place containers on compute hosts (ceilometer, multipathd, collectd, telegraf, prometheus
-exporters, masakari, zun, kuryr, cyborg; skydive and nova-hyperv have no role in Zed, and `roles/monasca` only
-holds `tasks/cleanup.yml`) are in [fact sheet D
+exporters, masakari, zun, kuryr, cyborg, skydive (its `skydive-agent` group holds `compute` and `network`,
+`inventory/multinode:649-651`); nova-hyperv has no role in Zed, and `roles/monasca` only holds `tasks/cleanup.yml`) are in [fact sheet D
 §5](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#50-summary-table-compute-side);
-`bootstrap-servers` (in Zed the ansible-collection-kolla roles `baremetal`, `docker`, `etc_hosts`, …) and the
+`bootstrap-servers` (in Zed the ansible-collection-kolla roles `baremetal`, `docker`, `packages`, …) and the
 operational playbooks are in [fact sheet
 E](../reference/factsheets/e-host-bootstrap-ops-playbooks.md); every play, container, role and handler is listed in
 [Generated inventory](../reference/generated-inventory.md).

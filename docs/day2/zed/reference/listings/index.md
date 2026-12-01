@@ -9,7 +9,7 @@ tags: [tags, evidence]
 These two files are ansible-core 2.13.13's own parse of the unmodified Kolla-Ansible `zed-eol` playbooks, produced
 with the `multinode` example inventory, Kolla-Ansible Zed installed in the virtual environment and
 ansible-collection-kolla on the collections path. They list what the playbooks contain; nothing was executed against a
-host. They replace the Ansible 2.9.27 listings of the Ussuri study, which do not carry over.
+host. They replace the ansible-core 2.14.18 listings of the 2023.1 study, which do not carry over.
 
 | File | Command (from the kolla-ansible checkout, multinode inventory) |
 |---|---|
@@ -23,8 +23,9 @@ include tasks, not the tasks inside the included files. In `list-tasks-nova.txt`
 nova-cell` plays show one `include_tasks` each, and the loadbalancer play two `include_role` lines. Tags set only inside
 dynamic includes do not appear in `--list-tags`: `service-rabbitmq` (`roles/service-rabbitmq/tasks/main.yml:46-47`) is
 in neither file. Both files start with `Could not match supplied host pattern` warnings for the groups that only
-`group_by` (`site.yml:16-20`) or the handlers create at run time, such as `enable_nova_True`, `mariadb_restart` and
-`rabbitmq_restart`.
+`group_by` creates at run time (`site.yml:16-20`, `gather-facts.yml`), such as `enable_nova_True`, `kolla_action_precheck`
+and `all_using_limit_True`. Zed's `site.yml` expands to 71 plays (the last one is `Apply role venus`, play #71 in
+`list-tags-site.txt`).
 
 ## Related
 

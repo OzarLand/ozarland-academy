@@ -1,0 +1,298 @@
+[WARNING]: Invalid characters were found in group names but not replaced, use
+-vvvv to see details
+[WARNING]: Could not match supplied host pattern, ignoring:
+all_using_limit_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+kolla_action_precheck
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_loadbalancer_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_collectd_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_influxdb_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_telegraf_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_redis_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_mariadb_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_memcached_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_prometheus_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_iscsid_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_multipathd_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_rabbitmq_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_outward_rabbitmq_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_etcd_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_keystone_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_opensearch_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_swift_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_ceph_rgw_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_glance_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_ironic_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_cinder_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_placement_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_nova_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_openvswitch_True_enable_ovs_dpdk_False
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_openvswitch_True_enable_ovs_dpdk_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_ovn_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_neutron_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_kuryr_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_hacluster_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_heat_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_horizon_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_murano_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_solum_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_magnum_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_mistral_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_sahara_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_manila_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_gnocchi_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_ceilometer_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_aodh_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_barbican_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_cyborg_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_designate_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_trove_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_watcher_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_grafana_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_cloudkitty_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_freezer_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_senlin_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_tacker_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_octavia_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_zun_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_skydive_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_vitrage_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_blazar_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_masakari_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_venus_True
+
+playbook: ansible/site.yml
+
+  play #1 (all): Gather facts for all hosts	TAGS: [always]
+      TASK TAGS: [always]
+
+  play #2 (all_using_limit_True): Gather facts for all hosts (if using --limit)	TAGS: [always]
+      TASK TAGS: [always]
+
+  play #3 (all): Group hosts based on configuration	TAGS: [always]
+      TASK TAGS: [always]
+
+  play #4 (kolla_action_precheck): Apply role prechecks	TAGS: []
+      TASK TAGS: []
+
+  play #5 (cron,fluentd,kolla-logs,kolla-toolbox): Apply role common	TAGS: [common]
+      TASK TAGS: [common]
+
+  play #6 (loadbalancer,&enable_loadbalancer_True): Apply role loadbalancer	TAGS: [keepalived,loadbalancer,haproxy]
+      TASK TAGS: [aodh, barbican, blazar, ceph-rgw, cinder, cloudkitty, cyborg, designate, etcd, freezer, glance, gnocchi, grafana, haproxy, heat, horizon, influxdb, ironic, keepalived, keystone, loadbalancer, magnum, manila, mariadb, masakari, memcached, mistral, murano, neutron, nova, nova-api, nova-cell, octavia, opensearch, placement, prometheus, rabbitmq, sahara, senlin, skydive, solum, swift, tacker, trove, venus, vitrage, watcher, zun]
+
+  play #7 (collectd,&enable_collectd_True): Apply role collectd	TAGS: []
+      TASK TAGS: [collectd]
+
+  play #8 (influxdb,&enable_influxdb_True): Apply role influxdb	TAGS: []
+      TASK TAGS: [influxdb]
+
+  play #9 (telegraf,&enable_telegraf_True): Apply role telegraf	TAGS: []
+      TASK TAGS: [telegraf]
+
+  play #10 (redis,&enable_redis_True): Apply role redis	TAGS: []
+      TASK TAGS: [redis]
+
+  play #11 (mariadb,&enable_mariadb_True): Apply role mariadb	TAGS: []
+      TASK TAGS: [mariadb]
+
+  play #12 (memcached,&enable_memcached_True): Apply role memcached	TAGS: []
+      TASK TAGS: [memcache, memcached]
+
+  play #13 (prometheus,prometheus-node-exporter,prometheus-mysqld-exporter,prometheus-haproxy-exporter,prometheus-memcached-exporter,prometheus-cadvisor,prometheus-alertmanager,prometheus-openstack-exporter,prometheus-elasticsearch-exporter,prometheus-blackbox-exporter,prometheus-libvirt-exporter,&enable_prometheus_True): Apply role prometheus	TAGS: []
+      TASK TAGS: [prometheus]
+
+  play #14 (iscsid,tgtd,&enable_iscsid_True): Apply role iscsi	TAGS: []
+      TASK TAGS: [iscsi]
+
+  play #15 (multipathd,&enable_multipathd_True): Apply role multipathd	TAGS: []
+      TASK TAGS: [multipathd]
+
+  play #16 (rabbitmq,&enable_rabbitmq_True): Apply role rabbitmq	TAGS: []
+      TASK TAGS: [rabbitmq]
+
+  play #17 (outward-rabbitmq,&enable_outward_rabbitmq_True): Apply role rabbitmq (outward)	TAGS: []
+      TASK TAGS: [rabbitmq]
+
+  play #18 (etcd,&enable_etcd_True): Apply role etcd	TAGS: []
+      TASK TAGS: [etcd]
+
+  play #19 (keystone,&enable_keystone_True): Apply role keystone	TAGS: []
+      TASK TAGS: [keystone]
+
+  play #20 (opensearch,&enable_opensearch_True): Apply role opensearch	TAGS: []
+      TASK TAGS: [opensearch]
+
+  play #21 (swift-account-server,swift-container-server,swift-object-server,swift-proxy-server,&enable_swift_True): Apply role swift	TAGS: []
+      TASK TAGS: [swift]
+
+  play #22 (kolla-toolbox,&enable_ceph_rgw_True): Apply role ceph-rgw	TAGS: []
+      TASK TAGS: [ceph-rgw]
+
+  play #23 (glance-api,&enable_glance_True): Apply role glance	TAGS: []
+      TASK TAGS: [glance]
+
+  play #24 (ironic-api,ironic-conductor,ironic-inspector,ironic-tftp,ironic-http,&enable_ironic_True): Apply role ironic	TAGS: []
+      TASK TAGS: [ironic]
+
+  play #25 (cinder-api,cinder-backup,cinder-scheduler,cinder-volume,&enable_cinder_True): Apply role cinder	TAGS: []
+      TASK TAGS: [cinder]
+
+  play #26 (placement-api,&enable_placement_True): Apply role placement	TAGS: []
+      TASK TAGS: [placement]
+
+  play #27 (nova-api,&enable_nova_True): Bootstrap nova API databases	TAGS: [nova,nova-api-bootstrap,nova-api,nova-bootstrap]
+      TASK TAGS: [nova, nova-api, nova-api-bootstrap, nova-bootstrap]
+
+  play #28 (nova-conductor,&enable_nova_True): Bootstrap nova cell databases	TAGS: [nova,nova-cell,nova-bootstrap,nova-cell-bootstrap]
+      TASK TAGS: [nova, nova-bootstrap, nova-cell, nova-cell-bootstrap]
+
+  play #29 (nova-api,nova-scheduler,nova-super-conductor,&enable_nova_True): Apply role nova	TAGS: [nova,nova-api-deploy,nova-api,nova-api-upgrade]
+      TASK TAGS: [nova, nova-api, nova-api-deploy, nova-api-upgrade]
+
+  play #30 (compute,nova-compute-ironic,nova-conductor,nova-novncproxy,nova-serialproxy,nova-spicehtml5proxy,&enable_nova_True): Apply role nova-cell	TAGS: [nova,nova-cell-deploy,nova-cell,nova-cell-upgrade]
+      TASK TAGS: [nova, nova-cell, nova-cell-deploy, nova-cell-upgrade]
+
+  play #31 (nova-scheduler,&enable_nova_True): Refresh nova scheduler cell cache	TAGS: [nova,nova-refresh-scheduler-cell-cache,nova-api]
+      TASK TAGS: [nova, nova-api, nova-refresh-scheduler-cell-cache]
+
+  play #32 (nova-super-conductor,&enable_nova_True): Reload global Nova super conductor services	TAGS: [nova,nova-reload,nova-api,nova-api-reload]
+      TASK TAGS: [nova, nova-api, nova-api-reload, nova-reload]
+
+  play #33 (compute,nova-compute-ironic,nova-conductor,nova-novncproxy,nova-serialproxy,nova-spicehtml5proxy,&enable_nova_True): Reload Nova cell services	TAGS: [nova,nova-reload,nova-cell-reload,nova-cell]
+      TASK TAGS: [nova, nova-cell, nova-cell-reload, nova-reload]
+
+  play #34 (nova-api,nova-scheduler,&enable_nova_True): Reload global Nova API services	TAGS: [nova,nova-reload,nova-api,nova-api-reload]
+      TASK TAGS: [nova, nova-api, nova-api-reload, nova-reload]
+
+  play #35 (nova-api,&enable_nova_True): Run Nova API online data migrations	TAGS: [nova,nova-online-data-migrations,nova-api,nova-api-online-data-migrations]
+      TASK TAGS: [nova, nova-api, nova-api-online-data-migrations, nova-online-data-migrations]
+
+  play #36 (nova-conductor,&enable_nova_True): Run Nova cell online data migrations	TAGS: [nova,nova-online-data-migrations,nova-cell,nova-cell-online-data-migrations]
+      TASK TAGS: [nova, nova-cell, nova-cell-online-data-migrations, nova-online-data-migrations]
+
+  play #37 (openvswitch,&enable_openvswitch_True_enable_ovs_dpdk_False): Apply role openvswitch	TAGS: []
+      TASK TAGS: [openvswitch]
+
+  play #38 (openvswitch,&enable_openvswitch_True_enable_ovs_dpdk_True): Apply role ovs-dpdk	TAGS: []
+      TASK TAGS: [ovs-dpdk]
+
+  play #39 (ovn-controller,&enable_ovn_True): Apply role ovn-controller	TAGS: []
+      TASK TAGS: [ovn, ovn-controller]
+
+  play #40 (ovn-nb-db,ovn-northd,ovn-sb-db,&enable_ovn_True): Apply role ovn-db	TAGS: []
+      TASK TAGS: [ovn, ovn-db]
+
+  play #41 (neutron-server,neutron-dhcp-agent,neutron-l3-agent,ironic-neutron-agent,neutron-metadata-agent,neutron-ovn-metadata-agent,neutron-metering-agent,neutron-bgp-dragent,neutron-infoblox-ipam-agent,compute,manila-share,&enable_neutron_True): Apply role neutron	TAGS: []
+      TASK TAGS: [neutron]
+
+  play #42 (compute,&enable_kuryr_True): Apply role kuryr	TAGS: []
+      TASK TAGS: [kuryr]
+
+  play #43 (hacluster,hacluster-remote,&enable_hacluster_True): Apply role hacluster	TAGS: []
+      TASK TAGS: [hacluster]
+
+  play #44 (heat-api,heat-api-cfn,heat-engine,&enable_heat_True): Apply role heat	TAGS: []
+      TASK TAGS: [heat]
+
+  play #45 (horizon,&enable_horizon_True): Apply role horizon	TAGS: []
+      TASK TAGS: [horizon]
+
+  play #46 (murano-api,murano-engine,&enable_murano_True): Apply role murano	TAGS: []
+      TASK TAGS: [murano]
+
+  play #47 (solum-api,solum-worker,solum-deployer,solum-conductor,solum-application-deployment,solum-image-builder,&enable_solum_True): Apply role solum	TAGS: []
+      TASK TAGS: [solum]
+
+  play #48 (magnum-api,magnum-conductor,&enable_magnum_True): Apply role magnum	TAGS: []
+      TASK TAGS: [magnum]
+
+  play #49 (mistral-api,mistral-engine,mistral-executor,mistral-event-engine,&enable_mistral_True): Apply role mistral	TAGS: []
+      TASK TAGS: [mistral]
+
+  play #50 (sahara-api,sahara-engine,&enable_sahara_True): Apply role sahara	TAGS: []
+      TASK TAGS: [sahara]
+
+  play #51 (manila-api,manila-data,manila-share,manila-scheduler,&enable_manila_True): Apply role manila	TAGS: []
+      TASK TAGS: [manila]
+
+  play #52 (gnocchi-api,gnocchi-metricd,gnocchi-statsd,&enable_gnocchi_True): Apply role gnocchi	TAGS: []
+      TASK TAGS: [gnocchi]
+
+  play #53 (ceilometer-central,ceilometer-notification,ceilometer-compute,ceilometer-ipmi,&enable_ceilometer_True): Apply role ceilometer	TAGS: []
+      TASK TAGS: [ceilometer]
+
+  play #54 (aodh-api,aodh-evaluator,aodh-listener,aodh-notifier,&enable_aodh_True): Apply role aodh	TAGS: []
+      TASK TAGS: [aodh]
+
+  play #55 (barbican-api,barbican-keystone-listener,barbican-worker,&enable_barbican_True): Apply role barbican	TAGS: []
+      TASK TAGS: [barbican]
+
+  play #56 (cyborg-api,cyborg-agent,cyborg-conductor,&enable_cyborg_True): Apply role cyborg	TAGS: []
+      TASK TAGS: [cyborg]
+
+  play #57 (designate-api,designate-central,designate-producer,designate-mdns,designate-worker,designate-sink,designate-backend-bind9,&enable_designate_True): Apply role designate	TAGS: []
+      TASK TAGS: [designate]
+
+  play #58 (trove-api,trove-conductor,trove-taskmanager,&enable_trove_True): Apply role trove	TAGS: []
+      TASK TAGS: [trove]
+
+  play #59 (watcher-api,watcher-engine,watcher-applier,&enable_watcher_True): Apply role watcher	TAGS: []
+      TASK TAGS: [watcher]
+
+  play #60 (grafana,&enable_grafana_True): Apply role grafana	TAGS: []
+      TASK TAGS: [grafana]
+
+  play #61 (cloudkitty-api,cloudkitty-processor,&enable_cloudkitty_True): Apply role cloudkitty	TAGS: []
+      TASK TAGS: [cloudkitty]
+
+  play #62 (freezer-api,freezer-scheduler,&enable_freezer_True): Apply role freezer	TAGS: []
+      TASK TAGS: [freezer]
+
+  play #63 (senlin-api,senlin-conductor,senlin-engine,senlin-health-manager,&enable_senlin_True): Apply role senlin	TAGS: []
+      TASK TAGS: [senlin]
+
+  play #64 (tacker-server,tacker-conductor,&enable_tacker_True): Apply role tacker	TAGS: []
+      TASK TAGS: [tacker]
+
+  play #65 (octavia-api,octavia-health-manager,octavia-housekeeping,octavia-worker,&enable_octavia_True): Apply role octavia	TAGS: []
+      TASK TAGS: [octavia]
+
+  play #66 (zun-api,zun-wsproxy,zun-compute,zun-cni-daemon,&enable_zun_True): Apply role zun	TAGS: []
+      TASK TAGS: [zun]
+
+  play #67 (skydive-agent,skydive-analyzer,&enable_skydive_True): Apply role skydive	TAGS: []
+      TASK TAGS: [skydive]
+
+  play #68 (vitrage-api,vitrage-graph,vitrage-notifier,vitrage-ml,vitrage-persistor,&enable_vitrage_True): Apply role vitrage	TAGS: []
+      TASK TAGS: [vitrage]
+
+  play #69 (blazar-api,blazar-manager,&enable_blazar_True): Apply role blazar	TAGS: []
+      TASK TAGS: [blazar]
+
+  play #70 (masakari-api,masakari-engine,masakari-hostmonitor,masakari-instancemonitor,&enable_masakari_True): Apply role masakari	TAGS: []
+      TASK TAGS: [masakari]
+
+  play #71 (venus-api,venus-manager,&enable_venus_True): Apply role venus	TAGS: []
+      TASK TAGS: [venus]

@@ -386,7 +386,7 @@ Each role's `defaults/main.yml` defines a `<role>_services` dict with an entry p
 `select_services_enabled_and_mapped_to_host` (`filters.py:99-109`) applies the same test to a whole dict; the helper
 roles `service-images-pull` and others loop over its result.
 
-All 188 container definitions are listed in [Generated inventory
+All 187 container definitions are listed in [Generated inventory
 §2](../reference/generated-inventory.md#2-containers-defined-by-each-role-role_services-in-defaultsmainyml).
 
 ---

@@ -118,16 +118,16 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | rabbitmq.yml (`import_playbook` at site.yml:438; 6 plays) |
+| Play | site.yml:443, site.yml:463 |
 | Tags | rabbitmq |
-| Play host patterns | rabbitmq, rabbitmq_restart, outward-rabbitmq, outward_rabbitmq_restart |
+| Play host patterns | rabbitmq, outward-rabbitmq |
 | Node types in play (example inventory) | control |
-| Node types running its containers | – |
-| Containers | `rabbitmq` |
-| deploy/reconfigure flow (`tasks/deploy.yml`) | version-check → remove-ha-all-policy (if) → config → check-containers → bootstrap |
-| Task files | bootstrap.yml, check-containers.yml, check.yml, config.yml, config_validate.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, feature-flags.yml, loadbalancer.yml, main.yml, post-deploy.yml, precheck.yml, pull.yml, reconfigure.yml, remove-ha-all-policy.yml, reset-state.yml, restart_services.yml, stop.yml, upgrade.yml, version-check.yml |
+| Node types running its containers | control |
+| Containers | `rabbitmq`, `outward_rabbitmq` |
+| deploy/reconfigure flow (`tasks/deploy.yml`) | remove-ha-all-policy (if) → config → check-containers → bootstrap → flush handlers |
+| Task files | bootstrap.yml, check-containers.yml, check.yml, config.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, loadbalancer.yml, main.yml, precheck.yml, pull.yml, reconfigure.yml, remove-ha-all-policy.yml, reset-state.yml, restart_services.yml, stop.yml, upgrade.yml |
 | Templates | `advanced.config.j2`, `definitions.json.j2`, `enabled_plugins.j2`, `erl_inetrc.j2`, `rabbitmq-env.conf.j2`, `rabbitmq.conf.j2`, `rabbitmq.json.j2` |
-| Handlers (definition order) | Restart rabbitmq container |
+| Handlers (definition order) | Restart first rabbitmq container; Restart remaining rabbitmq containers |
 | Key variables | `enable_rabbitmq`, `om_rpc_*`, `rabbitmq_*`, `rpc_transport_url` |
 | Role dependencies | none |
 

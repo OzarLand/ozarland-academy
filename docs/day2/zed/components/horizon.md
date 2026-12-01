@@ -97,14 +97,14 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:643 |
+| Play | site.yml:685 |
 | Tags | horizon |
 | Play host patterns | horizon |
 | Node types in play (example inventory) | control |
 | Node types running its containers | control |
 | Containers | `horizon` |
 | deploy/reconfigure flow (`tasks/deploy.yml`) | config → check-containers → clone (if) → bootstrap (if) → flush handlers |
-| Task files | bootstrap.yml, bootstrap_service.yml, check-containers.yml, check.yml, clone.yml, config.yml, config_validate.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, loadbalancer.yml, main.yml, policy_item.yml, precheck.yml, pull.yml, reconfigure.yml, stop.yml, upgrade.yml |
+| Task files | bootstrap.yml, bootstrap_service.yml, check-containers.yml, check.yml, clone.yml, config.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, loadbalancer.yml, main.yml, policy_item.yml, precheck.yml, pull.yml, reconfigure.yml, stop.yml, upgrade.yml |
 | Templates | `custom_local_settings.j2`, `horizon.conf.j2`, `horizon.json.j2`, `local_settings.j2` |
 | Handlers (definition order) | Restart horizon container |
 | Key variables | `enable_horizon`, `enable_horizon_*`, `horizon_backend_database` |
