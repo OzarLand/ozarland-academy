@@ -1,6 +1,6 @@
 ---
 title: RabbitMQ
-description: "Where the study covers RabbitMQ (six plays in rabbitmq.yml): tag impact, membership and upgrade risks, dependencies, known bugs and open points."
+description: "Where the study covers RabbitMQ (two plays in site.yml): tag impact, membership and upgrade risks, dependencies, known bugs and open points."
 tags: [rabbitmq, serial, upgrade, inventory, risk, dependencies, bugs, unknowns]
 ---
 
@@ -8,11 +8,12 @@ tags: [rabbitmq, serial, upgrade, inventory, risk, dependencies, bugs, unknowns]
 
 This page is the starting point for RabbitMQ, the `rabbitmq` role: the containers `rabbitmq` and `outward_rabbitmq`
 (the container is named after `project_name`, `roles/rabbitmq/defaults/main.yml:4`; `project_name: outward_rabbitmq`
-for the outward instance, `rabbitmq.yml:71`), on the control nodes of the example inventory
-(`inventory/multinode:92-96`). The role is not applied by a play of `site.yml` itself: `site.yml:438` imports
-`rabbitmq.yml`, whose six plays all carry the tag `rabbitmq`: for `rabbitmq` and then for `outward-rabbitmq`
-(when `enable_outward_rabbitmq`), apply the role (no `serial`), restart the hosts the handler put in the
-`<project>_restart` group (`serial: "33%"`), then post-configuration (`rabbitmq.yml:3-115`) [CODE]. The service
+for the outward instance, `site.yml:469`), on the control nodes of the example inventory
+(`inventory/multinode:92-96`). Two plays of `site.yml` apply the role, both with the role tag `rabbitmq` and no
+`serial`: one for `rabbitmq` and one for `outward-rabbitmq` (when `enable_outward_rabbitmq`) (`site.yml:443-480`).
+The restarts happen at the role's flush: the handlers restart the first node of the group, then each other node on
+its own (`roles/rabbitmq/handlers/main.yml:6-26`) [CODE]. There is no separate restart or post-configuration play in
+Zed. The service
 card below summarises these plays. The lists below say where the study covers how to operate it, its impact, its
 dependencies and the evidence, what to check around a run and what stays open; the service card follows them.
 
@@ -59,24 +60,23 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
   maintenance; batch with `--limit`; verify RabbitMQ cluster health first.
 - [R10](../risk/risk-register.md#r10), precautions for a RabbitMQ image change (`upgrade`): maintenance window; watch
-  for agent and compute services reported down. In Zed `upgrade` no longer stops every broker: the restart play
-  drains each node (`rabbitmq_upgrade` `drain`), recreates it and waits with `rabbitmqctl wait --timeout 60`, in
-  `serial: "33%"` batches (`rabbitmq.yml:26-41`, `roles/rabbitmq/tasks/restart_services.yml:2-22`) [CODE].
+  for agent and compute services reported down. In Zed `upgrade` is still a full stop: when the image differs, it stops every broker but the first, then the
+  first, and the handlers start the first node and then the others one by one, each waited for with
+  `rabbitmqctl wait --timeout 60` (`roles/rabbitmq/tasks/upgrade.yml:2-48`, `roles/rabbitmq/handlers/main.yml:6-26`,
+  `roles/rabbitmq/tasks/restart_services.yml:2-22`) [CODE]. The drained rolling restart arrives in 2023.1.
 
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), first row `rabbitmq`: outward RabbitMQ
   `pull` looks up `outward_rabbitmq_services`. Status in Zed: [CODE]: with outward RabbitMQ enabled, the outward
-  plays set `project_name: outward_rabbitmq` (`rabbitmq.yml:71`) and no `kolla_role_name`, so
+  play sets `project_name: outward_rabbitmq` (`site.yml:469`) and no `kolla_role_name`, so
   `service-images-pull` looks up `outward_rabbitmq_services` (`roles/rabbitmq/tasks/pull.yml:2-3`,
   `roles/service-images-pull/tasks/main.yml:14`); that variable is not defined anywhere, the `vars` lookup raises an
   undefined-variable error (ansible-core 2.13.13 `lib/ansible/plugins/lookup/vars.py:94-104`) and "Pull images" fails
   on the outward-rabbitmq hosts.
-- New in Zed [CODE]: the outward post-configuration play includes the whole role, not `post-deploy.yml`
-  (`rabbitmq.yml:100-115`, no `tasks_from`, unlike `:51-55` for `rabbitmq`). On `deploy` and `reconfigure` it
-  therefore runs the deploy flow of the role again on the outward-rabbitmq hosts (`roles/rabbitmq/tasks/main.yml:2-3`)
-  instead of `feature-flags.yml` (`post-deploy.yml:2`). [NOT AVAILABLE] Whether the outward brokers then run without
-  their feature flags enabled, and with what consequence.
+- Zed has no RabbitMQ post-configuration and no feature-flag step: the role's task files are listed in the service
+  card below, and none enables feature flags [CODE]. [NOT AVAILABLE] Which feature flags the brokers run with after
+  an upgrade, and whether a later upgrade needs them enabled.
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), second row `rabbitmq`: the image
   writes `.erlang.cookie` only in the bootstrap container (new volume); a cookie change recreates the brokers (env
   compare) but they keep the old cookie, while `kolla_toolbox` gets the new one. Status: [CODE]; consequences
@@ -84,7 +84,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - [What is not
   known](../troubleshooting/what-is-not-known.md#control-plane-haproxy-mariadb-rabbitmq-keystone-memcached-heat), row
   "RabbitMQ": the sources do not establish whether nova-compute heartbeats are lost and services are reported down
-  while brokers are drained and restarted on upgrade ([R10](../risk/risk-register.md#r10)); whether, during a
+  while brokers are stopped and restarted on upgrade ([R10](../risk/risk-register.md#r10)); whether, during a
   one-by-one restart, nova-compute and the agents lose RPC, RPC-backed API calls time out and the agents reconnect by
   themselves; the consequences of a changed Erlang cookie.
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: RabbitMQ writes the Erlang cookie
@@ -94,11 +94,11 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - [fact sheet B
   §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities),
   "Operationally notable behaviour, risks and oddities", eight items. Checked against Zed [CODE]: reconfigure with a
-  config change (now a drained restart in `serial: "33%"` batches, see R10 above); "upgrade = full outage of the
-  message bus" no longer holds: `roles/rabbitmq/tasks/upgrade.yml:19-25` has no cluster-wide stop
+  config change (a restart of the first node, then of the others one by one, see R10 above); "upgrade = full outage
+  of the message bus" still holds: `roles/rabbitmq/tasks/upgrade.yml:27-45` stops every broker when the image differs
   ([R10](../risk/risk-register.md#r10));
-  uncontrolled full stop (the brokers come back through the same batched restart play; which node starts first is
-  [NOT AVAILABLE], `group_by` order); scaling the rabbitmq group changes `transport_url` (the templates of 30 roles
+  uncontrolled full stop (the brokers come back through the same handlers; which node is up first is
+  [NOT AVAILABLE]); scaling the rabbitmq group changes `transport_url` (the templates of 30 roles
   reference `rpc_transport_url`, grep of `roles/*/templates`; `group_vars/all.yml:221,231`); password change; the
   `kolla-ansible pull` bug with outward rabbitmq enabled (still present, see above); `check.yml` is empty
   (`roles/rabbitmq/tasks/check.yml`), while `rabbitmq_hostname` no longer exists in Zed (no match in `ansible/`);
@@ -137,8 +137,8 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 - [Change control-plane membership](../operations/change-control-plane-membership.md) — changing the `rabbitmq`
   membership changes the transport URL everywhere
-- [Update container images §4](../operations/update-container-images.md#4-risks) — with a tag change, `deploy` and
-  `upgrade` both restart RabbitMQ in batches of 33 %, each node drained first
+- [Update container images §4](../operations/update-container-images.md#4-risks) — with a tag change, `deploy`
+  restarts RabbitMQ node by node, `upgrade` stops all brokers first
 - [Component dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses) — RabbitMQ hosts
   are listed one by one in the configs of the services that use them
 - [Common: fluentd, cron, kolla_toolbox](common.md) — `kolla_toolbox` gets the new cookie when

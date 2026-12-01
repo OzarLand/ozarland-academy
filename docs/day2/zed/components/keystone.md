@@ -11,8 +11,10 @@ This page is the starting point for Keystone, the `keystone` role: the container
 `keystone` (`site.yml:492-500`). Keystone is a hard deploy-time dependency of the 37 roles whose tasks use
 `service-ks-register` (keystone itself included; grep of `roles/*/tasks`): registration runs `run_once`
 (`roles/service-ks-register/tasks/main.yml:135`) with `openstack_interface` (`internal`) and authenticates against
-`keystone_internal_url`; Zed has no separate admin endpoint, `keystone_admin_url` is `keystone_internal_url`
-(`roles/service-ks-register/defaults/main.yml:5`, `group_vars/all.yml:609,864-865,895-896`) [CODE] ([Component
+`keystone_internal_url`; `keystone_admin_url` is `keystone_internal_url`, kept for compatibility only
+(`roles/service-ks-register/defaults/main.yml:5`, `group_vars/all.yml:609,863-864,895-896`) [CODE]. A deploy no longer
+creates an admin endpoint; an `upgrade` re-registers an existing one on port 5000
+(`roles/keystone/defaults/main.yml:198-210`, `roles/keystone/tasks/upgrade.yml:52-62`) [CODE] ([Component
 dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses)). The
 lists below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to check
 around a run and what stays open; the service card follows them.
@@ -63,8 +65,8 @@ around a run and what stays open; the service card follows them.
   then `keystone`, each on all keystone hosts simultaneously. Set `ANSIBLE_SERIAL` for a rolling reconfigure.
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), container stop timeout: in Zed the stop goes through the container's systemd
-  unit with `docker stop -t` `docker_graceful_timeout` (60 s, `group_vars/all.yml:148`), no longer 10 s. Precautions:
+- [R24](../risk/risk-register.md#r24), container stop timeout: in Zed the stop is a Docker API `stop` with
+  `docker_graceful_timeout` (60 s, `group_vars/all.yml:148`), no longer 10 s. Precautions:
   drain long operations before restarts; raise `docker_graceful_timeout` if needed.
 - [R22](../risk/risk-register.md#r22), precautions for an inventory reordering (the keystone group is one of the groups
   it names): treat inventory order as configuration; never reorder casually.

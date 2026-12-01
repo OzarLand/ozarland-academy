@@ -9,10 +9,11 @@ tags: [mariadb, mariadb-backup, mariadb-recovery, serial, inventory, risk, depen
 This page is the starting point for MariaDB/Galera, the `mariadb` role: the containers `mariadb` and
 `mariadb_clustercheck` (the latter only with `enable_mariadb_clustercheck`, default `{{ enable_haproxy }}`,
 `roles/mariadb/defaults/main.yml:45,136`), on the control nodes of the example inventory (`inventory/multinode:89-90`),
-selected by the tag `mariadb`. The role is not applied by a play of `site.yml` itself: `site.yml:385` imports
-`mariadb.yml`, whose five plays all carry the tag `mariadb`: apply the role (no `serial`), restart the hosts the
-handlers put in `mariadb_restart`, start those in `mariadb_start` (both `serial: "33%"`), restart the bootstrap host,
-then post-configuration (`mariadb.yml:3-72`) [CODE]. The service card below summarises these plays. The lists below
+selected by the tag `mariadb`. One play of `site.yml` applies the role, with the role tag `mariadb` and no `serial`
+(`site.yml:383-390`). The restarts happen at the role's flush: the handlers include `restart_services.yml` in waves,
+the running members by their index modulo 4, then the new members the same way, and the bootstrap host on its own
+(`roles/mariadb/handlers/main.yml:51-82`); `register.yml` and `check.yml` follow the flush
+(`roles/mariadb/tasks/deploy.yml:2-13`) [CODE]. The service card below summarises these plays. The lists below
 say where the study covers how to operate it, its impact, its dependencies and the evidence, what to check around a run
 and what stays open; the service card follows them.
 
@@ -73,28 +74,26 @@ and what stays open; the service card follows them.
 
 ### Known limits and open points
 
-- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `mariadb`: the restart batches
+- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `mariadb`: the restart waves
   have no `any_errors_fatal`; recovery stops healthy nodes; clustercheck started even when disabled. Status in Zed
-  [CODE]: the restart plays set neither `any_errors_fatal` nor `max_fail_percentage` (`mariadb.yml:14-40`). A node that
-  fails its port or WSREP wait (`roles/mariadb/tasks/restart_services.yml:18-45`) marks only its own host failed; when
-  that is every host of the batch (always so with three nodes, one host per batch), ansible-core ends the playbook and
-  the later batches are not restarted; when the batch has other hosts that succeed, the next batch still restarts its
-  nodes (ansible-core 2.13.13 `lib/ansible/executor/playbook_executor.py:204-208`, `lib/ansible/utils/helpers.py:25-32`;
-  [R9](../risk/risk-register.md#r9)). Clustercheck: in deploy and reconfigure, the config and check tasks notify
+  [CODE]: the mariadb play sets neither `any_errors_fatal` nor `max_fail_percentage` (`site.yml:383-390`). A node that
+  fails its port or WSREP wait (`roles/mariadb/tasks/restart_services.yml:18-45`) marks only its own host failed, and
+  the later waves still restart their nodes, because all waves were decided when the handler ran (ansible-core 2.13.13
+  `lib/ansible/plugins/strategy/__init__.py:1080-1084, :1096-1127`; [R9](../risk/risk-register.md#r9)). Clustercheck: in deploy and reconfigure, the config and check tasks notify
   `restart mariadb-clustercheck` only for enabled items (`roles/mariadb/tasks/config.yml:42-53`,
   `check-containers.yml:13-18`); only recovery still starts it when disabled (`recover_cluster.yml:168-182,199-213`
   loop over `mariadb_services` with no `enabled` check). Whether the failed node is then still joining, and how large
   the quorum and availability risk is, [NOT AVAILABLE].
 - [Q6](../troubleshooting/open-questions.md#q6): "MariaDB rolling restart under load with a failure in wave 1: do later
-  waves proceed?" Status in Zed: control flow answered from the source [CODE], as in the row above: a failed batch
-  ends the playbook; a batch with a partial failure lets the next batch restart its nodes. [NOT AVAILABLE] Whether the
+  waves proceed?" Status in Zed: control flow answered from the source [CODE], as in the row above: the later waves
+  proceed after a failure in wave 1. [NOT AVAILABLE] Whether the
   failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the
   quorum and availability risk is.
 - [What is not
   known](../troubleshooting/what-is-not-known.md#control-plane-haproxy-mariadb-rabbitmq-keystone-memcached-heat), row
-  "MariaDB": the sources do not establish in which order `group_by` places the hosts in `mariadb_restart`, hence in
-  which batch node 0 (the active HAProxy backend) restarts ([R9](../risk/risk-register.md#r9)); after a failed WSREP
-  wait in a batch that does not stop the run, whether the failed node is then still joining, whether that can leave a
+  "MariaDB": the sources do not establish in which order `group_by` places the hosts in the `port_alive_True` group, hence in
+  which wave node 0 (the active HAProxy backend) restarts ([R9](../risk/risk-register.md#r9)); after a failed WSREP
+  wait, whether the failed node is then still joining, whether that can leave a
   single Synced node acting as donor, and how large the quorum and availability risk is; nor whether the DB containers
   come back as a non-primary cluster after a full stop, and whether a manual start left with `--wsrep-new-cluster`
   bootstraps a new cluster.
@@ -105,17 +104,17 @@ and what stays open; the service card follows them.
 - [fact sheet B
   §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities),
   "Operationally notable behaviour, risks and oddities", eleven items. Checked against Zed [CODE]: reconfigure with
-  a galera.cnf change (now restarted by the `mariadb.yml` restart plays in `serial: "33%"` batches, not by the
-  handlers, `roles/mariadb/handlers/main.yml:56-73`); clustercheck restart is not rolling (the handler runs in the role
+  a galera.cnf change (restarted by the handlers in waves by index modulo 4, one node per wave with three nodes,
+  `roles/mariadb/handlers/main.yml:51-78`); clustercheck restart is not rolling (the handler runs in the role
   play, on all notified hosts at once, `handlers/main.yml:84-100`); WSREP-sync wait is only about 60 s (10 × 6 s,
   `tasks/restart_services.yml:31-45`); fail-fast guards (`tasks/lookup_cluster.yml:35-42,72-78`); recovery takes the
   whole cluster down (`recover_cluster.yml:17-23`); recovery bug (clustercheck started when disabled,
   `recover_cluster.yml:168-182,199-213`); recovery assumptions (Docker volume path and fixed `/tmp` files,
-  `recover_cluster.yml:43-59`); upgrade (`upgrade_mariadb` now runs in the post-configuration play, which has no
-  `serial`, so on all nodes at once, `mariadb.yml:54-72`, `tasks/post-upgrade.yml:2-24`); backup (client pointed at
+  `recover_cluster.yml:43-59`); upgrade (`upgrade_mariadb` runs in the role's `upgrade.yml` after the restarts, in the mariadb play, which
+  has no `serial`, so on all nodes at once, `tasks/upgrade.yml:2-26`); backup (client pointed at
   `database_address`, `templates/backup.my.cnf.j2:5`; run on the first shard host, `defaults/main.yml:127`);
   credentials on the command line (`mysql -uroot -p{{ database_password }}`, `tasks/restart_services.yml:33-38`,
-  `recover_cluster.yml:145`); scale-out restarts the whole cluster, batch by batch (`wsrep_cluster_address` lists every
+  `recover_cluster.yml:145`); scale-out restarts the whole cluster, wave by wave (`wsrep_cluster_address` lists every
   shard host, `templates/galera.cnf.j2:29`).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 10 and 16: recursive chown on data volumes
   at every start, the MariaDB datadir among them [CODE]; MariaDB has no automatic Galera recovery.

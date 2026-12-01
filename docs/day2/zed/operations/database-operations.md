@@ -27,8 +27,9 @@ kolla-ansible -i multinode mariadb_recovery             # ONLY when the whole Ga
 `mariadb_recover: true` (`tools/kolla-ansible:180-183, :433-441`; `mariadb_backup.yml:2-7`;
 `mariadb_recovery.yml:2-9`). In Zed the backup runs on the first host of each MariaDB shard group
 (`mariadb_backup_host`, `roles/mariadb/defaults/main.yml:127`; one shard, hence the first `mariadb` host, unless
-`mariadb_shard_id` is set per host, `group_vars/all.yml:400-403`), in a `mariabackup` container started from the
-image of the running MariaDB container (`roles/mariadb/tasks/backup.yml:2-35`).
+`mariadb_shard_id` is set per host, `group_vars/all.yml:400-403`), in a `mariabackup` container started from
+`mariabackup_image_full`, the configured mariadb-server image (`roles/mariadb/tasks/backup.yml:2-23`,
+`roles/mariadb/defaults/main.yml:123-125`).
 
 ## Related
 
