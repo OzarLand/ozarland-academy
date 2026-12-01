@@ -6,7 +6,7 @@ remember:
   - "A tag name does not describe the work a run performs: handlers are never filtered by tags, nor are the tasks a handler includes, which is why <code>-t keystone</code> can restart HAProxy. <span class=\"ev ev-code\">CODE</span>"
   - "Loop-notify: with the default Nova settings, a nova-compute-only override restarts <code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code> on every compute host. <span class=\"ev ev-code\">CODE</span>"
   - "A tag never restricts which hosts a play targets; use <code>--limit</code> for that."
-  - "<code>-t common</code> is the only tag that runs <code>common</code>: fluentd, cron and kolla_toolbox changes need <code>-t common</code> or an untagged run, and in 2024.2 that run also makes sure the fluentd image is present. <span class=\"ev ev-code\">CODE</span>"
+  - "<code>-t common</code> is the only tag that runs <code>common</code>: fluentd, cron and kolla_toolbox changes need <code>-t common</code> or an untagged run. In 2024.2 that run no longer pulls the fluentd image. <span class=\"ev ev-code\">CODE</span>"
   - "<code>--list-tasks</code> is not usable for Kolla; to predict restarts, use <code>genconfig</code> plus <code>kolla_set_configs --check</code>. <span class=\"ev ev-code\">CODE</span>"
 scenarios:
   - title: "Try a nova-compute change on a few computes first"
@@ -27,9 +27,9 @@ scenarios:
     situation: "You need to push a change of the common config (fluentd, cron logrotate, kolla_toolbox) to every host of the cloud. A colleague suggests <code>-t chrony</code>, because that tag reached every host in old releases."
     ask: "What would you do?"
     choices:
-      - text: "Run <code>kolla-ansible reconfigure -t common</code>, with <code>ANSIBLE_SERIAL</code> set if you want batches."
+      - text: "Run <code>kolla-ansible deploy -t common</code>, with <code>-e kolla_serial=N</code> if you want batches."
         verdict: "best"
-        why: "Reconfiguring <code>common</code> is <code>-t common</code> in 2024.2: <code>common</code> is its own play and no service play runs it <span class=\"ev ev-code\">CODE</span>. It runs on every host of the <code>common</code> group, every host at once unless <code>ANSIBLE_SERIAL</code> is set, and its containers are not on the VM or API path. The page calls it the way to push common config fleet-wide."
+        why: "<code>common</code> is its own play and no service play runs it <span class=\"ev ev-code\">CODE</span>. For this role <code>deploy</code> and <code>reconfigure</code> run the same tasks, and <code>deploy</code> is the one that accepts <code>-e kolla_serial=N</code>: in 2024.2 <code>reconfigure</code> always adds <code>kolla_serial=0</code> after your <code>-e</code> <span class=\"ev ev-code\">CODE</span>. The common containers are not on the VM or API path."
       - text: "Run <code>kolla-ansible reconfigure -t chrony</code>, as your colleague suggests."
         verdict: "avoid"
         why: "<code>chrony</code> does not exist in 2024.2: there is no chrony play and no chrony role, so the tag runs only the <code>always</code> plays (fact gathering, <code>group_by</code>). It is not a way to reach every host; use <code>-t common</code>."
@@ -53,7 +53,7 @@ quiz:
     answer: 1
     explain: "<code>nova</code> and <code>nova-cell</code> target the computes; <code>nova-api</code> does not."
     see: "3-what-a-tag-really-executes-master-table"
-  - q: "With <code>ANSIBLE_SERIAL=1</code>, is the etcd play run one host at a time?"
+  - q: "With <code>kolla-ansible deploy -e kolla_serial=1</code>, is the etcd play run one host at a time?"
     options: ["Yes, like every service play", "No: the etcd play has no <code>serial</code> in 2024.2"]
     answer: 1
     explain: "The etcd play no longer sets <code>serial</code>, so <code>kolla_serial</code> does not batch it; its handlers order the restarts instead <span class=\"ev ev-code\">CODE</span>."
@@ -82,8 +82,8 @@ architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteym
 >   compute host [CODE] ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)).
 > - **`-t common` does the work** [CODE]: `common` is its own play, tagged `common`, on every host of the `common`
 >   group. A service tag does not run `common`, so fluentd, cron and kolla_toolbox changes need `-t common` or an
->   untagged run ([§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code), [§4](#4-practical-consequences)). New
->   in 2024.2: its config step makes sure the fluentd image is present, so it can pull that image.
+>   untagged run ([§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code), [§4](#4-practical-consequences)). Changed
+>   in 2024.2: it no longer pulls the fluentd image.
 > - **Handlers ignore tags:** this is why `-t keystone` can restart HAProxy [CODE]
 >   ([§2.2](#22-handlers-ignore-tags-code)). In 2024.2 that restart is a stop/start, hosts without the VIP first. The
 >   tasks that a handler includes (the etcd handlers) are not filtered by tags either.
@@ -131,8 +131,8 @@ the real 2024.2 `site.yml`, produced with ansible-core 2.17.14, is in
 
 The heading keeps its Ussuri name for stable links. Kolla-Ansible 2024.2 accepts ansible-core 2.16 to 2.17
 (`requirements.txt:14`; 2023.1 accepted 2.13 to 2.14); everything below is read in ansible-core 2.17.14. Whether
-ansible-core 2.15 behaves the same is [NOT AVAILABLE] (not studied). ansible-core 2.14.18, read for 2023.1, is not
-on disk, so this page makes no claim about what changed in ansible-core itself between the two releases.
+ansible-core 2.16 behaves the same is [NOT AVAILABLE] (not studied). The 2024.1 study read ansible-core 2.16.20; this
+page makes no claim about what changed in ansible-core itself between the two releases.
 
 ### 2.1 Dynamic `include_tasks` and tag inheritance [CODE]
 
@@ -249,7 +249,7 @@ controller are `nova-api` and `nova-scheduler` (`roles/nova/tasks/config.yml:58-
 Impact analysis in [Operations](../operations/index.md).
 
 Kolla-Ansible 2024.2 accepts ansible-core 2.16 to 2.17 (`requirements.txt:14`). Only 2.17.14 was read; whether
-2.15 has the same notify code is [NOT AVAILABLE].
+2.16 has the same notify code is [NOT AVAILABLE].
 
 ### 2.5 `run_once` with `serial` [CODE]
 
@@ -258,8 +258,11 @@ the play (ansible-core 2.17.14 `lib/ansible/executor/playbook_executor.py:179-18
 loop inside that run (`lib/ansible/plugins/strategy/linear.py:178, :205-206`). This applies to bootstrap containers,
 Keystone registration and DB creation. It is not harmful for idempotent steps, but it multiplies the number of DB-sync
 containers and Keystone API calls ([fact sheet C, cross-cutting table][sheet-c-0]).
+**Changed in 2024.2:** only the commands that do not set `kolla_serial` themselves can be batched this way (`deploy`,
+`deploy-containers`, `pull`, `stop`, …); `reconfigure` and `upgrade` always run with `kolla_serial=0`
+([F18](../reference/findings.md#f18)).
 
-With `kolla_serial=1` and the three controllers of the `multinode` inventory (`inventory/multinode:3-7`,
+With `kolla-ansible deploy -e kolla_serial=1` and the three controllers of the `multinode` inventory (`inventory/multinode:3-7`,
 `:99-100`, `:226-227`) [CODE]:
 
 - `nova_api_bootstrap` (`run_once`, no `delegate_to`, `roles/nova/tasks/bootstrap_service.yml:2-21`) runs 3 times,
@@ -342,7 +345,7 @@ loadbalancer include can also restart `haproxy` if that frontend changed ([§2.2
 | Tag | Plays / roles selected | Tasks executed | Target hosts | Containers that can restart | Other side effects | Potential impact |
 |---|---|---|---|---|---|---|
 | *(no tag)* | all 71 plays ([Generated inventory §1](../reference/generated-inventory.md#1-plays-executed-by-siteyml-in-order)) | everything for `kolla_action` | all | all | all bootstrap/DB-sync containers, Keystone registration of all services | Full blast radius |
-| `common` | the common play (`site.yml:88-103`) | config (`config.json`, `td-agent.conf`, cron logrotate, toolbox files; new: `ensure_image` of the fluentd image and a read of its labels, `roles/common/tasks/config.yml:42-91`; with Podman, `/etc/tmpfiles.d/kolla.conf`, `:30-40`), check-containers, `kolla_logs` volume, flush (`roles/common/tasks/deploy.yml:2-9`) [CODE] | every host of the `common` group (control, network, compute, storage, monitoring) | `fluentd`, `kolla_toolbox`, `cron` | can pull the fluentd image when it is absent | Every host at once unless `ANSIBLE_SERIAL` is set; the containers are not on the VM or API path |
+| `common` | the common play (`site.yml:88-103`) | config (`config.json`, `fluentd.conf`, cron logrotate, toolbox files, `roles/common/tasks/config.yml:42-151`; with Podman, `/etc/tmpfiles.d/kolla.conf`, `:30-40`), check-containers, `kolla_logs` volume, flush (`roles/common/tasks/deploy.yml:2-9`) [CODE] | every host of the `common` group (control, network, compute, storage, monitoring) | `fluentd`, `kolla_toolbox`, `cron` | none | Every host at once unless `deploy -e kolla_serial=N` is used; the containers are not on the VM or API path |
 | `haproxy` (also `keepalived`, `loadbalancer`: same play) | loadbalancer play (`site.yml:105-326`): loadbalancer role (config-host, config, check-containers, no flush), all 39 loadbalancer includes evaluated, but only those of enabled services run (each except placement's has a `when` on `enable_*` flags, so the number depends on those flags), and the whole block only with `enable_haproxy` and `kolla_action` in deploy/reconfigure/upgrade/config (`site.yml:324-326`) | sysctl (through the `sysctl` role), keepalived kernel module, `haproxy.cfg`, `keepalived.conf`, keepalived checks, ProxySQL config when enabled, the single external frontend map when enabled, certs, `haproxy-ssh` files with letsencrypt, the `services.d/*.cfg` of every enabled service (`roles/loadbalancer/tasks/config-host.yml:8-25`, `config.yml`) | `loadbalancer` hosts (network in `multinode`, `inventory/multinode:84-85`) | `haproxy`, `keepalived`, `proxysql` (if enabled), `haproxy_ssh` (with `enable_letsencrypt`, `roles/loadbalancer/defaults/main.yml:29-36`) | – | API and DB path interruption if anything changed; hosts without the VIP first, then the VIP holder ([§5](#5-role--handler-map-core-services)); whether the VIP moves is [NOT AVAILABLE] ([A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour)). The letsencrypt play is **not** selected (it carries only the role tag `letsencrypt`) |
 | `<svc>` (e.g. `keystone`, `glance`, `cinder`, `heat`, `placement`; `horizon` differs, see below the table) | loadbalancer play (that service's include only) + the service play | `services.d/<svc>*.cfg`; register, config, check-containers, bootstrap of the service | loadbalancer hosts + service hosts | haproxy (if its frontend changed), all of the service's containers on a host if any changed ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) | DB sync container, Keystone registration | Service API outage during the parallel restart; HAProxy restart if the frontend changed |
 | `letsencrypt` (new) | loadbalancer letsencrypt include (`site.yml:208-212`) + the letsencrypt play (`site.yml:328-340`), both only with `enable_letsencrypt` (default `no`, `group_vars/all.yml:915`) | haproxy-config for the letsencrypt frontend; letsencrypt role: config (`letsencrypt-webserver.conf`, lego `crontab`, `id_rsa`, run script), check-containers, flush (`roles/letsencrypt/tasks/deploy.yml:2-7`, `config.yml:23-53`) | loadbalancer hosts; the letsencrypt play's hosts are `letsencrypt`, a child of `loadbalancer` (`inventory/multinode:191-192`) | haproxy (if its frontend changed), `letsencrypt_webserver`, `letsencrypt_lego` | – | [NOT AVAILABLE] what a restart of the letsencrypt containers does to a certificate renewal in progress. `haproxy_ssh` is in the loadbalancer play, not under this tag |
@@ -398,10 +401,10 @@ study](../reference/method-and-limits.md#limits-of-this-study)).
 | `ovn` | `config.json` of the OVN containers; chassis `external_ids` (`ovn-cms-options` set from `ovn_cms_opts` or removed) | [NOT AVAILABLE] whether an ovn-controller restart re-programs flows on the host | NB/SB DB restarts interrupt neutron-server's OVN driver | **networking: yes** | check manual `ovn-cms-options` first ([A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable)) | Open vSwitch |
 | `mariadb` | `galera.cnf` (lists all nodes), `config.json`, clustercheck files, `wsrep-notify.sh` | none directly | restart in `serial: "33%"` batches of the hosts the handlers put in `mariadb_restart` (one host at a time with three nodes, `mariadb.yml:18-34`); HAProxy's single active backend is the first shard host, the others are `backup` (`roles/mariadb/defaults/main.yml:64`); [NOT AVAILABLE] in which batch it restarts ([R9](risk-register.md#r9)) | DB only | only on a healthy, fully synced cluster | every node `Synced` |
 | `rabbitmq` | `rabbitmq.conf`, `rabbitmq-env.conf`, `erl_inetrc`, `advanced.config`, `definitions.json`, `enabled_plugins`, `config.json` | none directly; [NOT AVAILABLE] whether nova-compute and the agents lose RPC while their broker restarts | restarts are one by one with three nodes: each node is drained into maintenance mode, restarted and waited for (`rabbitmq.yml:30-49`; `roles/rabbitmq/tasks/restart_services.yml:10-40`); [NOT AVAILABLE] whether RPC-backed API calls time out meanwhile | none directly; [NOT AVAILABLE] whether the agents reconnect by themselves | yes on a healthy cluster; membership changes are [R3](risk-register.md#r3) | no partitions, all nodes running |
-| `etcd` | `config.json` and environment of `etcd` | none | etcd restarts in handler order, not in `ANSIBLE_SERIAL` batches ([§2.5](#25-run_once-with-serial-code)); [NOT AVAILABLE] whether its clients fail meanwhile | none directly | only on a healthy cluster; the `upgrade` restart order is [NOT AVAILABLE] | `enable_etcd` |
+| `etcd` | `config.json` and environment of `etcd` | none | etcd restarts in handler order, not in `kolla_serial` batches ([§2.5](#25-run_once-with-serial-code)); [NOT AVAILABLE] whether its clients fail meanwhile | none directly | only on a healthy cluster; the `upgrade` restart order is [NOT AVAILABLE] | `enable_etcd` |
 | `memcached` / `memcache` | `config.json` | none | memcached restarts on all memcached hosts at once; [NOT AVAILABLE] whether that empties the token cache (with extra load on Keystone) and loses the Horizon sessions kept in memcached ([Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) item 14) | none | yes, off-peak | none |
 | `chrony` | none: no chrony play in 2024.2 | none | none | none | does nothing | – |
-| `common` | `config.json`, `td-agent.conf`, cron logrotate config (lists services by their `enable_*` flags), kolla_toolbox files, on **every** host of `common` [CODE] (`roles/common/tasks/config.yml`) | none | none (common containers only) | none | yes; the way to push common config fleet-wide ([§4](#4-practical-consequences)); it can pull the fluentd image (`config.yml:42-51`) | – |
+| `common` | `config.json`, `fluentd.conf`, cron logrotate config (lists services by their `enable_*` flags), kolla_toolbox files, on **every** host of `common` [CODE] (`roles/common/tasks/config.yml`) | none | none (common containers only) | none | yes; the way to push common config fleet-wide ([§4](#4-practical-consequences)) | – |
 | `iscsi` | `config.json` of `iscsid`/`tgtd`; `configfs` persistence | `iscsid`: [NOT AVAILABLE] whether existing sessions are kernel-held and whether attach/detach during the window fails. `tgtd` (LVM backend with `tgtadm`, the default target helper on Debian/Ubuntu) has no start script and empty `config_files`, and its command is a bare `tgtd` ([Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)). [NOT AVAILABLE] whether tgtd keeps its targets across a restart, and so whether a `tgtd` restart cuts disk I/O for VMs using LVM volumes from that host until the targets are re-created | none | **storage path on computes** ([D §5.2](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#52-iscsi-iscsid-tgtd)) | with care, per host batch | – |
 | `baremetal` (`bootstrap-servers`) | `daemon.json`, `/etc/hosts`, packages, users | **yes** if `daemon.json` changes: the Docker restart (`state: restarted` unless `docker_systemd_reload`, default `false`, ansible-collection-kolla `roles/docker/handlers/main.yml:10-15`, `defaults/main.yml:65`) stops every container, `nova_libvirt` and OVS included ([R14](risk-register.md#r14)) | yes on controllers | yes | no on a live host unless `daemon.json` is unchanged; use `--limit` | – |
 
@@ -425,10 +428,8 @@ run](../operations/predict-a-run.md); [Kolla images
    - an untagged run.
 
    `-t chrony` does not exist (no chrony play), and `-t nova` or `-t neutron` do not touch the common containers.
-   Since 2024.1: the common config step runs `ensure_image` on the fluentd image before reading its labels
-   (`roles/common/tasks/config.yml:42-91`), and `ensure_image` pulls when the image is absent
-   (`module_utils/kolla_docker_worker.py:501-503`, `module_utils/kolla_podman_worker.py:773-775`), so even `-t common
-   genconfig` can pull that image.
+   Changed in 2024.2: the common config step no longer ensures the fluentd image (2024.2
+   `roles/common/tasks/config.yml` has no `ensure_image` task), so `-t common genconfig` pulls nothing.
 2. **A service tag drags in shared infrastructure.**
    - `-t nova` also runs the loadbalancer play (nova frontends), Keystone registration and the DB bootstrap containers
      [CODE] (`site.yml:252-265`, `nova.yml:103-147`, `roles/nova/tasks/deploy.yml:2`, `nova.yml:29-100`). It does not
@@ -460,8 +461,8 @@ run](../operations/predict-a-run.md); [Kolla images
    `reconfigure.yml` has its own logic, every role's `reconfigure.yml` imports or includes `deploy.yml` [CODE].
    Neutron's
    `bootstrap_neutron` container runs on deploy and reconfigure alike (`roles/neutron/tasks/bootstrap_service.yml:2-21`,
-   no `when`; `reconfigure.yml:2`). The other difference is the `kolla_serial` pass-through ([Repository architecture
-   §2](../concepts/repository-architecture.md#2-from-cli-to-ansible-playbook)).
+   no `when`; `reconfigure.yml:2`). The other difference is `kolla_serial`: `reconfigure` always passes 0, `deploy` passes nothing, so only `deploy`
+   honours your `-e kolla_serial=N` ([Repository architecture §2](../concepts/repository-architecture.md#2-from-cli-to-ansible-playbook)).
 
 ---
 
