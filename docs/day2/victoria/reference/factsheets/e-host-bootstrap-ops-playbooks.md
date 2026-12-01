@@ -290,7 +290,7 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
 - NOT AVAILABLE: whether restarting Docker on all MariaDB hosts at once stops the whole Galera cluster. FACT: the kolla
   image has no recovery logic for it. On a normal start the container runs plain `mysqld_safe` with every MariaDB host
   in `gcomm://`, and the image's start path has no `grastate.dat` or `safe_to_bootstrap` handling and no new-cluster
-  decision (kolla `docker/mariadb/mariadb/extend_start.sh:28-58`; `ansible/roles/mariadb/templates/galera.cnf.j2:29`;
+  decision (kolla `docker/mariadb/mariadb-server/extend_start.sh:28-58`; `ansible/roles/mariadb/templates/galera.cnf.j2:29`;
   [Kolla images §5.4](../../concepts/kolla-images.md#54-mariadb-what-the-image-does-not-do)). NOT AVAILABLE: whether
   Galera re-forms the cluster by itself or `kolla-ansible mariadb_recovery` is needed. With a single MariaDB host,
   `gcomm://` is empty (`galera.cnf.j2:29`); whether that host comes back without recovery is NOT AVAILABLE.

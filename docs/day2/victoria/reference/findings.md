@@ -1,6 +1,6 @@
 ---
 title: Technical findings
-description: The fifteen headline findings of the Kolla-Ansible victoria-eol source study, F1 to F15, each with its evidence and why it matters; F2 and F11 no longer hold in Victoria.
+description: The headline findings of the Kolla-Ansible victoria-eol source study, F1 to F16, each with its evidence and why it matters; F2 and F11 no longer hold in Victoria, F16 is new.
 tags: [evidence, loop-notify, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, docker]
 remember:
   - "Restart blast radius is per role-on-host, not per container: a nova-compute-only change restarts <code>nova_libvirt</code> and <code>nova_ssh</code>. <span class=\"ev ev-code\">CODE</span>"
@@ -39,10 +39,11 @@ The study consolidates three things. This page holds the first:
 > [!NOTE]
 > **Key answers**
 >
-> - **Fifteen headline findings ([F1–F15](#f1))**, each with its evidence and why it matters, among them loop-notify
+> - **Sixteen headline findings ([F1–F16](#f1))**, each with its evidence and why it matters, among them loop-notify
 >   amplification ([F1](#f1)), the ignored stop timeout ([F3](#f3)), same-tag image rebuilds ([F4](#f4)) and
 >   `reconfigure` = `deploy` ([F5](#f5)) ([Headline findings](#headline-findings)). Two Ussuri findings no longer hold
->   in Victoria: the `-t common` no-op ([F2](#f2)) and the `ml2_conf.ini` merge into the OVS agent ([F11](#f11)).
+>   in Victoria: the `-t common` no-op ([F2](#f2)) and the `ml2_conf.ini` merge into the OVS agent ([F11](#f11)). New in
+>   Victoria: healthcheck settings are part of the container comparison ([F16](#f16)).
 
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence
 labels](../start/conventions.md#evidence-labels). The study rests only on reading source code; no run against a host is
@@ -67,6 +68,7 @@ used as evidence.
 | [F13](#f13) | The Nova deploy order puts nova-compute before OVS and the Neutron agents on new computes |
 | [F14](#f14) | `kolla_set_configs --check` has blind spots |
 | [F15](#f15) | What the bootstrap containers run differs per image |
+| [F16](#f16) | Healthcheck settings are part of the container comparison (new in Victoria) |
 
 <a id="f1"></a>
 
@@ -225,6 +227,16 @@ files ([R5](../risk/risk-register.md#r5)).
 | **Finding** | **What the bootstrap containers run differs per image.** Nova's bootstrap containers run with `KOLLA_UPGRADE` (schema sync, no online data migrations outside `upgrade`). Placement's `KOLLA_BOOTSTRAP` container also runs `online_data_migrations`, on every deploy/reconfigure. Heat's does not re-apply a changed `heat_domain_admin_password` to Keystone. In Ussuri, neutron-server's bootstrap migrated `neutron-dynamic-routing`, which the rolling `upgrade` never migrated; in Victoria both migrate neutron and the same enabled subprojects (`networking-sfc`, `neutron-dynamic-routing`, `neutron-vpnaas` when enabled) |
 | **Evidence** | [CODE] kolla `docker/nova/nova-api/extend_start.sh:9-25`, `docker/nova/nova-conductor/extend_start.sh:3-17`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/heat/heat-api/extend_start.sh:5-17`, `docker/neutron/neutron-server/extend_start.sh:5-13,27-32`; `roles/nova/tasks/bootstrap_service.yml:13`, `roles/nova-cell/tasks/bootstrap_service.yml:11`, `roles/placement/tasks/bootstrap_service.yml:11`, `roles/heat/tasks/bootstrap_service.yml:11,21`, `roles/neutron/defaults/main.yml:563-569,610,616` |
 | **Why it matters** | What a "reconfigure" or a tag-changing "deploy" does to databases depends on the image, not only on kolla-ansible ([Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run)) |
+
+<a id="f16"></a>
+
+### F16 — Healthcheck settings are part of the container comparison
+
+| | |
+|---|---|
+| **Finding** | **New in Victoria.** `kolla_docker` takes a `healthcheck` parameter and `compare_container` compares it with the container's. Healthchecks are on by default (`enable_container_healthchecks: "yes"`, interval, timeout, retries and start period in `group_vars/all.yml`) for the containers of glance, heat, horizon, keystone, neutron, nova, nova-cell and placement. Any change of these settings, and any container created without a healthcheck (by Ussuri code) while one is now configured, counts as drift: the next deploy or reconfigure recreates the containers concerned, nova_compute, nova_libvirt and the Neutron agents on every compute included, with no other change. Turning healthchecks off (`test` = `NONE`) is also a difference for containers that have one |
+| **Evidence** | [CODE] `library/kolla_docker.py:210-215,356,550-572,909-954`; `group_vars/all.yml:175-181`; e.g. `roles/nova-cell/defaults/main.yml:12,247,299`, `roles/nova-cell/tasks/check-containers.yml:15` ([Kolla images §2.7](../concepts/kolla-images.md#27-healthcheck-scripts), [§6](../concepts/kolla-images.md#6-day-2-consequences) item 20) |
+| **Why it matters** | On an upgrade from Ussuri the images change as well, so these containers are recreated anyway. The comparison matters afterwards: a "harmless" global change of `enable_container_healthchecks` or of a `default_container_healthcheck_*` value is a fleet-wide restart of every API and agent of these roles, nova_libvirt included ([Q1](../troubleshooting/open-questions.md#q1)), in one handler flush unless batched ([Write config first, apply in controlled batches](../operations/controlled-batches.md)). Whether a run with unchanged settings always compares equal depends on how Docker stores the values [NOT AVAILABLE] |
 
 ## Related
 

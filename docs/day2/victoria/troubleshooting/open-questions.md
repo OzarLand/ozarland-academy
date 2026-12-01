@@ -12,14 +12,14 @@ why it matters and its status.
 > [!NOTE]
 > **Key answers**
 >
-> - **Open questions [Q1–Q14](#q1):** all are [NOT AVAILABLE], except [Q10](#q10) and [Q14](#q14), which are answered
->   from the source [CODE], and the control-flow part of [Q6](#q6), which is also answered from the source [CODE]
+> - **Open questions [Q1–Q14](#q1):** all are [NOT AVAILABLE], except [Q14](#q14), which is answered from the source
+>   [CODE], [Q10](#q10), which no longer applies (Ansible 2.9 only), and the control-flow part of [Q6](#q6), which is also answered from the source [CODE]
 >   ([Questions](#questions)). [Q1](#q1) asks whether running VMs survive a `nova_libvirt` restart or recreate.
 
 ## Summary
 
-These questions cannot be settled by reading the sources, except Q10 and Q14, which are answered from the source in
-their sections: Q10 by comparing the Ansible 2.8.20 and 2.9.27 code, Q14 by reading the kolla image sources. For Q6,
+These questions cannot be settled by reading the sources, except Q14, which is answered from the kolla image sources
+in its section, and Q10, which no longer applies in Victoria (Ansible 2.9 only). For Q6,
 the Ansible 2.9.27 code answers whether later waves proceed; the state of the failed node and the availability risk
 stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 
@@ -34,7 +34,7 @@ stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 | [Q7](#q7) | Real timing at scale (SSH, pipelining, fact caching, forks) |
 | [Q8](#q8) | Image sizes and registry throughput |
 | [Q9](#q9) | Check mode (`--check --diff`) usability |
-| [Q10](#q10) | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
+| [Q10](#q10) | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) (no longer applies: 2.9 only) |
 | [Q11](#q11) | Fernet key distribution failure modes |
 | [Q12](#q12) | Glance backend switch on enabling Swift |
 | [Q13](#q13) | `bootstrap-servers` re-run effects on a live compute |
@@ -139,8 +139,8 @@ stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 | | |
 |---|---|
 | **Question** | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
-| **Why it matters** | Victoria allows 2.8 |
-| **Status** | **Answered from the source** [CODE]: the code that produces [F1](../reference/findings.md#f1) and [F2](../reference/findings.md#f2) is the same in both versions. Loop notify: ansible 2.8.20 `lib/ansible/plugins/strategy/__init__.py:540-557` matches 2.9.27 `:609-626`, and `_ansible_notify` is set the same way (2.8.20 `lib/ansible/executor/task_executor.py:784`, 2.9.27 `:790`). Tag inheritance: `Task._get_parent_attribute`, `Block._get_parent_attribute` and `TaskInclude.build_parent_block` (2.8.20 `lib/ansible/playbook/task.py:427-458`, `block.py:300-364`, `task_include.py:124-143`) match 2.9.27's `task.py:458-489`, `block.py:300-364` and `task_include.py:135-154` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [§2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
+| **Why it matters** | Ussuri allowed Ansible 2.8 and 2.9 |
+| **Status** | **No longer applies in Victoria** [CODE]: `kolla-ansible` accepts Ansible 2.9 only (`ANSIBLE_VERSION_MIN=2.9`, `ANSIBLE_VERSION_MAX=2.9`, `tools/kolla-ansible:58-59`), and the prechecks require it too (`roles/prechecks/vars/main.yml:4-5`). The Ussuri study had found the code behind F1 and F2 identical in 2.8.20 and 2.9.27; Victoria is studied with 2.9.27 only ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [§2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
 
 <a id="q11"></a>
 
