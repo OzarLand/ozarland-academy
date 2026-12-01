@@ -30,8 +30,8 @@ scenarios:
     choices:
       - text: "Keep the previous images, but skip the MariaDB backup: the old images are enough to go back."
         verdict: "risky"
-        why: "Keeping the previous image tags is right, but step 8 lists more rollback material: the previous <code>/etc/kolla/config</code>, <code>globals.yml</code>, <code>passwords.yml</code> and inventory under git, and a MariaDB backup (<code>kolla-ansible mariadb_backup</code>, which needs <code>enable_mariabackup: \"yes\"</code> applied beforehand)."
-      - text: "Keep the previous image tags until you are done, and gather all the rollback material before the run: config, <code>globals.yml</code>, <code>passwords.yml</code> and inventory under git, plus a MariaDB backup with <code>kolla-ansible mariadb_backup</code>, checking that a backup file was produced."
+        why: "Keeping the previous image tags is right, but step 8 lists more rollback material: the previous <code>/etc/kolla/config</code>, <code>globals.yml</code>, <code>passwords.yml</code> and inventory under git, and a MariaDB backup (<code>kolla-ansible mariadb-backup</code>, which needs <code>enable_mariabackup: \"yes\"</code> applied beforehand)."
+      - text: "Keep the previous image tags until you are done, and gather all the rollback material before the run: config, <code>globals.yml</code>, <code>passwords.yml</code> and inventory under git, plus a MariaDB backup with <code>kolla-ansible mariadb-backup</code>, checking that a backup file was produced."
         verdict: "best"
         why: "Step 8, rollback material: previous image tags still present locally (do not <code>prune-images</code> before you are done), the previous configuration and inventory under git, and a MariaDB backup. <code>mariadb_backup</code> does nothing unless <code>enable_mariabackup</code> is <code>\"yes\"</code> (default <code>\"no\"</code>) <span class=\"ev ev-code\">CODE</span>."
       - text: "Run <code>kolla-ansible prune-images</code> now, then start the upgrade."
@@ -170,7 +170,7 @@ adds what the first 2024.1 run on a cloud deployed by 2023.1 needs.
      `docker_prune` (or `podman image prune`) filtered on the `kolla_version` label
      (`roles/prune-images/tasks/prune_images.yml:2-16`); [NOT AVAILABLE] which images that removes, dangling only or
      tagged ones too: it depends on the prune defaults of Docker or Podman.
-   - A MariaDB backup (`kolla-ansible mariadb_backup`, `kolla_ansible/cli/commands.py:416-446`). It works only with
+   - A MariaDB backup (`kolla-ansible mariadb-backup`, `kolla_ansible/cli/commands.py:416-446`). It works only with
      `enable_mariabackup: "yes"` set and applied to mariadb beforehand: the playbook applies the role only when that
      flag is true (`mariadb_backup.yml:8-11`), the default is `"no"` (`group_vars/all.yml:923`), and the mariabackup
      config is rendered only with it (`roles/mariadb/tasks/config.yml:14-58`). Otherwise the command skips silently:
@@ -246,7 +246,7 @@ each cause before the run: [Predict and inspect a run
 - [Execution flow §5](../concepts/deployment-execution-flow.md#5-batching-serial-and-its-interaction-with-order) —
   batching with `serial`, and the plays that are not batched (step 3)
 - [Update container images](update-container-images.md) — `pull` before `upgrade` (step 4)
-- [Database operations](database-operations.md) — the `mariadb_backup` command of step 8
+- [Database operations](database-operations.md) — the `mariadb-backup` command of step 8
 - [Technical findings F16, F17](../reference/findings.md#f16) — the unit-text drift and the quorum-queue default of
   §2
 - [RabbitMQ](../components/rabbitmq.md) — the quorum-queue default and the stricter prechecks

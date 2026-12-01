@@ -90,14 +90,14 @@ below the table). It does not run `common`: as in 2023.1, `common` is its own pl
   `compress` would fail.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `<svc>`
   API service: safe on its own "yes, it is the intended unit"; horizon runs neither Keystone registration nor DB sync,
-  by default; batch with `ANSIBLE_SERIAL`. Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy
+  by default; batch with `--limit` or `deploy -e kolla_serial=N`. Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy
   VIP. The play's `serial` is `kolla_serial`, default `0`, and its `max_fail_percentage` defaults to 100
   (`site.yml:745-749`) [CODE].
 - **HAProxy frontends** [CODE]: since 2024.1, the external frontends take `horizon_external_fqdn` (default
   `kolla_external_fqdn`, `group_vars/all.yml:478`) and the redirect frontends get an ACME challenge rule
   (`roles/horizon/defaults/main.yml:41-69`). The backend balances `roundrobin` when memcached or the DB backend is
   enabled, else `source` (`:59`), as in 2023.1.
-- [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
+- [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: one loadbalancer host at a time for haproxy changes (`--limit`, or `deploy -e kolla_serial=1`; `reconfigure` forces 0, [R31](../risk/risk-register.md#r31));
   `--skip-tags haproxy` when you don't intend to change frontends.
 - [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`

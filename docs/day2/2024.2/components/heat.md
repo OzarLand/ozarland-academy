@@ -87,12 +87,12 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`. For Heat, `reconfigu
 
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `<svc>` API
   service: safe on its own "yes, it is the intended unit; it still runs Keystone registration and DB sync"; batch with
-  `ANSIBLE_SERIAL`. Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP.
+  `--limit` or `deploy -e kolla_serial=N`. Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP.
 - [fact sheet C §5.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#58-operational-notes): with
   serial 0, every heat-engine restarts in the same handler flush on any heat.conf change; a memcached or rabbit
   membership change, a password rotation or an `openstack_service_workers` change is enough (`site.yml:731`;
   `roles/heat/templates/heat.conf.j2:12,16,19,46,52`, `roles/heat/defaults/main.yml:194`) [CODE]. Still holds in 2024.2.
-- [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
+- [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: one loadbalancer host at a time for haproxy changes (`--limit`, or `deploy -e kolla_serial=1`; `reconfigure` forces 0, [R31](../risk/risk-register.md#r31));
   `--skip-tags haproxy` when you don't intend to change frontends.
 - [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`

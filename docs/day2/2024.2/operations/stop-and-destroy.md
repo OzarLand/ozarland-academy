@@ -82,7 +82,7 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
 ## Related
 
 - [R15](../risk/risk-register.md#r15) — `kolla-ansible stop`: it stops all Kolla containers on the targeted hosts, and
-  MariaDB then needs `mariadb_recovery`
+  MariaDB then needs `mariadb-recovery`
 - [R16](../risk/risk-register.md#r16) — `kolla-ansible destroy`: what it removes on the targeted hosts, the deploy
   host included
 - [Fact sheet E
@@ -97,7 +97,7 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
   a run
 - [Fact sheet B
   §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) —
-  item 4: after `stop`, the next deploy or reconfigure fails until `mariadb_recovery` is run
-- [Database operations](database-operations.md) — the `mariadb_recovery` command
+  item 4: after `stop`, the next deploy or reconfigure fails until `mariadb-recovery` is run
+- [Database operations](database-operations.md) — the `mariadb-recovery` command
 - [Update container images §1.2](update-container-images.md#12-prune-old-images) — `prune-images`, which removes
   images without stopping containers

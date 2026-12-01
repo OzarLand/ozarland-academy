@@ -140,7 +140,7 @@ the 2024.1 study; R31 to R34 are new in this study.
 | [R15](#r15) | `kolla-ansible stop` | Certain | Critical |
 | [R16](#r16) | `kolla-ansible destroy` | Certain | Critical |
 | [R17](#r17) | `prune-images` | Low | Low |
-| [R18](#r18) | `mariadb_recovery` | Certain | High |
+| [R18](#r18) | `mariadb-recovery` | Certain | High |
 | [R19](#r19) | Keystone `reconfigure` | Certain if changed | Medium–High |
 | [R20](#r20) | Glance reconfigure / deploy | Certain | Medium |
 | [R21](#r21) | Enabling Swift (or another Glance backend) on a running cloud | High | High |
@@ -150,7 +150,7 @@ the 2024.1 study; R31 to R34 are new in this study.
 | [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Does not apply in 2024.2 | – |
 | [R26](#r26) | First 2024.1 `deploy`/`reconfigure` on containers whose unit 2023.1 wrote (new) | Certain (such containers) | High |
 | [R27](#r27) | Quorum-queue default on a cloud with classic queues (new) | Certain (default kept) | High |
-| [R28](#r28) | `upgrade` with RabbitMQ more than one minor version behind (new) | Certain on the 2023.1 default image; otherwise [NOT AVAILABLE] | High |
+| [R28](#r28) | `upgrade` with RabbitMQ more than one minor version behind | Low from the 2024.1 default image; certain after a move to 4.1 with the default image; otherwise [NOT AVAILABLE] | High |
 | [R29](#r29) | HAProxy frontend change written by `genconfig` (new) | High (with `genconfig`) | Medium (drift) |
 | [R30](#r30) | Octavia with the amphora provider and no Redis (2024.1) | Certain (default) | Medium |
 | [R31](#r31) | `reconfigure` or `upgrade` expected to honour `kolla_serial` (new) | High | High |
@@ -173,7 +173,7 @@ the 2024.1 study; R31 to R34 are new in this study.
 | **API impact** | nova-compute restarts on each host; [NOT AVAILABLE] how long it is down |
 | **Likelihood** | High |
 | **Severity** | High |
-| **Precautions** | `genconfig` + `diff`, then `deploy-containers --limit` in batches, or `ANSIBLE_SERIAL` (honoured by `reconfigure` and `upgrade`) / `-e kolla_serial=<n>`; drain live migrations first; validate libvirt restart behaviour in staging |
+| **Precautions** | `genconfig` + `diff`, then `deploy-containers --limit` in batches, or `deploy -e kolla_serial=<n>` (in 2024.2 `reconfigure` and `upgrade` force 0, [R31](#r31)); drain live migrations first; validate libvirt restart behaviour in staging |
 | **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-19`, `roles/nova-cell/defaults/main.yml:2-64`, `roles/nova-cell/handlers/main.yml:74-117,151-168` (retries at `:110-113`), `group_vars/all.yml:946,1237`, `nova.yml:125-147` (`serial: '{{ kolla_serial\|default("0") }}'` at `:140`), `kolla_ansible/cli/commands.py:126,218-229,265`; ansible-core 2.17.14 `lib/ansible/executor/playbook_executor.py:298-300` (serial 0 = one batch), `lib/ansible/executor/task_executor.py:124-128` and `lib/ansible/plugins/strategy/__init__.py:640-665` (one changed item marks the loop changed, then every item's `_ansible_notify` is processed); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
 
 <a id="r2"></a>
@@ -232,7 +232,7 @@ vitrage are gone); a 28th, telegraf, names the group only to test whether its ow
 | **API impact** | memcached server list changes; [NOT AVAILABLE] effect on auth latency and Horizon sessions |
 | **Likelihood** | Certain |
 | **Severity** | High |
-| **Precautions** | Plan as a dataplane change, like R3: batch with `--limit` or `ANSIBLE_SERIAL`, network nodes one at a time; low-traffic window |
+| **Precautions** | Plan as a dataplane change, like R3: batch with `--limit` or `deploy -e kolla_serial=N` (`reconfigure` forces 0, [R31](#r31)), network nodes one at a time; low-traffic window |
 | **Evidence** | [fact sheet B §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) item 2, [§3.10](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#310-runtime-dependency-of-other-services-on-keystone-grep-across-ansiblerolestemplates); [Memcached](../components/memcached.md); `roles/neutron/templates/neutron.conf.j2:123`, `roles/neutron/tasks/config.yml:77-110`; `roles/cinder/tasks/config.yml:73-88`, `roles/cinder/templates/cinder.conf.j2:150`; `roles/ceilometer/tasks/config.yml:182-197`, `roles/ceilometer/templates/ceilometer.conf.j2:69` |
 
 <a id="r5"></a>
@@ -311,7 +311,7 @@ notifies the restart.
 | **API impact** | yes |
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
-| **Precautions** | `ANSIBLE_SERIAL=1` for haproxy changes; `--skip-tags haproxy` when you don't intend to change frontends |
+| **Precautions** | one loadbalancer host at a time for haproxy changes (`--limit`, or `deploy -e kolla_serial=1`; `reconfigure` forces 0, [R31](#r31)); `--skip-tags haproxy` when you don't intend to change frontends |
 | **Evidence** | `roles/loadbalancer/handlers/main.yml:1-34` (VIP lookup), `:54-68,90-118` (backups), `:179-193,224-252` (master), `:210-222` (master keepalived stopped only on `Restart keepalived container`), `:331-345` (haproxy-ssh); `roles/haproxy-config/tasks/main.yml:2-23`, `:25-53` (single external frontend); `site.yml:105-327`; `roles/loadbalancer/templates/keepalived/keepalived.conf.j2:1-8`, `:15`, `roles/loadbalancer/defaults/main.yml:121` (new haproxy volume), `:190`; `group_vars/all.yml:49,83,958`; [HAProxy and keepalived](../components/haproxy-keepalived.md); [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
 
 <a id="r9"></a>
@@ -325,13 +325,13 @@ nothing early.
 | | |
 |---|---|
 | **Operation / trigger** | MariaDB config change or image change |
-| **What actually happens** | `restart mariadb` puts running nodes in group `mariadb_restart` and new nodes in `mariadb_start`. The `Restart mariadb services` play then restarts them in batches of `int(33% × hosts)` or at least 1 (one node at a time for 3 nodes); each node waits up to 10 × 6 s for its port and for WSREP `Synced`. If every host of a batch fails, ansible-core stops the playbook, so later batches are not restarted. HAProxy's single active backend is the first host of the default shard (the others are `backup`). [NOT AVAILABLE] In which order `group_by` places the hosts, hence whether the active backend restarts first |
+| **What actually happens** | `Restart mariadb container` (named `restart mariadb` until 2024.1) puts running nodes in group `mariadb_restart` and new nodes in `mariadb_start`. The `Restart mariadb services` play then restarts them in batches of `int(33% × hosts)` or at least 1 (one node at a time for 3 nodes); each node waits up to 10 × 6 s for its port and for WSREP `Synced`. If every host of a batch fails, ansible-core stops the playbook, so later batches are not restarted. HAProxy's single active backend is the first host of the default shard (the others are `backup`). [NOT AVAILABLE] In which order `group_by` places the hosts, hence whether the active backend restarts first |
 | **Blast radius** | DB cluster |
 | **VM impact** | none directly |
 | **API impact** | DB connection resets |
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
-| **Precautions** | Check `wsrep_cluster_size` and `Synced` on all nodes before; take a backup (`mariadb_backup`); watch between batches |
+| **Precautions** | Check `wsrep_cluster_size` and `Synced` on all nodes before; take a backup (`mariadb-backup`); watch between batches |
 | **Evidence** | `roles/mariadb/handlers/main.yml:56-73`, `mariadb.yml:18-52`, `roles/mariadb/tasks/restart_services.yml:2-51`, `roles/mariadb/defaults/main.yml:64`, `group_vars/all.yml:565`; ansible-core 2.17.14 `lib/ansible/utils/helpers.py:23-32` (percentage → `int(...) or 1`), `lib/ansible/executor/playbook_executor.py:205-207`, `:217-218` (a fully failed batch ends the playbook); [MariaDB](../components/mariadb.md); [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
 
 <a id="r10"></a>
@@ -344,7 +344,7 @@ RabbitMQ version check first ([R28](#r28)).
 
 | | |
 |---|---|
-| **Operation / trigger** | RabbitMQ image change (`upgrade`), or `kolla-ansible rabbitmq-upgrade <version>` |
+| **Operation / trigger** | RabbitMQ image change (`upgrade`, or `upgrade -t rabbitmq` with a new `rabbitmq_image`; the 2024.1 `rabbitmq-upgrade` command is gone) |
 | **What actually happens** | `upgrade.yml` runs `version-check`, then (without `om_enable_rabbitmq_high_availability`, the default) removes the `ha-all` policy, then `config`, `feature-flags` and `check-containers`; the restart handler only adds the host to `rabbitmq_restart`. The `Restart rabbitmq services` play then, per batch of `int(33% × hosts)` or at least 1, puts the node into maintenance mode (`rabbitmq_upgrade` `drain`), recreates the container and waits with `rabbitmqctl wait --timeout 60`. `rabbitmq-upgrade` runs the same plays with the image `rabbitmq-<version>`. [NOT AVAILABLE] whether clients reconnect without errors while a broker is drained |
 | **Blast radius** | all RPC |
 | **VM impact** | [NOT AVAILABLE] whether nova-compute heartbeats are lost and services are reported down |
@@ -387,7 +387,7 @@ RabbitMQ version check first ([R28](#r28)).
 | **API impact** | yes |
 | **Likelihood** | Certain |
 | **Severity** | Critical |
-| **Precautions** | Use `pull` then `upgrade` (2024.2 docs, which also recommend `prechecks` before it); per-service tags; `ANSIBLE_SERIAL` |
+| **Precautions** | Use `pull` then `upgrade` (2024.2 docs, which also recommend `prechecks` before it); per-service tags; `--limit` batches (`upgrade` forces `kolla_serial=0`, [R31](#r31)) |
 | **Evidence** | `module_utils/kolla_container_worker.py:67-89`, `module_utils/kolla_docker_worker.py:107-122`, `:341-363` (new image → recreate); `doc/source/user/operating-kolla.rst:164-199`; `nova.yml:180-302` (reload and online-migration plays, `kolla_action == 'upgrade'` only), `roles/nova/tasks/upgrade.yml:12-42`; `roles/neutron/tasks/deploy.yml:20-23`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:674-687`, `:727-733`, `roles/neutron/tasks/upgrade.yml:4-8`, `roles/neutron/tasks/rolling_upgrade.yml:13-89`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:308`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run); [F15](../reference/findings.md#f15) |
 
 <a id="r13"></a>
@@ -442,7 +442,7 @@ RabbitMQ version check first ([R28](#r28)).
 | **API impact** | yes |
 | **Likelihood** | Certain |
 | **Severity** | Critical |
-| **Precautions** | Use `--limit` + tags + `skip_stop_containers`; MariaDB then needs `mariadb_recovery` |
+| **Precautions** | Use `--limit` + tags + `skip_stop_containers`; MariaDB then needs `mariadb-recovery` |
 | **Evidence** | `kolla_ansible/cli/commands.py:272-294`; `roles/service-stop/tasks/main.yml:2-12`; `module_utils/kolla_docker_worker.py:415-431`; [Stop and destroy](../operations/stop-and-destroy.md); [fact sheet B §1.3](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#13-task-flow-per-kolla_action) (stop), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) item 4 |
 
 <a id="r16"></a>
@@ -484,13 +484,13 @@ RabbitMQ version check first ([R28](#r28)).
 
 <a id="r18"></a>
 
-### R18 — `mariadb_recovery`
+### R18 — `mariadb-recovery`
 
 **Still applies to 2024.2** [CODE].
 
 | | |
 |---|---|
-| **Operation / trigger** | `mariadb_recovery` |
+| **Operation / trigger** | `mariadb-recovery` |
 | **What actually happens** | unless `mariadb_recover_inventory_name` is given, **stops every MariaDB node**, even healthy ones, runs a wsrep recovery container on each, and bootstraps from the host with the highest seqno |
 | **Blast radius** | DB cluster |
 | **VM impact** | none directly |
@@ -515,7 +515,7 @@ RabbitMQ version check first ([R28](#r28)).
 | **API impact** | [NOT AVAILABLE] whether authentication fails while keystone restarts |
 | **Likelihood** | Certain if changed |
 | **Severity** | Medium–High |
-| **Precautions** | `ANSIBLE_SERIAL`; verify fernet key consistency before and after |
+| **Precautions** | `--limit` batches (`reconfigure` forces `kolla_serial=0`, [R31](#r31)); verify fernet key consistency before and after |
 | **Evidence** | `site.yml:483-495`; `roles/keystone/tasks/deploy.yml:1-15`, `roles/keystone/tasks/bootstrap_service.yml:34-52`, `roles/keystone/tasks/distribute_fernet.yml:12-18`, `roles/keystone/templates/fernet-push.sh.j2:20`, `roles/keystone/handlers/main.yml:2-98`; [Keystone](../components/keystone.md); [fact sheet B §3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-2-3), [§3.6](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#36-fernet-key-lifecycle-fact-unless-marked), [§3.7](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#37-bootstrap-db-and-registration-what-re-runs-on-reconfigure), [§3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) items 1–2 |
 
 <a id="r20"></a>
@@ -649,7 +649,7 @@ template (`module_utils/kolla_systemd_worker.py`) is the same file in 2024.1 and
 | **API impact** | the restarted services; [NOT AVAILABLE] for how long |
 | **Likelihood** | Certain (for such containers) |
 | **Severity** | High |
-| **Precautions** | After an upgrade from 2023.1, treat the first `deploy`/`reconfigure` of every role the upgrade did not reach as a restart of that role: run it per role (`-t`), in `--limit` batches or with `ANSIBLE_SERIAL` / `-e kolla_serial`, OVS hosts one at a time; prefer an untagged `upgrade`, which recreates every container whose image changed and, through the unit check, restarts those whose image did not. Treat a change of the `docker_*` timeouts or restart policy the same way |
+| **Precautions** | After an upgrade from 2023.1, treat the first `deploy`/`reconfigure` of every role the upgrade did not reach as a restart of that role: run it per role (`-t`), in `--limit` batches or with `deploy -e kolla_serial`, OVS hosts one at a time; prefer an untagged `upgrade`, which recreates every container whose image changed and, through the unit check, restarts those whose image did not. Treat a change of the `docker_*` timeouts or restart policy the same way |
 | **Evidence** | `module_utils/kolla_systemd_worker.py:20-39` (template), `:50-54` (engine dependency), `:154-167` (`check_unit_change`: whole text), `:172-185` (`create_unit_file`: write, reload, enable); `module_utils/kolla_container_worker.py:58-65` (`compare_container`); `module_utils/kolla_podman_worker.py:300-307` (same for Podman); `module_utils/kolla_docker_worker.py:334-339` (unit written at creation, none for a one-shot), `:341-363`, `:365-389` (`start_container`: unit written only when the container is not up), `:439-459`; `module_utils/kolla_systemd_worker.py:56-58` (`unless-stopped` becomes `always`); `group_vars/all.yml:108,120,123,142,145-156`; e.g. `roles/nova-cell/tasks/check-containers.yml:2-19`, `roles/openvswitch/tasks/check-containers.yml:2-15`; `roles/swift/tasks/deploy.yml:1-10`, `roles/swift/tasks/start.yml:36-49`; `roles/loadbalancer/handlers/main.yml:54-68`; 2023.1 template: 2023.1 kolla-ansible tree, ansible/module_utils/kolla_systemd_worker.py, lines 20-40 (TEMPLATE hard-codes docker); [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container) |
 
 <a id="r27"></a>
@@ -679,14 +679,14 @@ template (`module_utils/kolla_systemd_worker.py`) is the same file in 2024.1 and
 
 | | |
 |---|---|
-| **Operation / trigger** | `kolla-ansible upgrade` (or `deploy`/`reconfigure`) while the running RabbitMQ is more than one minor version behind the target image, e.g. a cloud still on the 2023.1 default image (RabbitMQ 3.11) against the 2024.2 one (3.13) |
-| **What actually happens** | when a `rabbitmq` container exists, once on the first host of the group (`run_once`), the check reads the running version with `rabbitmqctl --version` and the new one from a one-shot `rabbitmq_version_check` container of the target image, then asserts at most one minor version between them (or 3.13 → 4.0/4.1); a second assert refuses a downgrade. Under `--check` none of this runs: the `Get container facts` task that gates the block has no `check_mode: false`, and `kolla_container_facts` declares no check-mode support, so it is skipped and the block's condition is false (the one-shot task's own `check_mode: false` is never reached). A failed `run_once` task fails every host of the play, so the whole batch fails and ansible-core ends the playbook. The RabbitMQ plays come after the common, loadbalancer, redis, MariaDB, memcached and other plays of `site.yml`, which an untagged run has already applied. The 2024.2 kolla tree has no `rabbitmq-3-12` image (only `rabbitmq` and `rabbitmq-4-1`). [NOT AVAILABLE] Which version a given cloud runs, and which image a `rabbitmq-upgrade 3.12` run would find in the registry |
+| **Operation / trigger** | `kolla-ansible upgrade` (or `deploy`/`reconfigure`) while the running RabbitMQ is more than one minor version behind the target image, or newer than it: e.g. a cloud that moved to the 2024.1 `rabbitmq-4-1` image (RabbitMQ 4.1) against the default 2024.2 image (3.13), a downgrade |
+| **What actually happens** | when a `rabbitmq` container exists, once on the first host of the group (`run_once`), the check reads the running version with `rabbitmqctl --version` and the new one from a one-shot `rabbitmq_version_check` container of the target image, then asserts at most one minor version between them (or 3.13 → 4.0/4.1); a second assert refuses a downgrade. Under `--check` none of this runs: the `Get container facts` task that gates the block has no `check_mode: false`, and `kolla_container_facts` declares no check-mode support, so it is skipped and the block's condition is false (the one-shot task's own `check_mode: false` is never reached). A failed `run_once` task fails every host of the play, so the whole batch fails and ansible-core ends the playbook. The RabbitMQ plays come after the common, loadbalancer, redis, MariaDB, memcached and other plays of `site.yml`, which an untagged run has already applied. The 2024.1 and 2024.2 default images both pin RabbitMQ 3.13, so the default upgrade path passes the check. Changed in 2024.2: the failure message still names `kolla-ansible rabbitmq-upgrade`, a command the 2024.2 CLI no longer has (`version-check.yml:64`, `setup.cfg:49-73`). [NOT AVAILABLE] Which version a given cloud runs |
 | **Blast radius** | the run: every play after the RabbitMQ play is not applied |
 | **VM impact** | none directly; [NOT AVAILABLE] the effect of a cloud left half-upgraded |
 | **API impact** | [NOT AVAILABLE] |
-| **Likelihood** | Certain for a cloud still on the 2023.1 default RabbitMQ image (3.11); otherwise [NOT AVAILABLE] (depends on the running version) |
+| **Likelihood** | Low from the 2024.1 default image (same 3.13 pin); certain (downgrade) for a cloud that moved to `rabbitmq-4-1` and keeps the default `rabbitmq_image`; otherwise [NOT AVAILABLE] (depends on the running version) |
 | **Severity** | High |
-| **Precautions** | Before the upgrade, read the running RabbitMQ version (`rabbitmqctl --version`); step it with `kolla-ansible rabbitmq-upgrade <version>` first, as the failure message and the docs ("SLURP extra preparations") say. Running the upgrade with `-t rabbitmq` first does not replace that step: it runs the same check and fails the same way on a skip, but before any other play has run. `--skip-tags rabbitmq-version-check` skips the check entirely |
+| **Precautions** | Before the upgrade, read the running RabbitMQ version (`rabbitmqctl --version`); on 4.1, keep `rabbitmq_image` pointed at the `rabbitmq-4-1` image; a version step has no CLI command in 2024.2 (set `rabbitmq_image` and run `upgrade -t rabbitmq`). Running the upgrade with `-t rabbitmq` first does not replace that step: it runs the same check and fails the same way on a skip, but before any other play has run. `--skip-tags rabbitmq-version-check` skips the check entirely |
 | **Evidence** | `roles/rabbitmq/tasks/upgrade.yml:2`, `roles/rabbitmq/tasks/version-check.yml:2-83` (asserts at `:45-65` and `:67-74`, tag at `:80`); `site.yml:468`, `:88-466` (earlier plays); ansible-core 2.17.14 `lib/ansible/plugins/strategy/__init__.py:590-594` (`run_once` failure marks every host failed), `lib/ansible/executor/playbook_executor.py:205-207`, `:217-218`; kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`, `docker/rabbitmq/rabbitmq/rabbitmq_packages_rpm.rocky:1-4`; 3.11 in 2023.1: 2023.1 kolla tree, docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu, line 2 (`Pin: version 3.11.*`); `roles/rabbitmq/tasks/version-check.yml:3-10`, `:37`, `:76` (facts task, one-shot `check_mode: false`, block condition); `library/kolla_container_facts.py:151` (no `supports_check_mode`); ansible-core 2.17.14 `lib/ansible/module_utils/basic.py:447-448` (such a module is skipped under `--check`); `rabbitmq.yml:12-13` (play tag `rabbitmq`); `rabbitmq-upgrade.yml:18-21`; `doc/source/user/operating-kolla.rst:179-187`; [RabbitMQ](../components/rabbitmq.md) |
 
 <a id="r29"></a>
@@ -716,14 +716,14 @@ template (`module_utils/kolla_systemd_worker.py`) is the same file in 2024.1 and
 | | |
 |---|---|
 | **Operation / trigger** | `prechecks`, `deploy`, `reconfigure` or `upgrade` with `enable_octavia: yes`, the default amphora provider, and `enable_redis` left at `no` |
-| **What actually happens** | `enable_octavia_jobboard` is on by default with the amphora provider, so `octavia.conf` gets a `[task_flow]` section whose `jobboard_backend_hosts` lists the `redis` group, and a `persistence_connection` to a new `octavia_persistence` database, which `upgrade` creates. `prechecks` fails with "Redis must be enabled when using octavia jobboard"; `deploy`, `reconfigure` and `upgrade` do not run that assert and render the section whether or not the redis play runs (it runs only where `enable_redis` is true). [NOT AVAILABLE] How Octavia behaves when the jobboard points at hosts with no Redis |
+| **What actually happens** | `enable_octavia_jobboard` is on by default with the amphora provider, so `octavia.conf` gets a `[task_flow]` section whose `jobboard_backend_hosts` lists the `redis` group, and a `persistence_connection` to an `octavia_persistence` database. In 2024.2 only the bootstrap creates that database (it runs on `deploy` and `reconfigure`); `upgrade` no longer does, as it did in 2024.1, so a cloud whose 2024.1 runs never created it gets it only from a `deploy` or `reconfigure`. `prechecks` fails with "Redis must be enabled when using octavia jobboard"; `deploy`, `reconfigure` and `upgrade` do not run that assert and render the section whether or not the redis play runs (it runs only where `enable_redis` is true). [NOT AVAILABLE] How Octavia behaves when the jobboard points at hosts with no Redis |
 | **Blast radius** | Octavia (load balancer create/update) |
 | **VM impact** | [NOT AVAILABLE] for amphora instances |
 | **API impact** | [NOT AVAILABLE] |
 | **Likelihood** | Certain (default) |
 | **Severity** | Medium |
 | **Precautions** | Before the upgrade, choose: `enable_redis: yes` (Redis is deployed by its own play, before Octavia) or `enable_octavia_jobboard: no`; make sure `passwords.yml` has `octavia_persistence_database_password`; run `prechecks` |
-| **Evidence** | `group_vars/all.yml:949-959`; `roles/octavia/defaults/main.yml:386`; `roles/octavia/templates/octavia.conf.j2:177-189`; `roles/octavia/tasks/precheck.yml:68-74`; `roles/octavia/tasks/upgrade.yml:6-41`; `site.yml:384-396`; [Octavia](../components/octavia.md#what-changed-in-20241) |
+| **Evidence** | `group_vars/all.yml:949-959`; `roles/octavia/defaults/main.yml:386`; `roles/octavia/templates/octavia.conf.j2:177-189`; `roles/octavia/tasks/precheck.yml:68-74`; `roles/octavia/tasks/bootstrap.yml:18-30`, `roles/octavia/tasks/upgrade.yml:2-9`; `site.yml:384-396`; [Octavia](../components/octavia.md#what-changed-in-20241) |
 
 <a id="r31"></a>
 
@@ -770,14 +770,14 @@ template (`module_utils/kolla_systemd_worker.py`) is the same file in 2024.1 and
 | | |
 |---|---|
 | **Operation / trigger** | The first 2024.2 `upgrade`, `deploy` or `reconfigure` on a cloud that kept the 2024.1 default `enable_proxysql: "no"` without setting it in `globals.yml` |
-| **What actually happens** | `enable_proxysql` now defaults to `"yes"`, so `mariadb_loadbalancer` becomes `proxysql`. The loadbalancer play deploys a `proxysql` container on the `loadbalancer` hosts and removes `services.d/mariadb.cfg`, which restarts HAProxy; the MariaDB role creates the `monitor` user (with `REPLICATION CLIENT`) and per-shard root users; every service's `<service>_database_shard_root_user` becomes `root_shard_<id>`; `enable_mariadb_clustercheck` turns off; the backup target becomes the replica. The release note says this is deliberate and that keeping HAProxy needs `enable_proxysql: "no"`. [NOT AVAILABLE] What happens to open database connections while HAProxy stops serving port 3306 and ProxySQL starts ([Q22](../troubleshooting/open-questions.md#q22)) |
+| **What actually happens** | `enable_proxysql` now defaults to `"yes"`, so `mariadb_loadbalancer` becomes `proxysql`. The loadbalancer play deploys a `proxysql` container on the `loadbalancer` hosts and removes `services.d/mariadb.cfg`, which restarts HAProxy; the MariaDB role creates the `monitor` user (with `REPLICATION CLIENT`) and per-shard root users; every service's `<service>_database_shard_root_user` becomes `root_shard_<id>`; `enable_mariadb_clustercheck` turns off, but no 2024.2 task removes an existing `mariadb_clustercheck` container: `roles/mariadb/tasks/upgrade.yml:2` only imports `deploy.yml`, and the check and stop loops skip disabled services, so the old container keeps running unmanaged; the backup target becomes the replica. The release note says this is deliberate and that keeping HAProxy needs `enable_proxysql: "no"`. [NOT AVAILABLE] What happens to open database connections while HAProxy stops serving port 3306 and ProxySQL starts ([Q22](../troubleshooting/open-questions.md#q22)) |
 | **Blast radius** | every service that uses the database, through the VIP |
 | **VM impact** | none directly |
 | **API impact** | [NOT AVAILABLE] whether API calls fail during the switch |
 | **Likelihood** | Certain (default kept) |
 | **Severity** | High |
 | **Precautions** | Decide before the upgrade: set `enable_proxysql: "no"` to keep HAProxy, or plan the switch; make sure `passwords.yml` has `proxysql_admin_password`, `proxysql_stats_password` and `mariadb_monitor_password`; run `prechecks` (the loadbalancer prechecks test the ProxySQL admin port) |
-| **Evidence** | `group_vars/all.yml:958`, `:569-570`, `:539`; `roles/loadbalancer/defaults/main.yml:12-20`; `roles/loadbalancer/tasks/config.yml:52-62`; `roles/loadbalancer-config/defaults/main.yml:2`; `roles/mariadb/tasks/loadbalancer.yml:10-40`; `roles/mariadb/defaults/main.yml:132`; e.g. `roles/nova/defaults/main.yml:87`; `roles/loadbalancer/tasks/precheck.yml:166-190`; `releasenotes/notes/switch-to-proxysql-907c2bc2f2c04de4.yaml` (pointer only); [MariaDB](../components/mariadb.md) |
+| **Evidence** | `group_vars/all.yml:958`, `:569-570`, `:539`; `roles/loadbalancer/defaults/main.yml:12-20`; `roles/loadbalancer/tasks/config.yml:52-62`; `roles/loadbalancer-config/defaults/main.yml:2`; `roles/mariadb/tasks/loadbalancer.yml:10-40`; `roles/mariadb/defaults/main.yml:132`; `roles/mariadb/tasks/upgrade.yml:2`, `roles/mariadb/tasks/check-containers.yml:13`; e.g. `roles/nova/defaults/main.yml:87`; `roles/loadbalancer/tasks/precheck.yml:166-190`; `releasenotes/notes/switch-to-proxysql-907c2bc2f2c04de4.yaml` (pointer only); [MariaDB](../components/mariadb.md) |
 
 <a id="r34"></a>
 

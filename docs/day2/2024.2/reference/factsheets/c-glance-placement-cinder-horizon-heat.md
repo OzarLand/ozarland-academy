@@ -548,7 +548,7 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
 3. **cinder-backup restart:** NOT AVAILABLE: whether backups and restores in progress are killed and marked `error` on
    the next start. Because of the `cinder_backup_driver` default, see oddity 5.
 4. **Upgrade restarts every cinder-volume and cinder-backup at once, twice** (flush at `upgrade.yml:20-21`, then
-   `reload.yml` at `upgrade.yml:23`; serial 0 unless `ANSIBLE_SERIAL` is set). There is no `[upgrade_levels]` pinning in
+   `reload.yml` at `upgrade.yml:23`; serial 0 unless batched with `--limit` or `deploy -e kolla_serial=N`). There is no `[upgrade_levels]` pinning in
    the template. The code comment explains the second restart: after an upgrade, services keep an RPC version cap until
    all of them are restarted, and the role waits 30 s for the services to update their version in the database
    (`handlers/main.yml:71-77`). The `reload.yml` restart is a plain `restart_container`, without

@@ -430,7 +430,7 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
   `safe_to_bootstrap` handling and no new-cluster decision (kolla `docker/mariadb/mariadb-server/extend_start.sh:31-61`;
   `roles/mariadb/templates/galera.cnf.j2:33`;
   [Kolla images §5.4](../../concepts/kolla-images.md#54-mariadb-what-the-image-does-not-do)). NOT AVAILABLE: whether
-  Galera re-forms the cluster by itself or `kolla-ansible mariadb_recovery` is needed. With a single MariaDB host in the
+  Galera re-forms the cluster by itself or `kolla-ansible mariadb-recovery` is needed. With a single MariaDB host in the
   shard, `gcomm://` is empty (`galera.cnf.j2:33`); whether that host comes back without recovery is NOT AVAILABLE.
 - Compute nodes: `nova_libvirt` runs with `pid_mode: host`, `cgroupns_mode: host` and bind-mounts `/sys/fs/cgroup`
   (`roles/nova-cell/defaults/main.yml:8-9,369-377`). NOT AVAILABLE: whether running QEMU processes survive the container
@@ -783,7 +783,7 @@ command: podman image prune --force --filter 'label=kolla_version'
   roles: [{ role: mariadb, tags: mariadb, when: enable_mariadb | bool }]
   vars: { mariadb_recover: true }
 ```
-- CLI: `mariadb_backup` passes `-e kolla_action=backup -e mariadb_backup_type={full|incremental}`. `mariadb_recovery`
+- CLI: `mariadb-backup` passes `-e kolla_action=backup -e mariadb_backup_type={full|incremental}`. `mariadb-recovery`
   passes `-e kolla_action=deploy` (`kolla_ansible/cli/commands.py:416-460`). `common` is its own play in `site.yml`
   (`site.yml:88-103`), and these two playbooks hold only the mariadb play, so `common` does not run.
 - Neither playbook imports `gather-facts.yml`, and neither has `serial`. Implicit full fact gathering covers the
@@ -797,7 +797,7 @@ command: podman image prune --force --filter 'label=kolla_version'
   depend on facts registered only in `site.yml` (`group_vars/all.yml:798-801`). See
   [Database operations](../../operations/database-operations.md) for the backup and recovery tasks themselves.
 - CI: `mariadb-recovery` is tested with `--tags mariadb --skip-tags common` (`tests/test-mariadb.sh:21-25`).
-  `mariadb_backup` is
+  `mariadb-backup` is
   not tested in CI (grep of `tests/` and `zuul.d/`).
 
 ## 10. `certificates.yml` (playbook level)
@@ -972,7 +972,7 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
 | `set_sysctl` / `kolla_sysctl_conf_path` | `yes` / `/etc/sysctl.conf` (`all.yml:822,825`) | Host sysctl writes from service `config-host.yml` (and the one bootstrap sysctl on RedHat) |
 | `skip_stop_containers` | `[]` (`all.yml:995`) | Protects containers from `kolla-ansible stop` |
 | `enable_destroy_images` | `no` (`all.yml:986`; `globals.yml:342`) | Whether destroy also removes images |
-| `enable_mariabackup` | `no` (`all.yml:923`; `globals.yml:381`) | Must be `yes` or `mariadb_backup` silently does nothing |
+| `enable_mariabackup` | `no` (`all.yml:923`; `globals.yml:381`) | Must be `yes` or `mariadb-backup` silently does nothing |
 | `kolla_enable_tls_backend` | `no` (`all.yml:1062`) | Pulls `gather-facts.yml` into `certificates` |
 | `keepalived_virtual_router_id` | `51` (`all.yml:227`; `globals.yml:187`) | Must be unique per L2 segment in multi-region setups |
 | `<container>_dimensions` | `default_container_dimensions` (`all.yml:190-203`: nofile 1048576 on RedHat family, now spelled `RLIMIT_NOFILE`/`RLIMIT_NPROC` under Podman, else `{}`), combined per role (e.g. `roles/nova-cell/defaults/main.yml:269`); `globals.yml:188-199` | CPU, memory and ulimit limits per container |
@@ -989,7 +989,7 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
 | H4 | Does an unreachable non-limited host break `--limit` runs through delegated facts? | **Answered from code** (FACT): yes, unless its facts are cached | Its delegated item returns `unreachable`, which removes the limited host from the run ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |
 | H5 | What is the wall time of `--limit` fact gathering? | NOT AVAILABLE | Each limited host runs about N/L delegated `setup` calls one after another, L hosts in parallel ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |
 | H6 | What stop timeout does a Docker daemon restart apply to Kolla containers? | NOT AVAILABLE | The Docker path sets no `StopTimeout`; `docker_graceful_timeout` reaches the systemd units and the Docker worker's stops only ([§2.4](#24-blast-radius-of-a-restart)) |
-| H7 | Does a simultaneous Docker restart on all controllers need `mariadb_recovery`? | NOT AVAILABLE | All notified hosts restart Docker in the same handler flush; the image has no Galera recovery logic ([§2.4](#24-blast-radius-of-a-restart)) |
+| H7 | Does a simultaneous Docker restart on all controllers need `mariadb-recovery`? | NOT AVAILABLE | All notified hosts restart Docker in the same handler flush; the image has no Galera recovery logic ([§2.4](#24-blast-radius-of-a-restart)) |
 | H8 | Do QEMU guests survive a nova_libvirt container restart? | NOT AVAILABLE | `pid_mode: host`, `cgroupns_mode: host` and a `/sys/fs/cgroup` bind mount ([§2.4](#24-blast-radius-of-a-restart)) |
 | H9 | Does `kolla-libvirt-guests.service` (optional) shut guests down on a Docker restart? | NOT AVAILABLE | `kolla-libvirt-guests-docker.service` has `Requires=docker.service`; `ExecStop` runs `libvirt-guests.sh shutdown` ([§2.4](#24-blast-radius-of-a-restart)) |
 | H10 | Does an option set both in the drop-in and in daemon.json make dockerd fail at the next restart? | NOT AVAILABLE | The role writes both files and restarts Docker only for daemon.json (or CA) changes ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)) |

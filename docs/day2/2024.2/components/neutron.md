@@ -70,9 +70,10 @@ service card follows them.
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
   maintenance; batch with `--limit`; verify RabbitMQ cluster health first.
 - [R4](../risk/risk-register.md#r4), precautions for a change of memcached membership: plan as a dataplane change, like
-  R3: batch with `--limit` or `ANSIBLE_SERIAL`, network nodes one at a time; low-traffic window.
+  R3: batch with `--limit` or `deploy -e kolla_serial=N` (`reconfigure` forces 0, [R31](../risk/risk-register.md#r31)), network nodes one at a time; low-traffic window.
 - [R12](../risk/risk-register.md#r12), precautions for changing `openstack_tag` / `*_tag` and running `deploy` instead
-  of `upgrade`: use `pull` then `upgrade`; per-service tags; `ANSIBLE_SERIAL`.
+  of `upgrade`: use `pull` then `upgrade`; per-service tags; `--limit` batches (`upgrade` forces `kolla_serial=0` in 2024.2,
+  [R31](../risk/risk-register.md#r31)).
 - [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets), still holds in 2024.2: the
   bootstrap step always runs the Neutron DB and user/grant tasks (skipped only with `use_preconfigured_databases`) and
   the `bootstrap_neutron` DB-sync container on neutron-server[0] on every `deploy` and `reconfigure`

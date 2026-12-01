@@ -128,7 +128,7 @@ card follows them.
   resizes, image uploads or volume migrations in flight on the targeted hosts.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `<svc>` API
   service: safe on its own "yes, it is the intended unit; it still runs Keystone registration and DB sync"; batch with
-  `ANSIBLE_SERIAL`; the glance file backend has one host ([R20](../risk/risk-register.md#r20)). Prerequisites: MariaDB,
+  `--limit`; the glance file backend has one host ([R20](../risk/risk-register.md#r20)). Prerequisites: MariaDB,
   RabbitMQ, memcached, Keystone (registration), HAProxy VIP. Glance and cinder transfers in progress are SIGKILLed after
   60 s (`docker_graceful_timeout`, `group_vars/all.yml:142`; [R24](../risk/risk-register.md#r24)).
 - **First run after the upgrade from 2023.1** [CODE]: expect `glance_api` to restart for the quorum-queue option and
@@ -149,7 +149,7 @@ card follows them.
   enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to privileged with `/dev`, so glance-api is
   recreated. In 2024.2 `cinder_backend_ceph` (with Cinder enabled) still makes glance-api privileged, without `/dev`
   (`roles/glance/defaults/main.yml:10`, `roles/glance/defaults/main.yml:202-203`) [CODE].
-- [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
+- [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: one loadbalancer host at a time for haproxy changes (`--limit`, or `deploy -e kolla_serial=1`; `reconfigure` forces 0, [R31](../risk/risk-register.md#r31));
   `--skip-tags haproxy` when you don't intend to change frontends.
 - [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
@@ -221,8 +221,9 @@ card follows them.
   `enable_swift: yes` or `glance_backend_ceph: yes` is applied by reconfigure; glance-api start time with a large NFS
   `glance_file_datadir_volume`; whether the glance cinder store works with
   `cinder_catalog_info = volume:cinder:internalURL` (still set, `roles/glance/templates/glance-api.conf.j2:25`) and no
-  `[cinder]` store section. Answered from code: Glance rolling upgrade with `ANSIBLE_SERIAL=1` runs the contract at the
-  end of batch 1, before later batches are upgraded (the contract container is `run_once`, delegated to
+  `[cinder]` store section. Answered from code: a Glance rolling upgrade split into batches runs the contract at the end of
+  the first batch, before later batches are upgraded (in 2024.2 `upgrade` forces `kolla_serial=0`, so the batches are
+  `--limit` runs, each of which ends with the contract) (the contract container is `run_once`, delegated to
   `glance_api_hosts[0]`, after the flush of handlers, `roles/glance/tasks/rolling_upgrade.yml:80-81`,
   `roles/glance/tasks/rolling_upgrade.yml:83-102`).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 10: recursive chown on data volumes at every

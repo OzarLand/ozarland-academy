@@ -60,7 +60,7 @@ service card follows them.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `memcached`
   / `memcache`: safe on its own "yes, off-peak"; prerequisites: none.
 - [R4](../risk/risk-register.md#r4), precautions for a change of memcached membership: plan as a dataplane change, like
-  R3/R5: batch with `--limit` or `ANSIBLE_SERIAL`, network nodes one at a time; low-traffic window.
+  R3/R5: batch with `--limit` or `deploy -e kolla_serial=N` (`reconfigure` forces 0, [R31](../risk/risk-register.md#r31)), network nodes one at a time; low-traffic window.
 - **The `config.json` blind spot** [CODE]. Every memcached setting is in the `command` of its `config.json`, and its
   `config_files` list is empty: listen address `api_interface_address`, `memcached_port`, `memcached_connection_limit`
   and `memcached_max_memory` (`roles/memcached/templates/memcached.json.j2:1-4`; defaults

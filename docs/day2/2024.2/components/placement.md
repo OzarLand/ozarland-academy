@@ -72,14 +72,14 @@ service card follows them.
 
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `<svc>` API
   service: safe on its own "yes, it is the intended unit; it still runs Keystone registration and DB sync"; batch with
-  `ANSIBLE_SERIAL`. Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP.
+  `--limit` or `deploy -e kolla_serial=N`. Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP.
 - [fact sheet C §2.8][sheet-c-28]: rotating `placement_keystone_password` needs a reconfigure of placement and nova (all
   computes) and neutron; cyborg also renders it, when enabled (`enable_cyborg`, default `no`) [CODE]
   (`roles/placement/templates/placement.conf.j2:36`, `roles/nova/templates/nova.conf.j2:196`,
   `roles/nova-cell/templates/nova.conf.j2:238`, `roles/neutron/templates/neutron.conf.j2:200`,
   `roles/cyborg/templates/cyborg.conf.j2:38`; `group_vars/all.yml:881`). No other template under `ansible/roles`
   renders it (grep).
-- [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
+- [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: one loadbalancer host at a time for haproxy changes (`--limit`, or `deploy -e kolla_serial=1`; `reconfigure` forces 0, [R31](../risk/risk-register.md#r31));
   `--skip-tags haproxy` when you don't intend to change frontends.
 - [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`

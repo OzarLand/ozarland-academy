@@ -4,7 +4,7 @@ description: What a single-service reconfigure such as -t keystone runs in 2024.
 tags: [keystone, glance, placement, cinder, heat, haproxy, reconfigure, tags, loop-notify, one-shot, limit, genconfig]
 remember:
   - "A changed <code>services.d/&lt;svc&gt;*.cfg</code> restarts HAProxy on every loadbalancer host, the backups together and then the VIP holder; add <code>--skip-tags haproxy</code> when frontends are not meant to change."
-  - "On each drifted host all the service's containers restart, all such hosts in parallel unless <code>ANSIBLE_SERIAL</code> is set: without it, a change common to all hosts restarts the service on all its hosts at once."
+  - "On each drifted host all the service's containers restart, all such hosts in parallel unless batched with <code>--limit</code> or <code>deploy -e kolla_serial=N</code>: without it, a change common to all hosts restarts the service on all its hosts at once."
   - "A service that <code>kolla-ansible upgrade</code> has not reached drifts on every host on its first 2024.1 reconfigure: its image tag changes (and the reconfigure skips the role's upgrade tasks), its systemd unit text changed (F16) and quorum queues are on by default (F17). Upgrade it first."
   - "The service API is unavailable while its containers restart, with up to <code>docker_graceful_timeout</code> (60 s by default) between SIGTERM and SIGKILL."
   - "<code>genconfig</code> also re-renders <code>services.d</code>: copy the file first, and after it a <code>-t &lt;svc&gt;</code> run no longer notifies the HAProxy restart."
@@ -45,7 +45,7 @@ quiz:
     explain: "This is loop-notify: a change that concerns one container restarts every container of that role on that host (<code>keystone</code>, <code>keystone_ssh</code>, <code>keystone_fernet</code>)."
     see: "11-reconfigure-a-single-service"
   - q: "Do keystone hosts without drift restart?"
-    options: ["Yes, every keystone host restarts", "No: only drifted hosts restart, in parallel unless <code>ANSIBLE_SERIAL</code> is set"]
+    options: ["Yes, every keystone host restarts", "No: only drifted hosts restart, in parallel unless batched with <code>--limit</code> or <code>deploy -e kolla_serial=N</code>"]
     answer: 1
     explain: "Without <code>ANSIBLE_SERIAL</code>, a change common to all hosts (globals, <code>keystone.conf</code>, a new image, the first 2024.1 run of a service not yet upgraded) therefore restarts keystone on all keystone hosts at once."
     see: "11-reconfigure-a-single-service"
@@ -79,7 +79,7 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 > **Key answers**
 >
 > - **What restarts ([§1.1](#11-reconfigure-a-single-service)):** on each host where any container of the service
->   drifted, all its containers; all such hosts in parallel, unless `ANSIBLE_SERIAL` is set. HAProxy restarts only if
+>   drifted, all its containers; all such hosts in parallel, unless batched with `--limit` or `deploy -e kolla_serial=N`. HAProxy restarts only if
 > the service's rendered frontend
 >   changed, backups first and the VIP holder last
 > ([§3](#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure)).
@@ -126,7 +126,7 @@ kolla-ansible reconfigure -i multinode -t keystone
   - per host (loop-notify): on each keystone host where any keystone container drifted, all keystone containers of
     that host restart (`keystone`, `keystone_ssh` and `keystone_fernet`, all three `enabled: true` unconditionally,
     `roles/keystone/defaults/main.yml:6, :34, :47`; `roles/keystone/tasks/check-containers.yml:2-14`). Hosts without
-    drift do not restart. Drifted hosts restart in parallel, unless `ANSIBLE_SERIAL` is set (default 0,
+    drift do not restart. Drifted hosts restart in parallel, unless batched with `--limit` or `deploy -e kolla_serial=N` (default 0,
     `tools/kolla-ansible:296, :531`; the keystone play reads `serial: '{{ kolla_serial|default("0") }}'`,
     `site.yml:486`), so without it a change common to all hosts (globals, `keystone.conf`, a new image) restarts
     keystone on all keystone hosts at once.
@@ -200,7 +200,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
 3. Service play, on the service hosts: Keystone registration (`run_once`) → config → check-containers →
    DB/user creation and the DB-sync container on the first host → flush (e.g. `roles/glance/tasks/deploy.yml:2-15`;
    placement runs its clone step before config, `roles/placement/tasks/deploy.yml:2-14`). Every drifted host restarts
-   all of the service's containers (loop-notify), all such hosts in parallel unless `ANSIBLE_SERIAL` is set. Keystone
+   all of the service's containers (loop-notify), all such hosts in parallel unless batched with `--limit` or `deploy -e kolla_serial=N`. Keystone
    is the exception: it registers
    last ([§1.1](#11-reconfigure-a-single-service)).
 
@@ -220,7 +220,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
   `roles/keystone/templates/keystone.conf.j2:77-78`, `roles/glance/templates/glance-api.conf.j2:139-140`,
   `roles/cinder/templates/cinder.conf.j2:94-95`, `roles/heat/templates/heat.conf.j2:89-90`;
   [F17](../reference/findings.md#f17)). So the first run on a service not yet upgraded restarts it on all its hosts
-  at once, unless `ANSIBLE_SERIAL` is set.
+  at once, unless batched with `--limit` or `deploy -e kolla_serial=N`.
 - For keystone, the `balance` line of both frontends is now written `balance roundrobin` instead of
   `balance "roundrobin"` (`roles/keystone/defaults/main.yml:20, :30`), and the template copies it as is
   (`roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:77-79`): the rendered

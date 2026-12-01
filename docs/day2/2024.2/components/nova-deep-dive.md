@@ -245,7 +245,7 @@ which the neutron role renders for its agents, `neutron-openvswitch-agent` among
 | Ceph keyring / `ceph.conf` / secret change | `nova_compute` **+ `nova_libvirt` + `nova_ssh`**, then the two libvirt handlers above. The files are listed in the `config.json` of nova-compute or nova-libvirt, so "Check nova-cell containers" finds `kolla_set_configs --check` drift and loop-notifies all three. A key change also changes the base64 secret in `nova-libvirt/secrets`, which notifies "Restart nova-libvirt container" directly | – | `nova-cell/tasks/external_ceph.yml:50-104,137-209`, `check-containers.yml:2-19`, `templates/nova-compute.json.j2:15-27`, `nova-libvirt.json.j2:45-58` (same mechanism as the first row). Without the libvirt container (`enable_nova_libvirt_container` false), `ceph.conf` goes to the host's `/etc/ceph` and the secrets to `/etc/libvirt/secrets`, which notify "Reload libvirtd" instead (`external_ceph.yml:106-135,197-209`, `handlers/main.yml:143-149`) |
 
 How many computes restart at once is the batch size: every nova play has `serial: kolla_serial`, default `0` (all
-hosts) unless `ANSIBLE_SERIAL` is set ([§4](#4-the-nova-plays-step-by-step-ansiblenovayml),
+hosts) unless batched with `--limit` or `deploy -e kolla_serial=N` ([§4](#4-the-nova-plays-step-by-step-ansiblenovayml),
 [Controlled batches](../operations/controlled-batches.md)).
 
 ---

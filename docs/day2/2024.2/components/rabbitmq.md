@@ -29,10 +29,13 @@ follows them.
 - **Command:** [Change control-plane membership
   §1.1](../operations/change-control-plane-membership.md#11-remove-or-replace-a-controller), [Command quick lookup by
   tag](../operations/command-quick-lookup.md)
-- **RabbitMQ version step:** `kolla-ansible rabbitmq-upgrade <version>` runs `rabbitmq-upgrade.yml` with
-  `-e rabbitmq_version_suffix=<version>` (`setup.cfg:49-73`); that playbook imports `rabbitmq.yml` with
-  `kolla_action: upgrade` and the image `rabbitmq-<version with dots replaced by hyphens>`
-  (`rabbitmq-upgrade.yml:18-21`) [CODE]. The kolla 2024.2 tree defines two RabbitMQ images: `rabbitmq`, pinned to
+- **RabbitMQ version step, changed in 2024.2** [CODE]: the CLI has no `rabbitmq-upgrade` command
+  (`setup.cfg:49-73`; 2024.1 `tools/kolla-ansible` had one). The playbook `rabbitmq-upgrade.yml` is still in the tree:
+  it imports `rabbitmq.yml` with `kolla_action: upgrade` and the image `rabbitmq-<rabbitmq_version_suffix with dots
+  replaced by hyphens>`, a name that ignores `docker_image_name_prefix` (`rabbitmq-upgrade.yml:18-21`). To move to 4.1,
+  an operator can set `rabbitmq_image` to the `rabbitmq-4-1` image and run `upgrade -t rabbitmq` (the default is set at
+  `roles/rabbitmq/defaults/main.yml:30`). [NOT AVAILABLE] Whether the cliff CLI can run `rabbitmq-upgrade.yml` some
+  other way; the commands of `kolla_ansible/cli/commands.py` each name their playbook. The kolla 2024.2 tree defines two RabbitMQ images: `rabbitmq`, pinned to
   RabbitMQ 3.13 and Erlang 26.2 (kolla `docker/rabbitmq/rabbitmq/rabbitmq_packages_rpm.rocky:1-4`,
   `apt_preferences_rabbitmq.ubuntu:1-7`), and `rabbitmq-4-1`, pinned to RabbitMQ 4.1 and Erlang 27 (kolla
   `docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:1-4`) [CODE].
@@ -79,8 +82,9 @@ follows them.
 
 ### Before and after a run
 
-- [Pre-execution checklist](../operations/pre-execution-checklist.md), step 3 (batch size): `ANSIBLE_SERIAL` covers
-  `reconfigure`/`upgrade` and `-e kolla_serial=N` covers `deploy`; mariadb and rabbitmq ignore it: the RabbitMQ plays
+- [Pre-execution checklist](../operations/pre-execution-checklist.md), step 3 (batch size): `-e kolla_serial=N` covers
+  `deploy`, while `reconfigure`/`upgrade` force it to 0 in 2024.2 ([F18](../reference/findings.md#f18)); mariadb and
+  rabbitmq ignore it anyway: the RabbitMQ plays
   set no `serial` except the restart play, which has its own `serial: "33%"` (`rabbitmq.yml:3-70`, `:36`) [CODE].
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 5 (health gates): before the run, check
   RabbitMQ: cluster status, no partitions. Repeat after each batch.
@@ -117,17 +121,15 @@ follows them.
   the group (`version-check.yml:76-79`), it reads the running version with `rabbitmqctl --version` and the new one
   from a one-shot `rabbitmq_version_check` container of the target image (`:13-37`), then asserts that both have the
   same major version and at most one minor version between them, or that the step is 3.13 to 4.0 or 4.1 (`:45-65`).
-  Otherwise it fails with "Looks like you're trying to run a skip-release upgrade!" and names the
-  `kolla-ansible rabbitmq-upgrade` step to run first (`:60-65`). The downgrade assert follows (`:67-74`). The whole
+  Otherwise it fails with "Looks like you're trying to run a skip-release upgrade!" and, **an oddity in 2024.2**, names
+  a `kolla-ansible rabbitmq-upgrade` step that the CLI no longer has (`:64`). The downgrade assert follows (`:67-74`). The whole
   file carries the tag `rabbitmq-version-check` (`:80`), so `--skip-tags rabbitmq-version-check` skips it.
-- **Consequence for an upgrade from 2023.1** [CODE, from the image pins]: the 2023.1 `rabbitmq` image pinned RabbitMQ
-  3.11 (2023.1 kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), the 2024.2 one pins 3.13 (kolla
-  `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`). A cloud still on the 2023.1 default image is two
-  minor versions behind, and the 2024.2 version check fails until it runs 3.12 or 3.13. The kolla 2024.2 tree has no
-  `rabbitmq-3-12` image (only `rabbitmq` and `rabbitmq-4-1`, kolla `docker/rabbitmq/`), while 2023.1 had
-  `rabbitmq-3-12` and `rabbitmq-3-13`. [NOT AVAILABLE] Which RabbitMQ version a given cloud runs, and which image a
-  `rabbitmq-upgrade 3.12` run with 2024.2 code would find in the registry.
-- **A 4.1 step is undone by the next plain run** [CODE]: after `kolla-ansible rabbitmq-upgrade 4.1`, a `deploy`,
+- **Consequence for an upgrade from 2024.1** [CODE, from the image pins]: the 2024.1 and 2024.2 `rabbitmq` images both
+  pin RabbitMQ 3.13 (kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), so the version check passes. A
+  cloud that moved to the 2024.1 `rabbitmq-4-1` image is on 4.1, and the default 2024.2 image would be a downgrade
+  that the check refuses (`version-check.yml:67-74`) unless `rabbitmq_image` points at the `rabbitmq-4-1` image again.
+  [NOT AVAILABLE] Which RabbitMQ version a given cloud runs.
+- **A 4.1 step is undone by the next plain run** [CODE]: after a move to the `rabbitmq-4-1` image, a `deploy`,
   `reconfigure` or `upgrade` with the default `rabbitmq_image` (`roles/rabbitmq/defaults/main.yml:30`) targets the
   3.13 image again, and the downgrade assert fails (`roles/rabbitmq/tasks/version-check.yml:67-74`) unless
   `rabbitmq_image` is overridden.

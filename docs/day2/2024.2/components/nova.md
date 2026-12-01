@@ -156,7 +156,8 @@ a run and what stays open; the two service cards follow them.
 - [Nova deep dive §2.2](nova-deep-dive.md#22-runtime-dependencies-what-nova-needs-to-operate), runtime dependencies:
   what each Nova component requires at runtime.
 - [R1](../risk/risk-register.md#r1), precautions for any config change touching nova-compute: `genconfig` + `diff`, then
-  `deploy-containers --limit` in batches, or `ANSIBLE_SERIAL`; drain live migrations first. The code reason is
+  `deploy-containers --limit` in batches, or `deploy -e kolla_serial=N` (`reconfigure` forces 0,
+  [R31](../risk/risk-register.md#r31)); drain live migrations first. The code reason is
   loop-notify: on a compute the `Check nova-cell containers` loop covers `nova-libvirt`, `nova-ssh` and `nova-compute`
   and notifies the restart handler of each executed item (`roles/nova-cell/tasks/check-containers.yml:2-19`,
   `roles/nova-cell/defaults/main.yml:3-21`, `roles/nova-cell/defaults/main.yml:53-64`) [CODE].

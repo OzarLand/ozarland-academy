@@ -110,19 +110,20 @@ stays open; the service card follows them.
 
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `<svc>` API
   service: safe on its own "yes, it is the intended unit; it still runs Keystone registration and DB sync"; batch with
-  `ANSIBLE_SERIAL`. Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP.
-- [R19](../risk/risk-register.md#r19), precautions for a Keystone `reconfigure`: `ANSIBLE_SERIAL`; verify fernet key
+  `--limit` or `deploy -e kolla_serial=N`. Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP.
+- [R19](../risk/risk-register.md#r19), precautions for a Keystone `reconfigure`: `--limit` batches (`reconfigure` forces
+  `kolla_serial=0`, [R31](../risk/risk-register.md#r31)); verify fernet key
   consistency before and after.
 - With the default serial 0, a reconfigure with a config change restarts `keystone_ssh`, then `keystone_fernet`, then
   `keystone`, in the handler definition order (`roles/keystone/handlers/main.yml:29-75`), each on all keystone hosts of
-  the play at once (`site.yml:488`) [CODE]. Set `ANSIBLE_SERIAL` for a rolling reconfigure. The details are in [fact
+  the play at once (`site.yml:488`) [CODE]. For a rolling change use `--limit` or `deploy -e kolla_serial=N`: `reconfigure` forces 0 in 2024.2 ([R31](../risk/risk-register.md#r31)). The details are in [fact
   sheet B
   §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities).
-- `ANSIBLE_SERIAL` has a limit on a first deployment: when no host of the run so far was found with a running
+- Batching (`deploy -e kolla_serial=N` or `--limit`) has a limit on a first deployment: when no host of the run so far was found with a running
   `keystone_fernet` container and some keystone hosts are outside the current batch, the role fails on purpose rather
   than bootstrap the Fernet keys
   (`roles/keystone/tasks/bootstrap_service.yml:23-32`) [CODE].
-- [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
+- [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: one loadbalancer host at a time for haproxy changes (`--limit`, or `deploy -e kolla_serial=1`; `reconfigure` forces 0, [R31](../risk/risk-register.md#r31));
   `--skip-tags haproxy` when you don't intend to change frontends.
 - [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
