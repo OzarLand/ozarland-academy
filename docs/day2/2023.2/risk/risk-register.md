@@ -5,11 +5,9 @@ tags: [risk, nova, libvirt, neutron, openvswitch, haproxy, mariadb, rabbitmq, me
 remember:
   - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16)."
   - "A config change touching nova-compute, then <code>deploy</code>/<code>reconfigure</code>, restarts <code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code> on every affected compute, all at once with the default serial 0. <span class=\"ev ev-code\">CODE</span>"
-  - "Whether running VMs keep running, and whether live migrations in flight fail, during that restart is <span class=\"ev ev-na\">NOT AVAILABLE</span>"
   - "Before a nova-compute change: <code>genconfig</code> + <code>diff</code>, then <code>deploy-containers --limit</code> in batches; drain live migrations first; validate libvirt restart behaviour in staging."
   - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (2023.2 docs). <span class=\"ev ev-code\">CODE</span>"
-  - "New in 2023.2 (R26): the systemd unit template changed, so the first 2023.2 <code>deploy</code>/<code>reconfigure</code> restarts every container whose unit 2023.1 wrote and that no 2023.2 run has created, recreated or restarted yet. <span class=\"ev ev-code\">CODE</span>"
-  - "New in 2023.2 (R27): quorum queues are on by default, so every messaging service's config changes and restarts on the first 2023.2 run, computes included, and <code>prechecks</code> fails while classic queues exist. <span class=\"ev ev-code\">CODE</span>"
+  - "New in 2023.2: the first <code>deploy</code>/<code>reconfigure</code> after the upgrade restarts every container whose systemd unit 2023.1 wrote (R26), and quorum queues are on by default, so every messaging service restarts and <code>prechecks</code> fails while classic queues exist (R27). <span class=\"ev ev-code\">CODE</span>"
 scenarios:
   - title: "A new image tag on a running cloud"
     situation: "You must move your production cloud to a new <code>openstack_tag</code>. A colleague has already changed the tag in <code>globals.yml</code> and proposes to run <code>kolla-ansible deploy</code>, \"since deploy is idempotent anyway\"."

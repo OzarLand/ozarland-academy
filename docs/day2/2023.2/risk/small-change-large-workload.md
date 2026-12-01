@@ -73,4 +73,4 @@ results per compute is [NOT AVAILABLE].
   per-host files
 - [Write config first, apply in controlled batches](../operations/controlled-batches.md) — `genconfig`, then
   `deploy-containers --limit` batch by batch
-- [Risk register](risk-register.md) — the risks [R1–R25](risk-register.md#r1)
+- [Risk register](risk-register.md) — the risks [R1–R28](risk-register.md#r1)

@@ -121,7 +121,7 @@ that establishes it:
 ## Related
 
 - [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) (what each tag executes)
-- [Risk register](../risk/risk-register.md) (risks [R1–R25](../risk/risk-register.md#r1))
+- [Risk register](../risk/risk-register.md) (risks [R1–R28](../risk/risk-register.md#r1))
 - [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) (nova-libvirt restarts)
 - [Tag index](../risk/tag-index.md) and [What is not known](../troubleshooting/what-is-not-known.md) (tag index,
   everything marked [NOT AVAILABLE])

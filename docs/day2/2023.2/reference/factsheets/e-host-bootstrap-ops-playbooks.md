@@ -666,7 +666,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
   vars: { mariadb_recover: true }
 ```
 - CLI: `mariadb_backup` passes `-e kolla_action=backup -e mariadb_backup_type={full|incremental}`. `mariadb_recovery`
-  passes `-e kolla_action=deploy` (`tools/kolla-ansible:437-446`). The Ussuri `-e common_run=true` is gone (grep for
+  passes `-e kolla_action=deploy` (`tools/kolla-ansible:448-457`). The Ussuri `-e common_run=true` is gone (grep for
   `common_run` in kolla-ansible is empty): `common` is its own play in `site.yml` (`site.yml:87-98`), and these two
   playbooks hold only the mariadb play, so `common` does not run.
 - Neither playbook imports `gather-facts.yml`, and neither has `serial`. Implicit full fact gathering covers the

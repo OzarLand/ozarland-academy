@@ -36,7 +36,7 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 
     ---
 
-    Risk and impact: the 25 rated risks (R25 does not apply to 2023.2), what a tag really executes, and why a small
+    Risk and impact: the 28 rated risks (R25 does not apply to 2023.2), what a tag really executes, and why a small
     change creates a large workload.
 
 - **[I want to understand how a run works](concepts/index.md)**
@@ -138,7 +138,7 @@ of the study](reference/method-and-limits.md)).
 | OpenStack release | 2023.2 (`openstack_release: "2023.2"`, `ansible/group_vars/all.yml:713`) |
 | Kolla-Ansible | 17.x series, the 2023.2 series: tag `2023.2-eol`, commit `94ecb2e` |
 | Kolla (images) | tag `2023.2-eol` of `openstack/kolla`, commit `00d434e` |
-| ansible-collection-kolla | tag `2023.2-eol` (pinned by `requirements.yml`: `stable/2023.2`) |
+| ansible-collection-kolla | tag `2023.2-eol`, commit `d0f2345` (pinned by `requirements.yml`: `stable/2023.2`) |
 | Ansible | ansible-core 2.15.13 (`tools/kolla-ansible:10-11` accepts 2.14 to 2.15) |
 
 - **Source code only.** The study rests only on reading source code: kolla-ansible `2023.2-eol`, the kolla image

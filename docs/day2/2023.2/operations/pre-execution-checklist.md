@@ -141,7 +141,7 @@ code restart containers even when the operator changed nothing. Add these checks
 
 ## Related
 
-- [Risk register](../risk/risk-register.md) — the 25 risks, each with its precautions
+- [Risk register](../risk/risk-register.md) — the 28 risks, each with its precautions
 - [Predict and inspect a run](predict-a-run.md) — the commands of step 1, with the exit codes of the check
 - [Write config first, apply in controlled batches](controlled-batches.md) — `genconfig`, then
   `deploy-containers --limit` batch by batch

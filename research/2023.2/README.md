@@ -22,4 +22,5 @@ The 2023.2 (Bobcat, Kolla-Ansible 17.x, tag `2023.2-eol`) study is written. Lot 
 ## Progress
 
 - Change map written: X1 to X17, impact table of the 69 pages, ten lots, 7 points for the community.
-- Lots 1 to 10 written. What the lots added is in [change-map.md](change-map.md), section 5.
+- Lots 1 to 10 written. What the lots added is in [change-map.md](change-map.md), section 5: X18 to X22, findings
+  F16 and F17, risks R26 to R28, open questions Q15 to Q18.

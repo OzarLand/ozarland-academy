@@ -1,6 +1,6 @@
 ---
 title: Risk and impact
-description: "Entry to the risk pages: the 25 rated risks, what a tag really executes, the tag index, and why a small change creates a large workload."
+description: "Entry to the risk pages: the 28 rated risks, what a tag really executes, the tag index, and why a small change creates a large workload."
 tags: [risk, tags, loop-notify, limit, scaling]
 ---
 
@@ -20,13 +20,13 @@ change can create a large workload. Ratings are relative to a production cloud w
 - **By component:** [Components](../components/index.md) has one page per component; its "Where to look" section lists
   the risks of the component's tag when the study names some.
 - **By severity:** the [summary table of the risk register](risk-register.md#matrix) gives the likelihood and the
-  severity of each of the 25 risks.
+  severity of each of the 28 risks.
 
 ## Pages
 
 <div class="grid cards" markdown>
 
-- **[Risk register](risk-register.md)** — 25 risks (R1–R25), each with what actually happens, its blast radius, VM and
+- **[Risk register](risk-register.md)** — 28 risks (R1–R28), each with what actually happens, its blast radius, VM and
   API impact, likelihood, severity, precautions and evidence, and whether it still applies to 2023.2 (R25 does not;
   R5, R8, R9, R10 and R24 changed).
 - **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible 2023.2, and what each
@@ -43,7 +43,7 @@ change can create a large workload. Ratings are relative to a production cloud w
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run
 - [Open questions](../troubleshooting/open-questions.md) — the open questions behind the [NOT AVAILABLE] cells of the
   risk register
-- [Technical findings](../reference/findings.md) — the fifteen headline findings, each with its evidence
+- [Technical findings](../reference/findings.md) — the seventeen headline findings, each with its evidence
 - [Conventions and evidence labels](../start/conventions.md#operation-impact-classes) — the impact classes shown on
   operation pages, among them `critical`
 - [Compute scaling §5](../concepts/compute-scaling-and-performance.md#5-why-a-small-change-becomes-a-large-workload) —

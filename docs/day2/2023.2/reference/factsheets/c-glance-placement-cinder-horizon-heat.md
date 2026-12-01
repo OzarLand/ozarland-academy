@@ -83,7 +83,7 @@ In 2023.2 the dict is at `ansible/roles/glance/defaults/main.yml:2-68`.
 | key | container | group / mapping | enabled | flags |
 |---|---|---|---|---|
 | glance-api | `glance_api` | `group: glance-api`, **`host_in_groups: inventory_hostname in glance_api_hosts`** (:6) | `true` | `privileged: enable_cinder and (enable_cinder_backend_iscsi or cinder_backend_ceph)` (:10); `environment: glance_api_container_proxy` = `container_proxy` (:9, :204). This is the only service in scope that receives http(s)_proxy. Volumes (:184-193): `glance_file_datadir_volume:/var/lib/glance/` (default named volume `glance`), and **`iscsi_info:/etc/iscsi` plus `/dev:/dev` when cinder iSCSI is enabled** (:192-193). |
-| glance-tls-proxy | `glance_tls_proxy` | same `host_in_groups` (:38) | `glance_enable_tls_backend` (= `kolla_enable_tls_backend`, `all.yml:1061`) | HAProxy image (`.../haproxy`, :151-153). It listens on `api_interface_address:9292` with TLS and forwards to glance-api on `127.0.0.1:9292` (`templates/glance-tls-proxy.cfg.j2:40-45`; glance-api `bind_host = 127.0.0.1` when TLS, `templates/glance-api.conf.j2:9-13`). |
+| glance-tls-proxy | `glance_tls_proxy` | same `host_in_groups` (:38) | `glance_enable_tls_backend` (= `kolla_enable_tls_backend`, `all.yml:1061`) | HAProxy image (`.../haproxy`, :151-153). It listens on `api_interface_address:9292` with TLS and forwards to glance-api on 127.0.0.1, port 9292 (`templates/glance-tls-proxy.cfg.j2:40-45`; glance-api `bind_host = 127.0.0.1` when TLS, `templates/glance-api.conf.j2:9-13`). |
 
 **Critical mapping rule:**
 ```yaml
@@ -225,7 +225,7 @@ DB/user creation and the dev-mode clone (`deploy.yml:2-15`).
 3. **Restart impact:** the HAProxy client and server timeouts are 6h (`defaults/main.yml:139-140`). Restarting
    glance-api stops it with the 60 s graceful timeout ([§0](#0-cross-cutting-facts-apply-to-all-five-roles)). With the
    file backend this is a total Image API outage, because glance-api is the only backend
-   ([§1.2](#12-glance_services-ansiblerolesglancedefaultsmainyml2-64)). NOT AVAILABLE: what the restart does to
+   ([§1.2](#12-glance_services-ansiblerolesglancedefaultsmainyml2-66)). NOT AVAILABLE: what the restart does to
    in-flight uploads, downloads, nova snapshots and cinder upload-to-image operations, whether images are left in
    `saving`/`queued`, and whether nova boots that need an uncached image fail during the window.
 4. **Rolling upgrade** (`tasks/rolling_upgrade.yml`):
@@ -470,7 +470,7 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
      multi-controller setup (`doc/source/reference/storage/cinder-guide.rst:52-55`).
 2. **cinder-volume restart impact** (upstream cinder and os-brick behaviour, NOT AVAILABLE beyond the code facts):
    - Code facts: with LVM, the LIO config is kept in the `target_config` volume (`defaults/main.yml:194`) or the targets
-     are served by the separate `tgtd` container ([§3.2](#32-cinder_services-ansiblerolescinderdefaultsmainyml2-48));
+     are served by the separate `tgtd` container ([§3.2](#32-cinder_services-ansiblerolescinderdefaultsmainyml2-49));
      with Ceph, the RBD secret is installed into libvirt on computes ([§3.7](#37-dependencies-templatescinderconfj2)).
      NOT AVAILABLE: whether the data path for attached volumes bypasses cinder-volume, and so whether existing
      attachments survive a cinder-volume restart.
@@ -591,14 +591,14 @@ logic.
 - TLS: `SECURE_PROXY_SSL_HEADER` and secure cookies when either internal or external TLS is on (:58-62). The Ussuri
   FIXME in `horizon.conf.j2` ("enabling of either tls will break the other if not enabled too") is gone in 2023.2: the
   template only handles `horizon_enable_tls_backend` (`templates/horizon.conf.j2:3,43`), and the http→https redirects
-  are HAProxy entries ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-69)).
+  are HAProxy entries ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-75)).
 
 ### 4.8 Operational notes
 
 - Sessions live in memcached unless the DB backend is used (`local_settings.j2:177-185`), HAProxy uses
   `balance roundrobin` by default and `balance source` only when memcached is disabled and the DB backend is not used
-  ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-69)), and `LOCAL_PATH=/tmp` is the **container's**
-  `/tmp`, so it does not survive a recreate ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-69)). NOT
+  ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-75)), and `LOCAL_PATH=/tmp` is the **container's**
+  `/tmp`, so it does not survive a recreate ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-75)). NOT
   AVAILABLE: whether a horizon restart or a **memcached restart** logs users out, what restarting a node does to
   in-flight requests (including legacy image uploads that go through Horizon), and whether those uploads are staged in
   `LOCAL_PATH`.

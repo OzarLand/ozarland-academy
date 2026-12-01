@@ -44,6 +44,7 @@ label restates a sentence that carries none.
 
 | What you see | What the code does | Read |
 |---|---|---|
+| After the upgrade from 2023.1, a `deploy`/`reconfigure` with no config change restarted containers | New in 2023.2: the check task compares the whole systemd unit file with the 2023.2 template, which writes `StartLimitInterval=` where 2023.1 wrote `StartLimitIntervalSec=`, so every container whose unit 2023.1 wrote is reported as changed and restarted, with the rest of its role on that host (`module_utils/kolla_systemd_worker.py:20-39, :154-167`) [CODE]. | [F16](../reference/findings.md#f16), [R26](../risk/risk-register.md#r26) |
 | A container was stopped and started for a config change; nothing was reloaded | A config change is applied only by stopping and starting the container; `kolla_container` has no reload action [CODE]. The stop timeout is the 60 s of `docker_graceful_timeout`: containers run under a systemd unit whose stop is `${engine} stop -t <docker_graceful_timeout>`; the Ussuri bug that forced 10 s is fixed since Ussuri [CODE]. | [Repository architecture §4.3](../concepts/repository-architecture.md#43-the-config--check--handler-pattern); [Ten things to know](../start/ten-things-to-know.md) (item 2); [R24](../risk/risk-register.md#r24) |
 | Containers restarted although their own config did not change; every container of the role restarted on the host | When a config or check task loops over a role's services and one item changes, ansible-core 2.15.13 notifies the handlers of all executed items: a change for one container restarts every container of that role on that host [CODE]. | [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [F1](../reference/findings.md#f1) |
 | `nova_libvirt` and `nova_ssh` restarted on every compute after a change that concerned only nova-compute | With the default Nova settings, a nova-compute-only override restarts `nova_compute`, `nova_libvirt` and `nova_ssh` on every compute host [CODE]. Kolla's own handler ordering restarts libvirt before nova-compute [CODE]. | [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Reconfigure Nova §4](../operations/reconfigure-nova.md#4-are-all-compute-nodes-affected-does-nova-compute-restart-on-every-compute); [R1](../risk/risk-register.md#r1); [Nova deep dive §2.4](../components/nova-deep-dive.md#24-operational-dependencies-what-restarts-what) (the other triggers) |
@@ -233,6 +234,8 @@ this index:
 
 | What you see | What the code does | Read |
 |---|---|---|
+| `prechecks` fails: `om_enable_rabbitmq_quorum_queues is True but <queue> is a non-quorum queue`, or `Please set only one of om_enable_rabbitmq_high_availability or om_enable_rabbitmq_quorum_queues` | New in 2023.2: quorum queues are on by default (`group_vars/all.yml:268`); the precheck fails when HA and quorum are equal (`roles/prechecks/tasks/service_checks.yml:76-81`) and, when a `rabbitmq` container exists, when a queue other than `reply_`/`_fanout_` ones is not a quorum queue (`roles/rabbitmq/tasks/precheck.yml:227-254`) [CODE]. | [F17](../reference/findings.md#f17), [R27](../risk/risk-register.md#r27), [Q16](open-questions.md#q16) |
+| `prechecks` fails: `Redis must be enabled when using octavia jobboard` | New in 2023.2: the Octavia jobboard is on by default with the amphora driver (`group_vars/all.yml:873`) and needs Redis (`roles/octavia/tasks/precheck.yml:67-73`) [CODE]. | [R28](../risk/risk-register.md#r28), [Octavia](../components/octavia.md) |
 | `--list-tasks` shows only `include_tasks` placeholders | `ansible-playbook site.yml --list-tasks -t nova` lists only `include_tasks` placeholders for each role: the listing walks only the statically compiled play, while dynamic includes are loaded at run time [CODE]. | [Tags §2.6](../risk/tags.md#26---list-tasks-is-not-usable-for-kolla-code); [F7](../reference/findings.md#f7); [Predict and inspect a run](../operations/predict-a-run.md) |
 | `--list-hosts` shows 0 hosts; `Could not match supplied host pattern, ignoring: enable_nova_True` | Plays whose host pattern depends on the `group_by` groups (`&enable_nova_True`) resolve to 0 hosts at list time: those groups are created at run time [CODE]. | [Tags §2.6](../risk/tags.md#26---list-tasks-is-not-usable-for-kolla-code); [F7](../reference/findings.md#f7); [Predict and inspect a run](../operations/predict-a-run.md) |
 | `--list-tags` does not show a tag | `--list-tags` lists only the tags it can see statically; tags that occur only inside dynamically included files, such as `service-rabbitmq`, do not appear. | [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) (paragraph "Validation") |
@@ -428,14 +431,15 @@ cases it offers the dependencies and the restarts read from the code, and marks 
   `ussuri-eol`, by area (CLI, `site.yml`, `kolla_container`, the kolla images and individual roles), with their status in
   2023.2. Several no longer hold in 2023.2, among them the 10 s stop timeout, the ovs-dpdk `pull` bug, the haproxy
   upgrade task and the octavia admin-role removal (rows above)
-- [Findings](../reference/findings.md) — fifteen headline findings ([F1–F15](../reference/findings.md#f1)), each with
+- [Findings](../reference/findings.md) — seventeen headline findings ([F1–F17](../reference/findings.md#f1)), each with
   its evidence and why it matters. In 2023.2, [F2](../reference/findings.md#f2) (`-t common` is a no-op),
   [F3](../reference/findings.md#f3) (the timeouts are ignored) and [F11](../reference/findings.md#f11) (the
   `openvswitch_agent.ini` merge) no longer hold, and the Neutron parts of [F5](../reference/findings.md#f5) and
   [F15](../reference/findings.md#f15) have changed [CODE] (rows above)
-- [Open questions](open-questions.md) — [Q1–Q14](open-questions.md#q1): all are [NOT AVAILABLE], except
+- [Open questions](open-questions.md) — [Q1–Q18](open-questions.md#q1): all are [NOT AVAILABLE], except
   [Q14](open-questions.md#q14), which is answered from the source [CODE], and the control-flow part of
-  [Q6](open-questions.md#q6), which is also answered from the source [CODE]. [Q10](open-questions.md#q10) was asked
+  [Q6](open-questions.md#q6) and the handler part of [Q17](open-questions.md#q17), which are also answered from the
+  source [CODE]. [Q10](open-questions.md#q10) was asked
   for Ansible 2.8 and 2.9; in 2023.2 the behaviours it was about are read from ansible-core 2.15.13 ([Tags
   §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)), and the
@@ -456,7 +460,7 @@ cases it offers the dependencies and the restarts read from the code, and marks 
   (register of open questions: NOT AVAILABLE, or answered from code)
 - [Kolla images §7](../concepts/kolla-images.md#7-what-is-not-available-from-the-sources) — what is not available from
   the kolla image sources
-- [Risk register](../risk/risk-register.md) — 25 risks ([R1–R25](../risk/risk-register.md#r1)), each with what actually
+- [Risk register](../risk/risk-register.md) — 28 risks ([R1–R28](../risk/risk-register.md#r1)), each with what actually
   happens, its blast radius, VM and API impact, likelihood, severity, precautions and evidence, and its status in
   2023.2 ([R24](../risk/risk-register.md#r24) no longer holds as written, [R25](../risk/risk-register.md#r25) does not
   apply)
@@ -494,6 +498,6 @@ membership](../operations/change-control-plane-membership.md) say that they give
 - [Operations](../operations/index.md) — the operation pages, with their commands, impact classes and risks
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — the checks before every production run
 - [Tags](../risk/tags.md) — what a tag really executes, on which hosts, and which containers can restart
-- [Risk register](../risk/risk-register.md) — the 25 risks, with their likelihood, severity and precautions
+- [Risk register](../risk/risk-register.md) — the 28 risks, with their likelihood, severity and precautions
 - [Method and limits of the study](../reference/method-and-limits.md) — how the sources were read, and what a
   source-only study cannot establish

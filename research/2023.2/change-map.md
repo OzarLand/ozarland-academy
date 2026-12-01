@@ -370,4 +370,19 @@ No lab run is planned: these points stay [NOT AVAILABLE] in the pages. Feedback 
 The lots read more of the 2023.2 tree than the change map did. What they added, with the page that now holds the
 evidence.
 
-FOUND_TABLE
+| Item | Change | Where it is now |
+|---|---|---|
+| X18 | `kolla_container_facts` lists running containers only with Docker (`client.containers()`, `ansible/library/kolla_container_facts.py:76`) but every container, stopped ones included, with Podman (`list(all=True)`, `:96`); the checks gated on `container_facts[...]` therefore differ between engines | fact sheet B §2 and §3 |
+| X19 | The new `letsencrypt` role adds a `reconfigure.yml` (60 roles, 58 of them run `deploy.yml`), a `stop.yml` (57 roles in `service-stop`) and a `group_by` key (57 items, `site.yml:16-77`) | `concepts/repository-architecture.md` §4.2 and §5, `concepts/compute-scaling-and-performance.md`, F5 |
+| X20 | Octavia jobboard: `jobboard_backend_hosts` lists every host of the `redis` group, which the example inventories fill from `control` whether Redis is enabled or not (`octavia.conf.j2:157-164`, `inventory/multinode:203-204`); only `prechecks` asserts `enable_redis`; the `octavia-api` bootstrap runs `upgrade_persistence` (kolla `docker/octavia/octavia-api/extend_start.sh:5-9`) | R28, `components/octavia.md` |
+| X21 | etcd: on `upgrade` the non-leader handler loops over `groups.etcd` without using `item` (`roles/etcd/handlers/main.yml:28-36`); each restart waits for the client port and `etcdctl endpoint health` (`roles/etcd/tasks/restart_services.yml:16-41`) | Q17, `concepts/repository-architecture.md` §3 |
+| X22 | Podman worker: a systemd unit is written and enabled at creation for every container, one-shots included (`kolla_podman_worker.py:498-506`), and long-running containers are stopped through their unit (`:576-597`) | Q15 |
+
+Corrections to sections 1 to 4: none of the X items changed. The global replacement of the release name in the carried
+pages also turned 2023.1 phrases such as "new in 2023.1" (meaning new since Ussuri) into wrong 2023.2 claims; they were
+rewritten as "new since Ussuri" / "changed since Ussuri" by hand.
+
+Findings F16 (the first 2023.2 check restarts containers whose unit 2023.1 wrote, X4) and F17 (quorum queues on by
+default, X9), risks R26 (X4), R27 (X9) and R28 (X20), and open questions Q15 (Podman path, X2/X22), Q16 (existing
+classic queues, X9), Q17 (order of the staged etcd restarts, X5/X21) and Q18 (containers of removed services, X11)
+come from the lots.

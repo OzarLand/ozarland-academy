@@ -56,13 +56,14 @@ stages for beginners. The study rests only on reading source code; nothing was r
 of the study](docs/day2/2023.1/reference/method-and-limits.md)).
 
 The module is organised by release of OpenStack and Kolla-Ansible. Each release is a separate study, with its own pages
-under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Five releases are studied today,
-Ussuri, 2023.1, 2024.1, 2025.1 and 2026.1:
+under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Six releases are studied today,
+Ussuri, 2023.1, 2023.2, 2024.1, 2025.1 and 2026.1:
 
 | Release | OpenStack | Kolla-Ansible | Sources |
 |---|---|---|---|
 | `ussuri` | Ussuri | 10.x, tag `ussuri-eol` | [docs/day2/ussuri/](docs/day2/ussuri/index.md) |
 | `2023.1` | 2023.1 Antelope | 16.x, tag `2023.1-eol` | [docs/day2/2023.1/](docs/day2/2023.1/index.md) |
+| `2023.2` | 2023.2 Bobcat | 17.x, tag `2023.2-eol` | [docs/day2/2023.2/](docs/day2/2023.2/index.md) |
 | `2024.1` | 2024.1 Caracal | 18.x, tag `2024.1-eom` | [docs/day2/2024.1/](docs/day2/2024.1/index.md) |
 | `2025.1` | 2025.1 Epoxy | 20.x, tag `2025.1-eom` | [docs/day2/2025.1/](docs/day2/2025.1/index.md) |
 | `2026.1` | 2026.1 Gazpacho | 22.x, tag `22.2.0` | [docs/day2/2026.1/](docs/day2/2026.1/index.md) |
@@ -99,6 +100,22 @@ All conclusions come from the Ussuri implementation, not from newer releases.
 The 2023.1 pages were re-studied from the Ussuri study: every Ussuri citation was looked up in the 2023.1 sources and
 every statement re-checked against them; [Method and limits](docs/day2/2023.1/reference/method-and-limits.md) says what
 does not carry over.
+
+### Versions studied: 2023.2
+
+| Component | Version |
+|---|---|
+| OpenStack release | 2023.2 Bobcat (`openstack_release: "2023.2"`, `ansible/group_vars/all.yml:713`) |
+| Kolla-Ansible | 17.x series: tag `2023.2-eol`, commit `94ecb2e` |
+| Kolla (images) | tag `2023.2-eol` of `openstack/kolla`, commit `00d434e` |
+| ansible-collection-kolla | tag `2023.2-eol`, commit `d0f2345` (`requirements.yml` pins `stable/2023.2`) |
+| Ansible | ansible-core 2.15.13 (`tools/kolla-ansible:10-11` accepts 2.14 to 2.15) |
+
+The 2023.2 pages were re-studied from the 2023.1 study, forward by one release: citations of lines that are unchanged in
+2023.2 were carried over by a script and checked by line identity, and the changed lines and every item of the change
+map were re-read by hand; [Method and limits](docs/day2/2023.2/reference/method-and-limits.md) says what changed, and
+[research/2023.2/](research/2023.2/README.md) keeps the change map used for the re-study. No lab run was made: the points
+that the code does not settle are left for the community to confirm, through an issue.
 
 ### Versions studied: 2024.1
 

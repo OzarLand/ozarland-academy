@@ -82,5 +82,5 @@ is used only where the corpus supports it:
 - [What is not known](../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic
 - [Glossary](../reference/glossary.md) — the terms the study uses, with the place where each is defined
 - [Operations](../operations/index.md) — the operation pages, each with its impact classes and risks
-- [Risk register](../risk/risk-register.md) — the 25 risks, with their likelihood and severity (R25 does not apply to
+- [Risk register](../risk/risk-register.md) — the 28 risks, with their likelihood and severity (R25 does not apply to
   2023.2)

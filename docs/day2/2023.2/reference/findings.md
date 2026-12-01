@@ -39,7 +39,7 @@ The study consolidates three things. This page holds the first:
 > [!NOTE]
 > **Key answers**
 >
-> - **Seventeen headline findings ([F1–F17](#f1))**: F1–F15 first established on `ussuri-eol` and re-checked against
+> - **Seventeen headline findings ([F1–F17](#f1))**: F1–F17 first established on `ussuri-eol` and re-checked against
 >   `2023.2-eol`, F16–F17 new in 2023.2, each with its evidence and why it matters ([Headline findings](#headline-findings)).
 > - **Still hold in 2023.2:** loop-notify amplification ([F1](#f1)), same-tag image rebuilds ([F4](#f4)),
 >   `reconfigure` = `deploy` ([F5](#f5), now including Neutron's DB sync), [F6](#f6) to [F10](#f10), [F12](#f12),
@@ -291,10 +291,10 @@ removes most dropped entries.
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md) — implementation limitations and bugs
   found in `2023.2-eol`
-- [Open questions](../troubleshooting/open-questions.md) — [Q1–Q14](../troubleshooting/open-questions.md#q1), among them
+- [Open questions](../troubleshooting/open-questions.md) — [Q1–Q18](../troubleshooting/open-questions.md#q1), among them
   [Q4](../troubleshooting/open-questions.md#q4), which F12 refers to
 - [What is not known](../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic
-- [Risk register](../risk/risk-register.md) — the risks [R1–R25](../risk/risk-register.md#r1)
+- [Risk register](../risk/risk-register.md) — the risks [R1–R28](../risk/risk-register.md#r1)
 - [Kolla images](../concepts/kolla-images.md) — the image side of F14 and F15, and the answer to
   [Q14](../troubleshooting/open-questions.md#q14)
 - [Per-role fact sheets](factsheets/index.md) — errata with their evidence

@@ -50,5 +50,5 @@ Which tags reach the compute hosts is the "Target hosts" column of [Tags
 - [Components](../components/index.md) — the component pages that the rows point to
 - [Command quick lookup by tag](../operations/command-quick-lookup.md) — per tag: hosts touched, containers that can
   restart and one-shot containers
-- [Risk register](risk-register.md) — the risks [R1–R25](risk-register.md#r1)
+- [Risk register](risk-register.md) — the risks [R1–R28](risk-register.md#r1)
 - [Glossary](../reference/glossary.md) — the terms the study uses
