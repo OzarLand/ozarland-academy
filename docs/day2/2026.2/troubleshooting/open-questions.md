@@ -1,39 +1,41 @@
 ---
 title: Open questions
-description: The open questions of the 2026.2 study, Q1 to Q23, each with why it matters and its status, either not available from the sources, answered or obsolete.
+description: The open questions of the 2026.2 study, Q1 to Q27, each with why it matters and its status, either not available from the sources, answered or obsolete.
 tags: [unknowns, evidence, nova, libvirt, virtlogd, neutron, openvswitch, haproxy, keepalived, mariadb, rabbitmq, keystone, etcd, glance, podman, bootstrap-servers, check-mode, scaling, images, one-shot, kolla-set-configs]
 ---
 
 # Open questions
 
-The open questions of the study, Q1 to Q25. The summary table lists them, and each question has a section that gives
-why it matters and its status. Q1 to Q23 are the questions of the earlier studies, re-checked against the 2026.1
-sources; Q24 and Q25 are since 2026.1.
+The open questions of the study, Q1 to Q27. The summary table lists them, and each question has a section that gives
+why it matters and its status. Q1 to Q25 are the questions of the earlier studies, re-checked against the 2026.2
+sources; Q26 and Q27 are since 2026.2.
 
 > [!NOTE]
 > **Key answers**
 >
-> - **Open questions [Q1–Q25](#q1):** all are [NOT AVAILABLE], except [Q14](#q14), which is answered from the source
+> - **Open questions [Q1–Q27](#q1):** all are [NOT AVAILABLE], except [Q14](#q14), which is answered from the source
 >   [CODE], the control-flow part of [Q6](#q6) and the handler part of [Q17](#q17), also answered from the source
 >   [CODE], [Q10](#q10), answered in part, and [Q12](#q12), which no longer applies: Swift is gone since 2025.1
 >   ([Questions](#questions)). [Q1](#q1) asks whether running VMs survive a `nova_libvirt` restart or recreate.
 > - **Since 2025.1:** [Q1](#q1) and [Q3](#q3) gain a part (virtlogd now runs in `nova_libvirt`; `ovs_wrapper` now
 >   runs the Open vSwitch daemons), [Q4](#q4) depends on the new `neutron_agents_wrappers`, [Q16](#q16) narrows
->   because quorum queues are now the only choice. **Since 2026.1:** [Q20](#q20) and [Q21](#q21) now concern the
->   step from 2025.1 to 2026.1, and [Q21](#q21) is answered in part (the RabbitMQ 4.0 to 4.2 step is allowed).
+>   because quorum queues are now the only choice. **Since 2026.2:** [Q20](#q20) and [Q21](#q21) now concern the
+>   step from 2026.1 to 2026.2, and [Q21](#q21) is answered in part (the RabbitMQ 4.2 to 4.3 step is allowed).
 > - **Since 2025.1:** what a `nova_libvirt` restart does to guest console logging now that virtlogd runs in the
 >   container ([Q22](#q22)), and whether the dropped-entry check really restarts a container on every run until it is
 >   recreated ([Q23](#q23)).
 > - **Since 2026.1:** what an upgrade does with a 2025.1 inventory and a 2025.1 `kolla_toolbox` ([Q24](#q24)), and
 >   which operator overrides render differently with `lstrip_blocks` ([Q25](#q25)).
+> - **Since 2026.2:** how long Keystone is down while the upgrade replaces `keystone` with `keystone_api` ([Q26](#q26)),
+>   and which hosts the new aggregate tasks remove from hand-made or other-cell aggregates ([Q27](#q27)).
 
 ## Summary
 
 These questions cannot be settled by reading the sources, except Q14, which is answered in its section by reading the
-kolla image sources. For Q6, the 2026.1 plays and the ansible-core 2.21.7 code answer whether later batches proceed;
-the state of the failed node and the availability risk stay [NOT AVAILABLE]. For Q17, the 2026.1 handlers show what
+kolla image sources. For Q6, the 2026.2 plays and the ansible-core 2.21.7 code answer whether later batches proceed;
+the state of the failed node and the availability risk stay [NOT AVAILABLE]. For Q17, the 2026.2 handlers show what
 each host includes, not the order across hosts. Q10 was asked for the Ansible versions Ussuri allows (2.8 and 2.9);
-2026.1 allows ansible-core 2.19 and 2.20, and only 2.21.7 is in these sources, so its 2026.1 form is answered only in
+2026.2 allows ansible-core 2.20 and 2.21, and only 2.21.7 is in these sources, so its 2026.2 form is answered only in
 part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q21 is answered in part. The others are [NOT AVAILABLE].
 
 | # | Question |
@@ -57,12 +59,14 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | [Q17](#q17) | From 2024.1: real order of the staged etcd restarts |
 | [Q18](#q18) | From 2024.1: which step creates the Keystone `service` role |
 | [Q19](#q19) | From 2024.1: containers of removed services left on hosts |
-| [Q20](#q20) | What else drifts on the first 2026.1 run of a 2025.1 cloud |
-| [Q21](#q21) | RabbitMQ version before the upgrade, and the step to 4.2 (answered in part) |
+| [Q20](#q20) | What else drifts on the first 2026.2 run of a 2026.1 cloud |
+| [Q21](#q21) | RabbitMQ version before the upgrade, and the step to 4.3 (answered in part) |
 | [Q22](#q22) | Since 2025.1: guest console logging across a `nova_libvirt` restart |
 | [Q23](#q23) | Since 2025.1: does a dropped `config.json` entry restart a container on every run? |
 | [Q24](#q24) | Since 2026.1: upgrade with a 2025.1 inventory and a 2025.1 `kolla_toolbox` |
 | [Q25](#q25) | Since 2026.1: which operator overrides render differently with `lstrip_blocks` |
+| [Q26](#q26) | Since 2026.2: how long Keystone is down while the upgrade replaces `keystone` with `keystone_api` |
+| [Q27](#q27) | Since 2026.2: which hosts the aggregate tasks remove from aggregates they did not create |
 
 ## Questions
 
@@ -166,7 +170,7 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | | |
 |---|---|
 | **Question** | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
-| **Why it matters** | Ussuri allows 2.8. Since 2025.1, Ansible 2.8 and 2.9 are out; 2026.1 requires ansible-core 2.19.1 to 2.20 (`requirements.txt:14`, `roles/prechecks/vars/main.yml:4-5`), so the question becomes whether 2.19 and 2.20 behave the same |
+| **Why it matters** | Ussuri allows 2.8. Since 2025.1, Ansible 2.8 and 2.9 are out; 2026.2 requires ansible-core 2.20 or 2.21 (`requirements.txt:14`, `roles/prechecks/vars/main.yml:4-5`), so the question becomes whether 2.20 and 2.21 behave the same |
 | **Status** | **Answered in part** [CODE]. [F2](../reference/findings.md#f2) is a matter of play tags, whatever the Ansible version: **since 2026.1** `-t common` reaches the `logs` and `kolla_toolbox` plays and not `cron` or `fluentd` (`site.yml:84-140`). **Since 2025.1:** [F1](../reference/findings.md#f1) no longer holds either, also whatever the version, because the config tasks no longer notify and `service-check-containers` notifies only the items reported changed (`roles/service-check-containers/tasks/main.yml:34-42`; [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-since-20251-code)). The loop-notify behaviour itself is unchanged in ansible-core 2.21.7 (`lib/ansible/plugins/strategy/__init__.py:627-636`, `lib/ansible/executor/task_executor.py:631-632`), and the tag inheritance of dynamic includes is in `lib/ansible/playbook/block.py:227-277` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)). [NOT AVAILABLE] Whether ansible-core 2.19 has the same code: only 2.21.7 is in these sources |
 
 <a id="q11"></a>
@@ -273,27 +277,27 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 
 <a id="q20"></a>
 
-### Q20 — What else drifts on the first 2026.1 run of a 2025.1 cloud
+### Q20 — What else drifts on the first 2026.2 run of a 2026.1 cloud
 
-**Re-asked for 2026.1.**
+**Re-asked for 2026.2.**
 
 | | |
 |---|---|
-| **Question** | What makes containers differ on the first 2026.1 `deploy`, `reconfigure` or `deploy-containers` of a cloud deployed by 2025.1, for a container that the upgrade did not recreate? |
-| **Why it matters** | The unit text is unchanged since 2025.1 ([F16](../reference/findings.md#f16)), but many inputs changed [CODE]: `om_rabbitmq_qos_prefetch_count` goes from 1 to 50 in every service's `[oslo_messaging_rabbit]` section (`group_vars/all/common.yml:296`); `kolla_haproxy_ssl_settings` is written with `ssl-min-ver TLSv1.3` (`group_vars/all/haproxy.yml:62-64`); the CA bundle path on EL images is `ca-bundle.crt` (`group_vars/all/haproxy.yml:18`); every API's command becomes `uwsgi`; the DHCP, L3 and OVN metadata agents get host PID and cgroup namespaces and the engine socket because `neutron_agents_wrappers` is now on (`roles/neutron/defaults/main.yml:84-118,156-170,723`); and overrides render with `lstrip_blocks` ([F27](../reference/findings.md#f27)). `--check` and the container comparison report each of these, and **since 2026.1** `compare_container` lists the reason under `comparison_failures` (`module_utils/kolla_container_worker.py:63-87`) |
-| **Status** | [NOT AVAILABLE] Which containers a real upgrade leaves for that first run. Check for the community: run `deploy` with `-v` right after the upgrade and collect the `comparison_failures` of each restarted container |
+| **Question** | What makes containers differ on the first 2026.2 `deploy`, `reconfigure` or `deploy-containers` of a cloud deployed by 2026.1, for a container that the upgrade did not recreate? |
+| **Why it matters** | The code says every container differs [CODE]: the `/etc/localtime` mount is gone from every role and `kolla_container` adds a `TZ` variable (`module_utils/kolla_container_worker.py:742-749`), so the volumes and the environment differ ([F35](../reference/findings.md#f35)). Other inputs changed too: the log directories are created through `directories` in each `config.json` (e.g. `roles/rabbitmq/templates/rabbitmq.json.j2:59-82`), ProxySQL sends reads to the backup writer (`roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:114`), the Neutron API gets `OS_NEUTRON_CONFIG_FILES` in its uWSGI file (`roles/service-uwsgi-config/templates/uwsgi.ini.j2:49-51`). `compare_container` lists each reason under `comparison_failures` (`module_utils/kolla_container_worker.py:63-87`) |
+| **Status** | [NOT AVAILABLE] Which containers a real upgrade leaves for that first run, and how long the recreation takes per host. Check for the community: run `deploy` with `-v` right after the upgrade and collect the `comparison_failures` of each restarted container |
 
 <a id="q21"></a>
 
-### Q21 — RabbitMQ version before the upgrade, and the step to 4.2
+### Q21 — RabbitMQ version before the upgrade, and the step to 4.3
 
-**Re-asked for 2026.1.**
+**Re-asked for 2026.2.**
 
 | | |
 |---|---|
-| **Question** | Which RabbitMQ version does a cloud run before its first 2026.1 run, and does the version check let it through? |
-| **Why it matters** | `upgrade` runs the version check first (`roles/rabbitmq/tasks/upgrade.yml:2-3`), which fails unless the step is one minor version, a jump listed in `rabbitmq_allowed_upgrades`, or no version change (`roles/rabbitmq/tasks/version-check.yml:66-95`, `roles/rabbitmq/defaults/main.yml:131-138`) [CODE]. **Since 2026.1:** the one `rabbitmq` image installs RabbitMQ 4.2 (kolla `kolla/docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`, `kolla/docker/rabbitmq/Dockerfile.j2:29`). The 2025.1 `rabbitmq` image, the one Kolla-Ansible 2025.1 used, pinned 4.0, and kolla 2025.1 also offered a `rabbitmq-4-1` image (read in the kolla `2025.1-eom` tree, whose image directories `rabbitmq` and `rabbitmq-4-1` pin `4.0.*` and `4.1.*`) ([RabbitMQ](../components/rabbitmq.md#before-and-after-a-run)) |
-| **Status** | **Answered in part** [CODE]: from 4.0 or 4.1, the step to 4.2 is allowed (`"4.0": ["4.1", "4.2"]`, and 4.1 to 4.2 is one minor version). From 3.13, also allowed. [NOT AVAILABLE] The version each cloud actually runs, and what clients see during the 4.0 to 4.2 step |
+| **Question** | Which RabbitMQ version does a cloud run before its first 2026.2 run, and does the version check let it through? |
+| **Why it matters** | `upgrade` runs the version check first (`roles/rabbitmq/tasks/upgrade.yml:2-3`), which fails unless the step is one minor version, a jump listed in `rabbitmq_allowed_upgrades`, or no version change (`roles/rabbitmq/tasks/version-check.yml:66-95`, `roles/rabbitmq/defaults/main.yml:131-138`) [CODE]. **Since 2026.2:** the `rabbitmq` image installs RabbitMQ 4.3 (kolla `kolla/docker/rabbitmq/Dockerfile.j2:29`); the 2026.1 image installed 4.2 ([RabbitMQ](../components/rabbitmq.md#before-and-after-a-run)) |
+| **Status** | **Answered in part** [CODE]: from 4.2, the step to 4.3 is one minor version and allowed. [NOT AVAILABLE] The version each cloud actually runs, and what clients see during the 4.2 to 4.3 step |
 
 <a id="q22"></a>
 
@@ -343,6 +347,30 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 | **Why it matters** | `merge_configs` and `merge_yaml` render each source with `lstrip_blocks=True` (`action_plugins/merge_configs.py:166-169`, `action_plugins/merge_yaml.py:105-108`) [CODE] ([F27](../reference/findings.md#f27)) |
 | **Status** | [NOT AVAILABLE] It depends on each cloud's overrides. Check for the community: run `genconfig` before and after the upgrade and diff `/etc/kolla/<service>/` |
 
+<a id="q26"></a>
+
+### Q26 — How long Keystone is down while the upgrade replaces `keystone` with `keystone_api`
+
+**Since 2026.2.**
+
+| | |
+|---|---|
+| **Question** | During `kolla-ansible upgrade`, how long does no Keystone API answer, between the removal of the `keystone` container on every Keystone host and the start of `keystone_api`? And what does a `deploy` (not `upgrade`) with the 2026.2 code do while `keystone` still holds the port? |
+| **Why it matters** | The removal is the first task of `roles/keystone/tasks/upgrade.yml:2-8`, on all hosts at once (`kolla_serial=0`, `kolla_ansible/cli/commands.py:300`); `keystone_api` starts after the config step, through the handlers [CODE] ([F34](../reference/findings.md#f34), [R36](../risk/risk-register.md#r36)) |
+| **Status** | [NOT AVAILABLE] Check for the community: time the window on a three-node Keystone during an upgrade from 2026.1 |
+
+<a id="q27"></a>
+
+### Q27 — Which hosts the aggregate tasks remove from aggregates they did not create
+
+**Since 2026.2.**
+
+| | |
+|---|---|
+| **Question** | With `nova_compute_availability_zone` set on some computes, which hosts does a `deploy` or `reconfigure` remove from AZ aggregates made by hand, or from aggregates that hold hosts of another cell? |
+| **Why it matters** | The task loops over every aggregate that has an AZ and keeps only the hosts the current cell's inventory places in it, with `purge_hosts: true` (`roles/nova-cell/tasks/aggregate.yml:23-51`) [CODE] ([F37](../reference/findings.md#f37), [R37](../risk/risk-register.md#r37)) |
+| **Status** | [NOT AVAILABLE] Check for the community: on a test cloud with one hand-made AZ aggregate, set an AZ on one compute and run `deploy -t nova`, then list the aggregates |
+
 ## Related
 
 - [What is not known](what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic, with the sections that mark
@@ -351,8 +379,9 @@ part. Q12 concerned Swift, which Kolla-Ansible no longer deploys since 2025.1. Q
 - [Findings](../reference/findings.md) — the findings that the questions cite:
   [F1](../reference/findings.md#f1), [F2](../reference/findings.md#f2), [F5](../reference/findings.md#f5),
   [F15](../reference/findings.md#f15), [F16](../reference/findings.md#f16), [F17](../reference/findings.md#f17),
-  [F21](../reference/findings.md#f21), [F22](../reference/findings.md#f22), [F23](../reference/findings.md#f23) and
-  [F27](../reference/findings.md#f27)
+  [F21](../reference/findings.md#f21), [F22](../reference/findings.md#f22), [F23](../reference/findings.md#f23),
+  [F27](../reference/findings.md#f27), [F34](../reference/findings.md#f34), [F35](../reference/findings.md#f35) and
+  [F37](../reference/findings.md#f37)
 - [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) — the answer
   to [Q14](#q14): what the one-shot containers run in each image
 - [Compute scaling](../concepts/compute-scaling-and-performance.md) — the model that [Q7](#q7) and [Q8](#q8) concern
