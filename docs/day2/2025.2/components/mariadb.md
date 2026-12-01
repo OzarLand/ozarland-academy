@@ -78,7 +78,7 @@ them.
   loadbalancer role then removes the HAProxy `mariadb.cfg` (`roles/loadbalancer/tasks/config.yml:51-60`) [CODE].
   ProxySQL gets one writer per shard (`max_writers: 1`), with weight 100 for the first host of the shard and 10 for the
   others (`roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:80-113`) [CODE]; which node ProxySQL actually writes
-  to is [NOT AVAILABLE]. The backend port is `mariadb_port` (`:87`), which defaults to `database_port`
+  to is [NOT AVAILABLE]. The backend port is `mariadb_port` (`:90`), which defaults to `database_port`
   (`group_vars/all/database.yml:7`, `group_vars/all/mariadb.yml:17`).
 - **Users:** with ProxySQL the shard root user is `root_shard_<id>` and the backup user `backup_shard_<id>`
   (`roles/mariadb/defaults/main.yml:125,137`; `group_vars/all/mariadb.yml:34-35`), and the monitor user is `monitor`

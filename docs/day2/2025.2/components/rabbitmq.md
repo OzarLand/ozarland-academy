@@ -112,8 +112,8 @@ them.
     queues, and that `_fanout` queues are streams while stream fanout is on
     (`roles/rabbitmq/tasks/precheck.yml:108-162`). A 2024.1 cloud with the 2024.1 defaults has classic `reply_` and
     fanout queues, so the precheck fails there until they are migrated; the message calls the migration manual and
-    says it may take several hours (`:121-125`). The `ha-all` assert is gone. The block carries the tag
-    `rabbitmq-ha-precheck` (`:164`).
+    says it may take several hours (`:119-123`). The `ha-all` assert is gone. The block carries the tag
+    `rabbitmq-ha-precheck` (`:162`).
   - These checks run only for `kolla_action` `precheck`, set by `kolla-ansible prechecks`
     (`kolla_ansible/cli/commands.py:99-110`; the prechecks play, `site.yml:76-85`; the role entry point includes
     `<kolla_action>.yml`, `roles/rabbitmq/tasks/main.yml:2-3`). `deploy`, `reconfigure` and `upgrade` do not run them.
@@ -135,7 +135,7 @@ them.
   target image (`:13-38`), then asserts that both have the same major version and at most one minor version between
   them, or that the step is 3.13 to 4.0 or 4.1 (`:45-65`). Otherwise it fails with "Looks like you're trying to run a
   skip-release upgrade!" and, **an oddity in 2025.2**, names a `kolla-ansible rabbitmq-upgrade` step that the CLI no
-  longer has (`:64`). The downgrade assert follows (`:67-74`). The whole file carries the tag `rabbitmq-version-check`
+  longer has (`:64`). The downgrade assert follows (`:68-75`). The whole file carries the tag `rabbitmq-version-check`
   (`:80`), so `--skip-tags rabbitmq-version-check` skips it.
 - **Consequence for an upgrade from 2024.1** [CODE, from the image pins]: the 2024.1 `rabbitmq` image pinned RabbitMQ
   3.13, the 2025.2 one pins 4.0 (kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), a step the check

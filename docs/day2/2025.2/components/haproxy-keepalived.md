@@ -36,7 +36,7 @@ evidence, what to check around a run and what stays open; the service card follo
 >   a 10-second `shun_on_failures` delay (`roles/loadbalancer/defaults/main.yml:203-237`). The upgrade from a 2024.1
 >   cloud that ran without ProxySQL is covered on [MariaDB/Galera](mariadb.md).
 > - **TLS 1.3 only by default:** `kolla_haproxy_ssl_settings: "modern"` (`group_vars/all/haproxy.yml:24`) renders
->   `no-tlsv12` on the bind and server sides (`group_vars/all.yml:443, :457-461`,
+>   `no-tlsv12` on the bind and server sides (`group_vars/all/haproxy.yml:26, :40-44`,
 >   `roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:16-18`). `intermediate` or `legacy` restore older
 >   settings. Which clients break is [NOT AVAILABLE] from the code.
 > - **Layer-7 health checks:** the `haproxy` dicts of 28 roles now add `option httpchk` to their HTTP backends (e.g.

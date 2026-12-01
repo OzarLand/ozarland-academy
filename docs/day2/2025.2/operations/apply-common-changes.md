@@ -109,7 +109,7 @@ extending field, `lib/ansible/playbook/taggable.py:42`), and the included block 
     Rocky 10 the host directory `/var/log/journal` (`config.yml:30-40`);
   - container definitions of fluentd, cron and kolla_toolbox (image tag, volumes, environment, dimensions). fluentd
     mounts `/var/log/journal:/var/log/journal:ro` (`roles/common/defaults/main.yml:116`); kolla_toolbox mounts `/run`
-    with `:shared` only under Docker, plus `run_default_volumes_<engine>` (`roles/common/defaults/main.yml:22, :103`;
+    with `:shared` only under Docker, plus `run_default_volumes_<engine>` (`roles/common/defaults/main.yml:13, :32`;
     `group_vars/all/common.yml:81-88`).
 - **What restarts, changed in 2025.1:** only the containers that differ [CODE]. `check-containers.yml` imports
   `service-check-containers` (`roles/common/tasks/check-containers.yml:2-3`), whose looped `compare_container`
@@ -168,7 +168,7 @@ extending field, `lib/ansible/playbook/taggable.py:42`), and the included block 
   3. bootstrap: `kolla_logs` volume and the `/var/log/kolla` link to `container_engine_volumes_path`
      (`roles/common/tasks/bootstrap.yml:1-16`; `group_vars/all/common.yml:72-74`);
   4. flush handlers, in definition order: Restart fluentd → Restart kolla-toolbox (→ toolbox `ansible --version`
-     init, with `kolla_container_engine exec`) → Restart cron (`roles/common/handlers/main.yml:2`, `:16`, `:33-36`,
+     init, with `kolla_container_engine exec`) → Restart cron (`roles/common/handlers/main.yml:2`, `:2`, `:19-22`,
      `:38`).
 - **`genconfig`** (`kolla_action=config`, `kolla_ansible/cli/commands.py:113-126`) runs `config.yml` only
   (`roles/common/tasks/main.yml:2`): no check, so no restart, and no image pull in 2025.2 [CODE]. The handlers lost

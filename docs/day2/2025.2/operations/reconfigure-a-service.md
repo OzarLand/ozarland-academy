@@ -183,7 +183,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
 1. The gather-facts and group_by plays run on all hosts (`tags: always`, `site.yml:2-74`).
 2. loadbalancer play, on the loadbalancer hosts: only the `<svc>` include runs and renders `services.d/<svc>*.cfg`.
    The loadbalancer role's own tasks and the final `check-containers` step carry only the play tags (`haproxy`,
-   `keepalived`, `loadbalancer`), not the `<svc>` tag, so they are skipped [CODE] (`site.yml:115-120, :319-324`;
+   `keepalived`, `loadbalancer`), not the `<svc>` tag, so they are skipped [CODE] (`site.yml:141-146, :340-345`;
    [Tags §2.3](../risk/tags.md#23-include_role--tags-always-inside-the-haproxy-play-code)). **Since 2025.1:**
    nothing in this run restarts HAProxy, even if the file changed; the next `-t haproxy` (or untagged) run finds the
    difference through `kolla_set_configs --check` (`services.d/` is copied into the container,
@@ -222,7 +222,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
   dimensions) through a stop, remove and start (`module_utils/kolla_docker_worker.py:352-374`, `:426-442`,
   `:450-470`; `module_utils/kolla_systemd_worker.py:107-126`). Either way the stop is the unit's
   `ExecStop=/usr/bin/<engine> stop <name> -t <graceful_timeout>` (`module_utils/kolla_systemd_worker.py:33`), with
-  `docker_graceful_timeout`, 60 s by default, passed through `docker_common_options` (`group_vars/all.yml:148, :160`):
+  `docker_graceful_timeout`, 60 s by default, passed through `docker_common_options` (`group_vars/all/common.yml:55, :67`):
   up to 60 s between SIGTERM and SIGKILL, then the start.
 - **VM impact:** these services restart none of the containers that [Tags
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) traces to running VMs
@@ -232,7 +232,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
   (with `ovn-controller` and `ovn-db`), `iscsi` and `baremetal` (run by `bootstrap-servers` through
   `openstack.kolla.baremetal`, `kolla-host.yml:3-14`, not `reconfigure`; Docker restart,
   [R14](../risk/risk-register.md#r14)) [CODE]; what those restarts do to running VMs is [NOT AVAILABLE]. Running on
-  computes is not the test: `common` runs on every compute (`inventory/multinode:49-54, :202-212`) but restarts only
+  computes is not the test: `common` runs on every compute (`inventory/multinode:49-54, :200-210`) but restarts only
   fluentd, kolla_toolbox and cron. `chrony` still has no role or play.
 - **Risks:** [R8](../risk/risk-register.md#r8) (HAProxy restart at the next `-t haproxy` run),
   [R19](../risk/risk-register.md#r19) (Keystone), [R20](../risk/risk-register.md#r20) (glance file backend),

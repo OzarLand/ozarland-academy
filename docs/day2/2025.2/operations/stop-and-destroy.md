@@ -38,7 +38,7 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`, 60 s by default: with Docker when the
   unit exists, `docker stop` otherwise; with Podman always through the unit, except for one-shot containers
   (`module_utils/kolla_docker_worker.py:426-442`, `module_utils/kolla_podman_worker.py:677-695`,
-  `module_utils/kolla_systemd_worker.py:33`, `group_vars/all.yml:148, :160`). The stop path does not disable the unit,
+  `module_utils/kolla_systemd_worker.py:33`, `group_vars/all/common.yml:55, :67`). The stop path does not disable the unit,
   which `create_unit_file` enabled (`module_utils/kolla_systemd_worker.py:38-39, :173-186`). [NOT AVAILABLE] Whether
   systemd starts a stopped container again at the next boot of the host.
 - **Since 2025.1: `stop --ignore-missing`.** By default `stop_container` fails the task when a container does not
@@ -57,7 +57,7 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
   no `serial`, so each play runs its hosts in one batch unless you add `-e kolla_serial=N` to `stop`
   (`kolla_ansible/cli/commands.py:307-315`, `destroy.yml:2-9`). A lower value (`kolla_max_fail_percentage`, or
   `destroy_max_fail_percentage` for `destroy`) ends the run once the share is exceeded; the check comes after the
-  task has run on every host of the batch (`lib/ansible/plugins/strategy/linear.py:195, :215-216, :335-349`), so it
+  task has run on every host of the batch (`lib/ansible/plugins/strategy/linear.py:195, :215-216, :336-350`), so it
   stops the following tasks and plays, not the task that failed.
 - **What `destroy` runs.** The role runs, in order, a check that `sudo <engine> ps` works, `tools/cleanup-containers`,
   `tools/cleanup-images` (only with images included) and `tools/cleanup-host` (`roles/destroy/tasks/main.yml:2-7`,

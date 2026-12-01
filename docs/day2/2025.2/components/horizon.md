@@ -77,7 +77,7 @@ below the table). It does not run `common`: as in 2024.1, `common` is its own pl
 - **Settings files (since 2024.1)** [CODE]. `local_settings.j2` and `custom_local_settings.j2` no longer
   exist; the role renders `_9998-kolla-settings.py` and `_9999-custom-settings.py`
   (`roles/horizon/tasks/config.yml:84-110`), each looked up with `with_first_found` in
-  `/etc/kolla/config/horizon/<host>/`, then `/etc/kolla/config/horizon/`, then the role template (`:72-75`, `:86-89`).
+  `/etc/kolla/config/horizon/<host>/`, then `/etc/kolla/config/horizon/`, then the role template (`:92-95`, `:106-109`).
   `config.json` copies them into `/etc/openstack-dashboard/local_settings.d/`
   (`roles/horizon/templates/horizon.json.j2:30-41`), a directory the image creates and links into the
   `openstack_dashboard` package, next to a `local_settings.py` copied from Horizon's example file (kolla

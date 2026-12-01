@@ -58,7 +58,7 @@ for the community to confirm (see [To be confirmed by the community](#to-be-conf
    (`docker/tasks/config.yml:9-53`) and the private-registry CA copy (`:138-148`, only when `docker_registry_ca` is
    set). The systemd drop-in tasks notify "Reload docker service file" (`docker/handlers/main.yml:2-8`), a
    `daemon_reload`-only systemd call that **never reports changed** (ansible-core 2.19.15
-   `lib/ansible/modules/systemd.py:390-403`; `changed` is set only at `:487,539,571`), and a handler notifies further
+   `lib/ansible/modules/systemd.py:390-403`; `changed` is set only at `:487, :539, :571`), and a handler notifies further
    handlers only when it reports changed (`lib/ansible/plugins/strategy/__init__.py:620`). **So Docker restarts if
    and only if the daemon.json write (or the CA copy) reports changed: the rendered content differs, or the file mode
    is not `0644`** (ansible-core 2.19.15 `lib/ansible/plugins/action/copy.py:282,343-382`,
@@ -92,7 +92,7 @@ for the community to confirm (see [To be confirmed by the community](#to-be-conf
    next reboot. The `podman` role has no such step.
 4. **Since 2025.1, a containerd restart.** When `docker system info` reports the `overlayfs` driver with the
    containerd snapshotter, the role renders `/etc/containerd/config.toml` and notifies "Restart containerd"
-   (`docker/tasks/config.yml:65-87`, `docker/handlers/main.yml:10-14`), which runs at the flush at `:150-151`. Which
+   (`docker/tasks/config.yml:65-87`, `docker/handlers/main.yml:10-14`), which runs at the flush at `:156-157`. Which
    hosts use that store, and what a containerd restart does to running containers, is NOT AVAILABLE (H20).
 5. **`/etc/hosts` lists every host.** Still holds in 2025.2. The block loops over **all `groups['baremetal']` hosts**
    (`etc_hosts/tasks/etc-hosts.yml:25-41`), and it is the **first** thing the role does
@@ -225,7 +225,7 @@ Rows marked *Docker* run only with `kolla_container_engine: docker` (the default
 |---|---|---|
 | `baremetal/tasks/install.yml:3-32` | **Firewall** (`when: disable_firewall`, default `true`, `baremetal/defaults/main.yml:30`): `ufw state=disabled policy=allow` (Debian, `ignore_errors`), `rpm -q firewalld`, then **stop and disable firewalld** (RedHat) | **Silently removes any host firewall an operator added since the last run.** Per host. Containers are not restarted. (`ufw` is `community.general.ufw`; its exact effect is NOT AVAILABLE.) |
 | `packages/tasks/main.yml:2-12` | Install `ubuntu_pkg_install` (Debian family: `git`, `iputils-ping`, `sg3-utils-udev` if `enable_multipathd`, `tzdata`), or `redhat_pkg_install` (`git`, `iputils`, `sudo` and, **new in 2025.1**, `kernel-modules-extra-matched` on major version 10) (`packages/defaults/main.yml:10-20`), `state: present`. **Since 2025.1:** the openEuler list is gone | On Debian the apt cache is refreshed only when it is older than `apt_cache_valid_time`, 3600 s (`packages/defaults/main.yml:3`; ansible-core 2.19.15 `lib/ansible/modules/apt.py:1399-1402`). |
-| `packages/tasks/main.yml:14-22` | **Remove packages** (`state: absent`): Debian family `lxd`, `lxc`, `open-iscsi`, plus `libvirt-bin` if `enable_nova_libvirt_container`; RedHat `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`, only if `enable_nova_libvirt_container` (`packages/defaults/main.yml:22-31`) | `enable_nova_libvirt_container` is true for `nova_compute_virt_type` kvm or qemu (`group_vars/all/nova.yml:4`; default `kvm`, `:1253`). **A host that uses host-level iSCSI (for example boot-from-SAN, or a storage agent) loses `open-iscsi` (always on Debian/Ubuntu) or `iscsi-initiator-utils` (RedHat, with the libvirt container).** Re-running is a no-op only if the packages are already gone. Same with both engines. |
+| `packages/tasks/main.yml:14-22` | **Remove packages** (`state: absent`): Debian family `lxd`, `lxc`, `open-iscsi`, plus `libvirt-bin` if `enable_nova_libvirt_container`; RedHat `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`, only if `enable_nova_libvirt_container` (`packages/defaults/main.yml:22-31`) | `enable_nova_libvirt_container` is true for `nova_compute_virt_type` kvm or qemu (`group_vars/all/nova.yml:4`; default `kvm`, `group_vars/all/nova.yml:14`). **A host that uses host-level iSCSI (for example boot-from-SAN, or a storage agent) loses `open-iscsi` (always on Debian/Ubuntu) or `iscsi-initiator-utils` (RedHat, with the libvirt container).** Re-running is a no-op only if the packages are already gone. Same with both engines. |
 | *Docker* `docker/tasks/install.yml:2-3` → `repo-Debian.yml:2-71` | **Since 2025.1:** the repository tasks are now included from `install.yml`, and `enable_docker_repo` is plainly `true` (`docker/defaults/main.yml:6`; the openEuler exception is gone). `ca-certificates`, `gnupg` `state: present` (2-10); `/etc/apt/sources.list.d`, `/etc/apt/keyrings` (12-24); **Docker apt key downloaded with `force: true`** (26-33), with the environment from `docker_apt_key_env`, **new in 2025.1** (`:33`; default `{}`, `docker/defaults/main.yml:18`, for example a proxy); optional apt pin from `docker_apt_package_pin` (35-44). The old `/etc/apt/sources.list.d/docker.list` is deleted (46-50), the repository is written as the deb822 file `/etc/apt/sources.list.d/docker.sources` with `Signed-by: /etc/apt/keyrings/docker.asc` (54-66), then the apt cache is refreshed (68-71) | Needs network access to the Docker repository and to the apt mirrors on every run: the key is fetched each time, and the cache refresh at 68-71 passes no `cache_valid_time` (default 0, ansible-core 2.19.15 `lib/ansible/modules/apt.py:1223,1399-1402`). |
 | *Docker* `docker/tasks/repo-RedHat.yml:2-27` | yum repo `docker` with `module_hotfixes: true` (9-20), rpm_key (22-27) | Repo config |
 | *Docker* `docker/tasks/install.yml:8-14` | `docker ps -f status=running -q` → `running_containers` | Snapshot taken before package changes |
@@ -338,7 +338,7 @@ write of daemon.json, or of the registry CA file, reports changed (rendered cont
 its mode differs; `lib/ansible/plugins/action/copy.py:282,343-382`, `lib/ansible/module_utils/basic.py:851,884,766`).
 **Since 2025.1:** a `meta: flush_handlers` now follows the daemon.json write directly (`docker/tasks/config.yml:55`),
 so a daemon.json change restarts Docker **before** the drop-in and CA tasks run; a CA change restarts it at the second
-flush (`:150-151`). Triggers:
+flush (`:156-157`). Triggers:
 - first bootstrap of a host (the file does not exist yet), or any hand-edited daemon.json;
 - a host whose daemon.json was rendered with other defaults (for example `iptables`, `bridge`, `ip-forward`,
   `group_vars/all/common.yml:40-42`; `default-ulimits` on EL9);
@@ -362,7 +362,7 @@ daemon.json changes dockerd applies on a reload is NOT AVAILABLE (Docker behavio
 **Since 2025.1, a containerd restart.** After the first flush the role reads `docker system info -f json`
 (`config.yml:57-63`, `check_mode: false`) and, when Docker uses the containerd image store, renders
 `/etc/containerd/config.toml` and notifies "Restart containerd" (`config.yml:69-87`, `docker/handlers/main.yml:10-14`),
-which runs at the flush at `:150-151`. Whether Docker uses that store, and what a containerd restart does to running
+which runs at the flush at `:156-157`. Whether Docker uses that store, and what a containerd restart does to running
 containers, is NOT AVAILABLE (Docker and containerd behaviour).
 
 **Not** triggers (latent changes): adding, changing or removing `docker_http_proxy`, `docker_https_proxy`,
@@ -378,7 +378,7 @@ when `/etc/systemd/system/docker.service` is absent), then the Docker package in
 block (`:47-75`, which sets `masked: false`, but only when the package install changed and containers were running),
 then daemon.json (`docker/tasks/config.yml:9-53`) and, **new in 2025.1**, the first flush (`:55`; "Restart docker"
 carries `masked: false` when notified), then `docker system info` (`:57-63`), the containerd, drop-in and CA tasks
-(`:69-148`), the second flush (`:150-151`), and finally `config.yml:159-165` `masked: false`, which runs
+(`:69-148`), the second flush (`:156-157`), and finally `config.yml:159-165` `masked: false`, which runs
 `systemctl unmask docker` when systemd reports the unit as masked (ansible-core 2.19.15
 `lib/ansible/modules/systemd.py:480-499`). Pip installs, user creation and the AppArmor and SELinux tasks come after the
 unmask (`baremetal/tasks/main.yml:7-9`).
@@ -427,7 +427,7 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
   `tools/cleanup-containers:16-22`: "Container engine ($engine) will not be able to stop the nova_libvirt container
   with those [qemu processes] running".
 - **Optional unit hazard:** `tools/setup-compute-libvirt.yml` (not run by any kolla-ansible command) installs
-  `kolla-libvirt-guests-<engine>.service` (`:9-11,13-17`). The docker variant has `Requires=docker.service`, and its
+  `kolla-libvirt-guests-<engine>.service` (`:9-11, :13-17`). The docker variant has `Requires=docker.service`, and its
   `ExecStop` stops nova_compute and runs `libvirt-guests.sh shutdown`
   (`tools/kolla-libvirt-guests-docker.service:6,18-19`).
   NOT AVAILABLE: whether systemd propagates a restart of `docker.service` to units that `Requires=` it, and so whether,
@@ -761,7 +761,7 @@ command: podman image prune --force --filter 'label=kolla_version'
 - **Since 2025.1:** three plays on `hosts: localhost` (`post-deploy.yml:1-71`). The first, without fact
   gathering, stats `node_config` and sets `needs_root` when the invoking user cannot write there (`:2-13`); the other
   two gather facts and use `become: "{{ needs_root }}"` instead of a fixed `become: true`, and pass the same value to
-  the Octavia openrc as `octavia_openrc_become` (`:19,31,40,49,58,66-71`). The `/etc/openstack` directory that 2024.1
+  the Octavia openrc as `octavia_openrc_become` (`:19, :31, :40, :49, :58, :66-71`). The `/etc/openstack` directory that 2024.1
   created is no longer created.
   - templates `roles/common/templates/clouds.yaml.j2` to `{{ node_config }}/clouds.yaml`, mode `0600` (`:15-25`).
   - templates `admin-openrc.sh`, `admin-openrc-system.sh`, `public-openrc.sh` and `public-openrc-system.sh` to
@@ -830,7 +830,7 @@ command: podman image prune --force --filter 'label=kolla_version'
 - FACT: every openssl step is guarded with `creates:` (for example `generate-backend.yml:21,32,48`;
   `generate.yml:28,39,55,119,130,146`), so re-runs never regenerate. **FACT:** after adding a `tls-backend` host, the
   backend cert keeps its old SANs until `backend.csr`/`backend.crt` are deleted by hand. The SAN config is re-templated
-  (`generate-backend.yml:8-14`), but the CSR and certificate steps are skipped while those files exist (`:23-32,34-48`;
+  (`generate-backend.yml:8-14`), but the CSR and certificate steps are skipped while those files exist (`:23-32, :34-48`;
   the `command` module exits without running when the `creates` path exists, ansible-core 2.19.15
   `lib/ansible/modules/command.py:312-318`). The external and internal certificate copies are skipped when
   `enable_letsencrypt` is on (`generate.yml:88-90,99-103,164-167`). The CLI still marks this command "For Development
@@ -981,7 +981,7 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
 
 | # | Question | Status | What the code shows |
 |---|---|---|---|
-| H1 | Does daemon-reload report changed? | **Answered from code** (FACT) for ansible-core 2.19.15: no | ansible-core 2.19.15 `lib/ansible/modules/systemd.py:390-403` runs `daemon-reload` with `changed=False`; `changed` is set only at `:487,539,571`, so the reload handler never notifies the restart ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)). ansible-core 2.18 is NOT AVAILABLE. |
+| H1 | Does daemon-reload report changed? | **Answered from code** (FACT) for ansible-core 2.19.15: no | ansible-core 2.19.15 `lib/ansible/modules/systemd.py:390-403` runs `daemon-reload` with `changed=False`; `changed` is set only at `:487, :539, :571`, so the reload handler never notifies the restart ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)). ansible-core 2.18 is NOT AVAILABLE. |
 | H2 | Does an interrupted bootstrap leave docker masked on Debian/Ubuntu, so that docker does not start after reboot? | Symlink left in place unless the recovery block `docker/tasks/install.yml:47-75` or the "Restart docker" handler (both `masked: false`) already ran: FACT. Effect at reboot: NOT AVAILABLE. Docker only. | No `rescue`/`always` in the install path; a failed host runs no further task (ansible-core 2.19.15 `lib/ansible/executor/play_iterator.py:505-516`); systemd boot behaviour is not in the sources ([§2.3](#23-the-debianubuntu-mask-window)) |
 | H3 | Does one fact-less baremetal host abort bootstrap-servers on all hosts (`/etc/hosts` task)? | **Answered from code** (FACT): yes, for a host outside `bifrost` with no gathered or cached facts | Empty `ansible_facts`, `kolla_address` raises on that host's line, and every host renders every line ([§3](#3-etchosts-generation)) |
 | H4 | Does an unreachable non-limited host break `--limit` runs through delegated facts? | **Answered from code** (FACT): yes, unless its facts are cached or it is left out of `kolla_ansible_delegate_facts_hosts` (new in 2025.1) | Its delegated item returns `unreachable`, which removes the limited host from the run ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |

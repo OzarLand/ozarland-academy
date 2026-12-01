@@ -8,7 +8,7 @@ tags: [iscsi, bootstrap-servers, dependencies, bugs, unknowns]
 
 This page is the starting point for the `iscsi` role: the containers `iscsid` and `tgtd`, on the compute, control and
 storage nodes of the example inventory (`inventory/multinode:314-320`), selected by the tag `iscsi`. Its play runs only
-on hosts where `enable_iscsid` is true (`site.yml:489-502`, pattern `&enable_iscsid_True` at `:459`), and in 2025.2
+on hosts where `enable_iscsid` is true (`site.yml:489-502`, pattern `&enable_iscsid_True` at `:494`), and in 2025.2
 `enable_iscsid` is still `enable_cinder` and `enable_cinder_backend_iscsi` only (`group_vars/all/iscsi.yml:2`), as in
 2024.1. Inside the play, `iscsid` runs on `compute`, `cinder-volume` and `cinder-backup` hosts for cinder, and on
 `ironic-conductor` hosts when `enable_ironic` is set; `tgtd` runs only with the LVM backend and
@@ -133,7 +133,7 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   (`group_vars/all/cinder.yml:21`), so `tgtd` is not enabled by default on those hosts. The containers mount neither the
   `cinder` volume nor `/sys/fs/cgroup`, and `tgtd` does not mount `iscsi_info` (`roles/iscsi/defaults/main.yml:40-58`).
 - Ironic without the cinder iSCSI backend [CODE]: the `iscsid` service is enabled for `ironic-conductor` hosts
-  (`roles/iscsi/defaults/main.yml:6, :68-69`), but the play only targets `&enable_iscsid_True` hosts (`site.yml:44, :459`) and `enable_iscsid` does not include `enable_ironic` (`group_vars/all/common.yml:308`), so in that case the play
+  (`roles/iscsi/defaults/main.yml:6, :68-69`), but the play only targets `&enable_iscsid_True` hosts (`site.yml:45, :494`) and `enable_iscsid` does not include `enable_ironic` (`group_vars/all/common.yml:308`), so in that case the play
   matches no host and no `iscsid` container is deployed. **Still holds in 2025.2.** [NOT AVAILABLE] Whether ironic
   needs one there.
 - [fact sheet D §8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#8-not-available-list):

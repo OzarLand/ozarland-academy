@@ -194,14 +194,14 @@ yet upgraded. Add these checks to §1 [CODE]:
 1. **Migrate the RabbitMQ queues first** ([F17](../reference/findings.md#f17)).
    - `om_enable_rabbitmq_quorum_queues` and `om_enable_rabbitmq_high_availability` are gone: every service renders
      `rabbit_quorum_queue = true` and `rabbit_transient_quorum_queue = true`, and `rabbit_stream_fanout = true` while
-     `om_enable_rabbitmq_stream_fanout` keeps its default `true` (`group_vars/all.yml:287, :292`; e.g.
+     `om_enable_rabbitmq_stream_fanout` keeps its default `true` (`group_vars/all/common.yml:288, :293`; e.g.
      `roles/nova-cell/templates/nova.conf.j2:183-188`). A cloud that kept classic mirrored queues in 2024.1 has no way
      to keep them.
    - Run `kolla-ansible prechecks` **without** `-t`: the `prechecks` role is an untagged play (`site.yml:76-85`), so a
      tagged run skips its checks. When a `rabbitmq` container exists, the rabbitmq precheck lists the queues and fails
      on any non-quorum queue (except `reply_` and `_fanout` ones), on non-quorum `reply_` queues, and on `_fanout`
      queues that are not streams while stream fanout is on (`roles/rabbitmq/tasks/precheck.yml:108-161`); those
-     assertions carry the tag `rabbitmq-ha-precheck` (`:164`), and skipping it does not change what the services
+     assertions carry the tag `rabbitmq-ha-precheck` (`:162`), and skipping it does not change what the services
      render. The CI upgrade job skips that tag, then migrates the queues (`tests/upgrade.sh:21-22`).
    - The precheck message calls the migration manual and says it may take several hours on larger systems
      (`roles/rabbitmq/tasks/precheck.yml:119-123`). [NOT AVAILABLE] What oslo.messaging does with existing classic

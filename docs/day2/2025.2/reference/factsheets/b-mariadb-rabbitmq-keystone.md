@@ -59,9 +59,9 @@ Keystone URL. The CLI is the Python `kolla_ansible/cli/commands.py`: the command
 | Loadbalancer config | The loadbalancer play (`site.yml:131-348`; hosts `loadbalancer` + `&enable_loadbalancer_True`, `serial: kolla_serial`) runs `include_role ... tasks_from: loadbalancer` for each service. `loadbalancer-config` now renders the HAProxy fragment and, with `enable_proxysql`, the ProxySQL users and rules of the service | `site.yml:131-136`; `roles/loadbalancer-config/tasks/main.yml:2-8` |
 | Batch semantics of `serial: "33%"` | The batch size is `int(0.33 × N)`, at least 1, where N is the number of hosts the restart play targets: 1 host per batch up to 6 hosts, 2 for 7 to 9, 3 for 10 to 12. If every host of a batch fails, the playbook stops and later batches do not run; if only some fail, the next batch runs (with the default `max_fail_percentage` of 100) | ansible-core 2.19.15 `lib/ansible/executor/playbook_executor.py:179-204,269-309`, `lib/ansible/utils/helpers.py:23-32` |
 
-Play order in `site.yml` (relevant subset): loadbalancer `:105` -> valkey `:399` -> **mariadb** (`import_playbook:
-mariadb.yml`, `:415`) -> memcached `:417` -> **rabbitmq** (`import_playbook: rabbitmq.yml`, `:483`) -> etcd `:485` ->
-**keystone `:498`** -> everything else (opensearch `:512`, glance `:542` onward). Keystone therefore still runs after its
+Play order in `site.yml` (relevant subset): loadbalancer `:131` -> valkey `:420` -> **mariadb** (`import_playbook:
+mariadb.yml`, `:436`) -> memcached `:438` -> **rabbitmq** (`import_playbook: rabbitmq.yml`, `:518`) -> etcd `:485` ->
+**keystone `:533`** -> everything else (opensearch `:350`, glance `:563` onward). Keystone therefore still runs after its
 DB, cache and MQ dependencies, and before every service that registers with Keystone.
 
 ---
@@ -72,7 +72,7 @@ DB, cache and MQ dependencies, and before every service that registers with Keys
 
 | Play | Lines | Hosts | Tags | Serial | Notes |
 |---|---|---|---|---|---|
-| `Apply role loadbalancer` -> `include_role mariadb tasks_from: loadbalancer` | `site.yml:249-253` | `loadbalancer` + `&enable_loadbalancer_True` (`:105-110`) | `mariadb` | loadbalancer play has `serial: kolla_serial` (`:110`) | `when: enable_mariadb or enable_external_mariadb_load_balancer`. Ensures the monitor user (`monitor` with ProxySQL, the default; `haproxy` otherwise) on the first host of each shard, `run_once`, `failed_when: False`, now with `USAGE,REPLICATION CLIENT` (`roles/mariadb/tasks/loadbalancer.yml:18-40`; `group_vars/all/mariadb.yml:23`) |
+| `Apply role loadbalancer` -> `include_role mariadb tasks_from: loadbalancer` | `site.yml:249-253` | `loadbalancer` + `&enable_loadbalancer_True` (`:131-136`) | `mariadb` | loadbalancer play has `serial: kolla_serial` (`:136`) | `when: enable_mariadb or enable_external_mariadb_load_balancer`. Ensures the monitor user (`monitor` with ProxySQL, the default; `haproxy` otherwise) on the first host of each shard, `run_once`, `failed_when: False`, now with `USAGE,REPLICATION CLIENT` (`roles/mariadb/tasks/loadbalancer.yml:18-40`; `group_vars/all/mariadb.yml:23`) |
 | `Apply role mariadb` | `mariadb.yml:3-16` | `mariadb` + `&enable_mariadb_True` | `mariadb` | **none** | `gather_facts: false` (facts come from `gather-facts.yml`, `site.yml:2`) |
 | `Restart mariadb services` | `mariadb.yml:18-34` | `mariadb_restart` + `&enable_mariadb_True` | `mariadb` | **`"33%"`** | runs `restart_services.yml` on the hosts that handler 5 grouped (1.5) |
 | `Start mariadb services` | `mariadb.yml:36-52` | `mariadb_start` + `&enable_mariadb_True` | `mariadb` | **`"33%"`** | same task file, hosts grouped by handler 6 |
@@ -113,9 +113,9 @@ that links stay stable).
 | `mariadb` | `mariadb` | `{{ mariadb_shard_group }}` (`mariadb_shard_0` by default) | `true` | Image `<prefix>mariadb-server` (`:70`). Volumes: `/etc/kolla/mariadb`, `mariadb_datadir_volume:/var/lib/mysql` (default `mariadb`, `group_vars/all/mariadb.yml:25`), `kolla_logs` (`:81-86`). Environment `MYSQL_USERNAME` (monitor user), `MYSQL_PASSWORD` (the monitor password with ProxySQL, otherwise empty), `MYSQL_HOST`, `AVAILABLE_WHEN_DONOR=1` (`:11-15`). Container healthcheck `/usr/bin/clustercheck` when healthchecks are enabled (`:96-107`; the image fetches that script, kolla `docker/mariadb/mariadb-base/Dockerfile.j2:27-34`). HAProxy `mariadb` (internal, enabled unless external LB): `mode tcp`, client/server timeouts 3600 s, `option httpchk` when clustercheck is enabled (`:16-29`). `custom_member_list` = `internal_haproxy_members`, where **only the first host of the default shard is active and every other host is `backup`** (`:64`). **Since 2025.1, by default this HAProxy entry is not used:** with `enable_proxysql` (now `yes`, `group_vars/all/proxysql.yml:2`) ProxySQL is the database load balancer (`mariadb_loadbalancer`, `group_vars/all/mariadb.yml:32`), and the loadbalancer role removes `services.d/mariadb.cfg` ([fact sheet A, 1.4](a-infra-lb-ovn.md#14-config-files-generated-ansibleroleshaproxytasksconfigyml)) |
 | `mariadb-clustercheck` | `mariadb_clustercheck` | `{{ mariadb_shard_group }}` | `enable_mariadb_clustercheck` | **Since 2025.1:** the default is set in the role, `'True' if mariadb_loadbalancer == 'haproxy' else 'False'` (`:132`), so the container is **off by default** (ProxySQL). When on, same environment as above (`:49-53`), and the command is now `socat_wrapper ... tcp-l:4569 ... EXEC:clustercheck` (`roles/mariadb/templates/mariadb-clustercheck.json.j2:2`) |
 
-Other defaults: `database_max_timeout: 120` (`:59`); `mariadb_service: "{{ mariadb_services['mariadb'] }}"` is used by
-recovery (`:112`); recovery temp file `/tmp/kolla_mariadb_recover_inventory_name_<shard>` (`:113`);
-`mariadb_backup_host: "{{ groups[mariadb_shard_group][0] }}"` (`:123`); backup schema `mysql` (`:124`); backup user
+Other defaults: `database_max_timeout: 120` (`:29`); `mariadb_service: "{{ mariadb_services['mariadb'] }}"` is used by
+recovery (`:112`); recovery temp file `/tmp/kolla_mariadb_recover_inventory_name_<shard>` (`:72`);
+`mariadb_backup_host: "{{ groups[mariadb_shard_group][0] }}"` (`:83`); backup schema `mysql` (`:84`); backup user
 `backup` in HAProxy mode, `backup_shard_<id>` with ProxySQL (`:125`; `group_vars/all/mariadb.yml:35`); shard root user
 `database_user` in HAProxy mode, `root_shard_<id>` with ProxySQL (`:137`; `group_vars/all/mariadb.yml:34`). Ports: 3306, wsrep
 4567, IST 4568, SST 4444, clustercheck 4569 (`group_vars/all/database.yml:7`, `group_vars/all/mariadb.yml:17-18`). `enable_mariabackup: "no"`
@@ -460,14 +460,14 @@ volume get the new cookie.
 
 | Action | Flow | Evidence |
 |---|---|---|
-| **deploy** | `version-check.yml` (`run_once`, delegated to the first rabbitmq host, tag `rabbitmq-version-check`; when a `rabbitmq` container is listed it fails if the new image's RabbitMQ is more than one minor version ahead of the running one, except 3.13 to 4.0 or 4.1, and on a downgrade) -> `remove-ha-all-policy.yml` (**now always**: clears an `ha-all` policy if one exists) -> `config.yml` -> `check-containers.yml` -> `bootstrap.yml`; handlers at the end of the role play; then the restart play and post-configuration (`enable_feature_flag all`) | `roles/rabbitmq/tasks/deploy.yml:1-10`, `version-check.yml:1-83` (`:45-65` minor-version gate, `:67-74` downgrade, `:76-80` scope), `remove-ha-all-policy.yml:1-30`; `rabbitmq.yml:30-70` |
+| **deploy** | `version-check.yml` (`run_once`, delegated to the first rabbitmq host, tag `rabbitmq-version-check`; when a `rabbitmq` container is listed it fails if the new image's RabbitMQ is more than one minor version ahead of the running one, except 3.13 to 4.0 or 4.1, and on a downgrade) -> `remove-ha-all-policy.yml` (**now always**: clears an `ha-all` policy if one exists) -> `config.yml` -> `check-containers.yml` -> `bootstrap.yml`; handlers at the end of the role play; then the restart play and post-configuration (`enable_feature_flag all`) | `roles/rabbitmq/tasks/deploy.yml:1-10`, `version-check.yml:1-83` (`:46-66` minor-version gate, `:68-75` downgrade, `:76-80` scope), `remove-ha-all-policy.yml:1-30`; `rabbitmq.yml:30-70` |
 | **reconfigure** | = deploy | `roles/rabbitmq/tasks/reconfigure.yml:2` |
 | **bootstrap.yml** | `create_volume {{ project_name }}`. **Only when that volume was just created** on that host: run `rabbitmq_bootstrap` with `bootstrap_environment`, `detach: False` | `roles/rabbitmq/tasks/bootstrap.yml:1-26` |
 | **upgrade** | `version-check.yml` -> `remove-ha-all-policy.yml` -> `config.yml` -> `feature-flags.yml` (on the running brokers, before their restart) -> `check-containers.yml`; then the restart play (drained, batched) and post-configuration. There is no bootstrap step and **no cluster-wide stop** | `roles/rabbitmq/tasks/upgrade.yml:1-10` |
 | **deploy-containers** | `check-containers.yml` only. Handlers at the end of the role play, then the restart play | `roles/rabbitmq/tasks/deploy-containers.yml` |
 | **pull** | `service-images-pull` | `roles/rabbitmq/tasks/pull.yml` |
 | **stop** | `service-stop`: all nodes **at once** | `roles/rabbitmq/tasks/stop.yml` |
-| **precheck** | group check, free ports, and `getent ahostsv4/6 <hostname>` for every rabbit host, failing unless every line resolves to that host's api IP (nodename `rabbit@<hostname>`); TLS files when TLS is on, now also accepting `kolla_tls_backend_cert`/`_key`. When a `rabbitmq` container exists: list the queues and assert that every queue except `reply_` and `_fanout` ones is a quorum queue, that `reply_` (and `_fanout` without stream fanout) queues are quorum, and that `_fanout` queues are streams while stream fanout is on. **Since 2025.1:** these asserts no longer depend on any switch, the `ha-all` policy assert is gone, and the `prechecks` role no longer compares HA and quorum ([F17](../findings.md#f17)) | `roles/rabbitmq/tasks/precheck.yml:1-164` (`:62-78`, `:80-108`, `:110-164`) |
+| **precheck** | group check, free ports, and `getent ahostsv4/6 <hostname>` for every rabbit host, failing unless every line resolves to that host's api IP (nodename `rabbit@<hostname>`); TLS files when TLS is on, now also accepting `kolla_tls_backend_cert`/`_key`. When a `rabbitmq` container exists: list the queues and assert that every queue except `reply_` and `_fanout` ones is a quorum queue, that `reply_` (and `_fanout` without stream fanout) queues are quorum, and that `_fanout` queues are streams while stream fanout is on. **Since 2025.1:** these asserts no longer depend on any switch, the `ha-all` policy assert is gone, and the `prechecks` role no longer compares HA and quorum ([F17](../findings.md#f17)) | `roles/rabbitmq/tasks/precheck.yml:1-164` (`:62-78`, `:80-108`, `:108-162`) |
 | **check** | **Since 2025.1:** `check.yml` = `service-check` (container missing, not running or `unhealthy` fails), run by `kolla-ansible check` | `roles/rabbitmq/tasks/check.yml:2-4`; `kolla_ansible/cli/commands.py:495` |
 | **config** | `config.yml`. Nothing notifies | `roles/rabbitmq/tasks/config.yml:1-106` |
 
@@ -608,7 +608,7 @@ the batches, which follows the order in which `group_by` added the hosts
 | Play | Lines | Hosts | Tags | Serial |
 |---|---|---|---|---|
 | loadbalancer -> `include_role keystone tasks_from: loadbalancer` | `site.yml:229-233` | loadbalancer | `keystone` | loadbalancer serial |
-| `Apply role keystone` | `site.yml:533-545` | `keystone` + `&enable_keystone_True` | `keystone` | **`serial: '{{ kolla_serial\|default("0") }}'`** (`:503`) |
+| `Apply role keystone` | `site.yml:533-545` | `keystone` + `&enable_keystone_True` | `keystone` | **`serial: '{{ kolla_serial\|default("0") }}'`** (`:538`) |
 
 What serial means here:
 - With `kolla_serial` unset or 0 (all hosts), every keystone node is handled in **one batch** (ansible-core 2.19.15
@@ -631,9 +631,9 @@ stable).
 
 | Key | container_name | group | enabled | Notable |
 |---|---|---|---|---|
-| `keystone` | `keystone` | `keystone` | `true` | Apache + mod_wsgi. Volumes include **`keystone_fernet_tokens:/etc/keystone/fernet-keys`** and, **now always**, `/dev/shm` (`:155-162`). HAProxy `keystone_internal` (`keystone_internal_port`, 5000) and `keystone_external` (`keystone_public_port`, 5000 unless the single external frontend is on) (`:11-31`; `group_vars/all/keystone.yml:81,83`). **Since 2025.1:** both backends add `option httpchk`, a layer-7 health check (`:21,32`). Healthcheck `healthcheck_curl` on port 5000 (`:116-127`) |
-| `keystone-ssh` | `keystone_ssh` | `keystone` | `true` | `sshd -D` on `api_interface_address:8023` (`roles/keystone/templates/sshd_config.j2:1-2`, `group_vars/all/keystone.yml:86`). Shares the `keystone_fernet_tokens` volume (`:43`) |
-| `keystone-fernet` | `keystone_fernet` | `keystone` | `true` | Runs cron with the rotation crontab. Healthcheck `fernet-healthcheck.sh` = `fernet-node-sync.sh --check && fernet-push.sh --check` (`:142-153`; `roles/keystone/templates/fernet-healthcheck.sh.j2:6`). Shares the `keystone_fernet_tokens` volume (`:56`) |
+| `keystone` | `keystone` | `keystone` | `true` | Apache + mod_wsgi. Volumes include **`keystone_fernet_tokens:/etc/keystone/fernet-keys`** and, **now always**, `/dev/shm` (`:185-192`). HAProxy `keystone_internal` (`keystone_internal_port`, 5000) and `keystone_external` (`keystone_public_port`, 5000 unless the single external frontend is on) (`:12-32`; `group_vars/all/keystone.yml:81,83`). **Since 2025.1:** both backends add `option httpchk`, a layer-7 health check (`:22, :33`). Healthcheck `healthcheck_curl` on port 5000 (`:133-144`) |
+| `keystone-ssh` | `keystone_ssh` | `keystone` | `true` | `sshd -D` on `api_interface_address:8023` (`roles/keystone/templates/sshd_config.j2:1-2`, `group_vars/all/keystone.yml:86`). Shares the `keystone_fernet_tokens` volume (`:65`) |
+| `keystone-fernet` | `keystone_fernet` | `keystone` | `true` | Runs cron with the rotation crontab. Healthcheck `fernet-healthcheck.sh` = `fernet-node-sync.sh --check && fernet-push.sh --check` (`:159-170`; `roles/keystone/templates/fernet-healthcheck.sh.j2:6`). Shares the `keystone_fernet_tokens` volume (`:56`) |
 
 There is still no `keystone_token_provider`: `keystone.conf` sets `provider = fernet` unconditionally
 (`roles/keystone/templates/keystone.conf.j2:32`), and the ssh and fernet containers are always enabled. **Since 2025.1:**
@@ -646,14 +646,14 @@ Relevant globals (`ansible/group_vars/all.yml`):
 
 | Variable | Value | Line |
 |---|---|---|
-| `fernet_token_expiry` | 86400 | `:1113` |
-| `fernet_token_allow_expired_window` | 172800 | `:1115` |
-| `fernet_key_rotation_interval` | expiry + window = 259200 s (3 days) | `:1120` |
-| `keystone_internal_url` | `keystone_internal_fqdn \| kolla_url(internal_protocol, keystone_internal_port)`, i.e. `<internal_protocol>://<internal VIP>:5000` | `:1093,1096` |
-| `keystone_public_url` | `keystone_external_fqdn \| kolla_url(public_protocol, keystone_public_port)` | `:1097` |
-| `openstack_auth.auth_url` | `keystone_internal_url` | `:1126-1132` |
-| `multiple_regions_names` | `[openstack_region_name]` | `:809-810` |
-| `keystone_default_user_role` | `member` | `:1122` |
+| `fernet_token_expiry` | 86400 | `group_vars/all/keystone.yml:28` |
+| `fernet_token_allow_expired_window` | 172800 | `group_vars/all/keystone.yml:30` |
+| `fernet_key_rotation_interval` | expiry + window = 259200 s (3 days) | `group_vars/all/keystone.yml:35` |
+| `keystone_internal_url` | `keystone_internal_fqdn \| kolla_url(internal_protocol, keystone_internal_port)`, i.e. `<internal_protocol>://<internal VIP>:5000` | `group_vars/all/keystone.yml:8`, `group_vars/all/keystone.yml:11` |
+| `keystone_public_url` | `keystone_external_fqdn \| kolla_url(public_protocol, keystone_public_port)` | `group_vars/all/keystone.yml:12` |
+| `openstack_auth.auth_url` | `keystone_internal_url` | `group_vars/all/common.yml:297-303` |
+| `multiple_regions_names` | `[openstack_region_name]` | `group_vars/all/common.yml:322-323` |
+| `keystone_default_user_role` | `member` | `group_vars/all/keystone.yml:37` |
 
 ### 3.3 Task flow per `kolla_action`
 
@@ -710,10 +710,10 @@ Relevant globals (`ansible/group_vars/all.yml`):
 | Destination (`/etc/kolla/...`) | Source / merge order | Seen by the compare of | Lines |
 |---|---|---|---|
 | `<svc>/config.json` | `keystone.json.j2` / `keystone-ssh.json.j2` / `keystone-fernet.json.j2` | the same service (command and entries) | `:42-48` |
-| `keystone/keystone.conf`, `keystone-fernet/keystone.conf` | `merge_configs`: `roles/keystone/templates/keystone.conf.j2` + `/etc/kolla/config/global.conf` + `/etc/kolla/config/keystone.conf` + `/etc/kolla/config/keystone/<svc>.conf` + `/etc/kolla/config/keystone/<host>/keystone.conf` | `keystone` / `keystone-fernet` | `:50-65` |
-| `keystone/keystone-startup.sh` | template. Waits up to 36 x 5 s (**3 min**) for fernet key `0`, then `exec httpd/apache2` | `keystone` | `:67-75`; `roles/keystone/templates/keystone-startup.sh.j2:9-24` |
-| `keystone/domains/*` | Created only if `/etc/kolla/config/keystone/domains` exists on the controller. Every file in it is **templated** (Jinja) into `/etc/kolla/keystone/domains/`. `keystone.conf` gains `[identity] domain_specific_drivers_enabled = true, domain_config_dir = /etc/keystone/domains`. **Since 2025.1:** a file added once `keystone.conf` already has the domain settings is now seen as a change: `kolla_set_configs --check` finds the source file without its destination and exits 1 (kolla `docker/base/set_configs.py:178-182,233-255`), which the module reads as "changed" (`module_utils/kolla_docker_worker.py:169-172`), so `keystone` restarts instead of the 2024.1 failure of "Check keystone containers" | `keystone` | `:31-40,77-110`; `keystone.conf.j2:24-28`; `roles/keystone/templates/keystone.json.j2:25-31` |
-| `<keystone, keystone-fernet>/<policy file>` | First found in `/etc/kolla/config/keystone/` (`supported_policy_format_list`) | the same service | `:12-29,112-125` |
+| `keystone/keystone.conf`, `keystone-fernet/keystone.conf` | `merge_configs`: `roles/keystone/templates/keystone.conf.j2` + `/etc/kolla/config/global.conf` + `/etc/kolla/config/keystone.conf` + `/etc/kolla/config/keystone/<svc>.conf` + `/etc/kolla/config/keystone/<host>/keystone.conf` | `keystone` / `keystone-fernet` | `:59-74` |
+| `keystone/keystone-startup.sh` | template. Waits up to 36 x 5 s (**3 min**) for fernet key `0`, then `exec httpd/apache2` | `keystone` | `:76-84`; `roles/keystone/templates/keystone-startup.sh.j2:9-24` |
+| `keystone/domains/*` | Created only if `/etc/kolla/config/keystone/domains` exists on the controller. Every file in it is **templated** (Jinja) into `/etc/kolla/keystone/domains/`. `keystone.conf` gains `[identity] domain_specific_drivers_enabled = true, domain_config_dir = /etc/keystone/domains`. **Since 2025.1:** a file added once `keystone.conf` already has the domain settings is now seen as a change: `kolla_set_configs --check` finds the source file without its destination and exits 1 (kolla `docker/base/set_configs.py:178-182,233-255`), which the module reads as "changed" (`module_utils/kolla_docker_worker.py:169-172`), so `keystone` restarts instead of the 2024.1 failure of "Check keystone containers" | `keystone` | `:31-40, :77-110`; `keystone.conf.j2:24-28`; `roles/keystone/templates/keystone.json.j2:25-31` |
+| `<keystone, keystone-fernet>/<policy file>` | First found in `/etc/kolla/config/keystone/` (`supported_policy_format_list`) | the same service | `:12-29, :112-125` |
 | `keystone/wsgi-keystone.conf` | `with_first_found`: `/etc/kolla/config/keystone/<host>/wsgi-keystone.conf` -> `/etc/kolla/config/keystone/wsgi-keystone.conf` -> template. `processes = keystone_api_workers` = `openstack_service_workers` = min(vCPU, 5) (`roles/keystone/defaults/main.yml:210`, `group_vars/all/common.yml:325`) | `keystone` | `:127-139`; `roles/keystone/templates/wsgi-keystone.conf.j2:42` |
 | `keystone/keystone-paste.ini` | Only if `/etc/kolla/config/keystone/keystone-paste.ini` exists | `keystone` | `:141-161` |
 | (controller) cron generator | `python fernet_rotate_cron_generator.py -t <interval_s//60> -i <index in groups['keystone']> -n <len>`, `delegate_to: localhost`, per host | n/a (`changed_when: false`) | `:163-178` |
@@ -739,9 +739,9 @@ Relevant globals (`ansible/group_vars/all.yml`):
 | # | Name | Logic | Lines |
 |---|---|---|---|
 | 1 | Init keystone database upgrade | `init_upgrade_database` container, `KOLLA_UPGRADE`, `run_once`, only when `kolla_action == upgrade` and the host is `groups['keystone'][0]` | `:5-27` |
-| 2 | Restart keystone-ssh container | `recreate_or_restart_container`. All notified hosts in the batch **in parallel** | `:29-41` |
+| 2 | Restart keystone-ssh container | `recreate_or_restart_container`. All notified hosts in the batch **in parallel** | `group_vars/all/common.yml:8-20` |
 | 3 | Restart keystone-fernet container | same | `:43-55` |
-| 4 | Restart keystone container | same: **no rolling, no wait for port or health** | `:57-69` |
+| 4 | Restart keystone container | same: **no rolling, no wait for port or health** | `:66-78` |
 | 5 | Finish keystone database upgrade | `finish_upgrade_database`, `KOLLA_FINISH_UPGRADE`, `run_once`, `kolla_action == upgrade`. No host guard: it relies on being notified only on `groups['keystone'][-1]` (`upgrade.yml:29-32`) | `:71-92` |
 
 **Since 2025.1:** handlers 2 to 4 are notified by `service-check-containers` under the names it builds from the
@@ -859,7 +859,7 @@ All of these are `run_once` per batch, except the cron generator, which runs on 
 5. **The precheck validates the wrong variable (still present).** It asserts `fernet_token_expiry <= 604800`
    (`precheck.yml:44-61`). The generator, however, is fed `fernet_key_rotation_interval` (= expiry + 2 d by default,
    `config.yml:163-168`) and fails above 10080 min (`fernet_rotate_cron_generator.py:59-62`). The generator exits 0 with
-   `{"failed": true}` (`:31-36,116-117`), so the `command` task succeeds and **`set_fact cron_jobs` then errors on a
+   `{"failed": true}` (`:31-36, :116-117`), so the `command` task succeeds and **`set_fact cron_jobs` then errors on a
    missing key** outside check mode (`config.yml:175-178`). Any `fernet_token_expiry` above 5 days with the default
    window passes precheck but breaks deploy.
 6. **Under-rotation by design.** With 3 or more hosts and the 3-day default, only 2 hosts ever rotate. Rotations happen

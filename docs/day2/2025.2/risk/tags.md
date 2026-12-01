@@ -110,7 +110,7 @@ architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteym
 | Source | Example (evidence) | Inherited by |
 |---|---|---|
 | **Play-level tags** | loadbalancer play: `tags: [haproxy, keepalived, loadbalancer]` (`site.yml:141-144`); common play: `tags: [common]` (`site.yml:97-98`). All 10 plays of `nova.yml`, e.g. `tags: [nova, nova-cell, nova-cell-deploy, nova-cell-upgrade]` (`nova.yml:135-139`). Every play of `mariadb.yml` and `rabbitmq.yml` carries `mariadb` or `rabbitmq` (`mariadb.yml:12-13, :29-30, :47-48, :63-64, :79-80`; `rabbitmq.yml:12-13, :41-42, :60-61`) | every task of the play, including statically imported roles and the loadbalancer play's final `check-containers` include (`site.yml:340-345`) |
-| **Role-level tags** in `roles:` | `- { role: neutron, tags: neutron }` (`site.yml:710-711`). memcached has `tags: [memcache, memcached]` (`:428-429`); letsencrypt `tags: letsencrypt` (`:340-341`); the new valkey play `tags: valkey` (`:399-411`) | every task of the role. No role has a meta dependency (no role under `ansible/roles/` has a `meta/` directory), so nothing else is pulled in |
+| **Role-level tags** in `roles:` | `- { role: neutron, tags: neutron }` (`site.yml:710-711`). memcached has `tags: [memcache, memcached]` (`:449-450`); letsencrypt `tags: letsencrypt` (`:375-376`); the new valkey play `tags: valkey` (`:420-432`) | every task of the role. No role has a meta dependency (no role under `ansible/roles/` has a `meta/` directory), so nothing else is pulled in |
 | **Task-level tags on `include_role`** | loadbalancer block: `include_role: {name: nova, tasks_from: loadbalancer}` with `tags: [nova, nova-api]` (`site.yml:278-284`) | the include statement only; see [§2.3](#23-include_role--tags-always-inside-the-haproxy-play-code) |
 | **`tags: always`** | gather-facts and group_by plays (`gather-facts.yml:26, :62`, `site.yml:74`). `import_role: loadbalancer-config` in every one of the 38 `loadbalancer.yml` files; nova-cell's reaches it through `import_tasks: proxy_loadbalancer.yml` → looped `include_tasks: cell_proxy_loadbalancer.yml` → `import_role`, with `tags: always` at every level (`roles/nova-cell/tasks/loadbalancer.yml:56, :93, :130`; `proxy_loadbalancer.yml:19`; `cell_proxy_loadbalancer.yml:12`). `roles/opensearch/tasks/register.yml:7`. `rabbitmq-upgrade.yml:16` | runs regardless of `--tags`, unless the enclosing dynamic include is skipped |
 | **Tags inside roles** | `roles/nova/tasks/stop.yml:7` (`tags: nova`). `roles/service-rabbitmq/tasks/main.yml:44-45` (`tags: [service-rabbitmq]`). `roles/service-images-pull/tasks/main.yml:17-18`, `roles/rabbitmq/tasks/precheck.yml:162` (`rabbitmq-ha-precheck`), `roles/rabbitmq/tasks/version-check.yml:81` (`rabbitmq-version-check`). **Since 2025.1:** `roles/nova-cell/tasks/version-check.yml:73` (`nova-libvirt-version-check`) and `:116` (`nova-libvirt-script-check`). `roles/common/tasks/main.yml:2` carries no tag | – |
@@ -234,7 +234,7 @@ only nova-compute's `nova.conf` (`roles/nova-cell/tasks/config.yml:120-136`, sou
 its `compare_container` result is changed (`module_utils/kolla_container_worker.py:58-65`,
 `module_utils/kolla_docker_worker.py:146-181`, `library/kolla_container.py:421-422`). The other items on a compute host
 with the defaults (`enable_nova_libvirt_container` true for the default `kvm`, `enable_nova_ssh: yes`,
-`enable_nova_fake: no`; `group_vars/all.yml:945, :947, :980, :1253`) are `nova-libvirt` and `nova-ssh`
+`enable_nova_fake: no`; `group_vars/all/nova.yml:4, :6, :37, :14`) are `nova-libvirt` and `nova-ssh`
 (`roles/nova-cell/defaults/main.yml:5-23`), whose files did not change, so the handlers restart **`nova_compute`
 only**, on every compute host the run reaches. A scheduler-only override likewise restarts `nova_scheduler` only
 (`roles/nova/tasks/config.yml:56-69`), not `nova_api` as in 2024.1.
@@ -246,7 +246,7 @@ container restarts (to be confirmed by the community).
 
 With `kolla_serial` > 0, a `run_once` task runs once **per batch**, not once per play: each batch is a separate run of
 the play (ansible-core 2.19.15 `lib/ansible/executor/playbook_executor.py:183-191`), and `run_once` only ends the host
-loop inside that run (`lib/ansible/plugins/strategy/linear.py:178, :205-206`). This applies to bootstrap containers,
+loop inside that run (`lib/ansible/plugins/strategy/linear.py:180, :205-206`). This applies to bootstrap containers,
 Keystone registration, DB creation and the new nova-cell version check. It is not harmful for idempotent steps, but it
 multiplies the number of DB-sync containers and Keystone API calls ([fact sheet C, cross-cutting table][sheet-c-0]).
 **Since 2025.1:** only the commands that do not set `kolla_serial` themselves can be batched this way (`deploy`,
@@ -332,7 +332,7 @@ destination is a plain mismatch (`set_configs.py:180-182`), so `--check` exits 1
 
 "common" means the `common` role (fluentd/cron/kolla_toolbox config, `kolla.target`, container check, `kolla_logs`
 volume). It runs only in the common play (`site.yml:87-100`), on the `cron`, `fluentd`, `kolla-logs` and
-`kolla-toolbox` groups, which are all children of `common` (`inventory/multinode:49-54, :202-212`). No other row runs
+`kolla-toolbox` groups, which are all children of `common` (`inventory/multinode:49-54, :200-210`). No other row runs
 it. A tag that selects a loadbalancer include rewrites that service's frontend but, in 2025.2, does not restart
 `haproxy` ([§2.2](#22-handlers-ignore-tags-code)).
 
@@ -401,7 +401,7 @@ study](../reference/method-and-limits.md#limits-of-this-study)).
 | `baremetal` (`bootstrap-servers`) | `daemon.json`, `/etc/hosts`, packages, users | **yes** if `daemon.json` changes: the Docker restart (`state: restarted` unless `docker_systemd_reload`, default `false`, ansible-collection-kolla's `roles/docker/handlers/main.yml:10-15`, `roles/docker/defaults/main.yml:71`) stops every container, `nova_libvirt` and OVS included ([R14](risk-register.md#r14)) | yes on controllers | yes | no on a live host unless `daemon.json` is unchanged; use `--limit` | – |
 
 Validation: `--list-tags` lists only the tags it can see statically (ansible-core 2.19.15
-`lib/ansible/cli/playbook.py:201, :220-221`; [list-tags-site.txt](../reference/listings/list-tags-site.txt)); tags
+`lib/ansible/cli/playbook.py:199, :218-219`; [list-tags-site.txt](../reference/listings/list-tags-site.txt)); tags
 that occur only inside dynamically included files, such as `service-rabbitmq` (reached through `include_role:
 nova-cell, tasks_from: bootstrap`, `nova.yml:85-88`), do not appear. `--list-tasks` cannot show the tasks inside roles,
 because they come from dynamic includes ([§2.6](#26---list-tasks-is-not-usable-for-kolla-code)). Use `genconfig` plus

@@ -105,7 +105,7 @@ task files:
   - `nova-manage cell_v2 list_cells` (one-shot `nova_list_cells` container) and `discover_hosts` (through
     `kolla_container_engine exec -t nova_conductor`) on `control01` (`roles/nova-cell/tasks/discover_computes.yml:4-23`,
     `roles/nova-cell/tasks/get_cell_settings.yml:2-21`; `nova-conductor` → `nova` → `control`,
-    `inventory/multinode:99-100, :229-230`). A failure of this block stops every host of the play (`any_errors_fatal:
+    `inventory/multinode:99-100, :227-228`). A failure of this block stops every host of the play (`any_errors_fatal:
     true`, `roles/nova-cell/tasks/discover_computes.yml:23`);
   - `openstack compute service list` through `kolla_toolbox` on `control01`, retried up to 20 times every 10 s until
     the new compute's service is registered (`roles/nova-cell/tasks/wait_discover_computes.yml:8-43`, retries at
@@ -122,13 +122,13 @@ task files:
   the limit, so they do not run (`nova.yml:29-33, :67-71, :103-109, :152-156`).
 - **Run on compute004 but aimed at shared services:** the Neutron Keystone registration (`service-ks-register`) runs
   once, with no `delegate_to`, so through the `kolla_toolbox` of compute004 itself (`roles/neutron/tasks/deploy.yml:4`,
-  `roles/neutron/tasks/register.yml:2-8`, `roles/service-ks-register/tasks/main.yml:2-129`, `run_once` at `:129`).
+  `roles/neutron/tasks/register.yml:2-8`, `roles/service-ks-register/tasks/main.yml:2-129`, `run_once` at `:133`).
 - **Caveats:**
   - Existing hosts' `/etc/hosts` is not updated (`bootstrap-servers --limit`).
   - With `libvirt_tls: true` (hostname-based migration), the other computes' `/etc/hosts` lacks the new host until a
     full `bootstrap-servers` run, which carries its own Docker-restart risk ([R14](../risk/risk-register.md#r14)): the
     collection `docker` role still notifies `Restart docker` from its config tasks (collection
-    `roles/docker/tasks/config.yml:52-53, :147-148`, handler `roles/docker/handlers/main.yml:10-15`). The `podman`
+    `roles/docker/tasks/config.yml:52-53, :153-154`, handler `roles/docker/handlers/main.yml:10-15`). The `podman`
     role has no handlers (its role directory holds only `defaults/` and `tasks/`). [NOT AVAILABLE] Whether live
     migration to the new compute fails meanwhile ([fact sheet E
     §3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#3-etchosts-generation)).

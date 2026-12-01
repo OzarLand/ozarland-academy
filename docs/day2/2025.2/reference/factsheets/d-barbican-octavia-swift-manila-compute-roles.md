@@ -160,7 +160,7 @@ with no `kolla_action` guard any more.
 | Play | Lines | Hosts | Tags |
 |---|---|---|---|
 | loadbalancer include | `ansible/site.yml:292-296` | loadbalancer | `octavia` |
-| Apply role octavia | `ansible/site.yml:999-1014` | `octavia-api`, `octavia-health-manager`, `octavia-housekeeping`, `octavia-worker`, `&enable_octavia_True` | `octavia`; serial `kolla_serial` default `"0"` (`:987`) |
+| Apply role octavia | `ansible/site.yml:999-1014` | `octavia-api`, `octavia-health-manager`, `octavia-housekeeping`, `octavia-worker`, `&enable_octavia_True` | `octavia`; serial `kolla_serial` default `"0"` (`:1007`) |
 
 Default inventory: all five groups (`octavia-api`, `octavia-driver-agent`, `octavia-health-manager`,
 `octavia-housekeeping`, `octavia-worker`) are children of `octavia`, which is `control`
@@ -170,8 +170,8 @@ inventory its hosts are the same control hosts.
 ### 2.2 Services (`ansible/roles/octavia/defaults/main.yml:2-57`)
 
 `octavia_api` (haproxy `octavia_api`/`octavia_api_external` on port 9876, with `listen_port`, `tls_backend` and, on the
-external entry, `external_fqdn` and `octavia_api_public_port`, `:11-26`), `octavia_driver_agent`
-(`enabled: enable_octavia_driver_agent`, `:27-33`; default: only with `neutron_plugin_agent: ovn`,
+external entry, `external_fqdn` and `octavia_api_public_port`, `:12-27`), `octavia_driver_agent`
+(`enabled: enable_octavia_driver_agent`, `:28-34`; default: only with `neutron_plugin_agent: ovn`,
 `ansible/group_vars/all/octavia.yml:3`), `octavia_health_manager`, `octavia_housekeeping`, `octavia_worker`. The other four
 have `enabled: true`, and none has privileged or special flags. **Since 2025.1:** `/dev/shm` is always mounted into all five; in 2024.1 it came only with
 `om_enable_queue_manager` (`defaults/main.yml:199,207,214,222,229`).
@@ -271,7 +271,7 @@ The template consumes the IDs:
 - `controller_ip_port_list` loops over **all** `groups['octavia-health-manager']` using
   `'octavia_network' | kolla_address(host)` (`octavia.conf.j2:82`). This needs facts for every HM host.
 - `octavia_network_interface` defaults to `api_interface`, or to `o-hm0` when `octavia_network_type: tenant`
-  (`ansible/group_vars/all/octavia.yml:22`; `octavia_network_type: "provider"` by default, `:1419`), and the address comes from
+  (`ansible/group_vars/all/octavia.yml:22`; `octavia_network_type: "provider"` by default, `ansible/group_vars/all/octavia.yml:20`), and the address comes from
   `'octavia_network' | kolla_address` (`group_vars/all/octavia.yml:24`). `kolla_address` raises `FilterError` if the interface or address
   family is missing on the host (`kolla_ansible/kolla_address.py:110-123,155-160`). The `[health_manager]` section is
   rendered into octavia.conf for **all services**, so **every octavia host (api, worker and housekeeping too) must have
@@ -295,10 +295,10 @@ The template consumes the IDs:
 
 ### 2.7 Other dependencies
 
-MariaDB (`octavia.conf.j2:41-45`, plus the persistence DB at `:185`), RabbitMQ rpc (`:10`), notify (`:123-130`; driver
+MariaDB (`octavia.conf.j2:41-45`, plus the persistence DB at `:185`), RabbitMQ rpc (`:10`), notify (`:144-151`; driver
 `messagingv2` with topic `notifications` when `enable_ceilometer`, else `noop`, `defaults/main.yml:283-287`) and,
 **changed in 2025.1**, quorum and transient quorum queues always on, with stream fanout behind
-`om_enable_rabbitmq_stream_fanout` (`octavia.conf.j2:132-147`). Memcached ×2 loops (`:59,76`), keystone (`:47-76`,
+`om_enable_rabbitmq_stream_fanout` (`octavia.conf.j2:132-147`). Memcached ×2 loops (`:59, :76`), keystone (`:47-76`,
 `www_authenticate_uri = keystone_public_url` at `:63`), glance, neutron (`valid_interfaces = internal`, `:159-162`) and
 nova via internal endpoints (`:154-167`), and Valkey or Redis with the jobboard (`:168-186`). With
 `neutron_plugin_agent: ovn`, the OVN NB connection and, **changed in 2025.1**, the SB connection that bypasses any OVN
@@ -338,7 +338,7 @@ What this leaves on a cloud upgraded from 2024.1, all listed on the [Swift compo
 | Play | Lines | Hosts | Tags |
 |---|---|---|---|
 | loadbalancer include | `ansible/site.yml:244-248` | loadbalancer | `manila` |
-| **Apply role neutron** | `ansible/site.yml:689-711` | includes **`manila-share`** (`:682`) and `compute` (`:681`) | `neutron` |
+| **Apply role neutron** | `ansible/site.yml:689-711` | includes **`manila-share`** (`:702`) and `compute` (`:701`) | `neutron` |
 | Apply role manila | `ansible/site.yml:804-819` | `manila-api`, `manila-data`, `manila-share`, `manila-scheduler`, `&enable_manila_True` | `manila` |
 
 Default inventory: `manila-share` is a child of **`network`** (`ansible/inventory/multinode:329-330`). The other groups

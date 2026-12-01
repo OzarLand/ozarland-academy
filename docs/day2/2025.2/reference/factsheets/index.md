@@ -131,7 +131,7 @@ written. Re-read in kolla `21.3.0` [CODE]:
   domain is absent (kolla `docker/heat/heat-api/extend_start.sh:5-17`). These three files are identical to 2024.1.
   Horizon runs `collectstatic` only when its settings hash is missing or differs, a dashboard plugin is added or
   removed, or `FORCE_GENERATE=yes` (kolla `docker/horizon/extend_start.sh:32-46,203-248`). **Since 2025.1:** the
-  hash now also covers `/etc/openstack-dashboard/themes` (`:213`), and `compress` runs once instead of being
+  hash now also covers `/etc/openstack-dashboard/themes` (`:205`), and `compress` runs once instead of being
   retried up to five times (`:246`) ([Kolla images §5.2](../../concepts/kolla-images.md#52-horizon-static-assets));
 - sheet D: the swift images are not deployed by 2025.2 kolla-ansible, whose swift role is removed (see
   [sheet D §3](d-barbican-octavia-swift-manila-compute-roles.md#3-swift)). Config files are still copied into a

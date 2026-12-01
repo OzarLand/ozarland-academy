@@ -52,7 +52,7 @@ kolla-ansible upgrade -i multinode -t nova --limit 'compute[0:19]'   # split by 
   (`module_utils/kolla_docker_worker.py:71-79`), and `start_container` and `recreate_or_restart_container` pull only
   when it is missing (`:364-369, :376-378`). With Podman, `check_image` asks the engine for the local image of that
   name, and both paths go through `ensure_image`, which pulls only an absent image
-  (`module_utils/kolla_podman_worker.py:263-276, :618-619, :628-629, :789-791`).
+  (`module_utils/kolla_podman_worker.py:263-276, :618-619, :628-629, :793-795`).
 - **Since 2025.1:** the common play no longer pulls anything at its config step: the 2024.1 `ensure_image` on the
   fluentd image is gone (`roles/common/tasks/config.yml` has no `kolla_container` task; it now installs
   `kolla.target`, `:54-58`). In `deploy`, `reconfigure` and `upgrade`, the RabbitMQ version check still starts a
@@ -126,7 +126,7 @@ stop goes through the container's systemd unit `kolla-<name>-container.service`,
 Docker the unit is used when it exists, `docker stop` with the same timeout otherwise
 (`module_utils/kolla_docker_worker.py:426-442`); with Podman the worker writes the unit if needed and always stops
 through it, except for one-shot containers (`module_utils/kolla_podman_worker.py:677-695`). `graceful_timeout` comes
-from `docker_graceful_timeout: 60` (`group_vars/all.yml:148, :160`).
+from `docker_graceful_timeout: 60` (`group_vars/all/common.yml:55, :67`).
 
 **Since 2025.1:** the unit template adds `PartOf=kolla.target`, and `compare_container` compares the whole unit
 file (`module_utils/kolla_systemd_worker.py:20-40, :155-168`). A container recreated from a new image gets the new

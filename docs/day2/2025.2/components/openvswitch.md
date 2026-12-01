@@ -166,7 +166,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: the OVS images have no one-shot
   branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in kolla `docker/openvswitch/*`, grep).
 - [F13](../reference/findings.md#f13), "The Nova deploy order" still puts nova-compute before OVS and the Neutron
-  agents on new computes (`site.yml:687` imports `nova.yml` before the openvswitch play at `:605`) [CODE]; [NOT
+  agents on new computes (`site.yml:687` imports `nova.yml` before the openvswitch play at `:625`) [CODE]; [NOT
   AVAILABLE] whether instances can be scheduled on such a compute before the later plays finish.
 - [fact sheet A §6.8](../reference/factsheets/a-infra-lb-ovn.md#68-operationally-notable), "Operationally notable" for
   the `ovs-dpdk` role (no fact sheet covers `openvswitch`): a restart of `ovsdpdk_db` notifies, among others, `Restart

@@ -118,7 +118,7 @@ nova, and glance before cinder. Still holds in 2025.2 (`ansible/site.yml:131,563
 
 | key | container | group / mapping | enabled | flags |
 |---|---|---|---|---|
-| glance-api | `glance_api` | `group: glance-api`, **`host_in_groups: inventory_hostname in glance_api_hosts`** (`defaults/main.yml:6`) | `true` | `privileged: enable_cinder and (enable_cinder_backend_iscsi or cinder_backend_ceph)` (`:10`); `environment: glance_api_container_proxy` = `container_proxy` (`:9`, `:219`). This is the only service in scope that receives http(s)_proxy. Volumes (`:197-207`): `glance_file_datadir_volume:/var/lib/glance/` (default named volume `glance`), **`/dev/shm` always** (changed in 2025.1, `:204`), and **`iscsi_info:/etc/iscsi` plus `/dev:/dev` when cinder iSCSI is enabled** (`:206-207`). |
+| glance-api | `glance_api` | `group: glance-api`, **`host_in_groups: inventory_hostname in glance_api_hosts`** (`defaults/main.yml:6`) | `true` | `privileged: enable_cinder and (enable_cinder_backend_iscsi or cinder_backend_ceph)` (`:10`); `environment: glance_api_container_proxy` = `container_proxy` (`:9`, `:222`). This is the only service in scope that receives http(s)_proxy. Volumes (`:197-207`): `glance_file_datadir_volume:/var/lib/glance/` (default named volume `glance`), **`/dev/shm` always** (changed in 2025.1, `:204`), and **`iscsi_info:/etc/iscsi` plus `/dev:/dev` when cinder iSCSI is enabled** (`:209-210`). |
 | glance-tls-proxy | `glance_tls_proxy` | same `host_in_groups` (`defaults/main.yml:41`) | `glance_enable_tls_backend` (= `kolla_enable_tls_backend`, `group_vars/all/glance.yml:19`) | HAProxy image (`<prefix>haproxy`, `defaults/main.yml:164`; changed in 2025.1, image names take `docker_image_name_prefix`). It listens on `api_interface_address:9292` with TLS and forwards to glance-api on `127.0.0.1`, port 9292 (`templates/glance-tls-proxy.cfg.j2:44-49`; glance-api `bind_host = 127.0.0.1` when TLS, `templates/glance-api.conf.j2:9-13`). It runs `nbthread {{ glance_tls_proxy_threads }}` (`defaults/main.yml:283`; `templates/glance-tls-proxy.cfg.j2:9`). |
 
 **Critical mapping rule:**
@@ -255,7 +255,7 @@ reconfigure only adds registration, DB/user creation and the dev-mode clone (`de
   global `s3_url`, `s3_bucket`, `s3_access_key`, `s3_secret_key` (`glance-api.conf.j2:75-81`;
   `defaults/main.yml:149-152`; `group_vars/all/s3.yml:4-7`).
 - **Barbican** (`glance-api.conf.j2:131-136`), **osprofiler** (`:132-138`), **VMware** (`:83-90`), and
-  `[cors] allowed_origin = {{ horizon_public_endpoint }}` (`:147-148`).
+  `[cors] allowed_origin = {{ horizon_public_endpoint }}` (`:138-139`).
 - Cinder iSCSI flag toggles glance-api `/dev` and `iscsi_info`, and cinder iSCSI or `cinder_backend_ceph` toggles
   `privileged` (`defaults/main.yml:10,209-210`). How glance uses these mounts is NOT AVAILABLE.
 
@@ -291,11 +291,11 @@ reconfigure only adds registration, DB/user creation and the dev-mode clone (`de
 5. **Rolling upgrade** (`ansible/roles/glance/tasks/rolling_upgrade.yml`), unchanged in 2025.1 apart from the restart
    decision:
    - Sequence: config on host[0] (`rolling_upgrade.yml:7-8`) → **stop glance-api on host[0]** (`:10-11`,
-     `stop_service.yml`) → enable log_bin (`:13-28`) → `GLANCE_DB_EXPAND` (`:30-49`) → `GLANCE_DB_MIGRATE`, which
-     notifies restart (`:51-73`) → config on the other hosts (`:75-76`) → check-containers (`:78`) → **flush
+     `stop_service.yml`) → enable log_bin (`:13-28`) → `GLANCE_DB_EXPAND` (`:31-50`) → `GLANCE_DB_MIGRATE`, which
+     notifies restart (`:52-74`) → config on the other hosts (`:76-77`) → check-containers (`:79`) → **flush
      handlers**, so all glance-api containers restart in the same handler run (`:80-81`) → `GLANCE_DB_CONTRACT`
      (`:83-102`) → disable log_bin (`:104-119`).
-   - The `glance_upgrading` fact (`:2-4`, `:121-123`) is set but never read anywhere (dead code;
+   - The `glance_upgrading` fact (`:2-4`, `:123-125`) is set but never read anywhere (dead code;
      `grep -rn glance_upgrading ansible/` finds only this file).
    - **Since 2025.1:** `upgrade` always runs with `kolla_serial=0` ([F19](../findings.md#f19)), so the 2024.1
      risk of a contract at the end of batch 1 no longer arises from the CLI. Each run_once step (`:25-26`, `:48-49`,
@@ -449,10 +449,10 @@ placement container, and a change of it restarts placement-api through the conta
 
 | key | container | group | enabled | flags / host volumes |
 |---|---|---|---|---|
-| cinder-api | `cinder_api` | cinder-api | true | **Since 2025.1:** uWSGI on 8776 by default (`wsgi` key at `defaults/main.yml:11`; `cinder_wsgi_provider: "uwsgi"`, `:387`); HAProxy internal and external with `option httpchk` (`:12-31`); `/dev/shm` always (`:173`) |
+| cinder-api | `cinder_api` | cinder-api | true | **Since 2025.1:** uWSGI on 8776 by default (`wsgi` key at `defaults/main.yml:11`; `cinder_wsgi_provider: "uwsgi"`, `:383`); HAProxy internal and external with `option httpchk` (`:12-31`); `/dev/shm` always (`:173`) |
 | cinder-scheduler | `cinder_scheduler` | cinder-scheduler | true | `/dev/shm` always (`defaults/main.yml:194`) |
-| cinder-volume | `cinder_volume` | cinder-volume | true | **`privileged: True`, `ipc_mode: host`** (`defaults/main.yml:45-46`), `tmpfs` for `/var/lib/cinder/conversion` only if `cinder_enable_conversion_tmpfs` (default false, `:47,212-216`). Volumes (`:193-202`, plus `run_default_volumes_<engine>`, empty for Docker, `:48`): **`/dev/:/dev/`, `/lib/modules:ro`, `/run:/run:shared`** (`:shared` only with Docker), `cinder:/var/lib/cinder`, **`iscsi_info:/etc/iscsi`** (if `enable_iscsid`), **`target_config:/etc/target`** (LVM and `lioadm`). |
-| cinder-backup | `cinder_backup` | cinder-backup | `enable_cinder_backup` | **`privileged: True`** and, **new in 2025.1, `ipc_mode: host`** (`defaults/main.yml:56-57`). Volumes (`:175-183`, plus `run_default_volumes_<engine>`, `:58`): `/dev/`, `/lib/modules`, `/run` (`:shared` with Docker), `cinder:/var/lib/cinder`, `iscsi_info`. |
+| cinder-volume | `cinder_volume` | cinder-volume | true | **`privileged: True`, `ipc_mode: host`** (`defaults/main.yml:45-46`), `tmpfs` for `/var/lib/cinder/conversion` only if `cinder_enable_conversion_tmpfs` (default false, `:47, :215-219`). Volumes (`:196-205`, plus `run_default_volumes_<engine>`, empty for Docker, `:48`): **`/dev/:/dev/`, `/lib/modules:ro`, `/run:/run:shared`** (`:shared` only with Docker), `cinder:/var/lib/cinder`, **`iscsi_info:/etc/iscsi`** (if `enable_iscsid`), **`target_config:/etc/target`** (LVM and `lioadm`). |
+| cinder-backup | `cinder_backup` | cinder-backup | `enable_cinder_backup` | **`privileged: True`** and, **new in 2025.1, `ipc_mode: host`** (`defaults/main.yml:56-57`). Volumes (`:178-186`, plus `run_default_volumes_<engine>`, `:58`): `/dev/`, `/lib/modules`, `/run` (`:shared` with Docker), `cinder:/var/lib/cinder`, `iscsi_info`. |
 
 Related: `cinder_target_helper` is `lioadm` on RedHat and `tgtadm` otherwise (`group_vars/all/cinder.yml:21`). With `tgtadm` the targets
 are served by a **separate `tgtd` container** from the `iscsi` role, which also deploys `iscsid` on `compute`,
@@ -467,7 +467,7 @@ are served by a **separate `tgtd` container** from the `iscsi` role, which also 
 | upgrade | `config.yml` **only on `groups['cinder-api'][0]`** (`upgrade.yml:4-5`) → `bootstrap_service.yml` (db sync, new image, old services still running) (`:7`) → `config.yml` on all (`:9`) → `check-containers.yml` (`:11`) → flush, so **every cinder container that the check reports changed restarts in this flush**; with the new image that is every container on every host, cinder-volume and cinder-backup included; on upgrade a handler then pauses `cinder_rpc_version_startup_delay` (30 s) once (`:13-14`; `handlers/main.yml:71-81`; `defaults/main.yml:240`) → **`reload.yml`: `restart_container` of every enabled cinder container on the host again, "to remove RPC version pin"** (`upgrade.yml:16`; `ansible/roles/cinder/tasks/reload.yml:2-10`) → `KOLLA_OSM` online migrations (`upgrade.yml:18-36`). **Since 2025.1:** the 2024.1 `service-ks-register` step for the user's `service` role is gone. No `register.yml`, so services and endpoints are not refreshed: the new `block-storage` service appears only at the next deploy/reconfigure ([§3.6](#36-bootstrap)). `upgrade` always runs with `kolla_serial=0` ([F19](../findings.md#f19)). |
 | deploy-containers | check-containers |
 | pull / stop | helpers |
-| precheck | groups; API port free; **at least one backend enabled** unless `skip_cinder_backend_check` (`ansible/roles/cinder/tasks/precheck.yml:29-46`); **`vgs cinder-volumes`** on cinder-volume hosts if LVM (`:48-58`); **new in 2025.1:** a coordination backend is required when `cinder_backend_ceph` is on and `cinder-volume` has more than one host, unless `skip_cinder_backend_check` (`:60-68`); an assert on the four `cinder_backup_s3_*` variables when `cinder_backup_driver == "s3"` (`:70-80`); **new in 2025.1:** an assert on the Lightbits variables (`:82-90`), and the two `cinder_cluster_name` checks: set with more than one `cinder-volume` host, empty with one, both skipped by `cinder_cluster_skip_precheck` (`:92-115`; `defaults/main.yml:377-378`). |
+| precheck | groups; API port free; **at least one backend enabled** unless `skip_cinder_backend_check` (`ansible/roles/cinder/tasks/precheck.yml:29-46`); **`vgs cinder-volumes`** on cinder-volume hosts if LVM (`:46-56`); **new in 2025.1:** a coordination backend is required when `cinder_backend_ceph` is on and `cinder-volume` has more than one host, unless `skip_cinder_backend_check` (`:58-66`); an assert on the four `cinder_backup_s3_*` variables when `cinder_backup_driver == "s3"` (`:68-78`); **new in 2025.1:** an assert on the Lightbits variables (`:80-88`), and the two `cinder_cluster_name` checks: set with more than one `cinder-volume` host, empty with one, both skipped by `cinder_cluster_skip_precheck` (`:90-113`; `defaults/main.yml:377-378`). |
 | check | **new in 2025.1:** `service-check` (`ansible/roles/cinder/tasks/check.yml:2-4`) |
 | config | `config.yml` |
 

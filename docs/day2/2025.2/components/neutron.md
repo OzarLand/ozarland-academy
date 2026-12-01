@@ -43,7 +43,7 @@ tagged `common` (`site.yml:87-100`).
 - **Agent wrappers, new and off by default:** with `neutron_agents_wrappers: "yes"` (default `"no"`,
   `roles/neutron/defaults/main.yml:709`) the DHCP and L3 agents run dnsmasq, haproxy, keepalived and radvd in child
   containers through the container engine socket, with `pid_mode: host` and `cgroupns_mode: host`
-  (`roles/neutron/defaults/main.yml:54-90`, `:483-507`; kolla `docker/neutron/neutron-l3-agent/extend_start.sh:31-37`),
+  (`roles/neutron/defaults/main.yml:54-90`, `:529-553`; kolla `docker/neutron/neutron-l3-agent/extend_start.sh:31-37`),
   and the L3 wrapper skips `neutron-netns-cleanup` (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`).
 - **ML2/OVN:** neutron-server keeps talking to the SB cluster (`ovn_sb_connection_no_relay`,
   `roles/neutron/templates/ml2_conf.ini.j2:40`), while the OVN metadata and OVN agents follow the new SB relays
@@ -140,7 +140,7 @@ check around a run and what stays open; the service card follows them.
   The kernel-module step now covers L3 and Open vSwitch agent hosts only (`roles/neutron/tasks/config-host.yml:2-13`)
   [CODE].
 - **FWaaS and TaaS, still hold in 2025.2:** `enable_neutron_fwaas` and `enable_neutron_taas` (both default `no`,
-  `group_vars/all.yml:932, :940`) add `fwaas_driver.ini` (neutron-server and L3 agents) and `neutron_taas.conf`
+  `group_vars/all/neutron.yml:8, :16`) add `fwaas_driver.ini` (neutron-server and L3 agents) and `neutron_taas.conf`
   (neutron-server and the Open vSwitch agents, so every compute) (`roles/neutron/tasks/config.yml:248-264`,
   `roles/neutron/tasks/config.yml:375-392`), a service plugin in `neutron.conf` (`roles/neutron/defaults/main.yml:781-811`,
   `roles/neutron/templates/neutron.conf.j2:36`) and a subproject that `bootstrap_neutron` migrates
@@ -184,7 +184,7 @@ check around a run and what stays open; the service card follows them.
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: neutron-server's `KOLLA_BOOTSTRAP`
   and `KOLLA_UPGRADE` branches both migrate `neutron`, then each subproject passed in `NEUTRON_BOOTSTRAP_SERVICES` /
   `NEUTRON_ROLLING_UPGRADE_SERVICES`, which are the same enabled-subproject list (kolla
-  `docker/neutron/neutron-server/extend_start.sh:5-34`; `roles/neutron/defaults/main.yml:702, :708`); the kolla images
+  `docker/neutron/neutron-server/extend_start.sh:5-34`; `roles/neutron/defaults/main.yml:763, :769`); the kolla images
   install `tap-as-a-service` in neutron-base and carry a `neutron-fwaas` plugin source (kolla
   `docker/neutron/neutron-base/Dockerfile.j2:63-67`, kolla `kolla/common/sources.py:217-220`); whether a given built image
   contains them is [NOT AVAILABLE]. Agent, OVS and OVN images have no one-shot branch.
@@ -211,10 +211,10 @@ check around a run and what stays open; the service card follows them.
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files; `neutron.conf`,
   with the transport URLs and the memcached list, is rendered for the Open vSwitch agent too
-  (`roles/neutron/templates/neutron.conf.j2:56, :121, :124`, `roles/neutron/tasks/config.yml:73-104`) [CODE].
+  (`roles/neutron/templates/neutron.conf.j2:44, :100, :103`, `roles/neutron/tasks/config.yml:73-104`) [CODE].
 - [F8](../reference/findings.md#f8), "`--limit` does not confine actions": with `deploy --limit` set to a compute host,
   `control01` runs the Neutron DB create/grant and the `bootstrap_neutron` container
-  (`roles/neutron/tasks/bootstrap.yml:13-14, :33-34`, `roles/neutron/tasks/bootstrap_service.yml:20-21`) [CODE].
+  (`roles/neutron/tasks/bootstrap.yml:14-15, :35-36`, `roles/neutron/tasks/bootstrap_service.yml:20-21`) [CODE].
 - [F11](../reference/findings.md#f11), "The `openvswitch_agent.ini` merge": **no longer applies**. The merge reads only
   `openvswitch_agent.ini.j2` and the `neutron/openvswitch_agent.ini` overrides, and `ml2_conf.ini` is rendered only for
   neutron-server and neutron-infoblox-ipam-agent (`roles/neutron/tasks/config.yml:134-164`) [CODE].
@@ -230,7 +230,7 @@ check around a run and what stays open; the service card follows them.
   [CODE].
 - [Component dependencies §4](dependencies.md#4-networking-components-ml2ovs-default-ml2ovn-optional), "Runtime
   facts" [CODE]: the L3 agent wrapper runs a namespace cleanup on start (unless the agent wrappers are on);
-  `/run/netns` is shared with the host (`roles/neutron/defaults/main.yml:534`, `:501`, `:543`).
+  `/run/netns` is shared with the host (`roles/neutron/defaults/main.yml:534`, `:547`, `:589`).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 8 and 12: the contract-step traps of the
   Neutron upgrade [CODE]; the L3 agent wrapper does not `exec` the agent, and [NOT AVAILABLE] whether SIGTERM then
   reaches only bash, so that the agent is killed without a graceful shutdown.

@@ -95,7 +95,7 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 | ansible-collection-kolla (`openstack.kolla`, `galaxy.yml:2-3`) | Separate repository, roles only (no modules or plugins): `apparmor_libvirt`, `baremetal`, `docker`, `docker_sdk`, `etc_hosts`, `kolla_user`, `packages`, `podman`, `podman_sdk` | Holds the host-bootstrap code. kolla-ansible references it in one place: `kolla-host.yml:13` (`role: openstack.kolla.baremetal`). `baremetal` imports `etc_hosts`, `packages`, `openstack.kolla.{{ container_engine }}`, `kolla_user`, `openstack.kolla.{{ container_engine }}_sdk` and `apparmor_libvirt`, with `container_engine` defaulting to `kolla_container_engine` or `docker` (ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-3`, `install.yml:34-38`, `post-install.yml:2-19`, `defaults/main.yml:37`) |
 | `site.yml` | The main playbook (71 plays once `gather-facts.yml`, `mariadb.yml`, `rabbitmq.yml` and `nova.yml` are expanded: 51 + 2 + 5 + 3 + 10) | Every `deploy`, `reconfigure`, `upgrade`, `pull`, `stop`, `prechecks`, `check`, `genconfig`, `validate-config`, `deploy-containers` run goes through it |
 | `gather-facts.yml` | Imported first by `site.yml` (`site.yml:2`) and by `kolla-host.yml` (`kolla-host.yml:2`) | Fact gathering, including the special `--limit` path (see [Compute scaling](compute-scaling-and-performance.md)) |
-| `mariadb.yml`, `rabbitmq.yml` | Imported by `site.yml:436` and `:483` | MariaDB in 5 plays, RabbitMQ in 3 plays; the restart plays use `serial: "33%"` (`mariadb.yml:24, :42`; `rabbitmq.yml:36`) |
+| `mariadb.yml`, `rabbitmq.yml` | Imported by `site.yml:436` and `:518` | MariaDB in 5 plays, RabbitMQ in 3 plays; the restart plays use `serial: "33%"` (`mariadb.yml:24, :42`; `rabbitmq.yml:36`) |
 | `nova.yml` | Imported by `site.yml:687` | Nova is split into 10 plays (see [Nova deep dive](../components/nova-deep-dive.md)) |
 | `kolla-host.yml` | `bootstrap-servers`: `gather-facts.yml`, then one play on `baremetal` with `serial: kolla_serial` applying `openstack.kolla.baremetal` (`kolla-host.yml:1-14`) | Installs the container engine and changes the host OS. Can restart or reload the Docker daemon (ansible-collection-kolla `roles/docker/handlers/main.yml:10-15`) |
 | `destroy.yml`, `prune-images.yml`, `mariadb_backup.yml`, `mariadb_recovery.yml`, `post-deploy.yml`, `certificates.yml`, `octavia-certificates.yml`, `bifrost.yml`, `nova-libvirt-cleanup.yml`, `rabbitmq-reset-state.yml`, `rabbitmq-upgrade.yml`, and, new in 2025.1, `migrate-container-engine.yml` and `migrate-valkey.yml` | Single-purpose playbooks. `rabbitmq-upgrade.yml` is still shipped, but no CLI command runs it any more (`setup.cfg:50-77`) | See [Operations](../operations/index.md) |
@@ -209,7 +209,7 @@ Consequences [CODE]:
 
 `globals.yml`, `passwords.yml` and the `globals.d/` files are passed with `-e @file`. That is **extra-vars, the
 highest precedence in Ansible**: ansible-core merges role defaults first, group vars and host vars later, and
-extra-vars last (ansible-core 2.19.15 `lib/ansible/vars/manager.py:204-224, :288-306, :418-419`). Consequences
+extra-vars last (ansible-core 2.19.15 `lib/ansible/vars/manager.py:202-222, :268-286, :404-405`). Consequences
 [CODE]:
 
 - A value in `globals.yml` cannot be overridden per host or per group in the inventory. Per-host variation
@@ -248,7 +248,7 @@ Facts about the structure [CODE, `site.yml`]:
 1. **One play per service, in a fixed order.** There is no dependency resolver. The deployment order *is* the order of
    plays in `site.yml` (see [Execution flow](deployment-execution-flow.md)). **Since 2025.1:** the
    `openvswitch`, `ovs-dpdk`, `ovn-controller` and `ovn-db` plays now run *before* `nova.yml` (`site.yml:625-685`,
-   import at `:667`), and `neutron` follows `nova.yml` (`:669-691`); in 2024.1 the four network plays came after
+   import at `:667`), and `neutron` follows `nova.yml` (`:689-711`); in 2024.1 the four network plays came after
    Nova. The `swift` play is gone and a `valkey` play follows `redis` (`site.yml:420-432`).
 
    The loadbalancer play (`site.yml:131-348`) runs *before* the services it fronts and configures all of their
@@ -281,7 +281,7 @@ Facts about the structure [CODE, `site.yml`]:
      effect on cyborg. Still present in 2025.2.
    - **`max_fail_percentage` on every play.** Every play of `site.yml` (and those of `mariadb.yml`, `rabbitmq.yml`,
      `nova.yml` and `kolla-host.yml`) sets `max_fail_percentage` to
-     `<name>_max_fail_percentage | default(kolla_max_fail_percentage) | default(100)` (e.g. `site.yml:10-13, :96-99`;
+     `<name>_max_fail_percentage | default(kolla_max_fail_percentage) | default(100)` (e.g. `site.yml:10-13, :93-96`;
      `kolla-host.yml:8-11`). Neither variable is defined under `ansible/` (`kolla_max_fail_percentage` is only a
      commented example, `etc/kolla/globals.yml:31`), so the value is 100. ansible-core stops a batch only when the
      share of failed hosts is *greater than* the percentage (ansible-core 2.19.15
@@ -291,14 +291,14 @@ Facts about the structure [CODE, `site.yml`]:
    - **Tag placement varies:**
      - Most plays tag the *role*, e.g. `roles: - { role: kuryr, tags: kuryr }`.
      - The `common` and loadbalancer plays, the `mariadb.yml` and `rabbitmq.yml` plays and all `nova.yml` plays put
-       tags at *play* level (`site.yml:100-101, :115-118`; `mariadb.yml:12-13`; `nova.yml:34-38`).
+       tags at *play* level (`site.yml:97-98, :141-144`; `mariadb.yml:12-13`; `nova.yml:34-38`).
      - `memcached` has two tags, `[memcache, memcached]` (`site.yml:449-450`); `ovn-controller` and `ovn-db` share
-       `ovn` (`site.yml:646-647, :662-663`).
+       `ovn` (`site.yml:666-667, :682-683`).
      - The `prechecks` play has no tag at all (`site.yml:76-85`), and the new `valkey` play tags its role `valkey`.
 4. **`common` is a play, not a dependency.** No role has a `meta/` directory, so nothing pulls `common` in. It runs in
    its own play, `Apply role common`, on the hosts of `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`
    (`site.yml:87-100`), which in the example inventories are children of `common` = control, network, compute,
-   storage, monitoring (`inventory/multinode:49-54, :202-212`)
+   storage, monitoring (`inventory/multinode:49-54, :200-210`)
    ([§5.1](#51-the-common-role-and-the-common_run-guard)).
 
 The complete table of plays (hosts, tags, serial) is generated from the source in [Generated inventory
@@ -379,7 +379,7 @@ differences between `deploy` and `reconfigure` are:
   Neutron's DB-sync container (`bootstrap_neutron`) is imported without any condition
   (`roles/neutron/tasks/bootstrap.yml:40`), so it runs on every `deploy` and `reconfigure`;
   `neutron_enable_rolling_upgrade` (`roles/neutron/defaults/main.yml:768`) is read only by
-  `roles/neutron/tasks/upgrade.yml:5, :8`. Nova's bootstrap plays run on both `deploy` and `reconfigure`
+  `roles/neutron/tasks/upgrade.yml:22, :25`. Nova's bootstrap plays run on both `deploy` and `reconfigure`
   (`nova.yml:49-55, :85-91`).
 
 ### 4.3 The config → check → handler pattern
@@ -596,7 +596,7 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
 
 - **`start_container`** pulls the image **only if it is absent locally** (Docker
   `module_utils/kolla_docker_worker.py:377-378`, where `check_image` looks for the exact `repository:tag` among the
-  local images, `:71-79`; Podman `ensure_image`, `kolla_podman_worker.py:629, :789-791`). A rebuilt image pushed
+  local images, `:71-79`; Podman `ensure_image`, `kolla_podman_worker.py:629, :793-795`). A rebuilt image pushed
   under the same tag is therefore *not* fetched by `deploy` or `reconfigure`. It takes an explicit `pull`
   (`kolla-ansible pull`) to download it, after which `compare_image` sees a new image ID and recreates the container
   (`kolla_docker_worker.py:107-122, :352-374`). It then creates the container and its unit if needed and starts it
@@ -684,7 +684,7 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
 3. **Some overrides do not reach other services.** Neutron's `ml2_conf.ini` (template plus `neutron/ml2_conf.ini` and
    `neutron/<host>/ml2_conf.ini` overrides) is rendered only for `neutron-server` and `neutron-infoblox-ipam-agent`
    (`roles/neutron/tasks/config.yml:134-150`), and `openvswitch_agent.ini` merges its own template,
-   `neutron/openvswitch_agent.ini` and, **new in 2025.1**, `neutron/<host>/openvswitch_agent.ini` (`:152-162`). A
+   `neutron/openvswitch_agent.ini` and, **new in 2025.1**, `neutron/<host>/openvswitch_agent.ini` (`:146-156`). A
    change meant for `neutron-server` therefore does not restart `neutron_openvswitch_agent` [CODE; [Reconfigure
    Neutron](../operations/reconfigure-neutron.md)]. The file-location scoping of point 2 is still the rule:
    `/etc/kolla/config/neutron.conf` or `global.conf` reach every container whose template merges them.
@@ -725,15 +725,15 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
 - **Groups are mostly aliases of a few physical groups.** The physical groups are `control`, `network`, `compute`,
   `storage`, `monitoring` and `deployment` (`inventory/multinode:3-33`). Service groups are defined as children.
   Examples:
-  - `[nova-api:children] nova`, `[nova:children] control` (`multinode:226-227, :99-100`).
+  - `[nova-api:children] nova`, `[nova:children] control` (`multinode:224-225, :99-100`).
   - `[loadbalancer:children] network` (`multinode:84-85`). In the 2025.2 example inventory, HAProxy, keepalived and
     ProxySQL sit on the **network** nodes; there is no `haproxy` group. `[letsencrypt:children]` is `loadbalancer`
     (`multinode:189-190`).
   - `[openvswitch:children] network, compute, manila-share` (`multinode:105-108`).
   - `[common:children]` = control, network, compute, storage, monitoring, and `cron`, `fluentd`, `kolla-logs`,
-    `kolla-toolbox` are children of `common` (`multinode:49-54, :202-212`).
+    `kolla-toolbox` are children of `common` (`multinode:49-54, :200-210`).
   - **Since 2025.1:** `[valkey:children] control`, `[nova-metadata:children] nova` and
-    `[ovn-sb-db-relay:children] ovn-database` (`multinode:191-192, :232-233, :601-602`). An inventory copied from
+    `[ovn-sb-db-relay:children] ovn-database` (`multinode:183-184, :230-231, :608-609`). An inventory copied from
     2024.1 lacks them.
 - **Groups that include `compute` in the example inventory** (26 in total, computed with ansible-core 2.19.15's
   `ansible-inventory` on `inventory/multinode` with only `compute01` left as a host):
@@ -750,7 +750,7 @@ And `bootstrap-servers` runs `docker start` on the previously running containers
   (`site.yml:689-701`); the agents' `host_in_groups` decides what lands there.
 - **Inventory order is semantically significant** [CODE]. `groups['<grp>'][0]` is the target of almost every
   `run_once`/`delegate_to` bootstrap step. Examples: `groups[nova_cell_conductor_group][0]` for cell creation and
-  compute discovery (`roles/nova-cell/tasks/bootstrap.yml:15, :34`); the first `glance-api` host as the only glance
+  compute discovery (`roles/nova-cell/tasks/bootstrap.yml:16, :36`); the first `glance-api` host as the only glance
   host with the default file backend (`group_vars/all/glance.yml:17`; [fact sheet
   C](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md)); the first host of the MariaDB shard as the
   backup host (`roles/mariadb/defaults/main.yml:83`). Other index-sensitive logic:

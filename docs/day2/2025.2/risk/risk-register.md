@@ -191,7 +191,7 @@ whose check reports a change restarts.
 | **Likelihood** | High |
 | **Severity** | Medium |
 | **Precautions** | Treat `enable_*` changes as fleet-wide changes. Roll out with `--limit` batches or `deploy -e kolla_serial=N` ([R32](#r32)); apply the `common` side deliberately with `-t common` |
-| **Evidence** | `site.yml:87-100` (`Apply role common`, hosts `cron`/`fluentd`/`kolla-logs`/`kolla-toolbox`, `serial` at `:95`, `tags: common`); `inventory/multinode:49-54,200-210`; `roles/common/tasks/config.yml:104-170` (fluentd.conf), `:171-237` (logrotate.conf), `roles/common/defaults/main.yml:146-201` (fluentd service list), `roles/fluentd/templates/conf/input/13-uwsgi.conf.j2:2-5`, `roles/common/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:34-41`; `roles/nova-cell/templates/nova.conf.j2:231-236`; [Apply `common` changes §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts) |
+| **Evidence** | `site.yml:87-100` (`Apply role common`, hosts `cron`/`fluentd`/`kolla-logs`/`kolla-toolbox`, `serial` at `:92`, `tags: common`); `inventory/multinode:49-54,200-210`; `roles/common/tasks/config.yml:104-170` (fluentd.conf), `:171-237` (logrotate.conf), `roles/common/defaults/main.yml:146-201` (fluentd service list), `roles/fluentd/templates/conf/input/13-uwsgi.conf.j2:2-5`, `roles/common/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:34-41`; `roles/nova-cell/templates/nova.conf.j2:231-236`; [Apply `common` changes §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts) |
 
 <a id="r3"></a>
 
@@ -249,7 +249,7 @@ loop-notify.
 | **Likelihood** | Certain (neutron-server hosts only) |
 | **Severity** | Medium |
 | **Precautions** | Put server-only options in `neutron/neutron-server.conf` or `neutron/ml2_conf.ini`; agent options in `neutron/openvswitch_agent.ini`; check the rendered diff |
-| **Evidence** | `roles/neutron/tasks/config.yml:134-150` (`ml2_conf.ini`), `:152-164` (`openvswitch_agent.ini`), `roles/neutron/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:34-41`; [Reconfigure Neutron](../operations/reconfigure-neutron.md) |
+| **Evidence** | `roles/neutron/tasks/config.yml:134-150` (`ml2_conf.ini`), `:146-158` (`openvswitch_agent.ini`), `roles/neutron/tasks/check-containers.yml:2-3`; `roles/service-check-containers/tasks/main.yml:34-41`; [Reconfigure Neutron](../operations/reconfigure-neutron.md) |
 
 <a id="r6"></a>
 
@@ -310,7 +310,7 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | `--skip-tags haproxy` when you don't intend to change frontends; apply a frontend change deliberately with `-t haproxy` in a window; batch with `--limit` (one loadbalancer host at a time) |
-| **Evidence** | `roles/loadbalancer/handlers/main.yml:9-34` (VIP lookup), `:54-68,90-118` (backup haproxy), `:70-88,121-153` (backup proxysql), `:181-195,226-254` (master haproxy), `:197-210` (master proxysql), `:212-224` (master keepalived only on `Restart keepalived container`), `:333-347` (haproxy-ssh); `site.yml:131-349` (final check at `:319-324`); `roles/haproxy-config/tasks/main.yml:2-22`; `group_vars/all/proxysql.yml:2`; `roles/loadbalancer-config/defaults/main.yml:2`; [HAProxy and keepalived](../components/haproxy-keepalived.md); [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
+| **Evidence** | `roles/loadbalancer/handlers/main.yml:9-34` (VIP lookup), `:54-68,90-118` (backup haproxy), `:70-88, :121-153` (backup proxysql), `:181-195, :226-254` (master haproxy), `:197-210` (master proxysql), `:212-224` (master keepalived only on `Restart keepalived container`), `:333-347` (haproxy-ssh); `site.yml:131-349` (final check at `:319-324`); `roles/haproxy-config/tasks/main.yml:2-22`; `group_vars/all/proxysql.yml:2`; `roles/loadbalancer-config/defaults/main.yml:2`; [HAProxy and keepalived](../components/haproxy-keepalived.md); [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
 
 <a id="r9"></a>
 
@@ -535,7 +535,7 @@ absolute `ansible_inventory_sources`, so an inventory in a subdirectory of `/etc
 | **Likelihood** | Certain |
 | **Severity** | Medium |
 | **Precautions** | Avoid during image-heavy operations |
-| **Evidence** | `roles/glance/tasks/bootstrap_service.yml:2-54`; `group_vars/all/glance.yml:9`, `:1142`, `:1146`, `:1321`; `roles/glance/defaults/main.yml:6`, `:90`; [Glance](../components/glance.md); [fact sheet C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) |
+| **Evidence** | `roles/glance/tasks/bootstrap_service.yml:2-54`; `group_vars/all/glance.yml:9`, `group_vars/all/glance.yml:13`, `group_vars/all/glance.yml:17`, `:1321`; `roles/glance/defaults/main.yml:6`, `:90`; [Glance](../components/glance.md); [fact sheet C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) |
 
 <a id="r21"></a>
 
@@ -674,7 +674,7 @@ renders quorum queues, transient quorum queues and, by default, stream fanout.
 | **Likelihood** | Certain (2024.1 defaults) |
 | **Severity** | High |
 | **Precautions** | Run `prechecks` before the upgrade; migrate the remaining classic queues first, as the precheck message asks; then roll the messaging config out like R3. Setting the removed `om_enable_rabbitmq_*` variables does nothing |
-| **Evidence** | `group_vars/all/common.yml:293`; `roles/nova-cell/templates/nova.conf.j2:183-188`, `roles/neutron/templates/neutron.conf.j2:118-123`; `roles/rabbitmq/tasks/precheck.yml:108-162` (message at `:121-125`, tag at `:164`); `site.yml:76-85` (the prechecks play runs only for `kolla_action` `precheck`), `kolla_ansible/cli/commands.py:99-110`; [RabbitMQ](../components/rabbitmq.md) |
+| **Evidence** | `group_vars/all/common.yml:293`; `roles/nova-cell/templates/nova.conf.j2:183-188`, `roles/neutron/templates/neutron.conf.j2:118-123`; `roles/rabbitmq/tasks/precheck.yml:108-162` (message at `:119-123`, tag at `:164`); `site.yml:76-85` (the prechecks play runs only for `kolla_action` `precheck`), `kolla_ansible/cli/commands.py:99-110`; [RabbitMQ](../components/rabbitmq.md) |
 
 <a id="r28"></a>
 
@@ -694,7 +694,7 @@ which the failure message still names.
 | **Likelihood** | Low on the default images; Certain after a move to 4.1 |
 | **Severity** | High |
 | **Precautions** | Before the upgrade, read the running RabbitMQ version (`rabbitmqctl --version`); a cloud on 4.1 keeps `rabbitmq_image` on the `rabbitmq-4-1` image. Running the upgrade with `-t rabbitmq` first runs the same check, but before any other play. `--skip-tags rabbitmq-version-check` skips the check entirely |
-| **Evidence** | `roles/rabbitmq/tasks/deploy.yml:2`, `roles/rabbitmq/tasks/upgrade.yml:2`, `roles/rabbitmq/tasks/version-check.yml:2-83` (one-shot `:13-38`, asserts `:45-65` and `:67-74`, message `:64`, condition `:76`, `run_once` and tag `:79-80`), `:3-10` (facts task); `library/kolla_container_facts.py:277-281` (no `supports_check_mode`); ansible-core 2.19.15 `lib/ansible/module_utils/basic.py:452-453` (such a module is skipped under `--check`), `lib/ansible/plugins/strategy/__init__.py:562-566` (`run_once` failure marks every host failed), `lib/ansible/executor/playbook_executor.py:202-204`; `site.yml:518`, `:88-481` (earlier plays); `roles/rabbitmq/defaults/main.yml:30`; kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`, `docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:1-4`; `setup.cfg:50-77`; [RabbitMQ](../components/rabbitmq.md) |
+| **Evidence** | `roles/rabbitmq/tasks/deploy.yml:2`, `roles/rabbitmq/tasks/upgrade.yml:2`, `roles/rabbitmq/tasks/version-check.yml:2-83` (one-shot `:13-38`, asserts `:46-66` and `:68-75`, message `:65`, condition `:76`, `run_once` and tag `:80-81`), `:3-10` (facts task); `library/kolla_container_facts.py:277-281` (no `supports_check_mode`); ansible-core 2.19.15 `lib/ansible/module_utils/basic.py:452-453` (such a module is skipped under `--check`), `lib/ansible/plugins/strategy/__init__.py:562-566` (`run_once` failure marks every host failed), `lib/ansible/executor/playbook_executor.py:202-204`; `site.yml:518`, `:88-481` (earlier plays); `roles/rabbitmq/defaults/main.yml:30`; kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-3`, `docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:1-4`; `setup.cfg:50-77`; [RabbitMQ](../components/rabbitmq.md) |
 
 <a id="r29"></a>
 
@@ -786,7 +786,7 @@ longer creates the persistence database.
 | **Likelihood** | Certain (OVN) |
 | **Severity** | Medium–High |
 | **Precautions** | Decide on the relays before the upgrade; to keep the 2024.1 layout, set `enable_ovn_sb_db_relay: no`; otherwise plan the first run as a network change |
-| **Evidence** | `group_vars/all/ovn.yml:3`, `:640-648`; `roles/ovn-controller/tasks/setup-ovs.yml:42`; `site.yml:655`, `:649-663`; `roles/ovn-db/defaults/main.yml:31-41`; [OVN](../components/ovn.md) |
+| **Evidence** | `group_vars/all/ovn.yml:3`, `:640-648`; `roles/ovn-controller/tasks/setup-ovs.yml:42`; `site.yml:655`, `:669-683`; `roles/ovn-db/defaults/main.yml:31-41`; [OVN](../components/ovn.md) |
 
 ## Heat map (likelihood × severity)
 

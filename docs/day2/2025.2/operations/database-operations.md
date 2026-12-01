@@ -59,10 +59,10 @@ backup schema (`mysql`) and the backup user's privileges are the same as in 2024
   user is still `backup` with HAProxy and `backup_shard_<id>` with ProxySQL (`roles/mariadb/defaults/main.yml:125`).
 - **New file layout in the `mariadb_backup` volume** (kolla `docker/mariadb-server/backup.sh:7-52`). A full
   backup goes to `full-<dd-mm-YYYY-epoch>/mysqlbackup-<dd-mm-YYYY-epoch>.qp.xbc.xbs.gz` and its path is recorded in
-  `last_full_file` (`:9-21`); 2024.1 wrote `mysqlbackup-<date>.qp.xbc.xbs.gz` at the top of the volume and recorded the
+  `last_full_file` (`docker/mariadb-server/backup.sh:9-21`); 2024.1 wrote `mysqlbackup-<date>.qp.xbc.xbs.gz` at the top of the volume and recorded the
   date in `last_full_date`. An incremental backup now unpacks the last full backup to a temporary directory, takes a
-  delta against it with `--incremental-basedir` and writes it to `incr-<time>-since-<full date>/` (`:25-52`); it
-  **fails with "No full backup file found."** when `last_full_file` does not exist (`:28-31`). Consequence: after an
+  delta against it with `--incremental-basedir` and writes it to `incr-<time>-since-<full date>/` (`docker/mariadb-server/backup.sh:25-52`); it
+  **fails with "No full backup file found."** when `last_full_file` does not exist (`docker/mariadb-server/backup.sh:28-31`). Consequence: after an
   upgrade from 2024.1, take a full backup before the first incremental one, and update any tooling that reads
   `last_full_date` or expects the old file names. [NOT AVAILABLE] The restore steps for the new layout, and the disk
   space the temporary copy of the full backup needs; to be confirmed by the community.

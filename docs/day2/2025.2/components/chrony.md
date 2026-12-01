@@ -26,7 +26,7 @@ each says what applies in 2025.2.
   `kolla-ansible reconfigure -i multinode -t common` (2024.1 form: `kolla-ansible -i multinode -t common reconfigure`).
 - [Command quick lookup by tag](../operations/command-quick-lookup.md), row `-t chrony reconfigure`: no `chrony` role or
   play in 2025.2; only the `always`-tagged plays run (fact gathering, `site.yml:2` and `gather-facts.yml:26`, `:62`;
-  host grouping, `site.yml:7-74`; its `always` tag is at `:75`) [CODE].
+  host grouping, `site.yml:7-74`; its `always` tag is at `:74`) [CODE].
 - Host time sync itself is checked by `kolla-ansible prechecks` (`kolla_ansible/cli/commands.py:99-110` sets
   `kolla_action=precheck`; the prechecks play runs on the group `kolla_action_precheck`, `site.yml:76-85`) [CODE].
 

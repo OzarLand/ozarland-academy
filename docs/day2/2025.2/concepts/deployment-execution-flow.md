@@ -135,7 +135,7 @@ Changed since 2024.1:
 - A `valkey` play runs after the `redis` play (`site.yml:420-432`).
 - The loadbalancer play includes the `loadbalancer` tasks of 38 roles (39 in 2024.1: the `swift` role is gone), then
   runs the `loadbalancer` role's `check-containers` once, skipped for `genconfig` (`site.yml:147-348`, final step at
-  `:319-324`). The whole block runs only for `deploy`, `reconfigure`, `upgrade` and `genconfig` (`:325-327`).
+  `:319-324`). The whole block runs only for `deploy`, `reconfigure`, `upgrade` and `genconfig` (`:346-348`).
 - Under `--limit`, the hosts that facts are delegated to come from the new `kolla_ansible_delegate_facts_hosts`, which
   defaults to `groups['all']` (`gather-facts.yml:47`, `group_vars/all/common.yml:22`); see [Compute
   scaling](compute-scaling-and-performance.md).
@@ -166,13 +166,13 @@ Notable order facts [CODE]:
 
 - **Keystone comes after MariaDB, RabbitMQ and memcached, but before any service that registers with it.**
   `service-ks-register` uses `openstack_interface` (`internal`) and authenticates against `keystone_internal_url`
-  (`roles/service-ks-register/defaults/main.yml:5`, `group_vars/all.yml:823, :1096, :1126-1127`).
+  (`roles/service-ks-register/defaults/main.yml:5`, `group_vars/all/common.yml:330`, `group_vars/all/keystone.yml:11`, `group_vars/all/common.yml:297-298`).
 - **Placement, Glance and Cinder come before Nova.** Open vSwitch and OVN now come before Nova too; Neutron still comes
   *after* Nova (see [§2.5](#25-networking-components)).
 - **Barbican comes after Nova, Cinder and Glance**, even though they can be configured to use it as a key manager.
   With `enable_barbican`, Nova and Cinder render a `[barbican]` section (`roles/nova/templates/nova.conf.j2:205-210`,
   `roles/nova-cell/templates/nova.conf.j2:231-236`, `roles/cinder/templates/cinder.conf.j2:242-247`), and their
-  plays run before the barbican play (`site.yml:574, :667, :851`). On a first deploy they therefore start configured
+  plays run before the barbican play (`site.yml:594, :687, :871`). On a first deploy they therefore start configured
   with a `[barbican]` section before Barbican exists. [NOT AVAILABLE] Whether this has any effect before encrypted
   volumes are used.
 - **Octavia is near the end.** With `octavia_auto_configure` (default: true when the amphora provider is enabled,
@@ -365,7 +365,7 @@ Order caveats:
 |---|---|---|---|---|---|---|---|
 | `deploy` | yes | yes | yes | yes | yes | only if absent | Full flow (`kolla_ansible/cli/commands.py:231-242`) |
 | `reconfigure` | yes | yes | yes | yes (most roles) | yes | only if absent | Identical to deploy in 53 of the 54 roles that have a `reconfigure.yml` (bifrost is the exception; skyline uses `include_tasks: deploy.yml`) ([Repository architecture §4.2](repository-architecture.md#42-reconfigure-is-deploy)). The command always adds `kolla_serial=0` (`kolla_ansible/cli/commands.py:20-22, :128-140`) |
-| `upgrade` | yes | yes | yes | yes: most roles re-run the deploy `KOLLA_BOOTSTRAP` one-shot with the new image (cinder, heat, barbican, octavia, manila, horizon, placement, legacy glance/neutron). Upgrade-only one-shots: keystone `KOLLA_UPGRADE` then `KOLLA_FINISH_UPGRADE`, run as handlers (`roles/keystone/tasks/upgrade.yml:24-35`, `roles/keystone/handlers/main.yml:5-27, :71-92`); neutron rolling (default, `roles/neutron/defaults/main.yml:768`) `NEUTRON_DB_EXPAND`/`NEUTRON_DB_CONTRACT`; glance rolling (opt-in, `glance_enable_rolling_upgrade: "no"`, `group_vars/all/glance.yml:14`) `GLANCE_DB_EXPAND`/`MIGRATE`/`CONTRACT` (`roles/glance/tasks/rolling_upgrade.yml:41,62,94`); mariadb `upgrade_mariadb` (`roles/mariadb/tasks/post-upgrade.yml:2-24`); `KOLLA_OSM` online migrations (nova, placement, cinder, rolling ironic). Nova `bootstrap_upgrade` re-runs its deploy db-sync container, minus DB creation and cell0 mapping (`roles/nova/tasks/bootstrap_upgrade.yml:5-6`, [Kolla images §4](kolla-images.md#4-one-shot-containers-what-the-environment-variables-run)) | yes (some roles) | only if absent → run `pull` first | Nova reload plays and the separate `KOLLA_OSM` online-migration containers are active only here. The command always adds `kolla_serial=0` (`kolla_ansible/cli/commands.py:270-282`). Placement's bootstrap container also runs `placement-manage db online_data_migrations` on every deploy/reconfigure (kolla `docker/placement/placement-api/extend_start.sh:5-9`); so does Ironic's with `ironic_enable_rolling_upgrade: no` (`roles/ironic/tasks/bootstrap_service.yml:16`, kolla `docker/ironic/ironic-api/extend_start.sh:5-9`; the default is `"yes"`, `roles/ironic/defaults/main.yml:280`) |
+| `upgrade` | yes | yes | yes | yes: most roles re-run the deploy `KOLLA_BOOTSTRAP` one-shot with the new image (cinder, heat, barbican, octavia, manila, horizon, placement, legacy glance/neutron). Upgrade-only one-shots: keystone `KOLLA_UPGRADE` then `KOLLA_FINISH_UPGRADE`, run as handlers (`roles/keystone/tasks/upgrade.yml:24-35`, `roles/keystone/handlers/main.yml:5-27, :85-106`); neutron rolling (default, `roles/neutron/defaults/main.yml:768`) `NEUTRON_DB_EXPAND`/`NEUTRON_DB_CONTRACT`; glance rolling (opt-in, `glance_enable_rolling_upgrade: "no"`, `group_vars/all/glance.yml:14`) `GLANCE_DB_EXPAND`/`MIGRATE`/`CONTRACT` (`roles/glance/tasks/rolling_upgrade.yml:41,62,94`); mariadb `upgrade_mariadb` (`roles/mariadb/tasks/post-upgrade.yml:2-24`); `KOLLA_OSM` online migrations (nova, placement, cinder, rolling ironic). Nova `bootstrap_upgrade` re-runs its deploy db-sync container, minus DB creation and cell0 mapping (`roles/nova/tasks/bootstrap_upgrade.yml:5-6`, [Kolla images §4](kolla-images.md#4-one-shot-containers-what-the-environment-variables-run)) | yes (some roles) | only if absent → run `pull` first | Nova reload plays and the separate `KOLLA_OSM` online-migration containers are active only here. The command always adds `kolla_serial=0` (`kolla_ansible/cli/commands.py:270-282`). Placement's bootstrap container also runs `placement-manage db online_data_migrations` on every deploy/reconfigure (kolla `docker/placement/placement-api/extend_start.sh:5-9`); so does Ironic's with `ironic_enable_rolling_upgrade: no` (`roles/ironic/tasks/bootstrap_service.yml:16`, kolla `docker/ironic/ironic-api/extend_start.sh:5-9`; the default is `"yes"`, `roles/ironic/defaults/main.yml:280`) |
 | `deploy-containers` | **no** | yes (incl. drift of the files listed in `config_files` and, new in 2025.1, of the `command` in `config.json`; not `permissions` changes, see below) | yes | no | no | only if absent | `tasks/deploy-containers.yml` = `check-containers.yml` (e.g. `roles/nova-cell/tasks/deploy-containers.yml:2`). The loadbalancer includes and their final check are skipped (`site.yml:346-348`) (`kolla_ansible/cli/commands.py:245-256`) |
 | `genconfig` (`config`) | yes | no | **none, apart from two narrow cases** (changed in 2025.1): the config tasks no longer notify handlers, so most handlers lost their `kolla_action != "config"` guard; the two config tasks that still notify can restart `placement-api` (with `placement_wsgi_provider: apache`) and `cinder-volume` (with Huawei XML files) ([Conventions](../start/conventions.md#operation-impact-classes), row `writes-config`). The loadbalancer play's `check-containers` step is skipped (`site.yml:340-345`) | no | no | **no** (changed in 2025.1: 2024.1 pulled the fluentd image if absent; 2025.2 `roles/common/tasks/config.yml` has no `ensure_image` task) | `kolla_ansible/cli/commands.py:113-125`. With `octavia_auto_configure`, octavia's config tasks still query the cloud through `kolla_toolbox` (`roles/octavia/tasks/config.yml:2-3`) |
 | `pull` | no | no | no | no | no | **yes**, every enabled container mapped to the host, plus `common` (in its own play) | `service-images-pull` (`roles/service-images-pull/tasks/main.yml:2-18`); `kolla_ansible/cli/commands.py:173-184` |
@@ -427,7 +427,7 @@ The bar lengths are illustrative only; no duration is known from the code.
   plays.
 - **`run_once` tasks run once per batch** ([Tags §2.5](../risk/tags.md#25-run_once-with-serial-code)): the linear
   strategy sends a `run_once` task to the first host of the current batch only
-  (`lib/ansible/plugins/strategy/linear.py:178, :205-206`). Examples: DB sync, Keystone registration, compute discovery
+  (`lib/ansible/plugins/strategy/linear.py:180, :205-206`). Examples: DB sync, Keystone registration, compute discovery
   (`wait_discover_computes.yml` runs for `all_computes_in_batch[0]`), and the new nova-cell version check.
 - **MariaDB and RabbitMQ are not batched by `kolla_serial`.** Their role plays run all hosts in one batch; their
   handlers only add the hosts to restart groups, and the next plays restart those groups with `serial: "33%"`
@@ -453,7 +453,7 @@ The bar lengths are illustrative only; no duration is known from the code.
   `kolla_max_fail_percentage`, then 100 (e.g. `site.yml:10-13,92-96`, `nova.yml:40-43,77-79`). `globals.yml` says
   that 100 is equivalent to not setting it (`etc/kolla/globals.yml:27-31`). In ansible-core 2.19.15 the check
   compares the hosts failed in the current batch with the batch size (`lib/ansible/plugins/strategy/linear.py:337-348`;
-  the failed-host list is cleared at the start of each batch, `lib/ansible/executor/task_queue_manager.py:334, :386-387`),
+  the failed-host list is cleared at the start of each batch, `lib/ansible/executor/task_queue_manager.py:376, :428-429`),
   so a lower value stops the play, and the rest of the run, once that share of a batch has failed
   (`lib/ansible/executor/playbook_executor.py:194-196, :214-215`). Whatever the value, a batch in which every host
   failed ends the run (`playbook_executor.py:199-204`). This applies to `check` too, where a failed host is a host
@@ -487,7 +487,7 @@ Handlers create ordering that is not visible in task files:
      (`roles/openvswitch/handlers/main.yml:2-40`).
    - [CODE] ansible-core 2.19.15 keeps the play's handler list in definition order, copies it into each host's state
      at each flush, and walks it in that order, running only the handlers notified for the host
-     (`lib/ansible/executor/play_iterator.py:193-198, :424-438`).
+     (`lib/ansible/executor/play_iterator.py:190-195, :420-434`).
 2. **Handlers of a play run on all notified hosts in lockstep** (ansible-core 2.19.15: the linear strategy gives all
    hosts the same next task, and at a `flush_handlers` it inserts the play's handlers into that shared task list,
    `lib/ansible/plugins/strategy/linear.py:47-90`). With `serial: 0`, every compute whose `nova_compute` changed
@@ -510,7 +510,7 @@ Handlers create ordering that is not visible in task files:
    role's `check-containers`, compares the HAProxy container and notifies its restart (`site.yml:340-345`).
    **Consequence with `-t <svc>`:** the play still runs that service's `loadbalancer` include, which carries the
    service tag, but the final `check-containers` include has no tag of its own, so it inherits only the play's tags
-   `haproxy`, `keepalived` and `loadbalancer` (`site.yml:115-118, :319-324`) and is skipped. ansible-core lists it
+   `haproxy`, `keepalived` and `loadbalancer` (`site.yml:141-144, :340-345`) and is skipped. ansible-core lists it
    that way: under `--list-tasks -t nova` the loadbalancer play shows only the two `nova` and `nova-cell` includes
    ([listings](../reference/listings/list-tasks-nova.txt), play #6). So `kolla-ansible reconfigure -t nova` rewrites
    a changed Nova frontend file under `services.d/` but does not restart HAProxy in that run; the change is applied by

@@ -70,7 +70,7 @@ Read in the 2025.2 sources and compared with 2024.1 [CODE]:
 |---|---|---|
 | Restart decision | The config tasks notify no handler; `check-containers.yml` imports `service-check-containers`, which notifies only the handlers of the containers that `compare_container` reports changed. The handlers lost their `kolla_action != "config"` guard | `roles/common/tasks/check-containers.yml:2-3`; `roles/common/tasks/config.yml:24-30`, `:104-169`; `roles/service-check-containers/tasks/main.yml:4-41`; `roles/common/handlers/main.yml:2-50` |
 | fluentd image labels | No `ensure_image`, no image label read: the command is `fluentd -c /etc/fluentd/fluentd.conf -o /var/log/kolla/fluentd/fluentd.log` and the owner of every path is `fluentd`. The rendered file is `fluentd.conf` (2024.1: `td-agent.conf`) | `roles/common/templates/fluentd.json.j2:2-8, :26, :33`; `roles/common/tasks/config.yml:104-169`; kolla `docker/fluentd/Dockerfile.j2:3, :6` |
-| fluentd read positions | `pos_file /var/run/fluentd/…` in every input (2024.1: `/var/run/<fluentd_user>/…`) | `roles/fluentd/templates/conf/input/00-global.conf.j2:13`; `10-openvswitch.conf.j2:4, :19` |
+| fluentd read positions | `pos_file /var/run/fluentd/…` in every input (2024.1: `/var/run/<fluentd_user>/…`) | `roles/fluentd/templates/conf/input/00-global.conf.j2:13`; `ansible/roles/fluentd/templates/conf/input/10-openvswitch.conf.j2:4, :19` |
 | New fluentd inputs | `13-uwsgi.conf.j2` (always: the `*-uwsgi.log` files of the enabled OpenStack services, which `00-global` now excludes), `14-valkey.conf.j2` with `enable_valkey`; OVN SB relay logs on `ovn-sb-db-relay` hosts. `enable_watch_timer` is now the variable `fluentd_enable_watch_timer` (default `"false"`, as before) | `roles/common/tasks/config.yml:134-137`; `roles/fluentd/templates/conf/input/13-uwsgi.conf.j2:5-6`; `ansible/roles/fluentd/templates/conf/input/00-global.conf.j2:12`; `ansible/roles/fluentd/templates/conf/input/10-openvswitch.conf.j2:66-83`; `roles/common/defaults/main.yml:132` |
 | fluentd outputs | Elasticsearch and OpenSearch outputs gain a second `<match retry_es>` / `<match retry_os>` block with its own buffer path, and the main block sets `retry_tag` | `roles/fluentd/templates/conf/output/01-es.conf.j2:1-44`, `03-opensearch.conf.j2:1-44` |
 | Logrotate | `logrotate.conf` can be overridden per host or globally (`<node_custom_config>/cron/[<host>/]cron-logrotate-global.conf`); new entries `valkey` and `opensearch-dashboards` (split from `opensearch`); `swift` gone | `roles/common/tasks/config.yml:171-239` |
@@ -132,7 +132,7 @@ Read in the 2025.2 sources and compared with 2024.1 [CODE]:
     (`roles/common/tasks/config.yml:221`);
   - `enable_letsencrypt` (default `no`, `group_vars/all/letsencrypt.yml:2`) adds the `11-letsencrypt.conf.j2` input to
     `fluentd.conf` on every fluentd host (`roles/common/tasks/config.yml:130-131`). A `cron-logrotate-letsencrypt.conf.j2`
-    template exists, but `letsencrypt` is still not in the logrotate list (`:178-228`), so it is never rendered;
+    template exists, but `letsencrypt` is still not in the logrotate list (`:204-254`), so it is never rendered;
   - `enable_ovn` (`group_vars/all/ovn.yml:2`) adds OVN log inputs to `fluentd.conf`, but only on the hosts of the
     `ovn-controller`, `ovn-nb-db`, `ovn-northd`, `ovn-sb-db` and `ovn-sb-db-relay` groups
     (`roles/common/templates/conf/input/10-openvswitch.conf.j2:31-85`).

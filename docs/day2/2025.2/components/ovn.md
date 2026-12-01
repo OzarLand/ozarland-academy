@@ -34,7 +34,7 @@ them.
 >   on every deploy, reconfigure and upgrade; these tasks notify nothing (`roles/ovn-controller/tasks/deploy.yml:2-9`,
 >   `setup-ovs.yml:2-50`) [CODE]. The bridge mappings now take the physical network names from
 >   `neutron_physical_networks` (default `physnet1`, `physnet2`, … as before, `group_vars/all/neutron.yml:38`).
-> - **Upgrade order to check** [CODE]: the `ovn-controller` play runs before the `ovn-db` play (`site.yml:655`, `:649`),
+> - **Upgrade order to check** [CODE]: the `ovn-controller` play runs before the `ovn-db` play (`site.yml:655`, `:669`),
 >   so on the first 2025.2 run `setup-ovs` points every chassis at a relay (`ovn-remote`) before the `ovn-db` play has
 >   created the relays. [NOT AVAILABLE] How long `ovn-controller` stays without an SB connection, and what that does to
 >   the data plane; to be confirmed by the community.
@@ -138,7 +138,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
 
 - [What is not known](../troubleshooting/what-is-not-known.md#network-data-plane), row "OVN": the sources do not
   establish whether an `ovn-controller` restart re-programs flows on the host, and whether Kolla-Ansible's direct
-  `ovn-ctl` call creates and upgrades the DB schema (`roles/ovn-db/defaults/main.yml:120-121, :129-130`).
+  `ovn-ctl` call creates and upgrades the DB schema (`roles/ovn-db/defaults/main.yml:120-121, :128-129`).
 - **Since 2025.1, [NOT AVAILABLE]:** what a relay restart or a relay change does to the chassis connected to it, and
   the SB gap during the first 2025.2 run described in the key answers. To be confirmed by the community.
 - [Q3](../troubleshooting/open-questions.md#q3): "Data-plane loss during an `openvswitch_vswitchd` restart or recreate".
@@ -156,7 +156,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   - NB, SB and relay clients connect over plain TCP (`group_vars/all/ovn.yml:13-16`), and the DB listeners are set to
     `ptcp:<port>:0.0.0.0` (`roles/ovn-db/tasks/bootstrap-db.yml:30`, `:55`) [CODE];
   - with OVN and `enable_ovs_dpdk`, Kolla-Ansible deploys no Open vSwitch container at all: the openvswitch play
-    targets only `enable_ovs_dpdk` false (`site.yml:609, :618`), and the ovs-dpdk containers are enabled only when
+    targets only `enable_ovs_dpdk` false (`site.yml:629, :638`), and the ovs-dpdk containers are enabled only when
     `neutron_plugin_agent in ['openvswitch']` (`roles/ovs-dpdk/defaults/main.yml:10, :24`), while OVN needs
     `neutron_plugin_agent == 'ovn'` (`group_vars/all/ovn.yml:2`) [CODE];
   - missing inventory groups are still not caught: the precheck of `ovn-db` checks only free ports and that of

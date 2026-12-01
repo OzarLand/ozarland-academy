@@ -38,7 +38,7 @@ How the evidence was gathered:
 >   `roles/loadbalancer/handlers/main.yml:119, :154`) ([1.2](#12-haproxy_services-ussuri-now-loadbalancer_services),
 >   [1.5](#15-handlers-ansibleroleshaproxyhandlersmainyml-definition-order--run-order-see-common-mechanics)).
 > - **Since 2025.1, OVN Southbound relays:** on by default, one relay per 50 `ovn-controller` hosts; the chassis and
->   the OVN agents connect to a relay, northd and neutron-server to the cluster (`group_vars/all.yml:640-648, :953`).
+>   the OVN agents connect to a relay, northd and neutron-server to the cluster (`group_vars/all/ovn.yml:8-16, :3`).
 >   The `ovn-controller` play runs first and points the chassis at relays that the `ovn-db` play creates afterwards
 >   ([5.8](#58-operationally-notable), item I; NOT AVAILABLE what that does, to be confirmed by the community).
 > - **Still holds:** a haproxy-relevant change is a staged stop/start of haproxy (backups first, then the VIP holder),
@@ -112,7 +112,7 @@ Common mechanics that apply to every role below (all verified in code):
 | service-cert-copy | no play. Imported from `<role>/tasks/copy-certs.yml` (40 roles, including `loadbalancer`) | caller's | caller's | caller's |
 | certificates | separate playbook `ansible/certificates.yml:1-10` (`kolla-ansible certificates`, `kolla_ansible/cli/commands.py:187-195`) | `localhost` | none | none |
 
-- **Every play in scope also sets `max_fail_percentage`** (default 100), e.g. `site.yml:137-140`, `:423-426`,
+- **Every play in scope also sets `max_fail_percentage`** (default 100), e.g. `site.yml:137-140`, `:444-447`,
   `:626-629`, `:641-644`, `:657-660` (see common mechanics). The certificates play does not
   (`ansible/certificates.yml:7-10`).
 - **Pattern groups.** The `enable_*` pattern groups are created by `group_by` in `site.yml:20-74`:
@@ -274,7 +274,7 @@ Inside the container:
   - `listen stats` is on `api_interface_address:haproxy_stats_port` (1984) (37-44; `group_vars/all/haproxy.yml:46`).
   - `listen metrics` on `api_interface_address:prometheus_haproxy_exporter_port` (9101) with HAProxy's built-in
     `prometheus-exporter`, when `enable_prometheus_haproxy_exporter` (46-51), which defaults to `enable_haproxy`
-    (`group_vars/all.yml:670, :1330`).
+    (`group_vars/all/prometheus.yml:50, :8`).
   - `frontend status` (monitor-uri) is on `api_interface_address` and, when it differs, on the internal VIP, both on
     `haproxy_monitor_port` (53-59).
   - `haproxy_monitor_port: "61313"` (`group_vars/all/haproxy.yml:47`).
@@ -905,7 +905,7 @@ entire configuration is on the command line:
   relay config file; on Debian, the remote and listener are passed on the command line instead (111-117).
 - **ovn-northd** (`roles/ovn-db/templates/ovn-northd.json.j2:2`):
   `--ovnnb-db={{ ovn_nb_connection }} --ovnsb-db={{ ovn_sb_connection_no_relay }}`.
-  - Those are lists of all DB hosts (`group_vars/all.yml:645, :647`); northd never uses a relay.
+  - Those are lists of all DB hosts (`group_vars/all/ovn.yml:13, :15`); northd never uses a relay.
 - **ovn-controller** (`roles/ovn-controller/templates/ovn-controller.json.j2:2`):
   `ovn-controller … tcp:127.0.0.1:{{ ovsdb_port }}`, i.e. the local OVSDB on 6640 (`group_vars/all/openvswitch.yml:14`). The SB
   remote comes from `external_ids:ovn-remote` set by setup-ovs.
