@@ -3,21 +3,21 @@ title: "Kolla images: start path and one-shot containers"
 description: What the 2024.2 kolla images do when a container starts, what kolla_set_configs --check compares, and what the one-shot containers run.
 tags: [images, kolla-set-configs, one-shot, libvirt, neutron, horizon, placement, heat]
 remember:
-  - "<code>kolla_set_configs --check</code> compares only the <code>config_files</code> entries of <code>config.json</code> (content, mode, owner). <span class=\"ev ev-code\">CODE</span>"
-  - "The check never compares <code>command</code>, <code>permissions</code> or removed entries. <span class=\"ev ev-code\">CODE</span>"
+  - "Changed in 2024.2: <code>kolla_set_configs --check</code> first compares the <code>command</code> of <code>config.json</code> with <code>/run_command</code>, then the <code>config_files</code> entries (content, mode, owner). <span class=\"ev ev-code\">CODE</span>"
+  - "The check never compares <code>permissions</code> or removed entries. <span class=\"ev ev-code\">CODE</span>"
   - "A <code>COPY_ALWAYS</code> restart applies changed or added files, mode and owner changes and a changed command, and removes most dropped files. <span class=\"ev ev-code\">CODE</span>"
   - "With <code>kolla_container_engine: podman</code>, a stopped container or an exec exit code other than 0 or 1 is handled differently from Docker: there is no special case for 137. <span class=\"ev ev-code\">CODE</span>"
   - "Run by hand, <code>kolla_set_configs --check</code> needs <code>docker exec -u root</code> (or <code>podman exec -u root</code>)."
 quiz:
   - q: "What does every container start run before the service command?"
-    options: ["<code>kolla_set_configs</code>, <code>kolla_copy_cacerts</code> and the image's <code>kolla_extend_start</code>", "Nothing: the service command starts at once", "A pull of the image"]
+    options: ["<code>kolla_set_configs</code>, <code>kolla_copy_cacerts</code>, <code>kolla_install_projects</code> and the image's <code>kolla_extend_start</code>", "Nothing: the service command starts at once", "A pull of the image"]
     answer: 0
-    explain: "<code>kolla_start</code> runs these three steps, then execs the service command. The 2024.2 <code>start.sh</code> is the same file as in 2023.1."
+    explain: "<code>kolla_start</code> runs these four steps, then execs the service command. <code>kolla_install_projects</code> is new in 2024.2 and does nothing unless <code>/dev-mode</code> exists."
     see: "22-kolla_start-step-by-step"
   - q: "What does <code>kolla_set_configs --check</code> compare?"
-    options: ["Every key of <code>config.json</code>, <code>command</code> included", "Only the <code>config_files</code> entries of <code>config.json</code> (content, mode, owner)"]
+    options: ["Every key of <code>config.json</code>, <code>permissions</code> included", "The <code>command</code> (against <code>/run_command</code>) and the <code>config_files</code> entries (content, mode, owner)"]
     answer: 1
-    explain: "It never compares <code>command</code>, <code>permissions</code> or removed entries <span class=\"ev ev-code\">CODE</span>."
+    explain: "New in 2024.2, the command is compared first. It still never compares <code>permissions</code> or removed entries <span class=\"ev ev-code\">CODE</span>."
     see: "31-what-is-compared"
   - q: "With the Podman engine, the check exec into a running container returns 137. What does <code>kolla_container</code> do?"
     options: ["It reports drift, as with Docker", "It raises an error: the Podman worker treats only 0 and 1 as answers"]
@@ -42,12 +42,15 @@ matched against Kolla-Ansible `2024.2-eol` (`e3f40c8`). The images were read, no
 > [!NOTE]
 > **Key answers**
 >
-> - **What every container start does:** `kolla_start` runs `kolla_set_configs`, `kolla_copy_cacerts` and the image's
->   `kolla_extend_start`, then execs the service command, with `errexit`, `pipefail` and `nounset`
->   ([§2.2](#22-kolla_start-step-by-step)). The base scripts (`start.sh`, `set_configs.py`, `copy_cacerts.sh`,
->   `httpd_setup.sh`, `sudoers`, healthcheck scripts) are the same files as in 2023.1.
-> - **`kolla_set_configs --check` compares only the `config_files` entries of `config.json`** (content, mode, owner)
->   [CODE] ([§3.1](#31-what-is-compared)). It never compares `command`, `permissions` or removed entries
+> - **What every container start does:** `kolla_start` runs `kolla_set_configs`, `kolla_copy_cacerts`,
+>   `kolla_install_projects` (new in 2024.2, a no-op without `/dev-mode`) and the image's `kolla_extend_start`, then
+>   execs the service command, with `errexit`, `pipefail` and `nounset` ([§2.2](#22-kolla_start-step-by-step)).
+>   `copy_cacerts.sh`, `httpd_setup.sh` and the healthcheck scripts are the same files as in 2024.1; `start.sh`,
+>   `sudoers` and `set_configs.py` changed.
+> - **`kolla_set_configs --check`, changed in 2024.2:** it first compares the `command` of `config.json` with
+>   `/run_command` and exits 1 when they differ, then compares the `config_files` entries (content, mode, owner)
+>   [CODE] ([§3.1](#31-what-is-compared)). A container whose command changed is therefore restarted even when no file
+>   changed ([F19](../reference/findings.md#f19)). It never compares `permissions` or removed entries
 >   ([§3.2](#32-what-is-never-compared)). Exit codes 0, 1, 2 and 137, and what `kolla_container` does with each, with
 >   Docker and with Podman: [§3.3](#33-exit-codes). Run by hand, it needs `exec -u root`
 >   ([§3.4](#34-running-it-by-hand-needs-root)).
@@ -61,7 +64,9 @@ matched against Kolla-Ansible `2024.2-eol` (`e3f40c8`). The images were read, no
 > - **One-shot containers:** what `KOLLA_BOOTSTRAP`, `KOLLA_UPGRADE`, `KOLLA_OSM` and the other variables run in each
 >   image, and which Kolla-Ansible task sets them ([§4](#4-one-shot-containers-what-the-environment-variables-run)).
 >   Since 2024.1: the octavia bootstrap also runs `upgrade_persistence`.
-> - **Per-image start behaviour:** the table in [§5](#5-per-image-start-behaviour). Since 2024.1: the
+> - **Per-image start behaviour:** the table in [§5](#5-per-image-start-behaviour). Changed in 2024.2: both Open vSwitch
+>   containers run under kolla's `ovs_wrapper`, whose stop handler cannot reach the daemon ([F20](../reference/findings.md#f20)),
+>   HAProxy is `exec`'d and the clustercheck runs under `socat_wrapper` ([§2.6](#26-signals-and-pid-1)). Since 2024.1: the
 >   openvswitch-db-server image converts `conf.db` itself, every OVN image has its own start script,
 >   neutron-dhcp-agent replaces the neutron-base start script, horizon retries `compress` and fails the start after
 >   five failures, and kolla-toolbox runs `kolla_toolbox` instead of `sleep infinity`. The nova-libvirt start path is
@@ -89,9 +94,12 @@ labels](../start/conventions.md#evidence-labels): [CODE] (a kolla or Ansible pat
   Swift, Nova, Neutron (with the new neutron-dhcp-agent script), Open vSwitch (with the new `ovs_wrapper.sh`), OVN (base
   and the four new per-image scripts), MariaDB (server, with the new `backup_replica.sh`, and clustercheck, with the new
   `socat_wrapper.sh`), RabbitMQ, memcached, HAProxy, keepalived (with `check_alive.sh`), fluentd, cron, kolla-toolbox
-  (with the new `kolla_toolbox.sh`), iscsid and tgtd. `diff -ru` of kolla `docker/base` between `2023.1-eol` and
-  `2024.2-eol` shows changes in `Dockerfile.j2` (repositories and packages) and in repository files only: `start.sh`,
-  `set_configs.py`, `copy_cacerts.sh`, `httpd_setup.sh`, `sudoers` and the healthcheck scripts are byte-identical.
+  (with the new `kolla_toolbox.sh`), iscsid and tgtd. `diff -ru` of kolla `docker/base` between `2024.1-eom` and
+  `2024.2-eol`: `copy_cacerts.sh`, `httpd_setup.sh` and the healthcheck scripts are byte-identical. New in 2024.2:
+  `install_projects.sh`, installed as `kolla_install_projects` and run by `start.sh` (`:18-19`) through a new
+  `sudoers` entry (`:23-24`); `set_configs.py` adds the command check ([§3.1](#31-what-is-compared)) and an `exclude`
+  list for `permissions` ([§2.3](#23-kolla_set_configs-copy-and-permissions)); `Dockerfile.j2` changes repositories and
+  packages.
   The chrony image and role are still absent (no `docker/chrony` in kolla, no `roles/chrony` in Kolla-Ansible). Of the
   other images only the `ironic-api` bootstrap branch ([§4](#4-one-shot-containers-what-the-environment-variables-run))
   and the `bifrost-deploy` `ENTRYPOINT`/`CMD` ([§2.1](#21-image-wiring)) were read, and every Dockerfile was searched
@@ -121,20 +129,20 @@ labels](../start/conventions.md#evidence-labels): [CODE] (a kolla or Ansible pat
 
 Every kolla image inherits from kolla `docker/base/Dockerfile.j2` [CODE]:
 
-- `ENTRYPOINT ["dumb-init", "--single-child", "--"]` when `use_dumb_init` is on (`:369-371`; default True, kolla
-  `kolla/common/config.py:156`), and `CMD ["kolla_start"]` (`:399`). The MariaDB server image drops `--single-child`
+- `ENTRYPOINT ["dumb-init", "--single-child", "--"]` when `use_dumb_init` is on (`:354-356`; default True, kolla
+  `kolla/common/config.py:156`), and `CMD ["kolla_start"]` (`:387`). The MariaDB server image drops `--single-child`
   ([§2.6](#26-signals-and-pid-1)). bifrost-deploy resets both (`ENTRYPOINT []`, `CMD [ "/sbin/init" ]`, kolla
   `docker/bifrost/bifrost-deploy/Dockerfile.j2:29-30`), so `bifrost_deploy` never runs `kolla_start` or
   `kolla_set_configs`.
 - The base scripts are installed as `kolla_set_configs` (`set_configs.py`), `kolla_start` (`start.sh`),
-  `kolla_copy_cacerts` (`copy_cacerts.sh`) and `kolla_httpd_setup` (`httpd_setup.sh`); `sudoers` becomes
-  `/etc/sudoers`, mode 0440 (`:363-367,383-385`).
-- `/usr/local/bin/kolla_extend_start` is created empty by `touch` (`:382`). An image gets start logic only by
+  `kolla_copy_cacerts` (`copy_cacerts.sh`), `kolla_install_projects` (`install_projects.sh`, new in 2024.2) and
+  `kolla_httpd_setup` (`httpd_setup.sh`); `sudoers` becomes `/etc/sudoers`, mode 0440 (`:347-352,367-373`).
+- `/usr/local/bin/kolla_extend_start` is created empty by `touch` (`:367`). An image gets start logic only by
   overwriting it.
-- `/var/log/kolla` gets group `kolla` and mode 2775 (`:386-388`).
+- `/var/log/kolla` gets group `kolla` and mode 2775 (`:374-376`).
 - Service users are added to group `kolla` (kolla `docker/macros.j2:50`). The base `sudoers` lets members of that
-  group run two commands as root without a password, keeping their environment: `kolla_set_configs` and
-  `kolla_copy_cacerts` (kolla `docker/base/sudoers:7,18,21`). It sets a `secure_path` that puts
+  group run three commands as root without a password, keeping their environment: `kolla_set_configs`,
+  `kolla_copy_cacerts` and, new in 2024.2, `kolla_install_projects` (kolla `docker/base/sudoers:7,18,21,24`). It sets a `secure_path` that puts
   `/var/lib/kolla/venv/bin` first (`:9`) and includes `/etc/sudoers.d` (`:26`), where many images add entries of their
   own, e.g. cinder-volume's `chown -R` and `chmod` (kolla `docker/cinder/cinder-volume/cinder_sudoers:2-5`, installed
   as `kolla_cinder_volume_sudoers`, `docker/cinder/cinder-volume/Dockerfile.j2:46`) and mariadb's
@@ -159,7 +167,8 @@ flowchart TB
   CO --> RC
   SK --> RC
   RC --> CC["sudo kolla_copy_cacerts"]
-  CC --> SE{"KOLLA_SKIP_EXTEND_START set?"}
+  CC --> IP["sudo kolla_install_projects (pip install /dev-mode/*, if present)"]
+  IP --> SE{"KOLLA_SKIP_EXTEND_START set?"}
   SE -- "yes" --> EX
   SE -- "no" --> XS["source kolla_extend_start (image USER)"]
   XS --> OS{"one-shot variable set?"}
@@ -196,14 +205,17 @@ flowchart TB
 3. `CMD=$(cat /run_command)` and `ARGS=""` (`:12-13`).
 4. `sudo kolla_copy_cacerts` (`:16`, [§2.4](#24-kolla_copy_cacerts-and-kolla_httpd_setup)), on every start whatever the
    strategy.
-5. Unless `KOLLA_SKIP_EXTEND_START` is set, `. kolla_extend_start` (`:18-21`). The script is sourced: it runs in the
+5. New in 2024.2: `sudo kolla_install_projects` (`:19`). If `/dev-mode` exists, it runs `pip install -U` on each entry
+   of it (kolla `docker/base/install_projects.sh:8-12`); Kolla-Ansible mounts a project there when its dev mode is on.
+   Otherwise it does nothing.
+6. Unless `KOLLA_SKIP_EXTEND_START` is set, `. kolla_extend_start` (`:21-24`). The script is sourced: it runs in the
    same shell, as the image `USER`, with errexit on. It can set `ARGS` or `CMD`, or `exit`. An `exit 0` ends the
    container before the service starts, which is how every one-shot branch in
    [§4](#4-one-shot-containers-what-the-environment-variables-run) works. The test is `${!KOLLA_SKIP_EXTEND_START[@]}`,
    the idiom that kolla's own comments describe as catching "all cases of the ... variable being set, including empty"
    (kolla `docker/keystone/keystone/extend_start.sh:41-42`), so any value, even empty or `false`, skips the script and
    every one-shot branch with it [CODE]. Kolla-Ansible never sets this variable (grep of `ansible/`).
-6. `echo "Running command: ..."`, then `exec ${CMD} ${ARGS}`, unquoted (`:23-24`). The service replaces the shell and
+7. `echo "Running command: ..."`, then `exec ${CMD} ${ARGS}`, unquoted (`:26-27`). The service replaces the shell and
    becomes dumb-init's only child.
 
 ### 2.3 `kolla_set_configs`: copy and permissions
@@ -248,14 +260,17 @@ Copy, per `config_files` entry (`ConfigFile.copy`, `:141-168`):
 - An `OSError` during the copy is logged and re-raised: exit 2 (`:160-168,605-607`).
 - Finally `command` is written to `/run_command`, mode 0644 (`:316-326`).
 
-Permissions, per `permissions` entry (`handle_permissions`, `:334-386`):
+Permissions, per `permissions` entry (`handle_permissions`, `:339-402`):
 
 - `path` is a glob. A path that matches nothing is skipped without a warning (`:395`).
 - `owner` is `user[:group]`, the group defaulting to the user (`:329-336`). An unknown user or group raises
   `KeyError`: exit 2 (`:347-349,605-607`).
 - `chown` always, `chmod` only if `perm` is given. A failing chown or chmod is only logged (`:357-383`).
 - With `recurse`, the same is applied to every directory and file below, one unconditional `os.chown` per entry
-  (`:381-386`). Several manifests do this on data volumes ([§6](#6-day-2-consequences) item 10).
+  (`:397-402`). New in 2024.2: an `exclude` list of regular expressions skips matching paths below
+  (`handle_exclusion`, `:345,385-394`). As written, a path is skipped only if it matches every pattern of the list,
+  and is set once per pattern it does not match. No Kolla-Ansible 2024.2 manifest uses `exclude` (grep of
+  `roles/*/templates/*.json.j2`). Several manifests do this on data volumes ([§6](#6-day-2-consequences) item 10).
 
 A failure here (missing required source, bad JSON, unknown user) aborts `kolla_start` through errexit. The container
 then exits non-zero. The default `unless-stopped` policy (`group_vars/all.yml:120`) is not given to the engine: the
@@ -321,21 +336,25 @@ Since 2024.1 [CODE]:
   `docker/mariadb/mariadb-server/Dockerfile.j2:65-74`) [CODE]. Its comment gives the reason: `mysqld_safe` ignores
   SIGTERM, and without `--single-child` TERM also reaches `mysqld` [CODE for the comment; NOT AVAILABLE: dumb-init and
   mysqld_safe semantics].
-- Some Kolla-Ansible commands are shell wrappers that do not `exec` the service, so dumb-init's child is bash:
-  `neutron-l3-agent-wrapper.sh` (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:16-20`), `start-ovs` and
-  `start-ovsdb-server` (`roles/openvswitch/templates/start-ovs.j2:2`, `start-ovsdb-server.j2:11`) and `haproxy_run.sh`,
-  which starts haproxy through a `find | xargs | xargs` pipeline
-  (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`)
-  [CODE]. [NOT AVAILABLE] Whether the service then gets any SIGTERM before the container stops.
-- Since 2024.1, three images ship signal-trapping wrappers: `ovs_wrapper` (traps TERM and QUIT and asks the daemon to
-  exit with `ovs-appctl ... exit`, kolla `docker/openvswitch/openvswitch-base/ovs_wrapper.sh:3-19`), `socat_wrapper`
-  (forwards TERM or QUIT to `socat`, `docker/mariadb/mariadb-clustercheck/socat_wrapper.sh:3-19`) and `kolla_toolbox`
-  (exits 0 on TERM or QUIT, `docker/kolla-toolbox/kolla_toolbox.sh:3-16`). Kolla-Ansible 2024.2 uses only the last one,
-  as the kolla-toolbox command (`roles/common/templates/kolla-toolbox.json.j2:2`); its Open vSwitch commands are still
-  `start-ovs` and `start-ovsdb-server`, and its clustercheck command is `socat` directly
-  (`roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2-3`, `openvswitch-db-server.json.j2:2-3`,
-  `roles/mariadb/templates/mariadb-clustercheck.json.j2:2`; grep of `ansible/` for `ovs_wrapper` and `socat_wrapper`
-  finds nothing) [CODE].
+- Changed in 2024.2: one Kolla-Ansible command is still a shell wrapper that does not `exec` the service, so
+  dumb-init's child is bash: `neutron-l3-agent-wrapper.sh` (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:16-20`)
+  [CODE]. `haproxy_run.sh` now ends with `exec /usr/sbin/haproxy ... -f /etc/haproxy/services.d/`
+  (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`), where 2024.1 started haproxy through a
+  `find | xargs | xargs` pipeline, and Kolla-Ansible's own `start-ovs` and `start-ovsdb-server` scripts are gone from
+  the `openvswitch` role. [NOT AVAILABLE] Whether the L3 agent gets any SIGTERM before the container stops.
+- Kolla-Ansible 2024.2 now uses the three signal-trapping wrappers that kolla added in 2024.1 [CODE]:
+  - `ovs_wrapper` runs the Open vSwitch daemons (`roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2`,
+    `openvswitch-db-server.json.j2:2`). It starts the daemon in the background, waits for it, and on TERM or QUIT runs
+    `ovs-appctl -T1 -t /run/openvswitch/$1.$child.ctl exit`, then exits 0 (kolla
+    `docker/openvswitch/openvswitch-base/ovs_wrapper.sh:3-19`). **`$1` there is the handler function's first
+    argument, and `trap` calls the handler with none**, so the path is `/run/openvswitch/.<pid>.ctl` instead of
+    `ovs-vswitchd.<pid>.ctl` or `ovsdb-server.<pid>.ctl` [CODE, read from the script, not run]
+    ([F20](../reference/findings.md#f20)). [NOT AVAILABLE] Whether the daemon then exits only when the container's
+    PID namespace is torn down, without its own clean shutdown.
+  - `socat_wrapper` runs the MariaDB clustercheck (`roles/mariadb/templates/mariadb-clustercheck.json.j2:2`) and
+    forwards TERM or QUIT to `socat` (kolla `docker/mariadb/mariadb-clustercheck/socat_wrapper.sh:3-19`).
+  - `kolla_toolbox` is the kolla-toolbox command, as in 2024.1 (`roles/common/templates/kolla-toolbox.json.j2:2`): it
+    exits 0 on TERM or QUIT (kolla `docker/kolla-toolbox/kolla_toolbox.sh:3-16`).
 - A long-running container is stopped through its systemd unit, whose `ExecStop` is
   `<engine> stop <name> -t <graceful_timeout>`, `docker_graceful_timeout` 60 s by default
   (`module_utils/kolla_systemd_worker.py:32`, `group_vars/all.yml:142,154`). The Docker worker calls the client's `stop`
@@ -376,12 +395,21 @@ file would change, or when `/usr/local/bin/kolla_set_configs --check`, run insid
 `module_utils/kolla_systemd_worker.py:154-167`, `module_utils/kolla_docker_worker.py:146-181`; [Repository architecture
 §4.3](repository-architecture.md#43-the-config--check--handler-pattern)). The `check-containers.yml` task of each
 role calls it and notifies the restart handler (e.g. `roles/memcached/tasks/check-containers.yml:2-15`). `--check`
-loads and validates `config.json` like a normal start, then calls `ConfigFile.check` for each `config_files` entry
-(kolla `docker/base/set_configs.py:581-601`). It does no defaults handling.
+loads and validates `config.json` like a normal start, compares the command, then calls `ConfigFile.check` for each
+`config_files` entry (kolla `docker/base/set_configs.py:572-584,595-599`). It does no defaults handling.
 
 ### 3.1 What is compared
 
-For each entry whose source glob matches something (`:225-247`) [CODE]:
+**New in 2024.2, the command first** (`execute_command_check`, `:572-578`) [CODE]: the `command` of `config.json` must
+equal the content of `/run_command`, which `kolla_set_configs` writes at every start that copies the configuration
+(`:316-321`). Otherwise `ConfigFileCommandDiffers` is raised (`:63-64`): exit 1, drift, and the handler restarts the
+container. A missing `/run_command` raises a plain `FileNotFoundError`: exit 2 (`:574`, `:605-607`). Under `COPY_ONCE`
+`/run_command` keeps its first value, so a changed command is drift until the container is recreated, which both
+workers always do under that strategy ([§3.5](#35-what-a-restart-applies)). Consequence: at the first 2024.2 run,
+every container whose Kolla-Ansible command changed is restarted even when none of its files changed; in 2024.2 that
+covers at least Open vSwitch (both containers), fluentd and neutron-server ([F19](../reference/findings.md#f19)).
+
+Then, for each entry whose source glob matches something (`:225-247`) [CODE]:
 
 - **File source** (`_cmp_file`, `:170-203`): destination missing (drift), for `optional` entries too (`:171-174`);
   byte-for-byte content; mode, as the last four octal digits of `st_mode` against the entry's `perm` string; owner user
@@ -395,9 +423,9 @@ For each entry whose source glob matches something (`:225-247`) [CODE]:
 
 ### 3.2 What is never compared
 
-- `config.json`'s `command` and `permissions`: `--check` iterates only `config_files` (`:581-584`). A manifest with
-  `"config_files": []`, like memcached's, whose settings are all in its command, always returns 0
-  (`roles/memcached/templates/memcached.json.j2:2-3`).
+- `config.json`'s `permissions`: `--check` reads only `command` and `config_files` (`:572-584`). Changed in 2024.2: a
+  manifest with `"config_files": []`, like memcached's, whose settings are all in its command, now reports drift when
+  that command changes (`roles/memcached/templates/memcached.json.j2:2-3`); in 2024.1 it always returned 0.
 - Entries removed from `config.json`, and optional entries whose source no longer exists (`:231-232`), even while
   their old destination is still in the container.
 - Extra files in a destination directory, and the mode and owner of the destination directories themselves (for
@@ -408,18 +436,18 @@ For each entry whose source glob matches something (`:225-247`) [CODE]:
 
 | Exit code | Raised when | What `kolla_container` does (Docker) | Day-2 meaning |
 |---|---|---|---|
-| 0 | Every listed entry matches. Also a manifest with empty `config_files`, and any difference confined to `command`, `permissions`, removed entries or optional entries without a source | no drift (`module_utils/kolla_docker_worker.py:169-170`) | "No drift" covers the listed files only. A `config.json`-only change written by `genconfig` makes neither `deploy-containers` nor a later run restart the container ([§6](#6-day-2-consequences) item 1) |
-| 1 | `ConfigFileBadState`: a listed file differs in content, mode or owner, or a destination is missing, `optional` entries included (e.g. a newly rendered nova-compute `release` file, `roles/nova-cell/templates/nova-compute.json.j2:52-58`). Also `MissingRequiredSource` (a non-optional source matches nothing, `set_configs.py:229-230`) and `InvalidConfig` (bad JSON, no `command`, an entry without `owner`/`perm`; `:250-265,291-295`) | drift: the handler restarts the container (`module_utils/kolla_docker_worker.py:171-172`) | Usually real drift; the restart copies the new file. For a missing source or an invalid `config.json` the restarted container then fails in `kolla_set_configs` at every start (errexit; what systemd then does is [NOT AVAILABLE], [§2.3](#23-kolla_set_configs-copy-and-permissions)). `preserve_properties` entries and directory sources with subdirectories return 1 on every run |
-| 2 | Any other exception (`set_configs.py:605-607`): a `config.json` that cannot be opened (`:290`, outside the inner `try`, e.g. run as a service user); a uid or gid with no passwd or group entry (`:193,198`) | raises: the check task fails on that host (`module_utils/kolla_docker_worker.py:178-181`, `library/kolla_container.py:427-429`) | An environment problem, not drift. Entries are checked in order and the first difference ends the check (`set_configs.py:581-584,602-604`) |
+| 0 | The command matches and every listed entry matches. Also any difference confined to `permissions`, removed entries or optional entries without a source | no drift (`module_utils/kolla_docker_worker.py:169-170`) | "No drift" no longer ignores the command, but still ignores `permissions` and removed entries ([§6](#6-day-2-consequences) item 1) |
+| 1 | `ConfigFileCommandDiffers` (new in 2024.2): the command differs from `/run_command`. `ConfigFileBadState`: a listed file differs in content, mode or owner, or a destination is missing, `optional` entries included (e.g. a newly rendered nova-compute `release` file, `roles/nova-cell/templates/nova-compute.json.j2:52-58`). Also `MissingRequiredSource` (a non-optional source matches nothing, `set_configs.py:229-230`) and `InvalidConfig` (bad JSON, no `command`, an entry without `owner`/`perm`; `:250-265,291-295`) | drift: the handler restarts the container (`module_utils/kolla_docker_worker.py:171-172`) | Usually real drift; the restart copies the new file. For a missing source or an invalid `config.json` the restarted container then fails in `kolla_set_configs` at every start (errexit; what systemd then does is [NOT AVAILABLE], [§2.3](#23-kolla_set_configs-copy-and-permissions)). `preserve_properties` entries and directory sources with subdirectories return 1 on every run |
+| 2 | Any other exception (`set_configs.py:605-607`): a `config.json` that cannot be opened (`:290`, outside the inner `try`, e.g. run as a service user); a missing `/run_command` (`:574`, e.g. a container whose first start failed before the copy); a uid or gid with no passwd or group entry (`:193,198`) | raises: the check task fails on that host (`module_utils/kolla_docker_worker.py:178-181`, `library/kolla_container.py:427-429`) | An environment problem, not drift. Entries are checked in order and the first difference ends the check (`set_configs.py:581-584,602-604`) |
 | 137 | the exec was killed because the container exited | drift (`module_utils/kolla_docker_worker.py:173-177`) | the container is unstable; Kolla restarts it |
 | none | the exec call fails with a client error (container stopped or restarting) | drift (`module_utils/kolla_docker_worker.py:155-163`) | a stopped container is restarted by the next run |
 
-Read from `main` (kolla `docker/base/set_configs.py:587-608`) [CODE]: rc 0 for a match, for empty `config_files`
-with a changed `command` (`:581-584`), for an optional entry without a source (`:231-232`), and for a flat directory
-with an extra file in the destination (`_cmp_dir` walks the source only, `:205-223`); rc 1 for a content, mode or
+Read from `main` (kolla `docker/base/set_configs.py:587-608`) [CODE]: rc 0 for a match, for an optional entry without a source (`:231-232`), and for a flat directory
+with an extra file in the destination (`_cmp_dir` walks the source only, `:205-223`); rc 1 for a changed command
+(`:576-578`), a content, mode or
 missing destination difference, optional or not (`:171-202`), a missing required source (`:229-230`), a
 `preserve_properties` entry (`:187`), a directory with a subdirectory (`:209-210`), a missing `command` (`:253-254`)
-and bad JSON (`:291-295`); rc 2 for a missing or unreadable `config.json` (`:290`).
+and bad JSON (`:291-295`); rc 2 for a missing or unreadable `config.json` (`:290`) or `/run_command` (`:574`).
 
 **With Podman** (since 2024.1) the same exec runs as root, but the outcomes differ [CODE]
 (`module_utils/kolla_podman_worker.py:523-551`):
@@ -515,7 +543,7 @@ online-migration one-shots mount a dedicated `nova-api-bootstrap` or `nova-cell-
 | heat-api | `heat-manage db_sync`, then, only if `heat_user_domain` is absent, creates that domain, user `heat_domain_admin` (password `HEAT_DOMAIN_ADMIN_PASSWORD`) and its `admin` role (kolla `docker/heat/heat-api/extend_start.sh:5-17`) | none; upgrade re-runs the bootstrap | `bootstrap_heat` with admin `OS_*` credentials, deploy/reconfigure and upgrade (`roles/heat/tasks/bootstrap_service.yml:10-22`, `upgrade.yml:6`) | Needs a reachable Keystone. A changed `heat_domain_admin_password` never reaches Keystone ([§6](#6-day-2-consequences) item 7) |
 | horizon | `manage.py migrate --noinput`, after the settings symlinks (kolla `docker/horizon/extend_start.sh:12-30`) | none; `FORCE_GENERATE` is a start-time switch ([§5.2](#52-horizon-static-assets)) | `bootstrap_horizon` only when `horizon_backend_database`, now a plain default `false` (`group_vars/all.yml:1251`; the 2023.1 link to `enable_murano` is gone with the murano role; `roles/horizon/tasks/deploy.yml:10-11`, `upgrade.yml:10-11`) | Never runs unless the operator sets `horizon_backend_database` |
 | barbican-api | `barbican-db-manage upgrade` (kolla `docker/barbican/barbican-api/extend_start.sh:5-8`) | none | `bootstrap_barbican`, deploy/reconfigure and upgrade (`roles/barbican/tasks/bootstrap_service.yml:2-20`, `upgrade.yml:6`) | Schema upgrade on every deploy/reconfigure |
-| octavia-api | `octavia-db-manage upgrade head`, then, since 2024.1, `octavia-db-manage upgrade_persistence` (kolla `docker/octavia/octavia-api/extend_start.sh:5-9`) | none | `bootstrap_octavia`, deploy/reconfigure and upgrade (`roles/octavia/tasks/bootstrap_service.yml:2-20`, `upgrade.yml:6`). The upgrade first creates the persistence database and its user (`roles/octavia/tasks/upgrade.yml:6-41`); `octavia.conf` points `persistence_connection` at it (`roles/octavia/templates/octavia.conf.j2:188`) | Schema upgrade of both databases on every deploy/reconfigure |
+| octavia-api | `octavia-db-manage upgrade head`, then, since 2024.1, `octavia-db-manage upgrade_persistence` (kolla `docker/octavia/octavia-api/extend_start.sh:5-9`) | none | `bootstrap_octavia`, deploy/reconfigure and upgrade (`roles/octavia/tasks/bootstrap_service.yml:2-20`, `upgrade.yml:6`). The persistence database and its user are created by the bootstrap only (`roles/octavia/tasks/bootstrap.yml:18-30`); changed in 2024.2, the upgrade no longer creates them (2024.1 did); `octavia.conf` points `persistence_connection` at it (`roles/octavia/templates/octavia.conf.j2:188`) | Schema upgrade of both databases on every deploy/reconfigure |
 | manila-api | `manila-manage db sync` (kolla `docker/manila/manila-api/extend_start.sh:6-9`) | none | `bootstrap_manila`, deploy/reconfigure and upgrade (`roles/manila/tasks/bootstrap_service.yml:2-20`, `upgrade.yml:6`) | Schema sync on every deploy/reconfigure |
 | nova-api | `nova-manage api_db sync`, `db sync --local_cell`, `db online_data_migrations` (kolla `docker/nova/nova-api/extend_start.sh:9-14`). Unreachable: Kolla-Ansible never sets it for Nova | `KOLLA_UPGRADE`: `api_db sync`, `db sync --local_cell` (`:16-20`). `KOLLA_OSM`: `db online_data_migrations` (`:22-25`). `KOLLA_UPGRADE_CHECK`: `nova-status upgrade check`, exiting with its code (`:27-30`) | `nova_api_bootstrap` with `KOLLA_UPGRADE`, run_once, deploy/reconfigure and upgrade (`roles/nova/tasks/bootstrap_service.yml:2-21`, `nova.yml:29-65`), again when `map_cell0` reports a change (`roles/nova/tasks/map_cell0.yml:66-67`). `KOLLA_OSM`, upgrade only (`nova.yml:258-277`, `roles/nova/tasks/online_data_migrations.yml:2-20`). `nova_upgrade_checks` with `KOLLA_UPGRADE_CHECK` and the normal nova-api config, upgrade only; the run fails unless rc is 0 or 1 (`roles/nova/tasks/upgrade.yml:12-42`) | `db sync --local_cell` targets cell0: the bootstrap `nova.conf` has `[database]` = cell0 (`roles/nova/templates/nova.conf.j2:93-94`, `roles/nova/tasks/config_bootstrap.yml:22-35`). The bootstrap command is `"false"` (`nova-api-bootstrap.json.j2:2`), so success relies on the `exit 0` |
 | nova-conductor | `nova-manage db sync --local_cell`, `db online_data_migrations` (kolla `docker/nova/nova-conductor/extend_start.sh:3-7`). Unreachable | `KOLLA_UPGRADE`: `db sync --local_cell` (`:9-12`). `KOLLA_OSM`: `db online_data_migrations` (`:14-17`) | `nova_cell_bootstrap` with `KOLLA_UPGRADE` on the first conductor, deploy/reconfigure and upgrade (`roles/nova-cell/tasks/bootstrap_service.yml:2-21`, `nova.yml:67-100`). `KOLLA_OSM`, upgrade only (`nova.yml:283-302`, `roles/nova-cell/tasks/online_data_migrations.yml:2-19`) | The same image runs `nova_super_conductor` (`roles/nova/defaults/main.yml:52,55,108`) |
@@ -596,18 +624,18 @@ mode 755.
 | neutron-metadata-agent (also the OVN metadata agent) | neutron | neutron-base step; recursive chown of `/var/lib/neutron/kolla`, the socket volume shared with the L3 and DHCP agents (`roles/neutron/templates/neutron-metadata-agent.json.j2:29-33`) | 2024.2 runs the OVN metadata agent from this image (`roles/neutron/defaults/main.yml:294`) |
 | neutron-sriov-agent, neutron-linuxbridge-agent | neutron | neutron-base step | – |
 | openvswitch-base | root | Log dir; since 2024.1: then `chown -R openvswitch:openvswitch /var/log/kolla/openvswitch` on every start, and `kolla_openvswitch_extend_start` (kolla `docker/openvswitch/openvswitch-base/extend_start.sh:3-12`) | The image does not create an `openvswitch` user (no `configure_user` in `docker/openvswitch/openvswitch-base/Dockerfile.j2`; kolla `kolla/common/users.py:280-283` marks it "unused"); whether the distribution package does is [NOT AVAILABLE]. Without it the `chown` fails and errexit ends the start |
-| openvswitch-db-server | root | `mkdir -p /run/openvswitch`; `ovsdb-tool create` if `conf.db` is absent; since 2024.1, `ovsdb-tool convert` when `needs-conversion` says yes, and an `ovsdb-server.log` owned by `openvswitch` (kolla `docker/openvswitch/openvswitch-db-server/extend_start.sh:3-15`). `start-ovsdb-server` repeats the conversion test, then runs `ovsdb-server` without `exec` (`roles/openvswitch/templates/start-ovsdb-server.j2:5-11`) | `conf.db` is on the `openvswitch_db` volume: bridges and ports survive restart and recreate |
-| openvswitch-vswitchd | root | Since 2024.1: creates `ovs-vswitchd.log` owned by `openvswitch` if unreadable; `modprobe openvswitch` (kolla `docker/openvswitch/openvswitch-vswitchd/extend_start.sh:3-8`). `start-ovs` runs `ovs-vswitchd` without `exec` and without flow save or restore (`roles/openvswitch/templates/start-ovs.j2:2`) | The kernel module stays loaded; whether flows are lost is [NOT AVAILABLE] ([§6](#6-day-2-consequences) item 13) |
+| openvswitch-db-server | root | `mkdir -p /run/openvswitch`; `ovsdb-tool create` if `conf.db` is absent; since 2024.1, `ovsdb-tool convert` when `needs-conversion` says yes, and an `ovsdb-server.log` owned by `openvswitch` (kolla `docker/openvswitch/openvswitch-db-server/extend_start.sh:3-15`). Changed in 2024.2: the command runs `ovsdb-server` under `ovs_wrapper`, with the remote bound to `127.0.0.1` (`roles/openvswitch/templates/openvswitch-db-server.json.j2:2`); Kolla-Ansible's `start-ovsdb-server` script is gone ([F20](../reference/findings.md#f20)) | `conf.db` is on the `openvswitch_db` volume: bridges and ports survive restart and recreate |
+| openvswitch-vswitchd | root | Since 2024.1: creates `ovs-vswitchd.log` owned by `openvswitch` if unreadable; `modprobe openvswitch` (kolla `docker/openvswitch/openvswitch-vswitchd/extend_start.sh:3-8`). Changed in 2024.2: the command runs `ovs-vswitchd` under `ovs_wrapper`, still without flow save or restore (`roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2`); `start-ovs` is gone | The kernel module stays loaded; whether flows are lost is [NOT AVAILABLE] ([§6](#6-day-2-consequences) item 13) |
 | ovn-base | root | Replaces the OVS script: creates `/run/ovn` and the log dir, then, since 2024.1, sources `kolla_ovn_extend_start` (kolla `docker/ovn/ovn-base/extend_start.sh:3-13`) | `/run/ovn` is on no volume |
 | ovn-controller | root | ovn-base step; since 2024.1, creates `ovn-controller.log` owned by `openvswitch` if unreadable (kolla `docker/ovn/ovn-controller/extend_start.sh:3-6`); exec `ovn-controller` (`roles/ovn-controller/templates/ovn-controller.json.j2:2`) | Chassis settings and `br-int` are set by Kolla-Ansible through `kolla_toolbox` (`openvswitch_bridge`, `openvswitch_db`; `roles/ovn-controller/tasks/setup-ovs.yml:2-42`), not by the image |
 | ovn-northd | root | ovn-base step; new log file `ovn-northd.log` (kolla `docker/ovn/ovn-northd/extend_start.sh:2-5`); exec `ovn-northd` | Stateless |
 | ovn-nb-db-server, ovn-sb-db-server | root | ovn-base step; new log files `ovn-nb-db.log` and `ovn-sb-db.log` (kolla `docker/ovn/ovn-nb-db-server/extend_start.sh:3-6`, `docker/ovn/ovn-sb-db-server/extend_start.sh:3-6`). Kolla-Ansible calls `/usr/share/ovn/scripts/ovn-ctl run_nb_ovsdb` (or `run_sb_ovsdb`) directly, not the image's `start-nb-db-server` wrapper (`roles/ovn-db/templates/ovn-nb-db.json.j2:2`, `ovn-sb-db.json.j2:2`, `roles/ovn-db/defaults/main.yml:79-80,88-89`) | The wrapper's comment says `ovn-ctl` creates the DB file when absent and updates it when the schema changes (kolla `docker/ovn/ovn-nb-db-server/start_nb_db_server.sh:9-12`); whether the direct call does so is [NOT AVAILABLE] |
 | mariadb | mysql | `kolla_set_configs` recursively chowns `/var/log/kolla/mariadb` and `/var/lib/mysql` (`roles/mariadb/templates/mariadb.json.j2:31-42`); log dir; exec `mysqld_safe` plus `BOOTSTRAP_ARGS` if set (kolla `docker/mariadb/mariadb-server/extend_start.sh:31-37,59-61`) | No Galera recovery in the image ([§5.4](#54-mariadb-what-the-image-does-not-do)) |
 | mariadb (backup) | mysql | [§4.1](#41-one-shots-that-bypass-kolla_start). `backup.sh`: `mariabackup --backup --stream=xbstream`, gzipped into `/backup`, full or incremental from `BACKUP_TYPE` (kolla `docker/mariadb/mariadb-server/backup.sh:7-73`) | No retention or rotation in the image |
-| mariadb-clustercheck | root | Log dir (kolla `docker/mariadb/mariadb-clustercheck/extend_start.sh:3-11`). The command is `socat`, listening on the clustercheck port and running `clustercheck` per connection (`roles/mariadb/templates/mariadb-clustercheck.json.j2:2`); the image's new `socat_wrapper` is not used ([§2.6](#26-signals-and-pid-1)) | Stateless. The clustercheck script is not in the kolla source: it is downloaded from a Fedora package repository at build time, version 10.9 in 2024.2 (kolla `docker/mariadb/mariadb-base/Dockerfile.j2:27-34`) |
+| mariadb-clustercheck | root | Log dir (kolla `docker/mariadb/mariadb-clustercheck/extend_start.sh:3-11`). The command is `socat_wrapper` (new in 2024.2) around `socat`, listening on the clustercheck port and running `clustercheck` per connection (`roles/mariadb/templates/mariadb-clustercheck.json.j2:2`; [§2.6](#26-signals-and-pid-1)) | Stateless. The clustercheck script is not in the kolla source: it is downloaded from a Fedora package repository at build time, version 10.9 in 2024.2 (kolla `docker/mariadb/mariadb-base/Dockerfile.j2:27-34`) |
 | rabbitmq | rabbitmq | Recursive chown of `/var/lib/rabbitmq` and `/var/log/kolla/<project_name>` (`roles/rabbitmq/templates/rabbitmq.json.j2:53-64`); log dir (kolla `docker/rabbitmq/rabbitmq/extend_start.sh:20-26`); cookie untouched | Clustering is `classic_config` peer discovery (`roles/rabbitmq/templates/rabbitmq.conf.j2:18-21`), not the image |
 | memcached | memcached | Nothing: no start script, empty `config_files`, all settings in the command (`roles/memcached/templates/memcached.json.j2:2-3`) | No volume; whether a restart empties the cache is [NOT AVAILABLE] ([§6](#6-day-2-consequences) item 14) |
-| haproxy | root | No start script. `kolla_set_configs` replaces `haproxy.cfg` and the whole `services.d/` (`roles/loadbalancer/templates/haproxy/haproxy.json.j2:10-21`); `haproxy_run.sh` starts `haproxy -W -db` (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`). Since 2024.1, with TLS enabled it first writes a one-day self-signed certificate when the expected PEM file is missing, the case of Let's Encrypt (`:3-36`) | The image's reload helper `kolla_ensure_haproxy_latest_config` (kolla `docker/haproxy/haproxy/ensure_latest_config.sh:5-14`) is never called (grep of `ansible/`): config applies by restart only ([Risk register R8](../risk/risk-register.md#r8)) |
+| haproxy | root | No start script. `kolla_set_configs` replaces `haproxy.cfg` and the whole `services.d/` (`roles/loadbalancer/templates/haproxy/haproxy.json.j2:10-21`); `haproxy_run.sh` now `exec`s `haproxy -W -db` with `-f /etc/haproxy/services.d/` (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`). Since 2024.1, with TLS enabled it first writes a one-day self-signed certificate when the expected PEM file is missing, the case of Let's Encrypt (`:3-36`) | The image's reload helper `kolla_ensure_haproxy_latest_config` (kolla `docker/haproxy/haproxy/ensure_latest_config.sh:5-14`) is never called (grep of `ansible/`): config applies by restart only ([Risk register R8](../risk/risk-register.md#r8)) |
 | keepalived | root | Removes a stale `/run/keepalived.pid` (kolla `docker/keepalived/extend_start.sh:3-6`); exec `keepalived -nld` (`roles/loadbalancer/templates/keepalived/keepalived.json.j2:2`) | VIP health is `check_alive.sh`, which runs the scripts Kolla-Ansible puts in `/checks`; its legacy HAProxy fallback is gone in 2024.2 ([§6](#6-day-2-consequences) item 15) |
 | fluentd | fluentd | Sets owner `fluentd:kolla` and mode 2775 on `/var/log/kolla`, the `kolla_logs` volume every container shares, and chowns `/var/lib/fluentd`, through sudo (kolla `docker/fluentd/extend_start.sh:9-20`, `docker/fluentd/fluentd_sudoers:1,3,6`). Since 2024.1: the image user is always `fluentd` (`docker/fluentd/Dockerfile.j2:3,60`); the 2023.1 `td-agent` case is gone from the script. Recursive chowns of its log dirs and `/var/lib/fluentd/data` (`roles/common/templates/fluentd.json.j2:11-36`) | [NOT AVAILABLE] Whether read positions are lost on recreate but kept on a restart |
 | cron | root | Moves the `logrotate` cron file to `/etc/cron.<KOLLA_LOGROTATE_SCHEDULE>/` when the schedule is hourly, daily, weekly or monthly (kolla `docker/cron/extend_start.sh:3-21`; Kolla-Ansible sets `cron_logrotate_schedule`, default `daily`, `roles/common/defaults/main.yml:30,133`); copies `logrotate.conf`, exec `crond -s -n` or `cron -f` (`roles/common/templates/cron.json.j2:1-8`) | A restart only delays rotation |
@@ -689,12 +717,12 @@ bootstrap, upgrade and `--wsrep-recover` one-shots also run the recursive `/var/
 
 ## 6. Day-2 consequences
 
-1. **`config.json`-only changes written by `genconfig` never cause a restart.** A normal deploy or reconfigure applies
-   them, because the changed `config.json` template task notifies the restart handler (e.g.
-   `roles/memcached/tasks/config.yml:13-24`). After a separate `genconfig`, `--check` ignores `command` and
-   `permissions`, so `deploy-containers` sees no drift, and later runs do not restart for them either because the
-   template task is then unchanged. Memcached is the extreme case. The change applies at the next restart for another
-   reason [CODE] ([Predict and inspect a run](../operations/predict-a-run.md), [Execution flow
+1. **Changed in 2024.2: a `command` change written by `genconfig` now causes a restart; a `permissions`-only change
+   still does not.** A normal deploy or reconfigure applies both, because the changed `config.json` template task
+   notifies the restart handler (e.g. `roles/memcached/tasks/config.yml:13-24`). After a separate `genconfig`,
+   `--check` now compares the command, so `deploy-containers` restarts a container whose command changed (memcached,
+   whose settings are all in its command, included) ([§3.1](#31-what-is-compared), [F19](../reference/findings.md#f19)).
+   It still ignores `permissions`: such a change applies at the next restart for another reason [CODE] ([Predict and inspect a run](../operations/predict-a-run.md), [Execution flow
    §4](deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does), [Write config first, apply in
    controlled batches §2](../operations/controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern)).
 2. **Some containers restart on every deploy/reconfigure.** A `preserve_properties` entry, such as prometheus `extras`,
@@ -762,8 +790,9 @@ bootstrap, upgrade and `--wsrep-recover` one-shots also run the recursive `/var/
     [NOT AVAILABLE] ([Risk register R6](../risk/risk-register.md#r6), [Component dependencies
     §4](../components/dependencies.md#4-networking-components-ml2ovs-default-ml2ovn-optional)).
 13. **An `openvswitch_vswitchd` restart replaces only the userspace daemon.** The kernel module stays loaded and
-    `conf.db` keeps bridges and ports [CODE]. The image's new `ovs_wrapper`, which would ask the daemon to exit on TERM,
-    is not used by Kolla-Ansible ([§2.6](#26-signals-and-pid-1)). [NOT AVAILABLE] Whether the OpenFlow tables are lost
+    `conf.db` keeps bridges and ports [CODE]. Changed in 2024.2: the daemon runs under `ovs_wrapper`, whose stop
+    handler cannot reach it ([§2.6](#26-signals-and-pid-1), [F20](../reference/findings.md#f20)); both OVS containers
+    also change command at the first 2024.2 run, so they restart then ([F19](../reference/findings.md#f19)). [NOT AVAILABLE] Whether the OpenFlow tables are lost
     and must be reprogrammed by the OVS agent or `ovn-controller` ([Risk register R7](../risk/risk-register.md#r7),
     [Q3](../troubleshooting/open-questions.md#q3)).
 14. **memcached has no data volume and no persistence option.** The container mounts no data volume

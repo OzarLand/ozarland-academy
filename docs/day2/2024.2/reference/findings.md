@@ -1,6 +1,6 @@
 ---
 title: Technical findings
-description: The headline findings of the source study, F1 to F19, re-checked against 2024.2-eol, each with its 2024.2 status, evidence and why it matters.
+description: The headline findings of the source study, F1 to F20, re-checked against 2024.2-eol, each with its 2024.2 status, evidence and why it matters.
 tags: [evidence, loop-notify, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, docker, podman, systemd, rabbitmq]
 remember:
   - "Restart blast radius is still per role-on-host, not per container: a nova-compute-only change restarts <code>nova_libvirt</code> and <code>nova_ssh</code> too (ansible-core 2.17.14). <span class=\"ev ev-code\">CODE</span>"
@@ -47,11 +47,11 @@ The study consolidates three things. This page holds the first:
 >
 > - **Fifteen headline findings ([F1–F15](#f1))**, first established on `ussuri-eol`, re-checked against `2023.1-eol`,
 >   `2024.1-eom` and now `2024.2-eol`, each with its 2024.2 evidence and why it matters, plus two findings of 2024.1
->   ([F16](#f16), [F17](#f17)) and **two new 2024.2 findings** ([F18](#f18), [F19](#f19))
+>   ([F16](#f16), [F17](#f17)) and **three new 2024.2 findings** ([F18](#f18) to [F20](#f20))
 >   ([Headline findings](#headline-findings)).
 > - **Still hold in 2024.2:** loop-notify amplification ([F1](#f1), re-read in ansible-core 2.17.14), same-tag image
 >   rebuilds ([F4](#f4), now for Docker and Podman), `reconfigure` = `deploy` ([F5](#f5)), [F6](#f6) to [F10](#f10)
->   (F7, F9 and F10 re-read in ansible-core 2.17.14), [F12](#f12), [F13](#f13), the `kolla_set_configs --check` blind
+>   (F7, F9 and F10 re-read in ansible-core 2.17.14), [F12](#f12), the `kolla_set_configs --check` blind
 >   spots ([F14](#f14), narrowed: the `command` is now compared, [F19](#f19)) and per-image bootstrap behaviour
 >   ([F15](#f15)).
 > - **Still no longer hold in 2024.2:** the `-t common` no-op ([F2](#f2)), the ignored stop timeout ([F3](#f3): the
@@ -62,7 +62,10 @@ The study consolidates three things. This page holds the first:
 >   upgrade from 2024.1. RabbitMQ quorum queues are on by default ([F17](#f17)).
 > - **New in 2024.2:** `reconfigure` and `upgrade` cannot be batched with `kolla_serial` any more ([F18](#f18));
 >   `kolla_set_configs --check` compares the `command` of `config.json`, so the containers whose command changed in
->   2024.2 restart at their first check ([F19](#f19)).
+>   2024.2 restart at their first check ([F19](#f19)); `ovs_wrapper`, now the Open vSwitch command, does not reach the
+>   daemons on stop ([F20](#f20)).
+> - **Partly no longer holds in 2024.2:** [F13](#f13): Open vSwitch now comes before nova-compute; the Neutron agents
+>   still come after it.
 
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence
 labels](../start/conventions.md#evidence-labels). The study rests only on reading source code; no run against a host is
@@ -86,13 +89,14 @@ Ansible source.
 | [F10](#f10) | `kolla_serial` makes `run_once` steps repeat per batch |
 | [F11](#f11) | The `openvswitch_agent.ini` merge includes the operator's `ml2_conf.ini` overrides (no longer holds in 2024.1) |
 | [F12](#f12) | The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start when `enable_neutron_agent_ha: yes` |
-| [F13](#f13) | The Nova deploy order puts nova-compute before OVS and the Neutron agents on new computes |
+| [F13](#f13) | The Nova deploy order puts nova-compute before OVS and the Neutron agents on new computes (before the Neutron agents only, in 2024.2) |
 | [F14](#f14) | `kolla_set_configs --check` has blind spots |
 | [F15](#f15) | What the bootstrap containers run differs per image |
 | [F16](#f16) | The first 2024.1 check restarts a container whose unit 2023.1 wrote (since 2024.1) |
 | [F17](#f17) | RabbitMQ quorum queues are on by default (since 2024.1) |
 | [F18](#f18) | `reconfigure` and `upgrade` cannot be batched (new in 2024.2) |
 | [F19](#f19) | `kolla_set_configs --check` compares the command (new in 2024.2) |
+| [F20](#f20) | `ovs_wrapper` does not stop the Open vSwitch daemons cleanly (new in 2024.2) |
 
 <a id="f1"></a>
 
@@ -249,13 +253,14 @@ declares the two options without an argument default, so the values from `docker
 
 ### F13 — The Nova deploy order puts nova-compute before OVS and the Neutron agents on new computes
 
-**Still holds in 2024.2** [CODE].
+**Partly no longer holds in 2024.2** [CODE]: Open vSwitch now comes before nova-compute; the Neutron agents still come
+after it.
 
 | | |
 |---|---|
-| **Finding** | **The Nova deploy order** puts nova-compute before OVS and the Neutron agents on new computes |
-| **Evidence** | [CODE] `site.yml:669` (`import_playbook: nova.yml`, whose `Apply role nova-cell` play is `nova.yml:125-147`), then `site.yml:607-620` (`Apply role openvswitch`) and `site.yml:671-693` (`Apply role neutron`) |
-| **Why it matters** | [NOT AVAILABLE] Whether instances can be scheduled on such a compute before the later plays finish ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)); relevant when adding computes one by one |
+| **Finding** | **2024.1:** the nova-cell play ran before the `openvswitch` and `neutron` plays (2024.1 `site.yml:609`). **2024.2:** the `openvswitch`, `ovs-dpdk`, `ovn-controller` and `ovn-db` plays run before the `nova.yml` import, and the `neutron` play right after it. On a new compute, `nova_compute` therefore starts after Open vSwitch and before `neutron_openvswitch_agent` |
+| **Evidence** | [CODE] `site.yml:607-620` (`Apply role openvswitch`), `:607-665` (the four network plays), `site.yml:669` (`import_playbook: nova.yml`, whose `Apply role nova-cell` play is `nova.yml:125-147`), `site.yml:671-694` (`Apply role neutron`) |
+| **Why it matters** | [NOT AVAILABLE] Whether instances can be scheduled on such a compute before the neutron play finishes ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)); relevant when adding computes one by one |
 
 <a id="f14"></a>
 
@@ -332,6 +337,18 @@ the 2023.1 → 2024.1 upgrade and stays as a reference.
 | **Finding** | **With the 2024.2 images, `kolla_set_configs --check` also compares the `command` of `config.json` with the command the container started with.** At start, `kolla_set_configs` writes `config.json`'s `command` to `/run_command`; `--check` now reads that file first and fails with `ConfigFileCommandDiffers` (exit 1, drift) when it differs. So a change that lives only in the command (all of memcached's settings, the OVS and fluentd commands rewritten by 2024.2) is now applied by `deploy-containers` after `genconfig`, and is no longer a blind spot of [F14](#f14). The comparison needs the 2024.2 `kolla_set_configs` inside the running container, so a 2024.2 image. Kolla-Ansible 2024.2 itself rewrites the commands of several containers, among them `fluentd` (no more `td-agent`), `openvswitch_db` and `openvswitch_vswitchd` (`ovs_wrapper`, no more start scripts) |
 | **Evidence** | [CODE] kolla `docker/base/set_configs.py:63-64` (`ConfigFileCommandDiffers`), `:316-321` (`/run_command` written at start), `:572-578` (`execute_command_check`), `:597-599` (`--check` runs it before the file check); `roles/common/templates/fluentd.json.j2:2`; `roles/openvswitch/templates/openvswitch-db-server.json.j2:2`, `roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2`; `roles/memcached/templates/memcached.json.j2:1-4` ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)) |
 | **Why it matters** | "`genconfig` + `--check`" now reports a command change, which is what operators expect. But a first `deploy` or `reconfigure` with 2024.2 code on a cloud still running 2024.1 containers restarts every container whose `config.json` changed, through the config task itself: on every network and compute node this includes both Open vSwitch containers ([R7](../risk/risk-register.md#r7), [R32](../risk/risk-register.md#r32)). Run the `upgrade` first |
+
+<a id="f20"></a>
+
+### F20 — `ovs_wrapper` does not stop the Open vSwitch daemons cleanly
+
+**New in 2024.2** [CODE]; read from the script, not run. To be confirmed by the community.
+
+| | |
+|---|---|
+| **Finding** | **Both Open vSwitch containers now run under kolla's `ovs_wrapper`, whose stop handler cannot reach the daemon.** On TERM or QUIT the wrapper runs `ovs-appctl -T1 -t /run/openvswitch/$1.$child.ctl exit`, then exits 0. Inside the handler function `$1` is the function's own first argument, and `trap` calls the handler with none, so the path is `/run/openvswitch/.<pid>.ctl`, not the daemon's control socket. The daemon is not asked to exit; the wrapper, which is the container's main process, exits at once. In 2024.1 the containers ran Kolla-Ansible's `start-ovs` and `start-ovsdb-server` scripts, which did not trap signals at all |
+| **Evidence** | [CODE] kolla `docker/openvswitch/openvswitch-base/ovs_wrapper.sh:3-19`; `roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2`, `roles/openvswitch/templates/openvswitch-db-server.json.j2:2` ([Kolla images §2.6](../concepts/kolla-images.md#26-signals-and-pid-1)) |
+| **Why it matters** | `ovs-vswitchd` and `ovsdb-server` then end when the container's processes are killed, without their own shutdown. [NOT AVAILABLE] Whether that changes anything for flows and `conf.db` compared with a clean exit. Check for the community: stop `openvswitch_vswitchd` and read the end of `ovs-vswitchd.log` |
 
 ## Related
 
