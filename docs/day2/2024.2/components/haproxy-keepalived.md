@@ -1,17 +1,17 @@
 ---
 title: HAProxy + Keepalived
-description: "Where the 2024.1 study covers HAProxy, keepalived, ProxySQL and haproxy_ssh: what the tags run, the restart order, the VIP unknowns, known bugs."
+description: "Where the 2024.2 study covers HAProxy, keepalived, ProxySQL and haproxy_ssh: what the tags run, the restart order, the VIP unknowns, known bugs."
 tags: [haproxy, keepalived, loadbalancer, proxysql, letsencrypt, tags, handlers, serial, inventory, risk, dependencies, bugs, unknowns]
 ---
 
 # HAProxy + Keepalived
 
-This page is the starting point for HAProxy and keepalived in 2024.1. The `loadbalancer` role is applied by the "Apply
+This page is the starting point for HAProxy and keepalived in 2024.2. The `loadbalancer` role is applied by the "Apply
 role loadbalancer" play to the `loadbalancer` group (the network nodes of the example inventory,
 `inventory/multinode:84-85`), restricted to `enable_loadbalancer_True`, with play tags `haproxy`, `keepalived` and
-`loadbalancer` and, new in 2024.1, a `max_fail_percentage` (`site.yml:105-120`). It runs the containers `haproxy`,
+`loadbalancer` and, since 2024.1, a `max_fail_percentage` (`site.yml:105-120`). It runs the containers `haproxy`,
 `keepalived` (`enable_keepalived`, default: follows `enable_haproxy`), `proxysql` (`enable_proxysql`, default `no`) and,
-new in 2024.1, `haproxy_ssh` (only with `enable_letsencrypt`, default `no`)
+since 2024.1, `haproxy_ssh` (only with `enable_letsencrypt`, default `no`)
 (`roles/loadbalancer/defaults/main.yml:2-36`,
 `group_vars/all.yml:723-725, :796, :839`). The same play holds 39 per-service `include_role … tasks_from: loadbalancer`
 tasks (44 in 2023.1), run only for `deploy`, `reconfigure`, `upgrade` and `config` (`site.yml:121-326`); each of them
@@ -23,7 +23,7 @@ below say where the study covers how to operate it, its impact, its dependencies
 around a run and what stays open; the service card follows them.
 
 > [!NOTE]
-> **Changed in 2024.1** [CODE]
+> **Since 2024.1** [CODE]
 >
 > - **Includes:** the play lost the freezer, murano, sahara, senlin, solum and vitrage includes and gained a
 >   `letsencrypt` one (`site.yml:208-212`); the rabbitmq include is `when: enable_rabbitmq | bool` only (`:288`). The
@@ -98,7 +98,7 @@ around a run and what stays open; the service card follows them.
 ### Evidence
 
 - **Fact sheet:** [fact sheet A §1](../reference/factsheets/a-infra-lb-ovn.md#1-haproxy-role-haproxy--keepalived)
-  (the `loadbalancer` role in 2024.1); `haproxy-config`: [fact sheet A
+  (the `loadbalancer` role in 2024.2); `haproxy-config`: [fact sheet A
   §2](../reference/factsheets/a-infra-lb-ovn.md#2-haproxy-config-role)
 - **Image side:** [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) (rows `haproxy`,
   `keepalived`)
@@ -122,7 +122,7 @@ around a run and what stays open; the service card follows them.
   ([F16](../reference/findings.md#f16)); `check-containers.yml` then notifies `Restart <name> container` for each
   container (`roles/loadbalancer/tasks/check-containers.yml:2-15`), which starts the staged sequence below for
   haproxy and keepalived [CODE].
-- [R8](../risk/risk-register.md#r8), the restart order, still staged in 2024.1. Handlers run in their definition order,
+- [R8](../risk/risk-register.md#r8), the restart order, still staged in 2024.2. Handlers run in their definition order,
   and each `listen`s to `Restart haproxy container`, `Restart proxysql container` or `Restart keepalived container`
   [CODE]:
   1. on every host of the batch, read the API interface addresses and group the hosts by whether they hold
@@ -136,7 +136,7 @@ around a run and what stays open; the service card follows them.
      order, waiting for each port (`:224-305`);
   4. after a keepalived start, wait for haproxy and, when enabled, proxysql to answer on the internal VIP
      (`:307-329`);
-  5. new in 2024.1 and last: `Restart haproxy-ssh container`, on every host at once, with no backup/VIP split
+  5. since 2024.1 and last: `Restart haproxy-ssh container`, on every host at once, with no backup/VIP split
      (`:331-345`), notified by the haproxy-ssh files, its `config.json` or a container change
      (`roles/loadbalancer/tasks/config.yml:113-124, :289-304`).
 
@@ -166,7 +166,7 @@ around a run and what stays open; the service card follows them.
 
 ### Known limits and open points
 
-- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against 2024.1:
+- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against 2024.2:
   restart instead of reload still holds (the image's `kolla_ensure_haproxy_latest_config`, kolla
   `docker/haproxy/haproxy/Dockerfile.j2:17`, is never called from `ansible/`, [Kolla images
   §5](../concepts/kolla-images.md#5-per-image-start-behaviour)); only Let's Encrypt certificates are reloaded without a
@@ -175,7 +175,7 @@ around a run and what stays open; the service card follows them.
   `roles/loadbalancer/tasks/config.yml:51-62`); keepalived priority still comes from inventory order; `upgrade` is
   still the `deploy` task flow, now preceded by the exporter removal (`roles/loadbalancer/tasks/upgrade.yml:21`).
   Status: [CODE].
-- **New stale files in 2024.1:** turning `haproxy_single_external_frontend` off leaves
+- **New stale files in 2024.2:** turning `haproxy_single_external_frontend` off leaves
   `services.d/external-frontend.cfg` in place (it is only templated when the option is on,
   `roles/loadbalancer/tasks/config.yml:143-155`), and `haproxy_run.sh` loads every file of `services.d`
   (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`); a disabled service's block also stays in
@@ -198,12 +198,12 @@ around a run and what stays open; the service card follows them.
   the node goes to FAULT; whether established connections are cut; whether nova and neutron get DB errors and instance
   metadata requests fail meanwhile; how HAProxy treats backends that are not up yet on a first deploy.
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
-  holds in 2024.1; containers stop through their systemd unit with `docker_graceful_timeout`
+  holds in 2024.2; containers stop through their systemd unit with `docker_graceful_timeout`
   ([R24](../risk/risk-register.md#r24)) [CODE]. Still [NOT AVAILABLE]: whether services started by a shell wrapper that
   does not `exec` them (e.g. `neutron-l3-agent`, `haproxy`: `haproxy_run.sh` ends in `xargs /usr/sbin/haproxy`,
   `roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`) receive SIGTERM at all.
 - [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally
-  notable behaviour", read against 2024.1: any change means a full restart of haproxy, never a reload, staged backups
+  notable behaviour", read against 2024.2: any change means a full restart of haproxy, never a reload, staged backups
   first and VIP holder last (R8 above); whether a haproxy restart causes VIP failover or a VIP outage is [NOT
   AVAILABLE]; keepalived priority depends on inventory order; stale frontends are never removed; `-t haproxy` does not
   run `common` (`common` is its own play, `site.yml:88-103`); non-local bind is still set by the role, now through the
@@ -214,11 +214,11 @@ around a run and what stays open; the service card follows them.
   `roles/loadbalancer/defaults/main.yml:62`, `keepalived.conf.j2:17-29`) [CODE].
 - [fact sheet A §2.4](../reference/factsheets/a-infra-lb-ovn.md#24-notable), "Notable" for the `haproxy-config` role:
   stale files are not removed; the file of a service whose `enabled` is false is left as it was; file name; facts are
-  required; precedence. New in 2024.1: the map block per service (above).
+  required; precedence. Since 2024.1: the map block per service (above).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 15: the VIP follows the HAProxy stats
   socket, and the ProxySQL admin socket when ProxySQL is enabled (one `check_alive_<service>.sh` per enabled service,
   `roles/loadbalancer/tasks/config.yml:82-99`; `vrrp_script` with `interval 2`, `fall 2`, `rise 10`,
-  `keepalived.conf.j2:1-8`) [CODE]. Changed in 2024.1: with no script under `/checks`, `check_alive.sh` no longer
+  `keepalived.conf.j2:1-8`) [CODE]. Since 2024.1: with no script under `/checks`, `check_alive.sh` no longer
   tests the HAProxy socket and reaches its end without a failing check (kolla `docker/keepalived/check_alive.sh:9-33`).
   With `keepalived_track_script_enabled: false` there is no `vrrp_script` at all
   (`roles/loadbalancer/defaults/main.yml:190`, `keepalived.conf.j2:1-8, :45-49`). Whether an HAProxy restart puts the

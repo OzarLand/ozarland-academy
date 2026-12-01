@@ -1,6 +1,6 @@
 ---
 title: Components
-description: One page per component of the 2024.1 study, with its role, tags, containers and node types, plus the pages on component dependencies and on Nova in depth.
+description: One page per component of the 2024.2 study, with its role, tags, containers and node types, plus the pages on component dependencies and on Nova in depth.
 tags: [keystone, glance, placement, nova, neutron, cinder, horizon, heat, barbican, octavia, swift, manila, mariadb, rabbitmq, memcached, haproxy, keepalived, loadbalancer, proxysql, letsencrypt, fluentd, cron, kolla-toolbox, openvswitch, ovn, chrony, iscsi, inventory, tags]
 ---
 
@@ -13,7 +13,7 @@ dependencies](dependencies.md) and [Nova deep dive](nova-deep-dive.md).
 <img src="../assets/images/S3-components.webp" width="1536" height="1024" loading="lazy" alt="LUMO, Ilyan and Noor, in a wheelchair and holding a brass inventory frame, look at two workbenches set with distinct models and brass instruments.">
 
 One row per service card. The columns "Role and tag", "Containers" and "Runs on" restate the card; "Runs on" is the
-card row "Node types running its containers", read with the 2024.1 example `multinode` inventory ([How to read a
+card row "Node types running its containers", read with the 2024.2 example `multinode` inventory ([How to read a
 service card](#how-to-read-a-service-card)). Two cards leave a row empty, and their rows below are read from the code
 instead [CODE]:
 
@@ -22,7 +22,7 @@ instead [CODE]:
   `rabbitmq` at `rabbitmq.yml:21`). Their plays are in `mariadb.yml` and `rabbitmq.yml`, imported at `site.yml:400`
   and `site.yml:468`, and the `mariadb` and `rabbitmq` groups are children of `control` (`inventory/multinode:87-91`).
 
-Chrony has no card: still no `chrony` role in 2024.1 (no `roles/chrony` directory, no chrony play in `site.yml`).
+Chrony has no card: still no `chrony` role in 2024.2 (no `roles/chrony` directory, no chrony play in `site.yml`).
 
 ## OpenStack services
 
@@ -49,11 +49,11 @@ Chrony has no card: still no `chrony` role in 2024.1 (no `roles/chrony` director
 | [MariaDB/Galera](mariadb.md) | role `mariadb`, tag `mariadb` (`mariadb.yml:3-16`, five plays) | `mariadb`, `mariadb_clustercheck` | control |
 | [RabbitMQ](rabbitmq.md) | role `rabbitmq`, tag `rabbitmq` (`rabbitmq.yml:3-70`, three plays; the outward RabbitMQ plays of 2023.1 are gone) | `rabbitmq` | control |
 | [Memcached](memcached.md) | role `memcached`, tags `memcache`, `memcached` | `memcached` | control |
-| [HAProxy + Keepalived](haproxy-keepalived.md) | role `loadbalancer`, tags `haproxy`, `keepalived`, `loadbalancer`; each of the 39 per-service `include_role … tasks_from: loadbalancer` tasks in this play (44 in 2023.1) also carries its service tag | `haproxy`, `proxysql`, `keepalived`, `haproxy_ssh` (new in 2024.1, only with `enable_letsencrypt`) | network |
+| [HAProxy + Keepalived](haproxy-keepalived.md) | role `loadbalancer`, tags `haproxy`, `keepalived`, `loadbalancer`; each of the 39 per-service `include_role … tasks_from: loadbalancer` tasks in this play (44 in 2023.1) also carries its service tag | `haproxy`, `proxysql`, `keepalived`, `haproxy_ssh` (since 2024.1, only with `enable_letsencrypt`) | network |
 | [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`, tag `common` (its own play, `site.yml:88-103`; no other play runs it) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
 | [Open vSwitch](openvswitch.md) | role `openvswitch`, tag `openvswitch` | `openvswitch_db`, `openvswitch_vswitchd` | compute, network |
 | [OVN](ovn.md) | roles `ovn-controller` (tags `ovn`, `ovn-controller`) and `ovn-db` (tags `ovn`, `ovn-db`) | `ovn_controller`, `ovn_northd`, `ovn_nb_db`, `ovn_sb_db` | compute, control, network |
-| [Chrony](chrony.md) | none in 2024.1: no `roles/chrony`, no chrony play in `site.yml` | – | – |
+| [Chrony](chrony.md) | none in 2024.2: no `roles/chrony`, no chrony play in `site.yml` | – | – |
 | [iscsid / tgtd](iscsi.md) | role `iscsi`, tag `iscsi` | `iscsid`, `tgtd` | compute, control, storage |
 
 ## Across components
@@ -66,20 +66,20 @@ Chrony has no card: still no `chrony` role in 2024.1 (no `roles/chrony` director
 ## Roles without a component page
 
 Other roles: the roles that place containers on compute hosts (ceilometer, multipathd, collectd, telegraf, prometheus
-exporters, masakari, zun, kuryr, cyborg; skydive, nova-hyperv and, new in 2024.1, monasca have no role at all) are in
+exporters, masakari, zun, kuryr, cyborg; skydive, nova-hyperv and, since 2024.1, monasca have no role at all) are in
 [fact sheet D §5](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#50-summary-table-compute-side);
 the new `letsencrypt` role (its own play, on the `letsencrypt` group, a child of `loadbalancer`: `site.yml:328-340`,
 `inventory/multinode:191-192`) is in [fact sheet A](../reference/factsheets/a-infra-lb-ovn.md) and on the [HAProxy +
 Keepalived](haproxy-keepalived.md) page; `bootstrap-servers` (the ansible-collection-kolla roles `baremetal`, `docker`
-or, new in 2024.1, `podman`, chosen from `kolla_container_engine`, `etc_hosts`, …: ansible-collection-kolla
+or, since 2024.1, `podman`, chosen from `kolla_container_engine`, `etc_hosts`, …: ansible-collection-kolla
 `roles/baremetal/defaults/main.yml:37`, `roles/baremetal/tasks/install.yml:38`) and the operational playbooks are in
 [fact sheet E](../reference/factsheets/e-host-bootstrap-ops-playbooks.md); every play, container, role and handler is
-listed in [Generated inventory](../reference/generated-inventory.md). The roles removed in 2024.1 (freezer, kafka,
+listed in [Generated inventory](../reference/generated-inventory.md). The roles removed in 2024.2 (freezer, kafka,
 monasca, murano, sahara, senlin, solum, storm, vitrage, zookeeper) have no directory under `ansible/roles/` and no play.
 
 ## How to read a component page
 
-Most component pages first say what changed in 2024.1 for the component. Every component page then has the same two
+Most component pages first say what since 2024.1 for the component. Every component page then has the same two
 main parts: "Where to look", then the service card.
 
 "Where to look" lists the sections of the study that cover the component, under these sub-headings when the study has
@@ -98,14 +98,14 @@ traced instead.
 ## How to read a service card
 
 For each core service: Kolla role, play in `site.yml`, tags, task flow for `deploy`/`reconfigure`, templates, handlers,
-key variables, and the node types its play touches with the 2024.1 example `multinode` inventory. "Play hosts" = every
+key variables, and the node types its play touches with the 2024.2 example `multinode` inventory. "Play hosts" = every
 host matched by the play's host patterns (before `enable_*` filtering). "Container hosts" = hosts where at least one
 container of the role is placed (group-based placement; `host_in_groups` expressions are summarised by their groups).
 
 In the cards, "Play hosts" is the row "Node types in play (example inventory)" and "Container hosts" is the row "Node
 types running its containers". There are 22 cards on 20 of the 21 component pages: the [Nova](nova.md) page has one for
 the role `nova` and one for the role `nova-cell`, the [OVN](ovn.md) page one for `ovn-controller` and one for `ovn-db`,
-and the [Chrony](chrony.md) page has none. The cards are generated from the 2024.1 tree by
+and the [Chrony](chrony.md) page has none. The cards are generated from the 2024.2 tree by
 [tools/service_cards.py](https://github.com/OzarLand/ozarland-academy/blob/main/tools/service_cards.py); a row
 the tool cannot resolve shows "–" (see the introduction for the three cards concerned).
 
@@ -117,4 +117,4 @@ the tool cannot resolve shows "–" (see the introduction for the three cards co
 - [Generated inventory](../reference/generated-inventory.md) — every play, container, role and handler
 - [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) — what each image does on every start
 - [Risk register](../risk/risk-register.md) — the 30 risks that the "Risks" bullets point to (R25 does not apply to
-  2024.1)
+  2024.2)

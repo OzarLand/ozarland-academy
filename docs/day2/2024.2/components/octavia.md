@@ -1,6 +1,6 @@
 ---
 title: Octavia
-description: "Where the 2024.1 study covers Octavia (role octavia): the amphora resources it creates, the jobboard and its Redis precheck, the persistence DB and known bugs."
+description: "Where the 2024.2 study covers Octavia (role octavia): the amphora resources it creates, the jobboard and its Redis precheck, the persistence DB and known bugs."
 tags: [octavia, upgrade, one-shot, prechecks, dependencies, bugs, unknowns]
 ---
 
@@ -11,17 +11,17 @@ This page is the starting point for Octavia, the `octavia` role: the containers 
 `enable_octavia_driver_agent` (default: only with `neutron_plugin_agent: ovn`, `group_vars/all.yml:950`)
 (`roles/octavia/defaults/main.yml:2-57`), on the control
 nodes of the example inventory (`inventory/multinode:164-165`), selected by the tag `octavia` (`site.yml:981-996`).
-**Still holds in 2024.1:** with `octavia_auto_configure` (default: true when `amphora` is in `octavia_provider_drivers`,
+**Still holds in 2024.2:** with `octavia_auto_configure` (default: true when `amphora` is in `octavia_provider_drivers`,
 which it is by default, `group_vars/all.yml:1400`, `roles/octavia/defaults/main.yml:386`), `deploy` and `reconfigure`
 create the amphora flavor, SSH keypair, security groups, lb-mgmt network and subnet (and a router for IPv6), run_once
 on `octavia-api[0]` (`roles/octavia/tasks/deploy.yml:4-5`, `roles/octavia/tasks/prepare.yml:2-161`) [CODE]. The amphora
 image and the four certificate files are still the operator's ([Component dependencies
-§3](dependencies.md#3-control-plane-services)). **New in 2024.1:** the amphora provider also turns on the Octavia
-jobboard by default, which needs Redis and a second database (see [What changed in 2024.1](#what-changed-in-20241)).
+§3](dependencies.md#3-control-plane-services)). **Since 2024.1:** the amphora provider also turns on the Octavia
+jobboard by default, which needs Redis and a second database (see [What since 2024.1](#what-changed-in-20241)).
 The lists below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to
 check around a run and what stays open; the service card follows them.
 
-## What changed in 2024.1
+## What since 2024.1
 
 - **The jobboard is on by default with the amphora provider** [CODE]. `enable_octavia_jobboard` defaults to
   `enable_octavia` and `'amphora' in octavia_provider_drivers` (`group_vars/all.yml:951`), so it is on in a default
@@ -92,7 +92,7 @@ check around a run and what stays open; the service card follows them.
   - `get_resources_info.yml` and `octavia.conf.j2` no longer fall back to the `openstack_*` result keys of older
     `os_*_info` modules (`roles/octavia/tasks/get_resources_info.yml:72-75`,
     `roles/octavia/templates/octavia.conf.j2:105-107`).
-- **Still holds in 2024.1** [CODE]: the five handlers, in the same order, with the module renamed `kolla_container`
+- **Still holds in 2024.2** [CODE]: the five handlers, in the same order, with the module renamed `kolla_container`
   and skipped when `kolla_action` is `config` (`roles/octavia/handlers/main.yml:2-79`); the play still takes `serial`
   from `kolla_serial` and now also sets `max_fail_percentage`, default 100 (`site.yml:989-993`), which never stops the
   play early ([Controlled batches §1.3](../operations/controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
@@ -113,7 +113,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
 ### Dependencies
 
 - **Dependencies:** [Component dependencies §3](dependencies.md#3-control-plane-services)
-- **Redis** (new in 2024.1) [CODE]: with the default jobboard, Octavia's config lists the `redis` hosts
+- **Redis** (since 2024.1) [CODE]: with the default jobboard, Octavia's config lists the `redis` hosts
   (`roles/octavia/templates/octavia.conf.j2:180`) and `prechecks` requires `enable_redis`
   (`roles/octavia/tasks/precheck.yml:68-74`). In `site.yml` the redis play comes before the octavia play
   (`site.yml:384-396`, `site.yml:981-996`).
@@ -129,8 +129,8 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
 
 - Before `prechecks`, `deploy` or `upgrade` with the amphora provider, decide on the jobboard: set `enable_redis: yes`
   (Redis is then deployed by its own play) or `enable_octavia_jobboard: no`; and make sure `passwords.yml` has
-  `octavia_persistence_database_password` (see [What changed in 2024.1](#what-changed-in-20241)) [CODE].
-- [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": **still not true in 2024.1** with the
+  `octavia_persistence_database_password` (see [What since 2024.1](#what-changed-in-20241)) [CODE].
+- [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": **still not true in 2024.2** with the
   default `octavia_auto_configure`. The role then creates the flavor (`amphora`, 1 vCPU, 1024 MB, 5 GB), the keypair,
   the security groups, `lb-mgmt-net`/`lb-mgmt-subnet` (`10.1.0.0/24` by default) and, for IPv6, `lb-mgmt-router`, and
   `octavia.conf` takes `amp_boot_network_list`, `amp_secgroup_list` and `amp_flavor_id` from what it looked up
@@ -172,10 +172,10 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `octavia`: both Ussuri items stay
-  gone in 2024.1. `upgrade.yml` has no "Removing octavia user from admin project" task
+  gone in 2024.2. `upgrade.yml` has no "Removing octavia user from admin project" task
   (`roles/octavia/tasks/upgrade.yml:1-9`), and amphora resources other than the image are created when
   `octavia_auto_configure` is on (above). Status: [CODE].
-- New in 2024.1: the Redis requirement of the jobboard is checked only by `prechecks`; an `upgrade` or `deploy` run
+- Since 2024.1: the Redis requirement of the jobboard is checked only by `prechecks`; an `upgrade` or `deploy` run
   without `prechecks` renders a jobboard configuration whether or not Redis is deployed
   (`roles/octavia/tasks/precheck.yml:68-74`, `roles/octavia/templates/octavia.conf.j2:177-189`) [CODE]. The effect on
   the Octavia services is [NOT AVAILABLE].
@@ -187,13 +187,13 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   hosts [CODE].
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
-  5, read against 2024.1: `heartbeat_key = insecure` is still hard-coded (`roles/octavia/templates/octavia.conf.j2:81`);
+  5, read against 2024.2: `heartbeat_key = insecure` is still hard-coded (`roles/octavia/templates/octavia.conf.j2:81`);
   the amp network, secgroup and flavor are filled in by default (`octavia_auto_configure`) and stay unchecked only with
   it off; the admin-role removal on upgrade is gone; the HM precheck still tests the port on `api_interface_address`
   while the health manager binds `octavia_network_interface_address` (`roles/octavia/tasks/precheck.yml:30-39`,
   `roles/octavia/templates/octavia.conf.j2:80`), which differ only when `octavia_network_interface` is not
   `api_interface` (e.g. `tenant`); the CA private key (`server_ca.key.pem`) is still copied to worker, housekeeping and
-  health-manager (`roles/octavia/tasks/config.yml:107-152`) [CODE]. New in 2024.1: the jobboard section writes
+  health-manager (`roles/octavia/tasks/config.yml:107-152`) [CODE]. Since 2024.1: the jobboard section writes
   `ssl:False` for both the Redis backend and the sentinel (`roles/octavia/templates/octavia.conf.j2:185`,
   `roles/octavia/templates/octavia.conf.j2:187`) [CODE].
 - [fact sheet D §2.5][sheet-d-25]: if `enable_barbican`, the region and endpoint for the cert manager are set in
@@ -246,7 +246,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
   horizon container on the next deploy/reconfigure
 - [Barbican](barbican.md) — if `enable_barbican`, `octavia.conf` gets the region and endpoint for the cert manager
 - [Component dependencies §3](dependencies.md#3-control-plane-services) — Octavia's config references Nova, Neutron and
-  Glance, and in 2024.1 Redis for the jobboard
+  Glance, and in 2024.2 Redis for the jobboard
 - [Execution flow §2.2](../concepts/deployment-execution-flow.md#22-openstack-control-plane-deployment-order) — Octavia
   is near the end of the deployment order
 - [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) — what the

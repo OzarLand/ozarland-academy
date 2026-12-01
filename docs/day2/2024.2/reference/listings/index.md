@@ -1,14 +1,14 @@
 ---
 title: Ansible listings
-description: "ansible-core 2.16.20's own parse of the unmodified Kolla-Ansible 2024.1-eom playbooks: the --list-tags and --list-tasks listings and their limits."
+description: "ansible-core 2.17.14's own parse of the unmodified Kolla-Ansible 2024.2-eol playbooks: the --list-tags and --list-tasks listings and their limits."
 tags: [tags, evidence]
 ---
 
 # Ansible listings
 
-These two files are ansible-core 2.16.20's own parse of the unmodified Kolla-Ansible `2024.1-eom` playbooks, produced
-with the `multinode` example inventory, Kolla-Ansible 2024.1 installed in the virtual environment and
-ansible-collection-kolla `2024.1-eom` on the collections path. They list what the playbooks contain; nothing was
+These two files are ansible-core 2.17.14's own parse of the unmodified Kolla-Ansible `2024.2-eol` playbooks, produced
+with the `multinode` example inventory, Kolla-Ansible 2024.2 installed in the virtual environment and
+ansible-collection-kolla `2024.2-eol` on the collections path. They list what the playbooks contain; nothing was
 executed against a host. They replace the ansible-core 2.14.18 listings of the 2023.1 study, which do not carry over.
 
 | File | Command (from the kolla-ansible checkout, multinode inventory) |

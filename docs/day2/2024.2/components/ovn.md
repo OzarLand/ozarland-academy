@@ -1,6 +1,6 @@
 ---
 title: OVN
-description: "Where the 2024.1 study covers OVN (roles ovn-controller and ovn-db): what the tags run, what restarts at once, dependencies and open points."
+description: "Where the 2024.2 study covers OVN (roles ovn-controller and ovn-db): what the tags run, what restarts at once, dependencies and open points."
 tags: [ovn, openvswitch, serial, kolla-set-configs, dependencies, unknowns]
 ---
 
@@ -25,10 +25,10 @@ around a run and what stays open; the service card follows them.
 > - **`ovn-controller`:** the chassis settings (`br-int`, nine `external_ids` keys) are re-applied through
 >   `kolla_toolbox` on every deploy, reconfigure and upgrade, before the handlers run; these tasks notify nothing
 >   (`roles/ovn-controller/tasks/deploy.yml:2-9`, `setup-ovs.yml:2-42`) [CODE].
-> - **DB bootstrap, changed in 2024.1:** `set-connection` on the NB and SB leaders is retried (`retries: 3`,
+> - **DB bootstrap, since 2024.1:** `set-connection` on the NB and SB leaders is retried (`retries: 3`,
 >   `delay: 5`), and every `docker exec` of the role now goes through `kolla_container_engine`
 >   (`roles/ovn-db/tasks/bootstrap-db.yml:12-56`) [CODE].
-> - **Image start, new in 2024.1:** every OVN image now has its own `kolla_ovn_extend_start`, sourced by the ovn-base
+> - **Image start, since 2024.1:** every OVN image now has its own `kolla_ovn_extend_start`, sourced by the ovn-base
 >   script, which creates the container's log file (kolla `docker/ovn/ovn-base/extend_start.sh:13`,
 >   `docker/ovn/ovn-controller/extend_start.sh:3-6`) [CODE].
 
@@ -61,7 +61,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
 
 ### Before and after a run
 
-- **`ovn-controller`, still holds in 2024.1:** the role runs config, check-containers, `setup-ovs`, then a flush of
+- **`ovn-controller`, still holds in 2024.2:** the role runs config, check-containers, `setup-ovs`, then a flush of
   the handlers (`roles/ovn-controller/tasks/deploy.yml:2-9`); `reconfigure` and `upgrade` import that file
   (`reconfigure.yml:2`, `upgrade.yml:2`). Its only handler, `Restart ovn-controller container`
   (`recreate_or_restart_container`, skipped when `kolla_action` is `config`), is notified by a changed `config.json`
@@ -85,7 +85,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (A): any change to
   `ovn-nb-db`/`ovn-sb-db` restarts every member of the batch at once: the handlers have no serialization
   (`roles/ovn-db/handlers/main.yml:2-45`), and the play has `serial: kolla_serial`, default `0` (`site.yml:658`)
-  [CODE]. **Still holds in 2024.1:** `ANSIBLE_SERIAL` or `--limit` is not a mitigation on an existing cluster: when
+  [CODE]. **Still holds in 2024.2:** `ANSIBLE_SERIAL` or `--limit` is not a mitigation on an existing cluster: when
   the current batch holds an NB (or SB) DB host that has its volume but not every `ovn-nb-db` (or `ovn-sb-db`) host,
   `lookup_cluster.yml` fails the play (`any_errors_fatal`); a `--limit` that holds no OVN DB host does not run the
   `ovn-db` play at all (`roles/ovn-db/tasks/lookup_cluster.yml:21-42, :79-95, :132`, `site.yml:651-657`) [CODE]. It
@@ -95,16 +95,16 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   in the cluster is first kicked out with `cluster/kick`, then joins the leader), config, check-containers, flush, and
   on hosts in both `ovn-nb-db` and `ovn-sb-db` an `ovn_leader_election_pause` pause (default 5 s) when the cluster
   existed, then `set-connection` on the NB and SB leaders (`roles/ovn-db/tasks/deploy.yml:2-22`,
-  `bootstrap-initial.yml:35-67`, `bootstrap-db.yml:7-56`, `defaults/main.yml:98`) [CODE]. **Changed in 2024.1:** each
+  `bootstrap-initial.yml:35-67`, `bootstrap-db.yml:7-56`, `defaults/main.yml:98`) [CODE]. **Since 2024.1:** each
   `set-connection` is retried (`retries: 3`, `delay: 5`, until `rc` is 0) instead of failing at once
   (`bootstrap-db.yml:29-32, :52-55`), and the `docker exec` calls of `bootstrap-db.yml` now use
   `kolla_container_engine` (`:14-17, :25-28, :37-40, :48-51`) [CODE]. What `set-connection` does to established
   client connections is [NOT AVAILABLE].
 - **First 2024.1 check after an upgrade from 2023.1:** the check compares the systemd unit too, and its text changed,
-  so an OVN container whose unit 2023.1 wrote, and that no 2024.1 run has recreated or restarted yet, is restarted by
+  so an OVN container whose unit 2023.1 wrote, and that no 2024.2 run has recreated or restarted yet, is restarted by
   the first 2024.1
   check ([F16](../reference/findings.md#f16)) [CODE]. For the DB containers, that is every member of the batch.
-- **Image start, new in 2024.1:** the ovn-base start script, which replaces the Open vSwitch one, now ends by sourcing
+- **Image start, since 2024.1:** the ovn-base start script, which replaces the Open vSwitch one, now ends by sourcing
   `kolla_ovn_extend_start` (kolla `docker/ovn/ovn-base/Dockerfile.j2:23`, `docker/ovn/ovn-base/extend_start.sh:13`).
   ovn-controller, ovn-northd, ovn-nb-db-server and ovn-sb-db-server each install their own, which creates the
   container's log file owned by `openvswitch` when it is not readable (e.g.
@@ -129,7 +129,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: the OVN images have no one-shot
   branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in kolla `docker/ovn/*`, grep).
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), "Operationally notable",
-  items (A) to (H), read against 2024.1:
+  items (A) to (H), read against 2024.2:
   - the whole DB cluster batch restarts at once (above);
   - a new cluster is seeded from the first `ovn-nb-db`/`ovn-sb-db` host, while a member re-created on an existing
     cluster joins the current leader (`roles/ovn-db/tasks/bootstrap-initial.yml:5-13, :59-67`) [CODE]; there is still

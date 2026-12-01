@@ -1,6 +1,6 @@
 ---
 title: Reconfigure a single service
-description: What a single-service reconfigure such as -t keystone runs in 2024.1, what the tag also touches, what restarts on drift, the risks and the verification.
+description: What a single-service reconfigure such as -t keystone runs in 2024.2, what the tag also touches, what restarts on drift, the risks and the verification.
 tags: [keystone, glance, placement, cinder, heat, haproxy, reconfigure, tags, loop-notify, one-shot, limit, genconfig]
 remember:
   - "A changed <code>services.d/&lt;svc&gt;*.cfg</code> restarts HAProxy on every loadbalancer host, the backups together and then the VIP holder; add <code>--skip-tags haproxy</code> when frontends are not meant to change."
@@ -24,16 +24,16 @@ scenarios:
         verdict: "best"
         why: "This is the \"before\" verification of §3 (a copy of the frontend, genconfig, the check as root in each container, a diff), and it avoids R24: in-flight glance transfers are SIGKILLed after <code>docker_graceful_timeout</code> while the containers restart."
     see: "3-sequence-impact-risks-and-verification-of--t-svc-reconfigure"
-  - title: "The first keystone reconfigure after moving the deploy host to 2024.1"
-    situation: "Your cloud was deployed with 2023.1 and the deploy host now runs 2024.1; <code>kolla-ansible upgrade</code> has not been run yet. You want to change one keystone option and plan <code>kolla-ansible -i multinode -t keystone reconfigure</code>, expecting nothing else to change because no other keystone setting moved."
+  - title: "The first keystone reconfigure after moving the deploy host to 2024.2"
+    situation: "Your cloud was deployed with 2023.1 and the deploy host now runs 2024.2; <code>kolla-ansible upgrade</code> has not been run yet. You want to change one keystone option and plan <code>kolla-ansible -i multinode -t keystone reconfigure</code>, expecting nothing else to change because no other keystone setting moved."
     ask: "What would you do?"
     choices:
       - text: "Run it at any time: with no other change, only the host where you changed something restarts."
         verdict: "avoid"
-        why: "The option is common to all hosts, and in any case the first 2024.1 check reports drift on every keystone container: its image (the 2024.1 tag), its unit that 2023.1 wrote (F16) and the rendered <code>keystone.conf</code> (quorum queues, F17). Keystone would be recreated on all its hosts at once on the 2024.1 image, without its upgrade tasks."
+        why: "The option is common to all hosts, and in any case the first 2024.1 check reports drift on every keystone container: its image (the 2024.2 tag), its unit that 2023.1 wrote (F16) and the rendered <code>keystone.conf</code> (quorum queues, F17). Keystone would be recreated on all its hosts at once on the 2024.2 image, without its upgrade tasks."
       - text: "Run <code>kolla-ansible upgrade</code> (keystone included) first, in its own window; then plan the reconfigure, check the <code>services.d/keystone.cfg</code> diff first, and expect keystone and, if the rendered frontend changed, HAProxy to restart."
         verdict: "best"
-        why: "A <code>reconfigure</code> compares the image too, so it would move keystone to the 2024.1 image through the deploy path, without the database upgrade handlers of <code>roles/keystone/tasks/upgrade.yml</code> <span class=\"ev ev-code\">CODE</span>. The upgrade also writes the new units and the quorum setting. The <code>balance</code> line of the keystone frontend is written differently by 2024.1, so the frontend file is expected to change (§3)."
+        why: "A <code>reconfigure</code> compares the image too, so it would move keystone to the 2024.2 image through the deploy path, without the database upgrade handlers of <code>roles/keystone/tasks/upgrade.yml</code> <span class=\"ev ev-code\">CODE</span>. The upgrade also writes the new units and the quorum setting. The <code>balance</code> line of the keystone frontend is written differently by 2024.2, so the frontend file is expected to change (§3)."
       - text: "Add <code>--limit control01</code> to restart only one host."
         verdict: "risky"
         why: "<code>--limit</code> narrows every play to <code>control01</code>: the other keystone hosts keep the old configuration until a later run, and the loadbalancer hosts are not in the limit, so the frontend change waits too. It does not avoid the restarts or the image change; it only splits them over several runs."
@@ -63,7 +63,7 @@ quiz:
 
 # Reconfigure a single service
 
-What `kolla-ansible -t <svc> reconfigure` does in 2024.1 for one API service, with keystone as the command example:
+What `kolla-ansible -t <svc> reconfigure` does in 2024.2 for one API service, with keystone as the command example:
 after the gather-facts and group_by plays, which run on all hosts, the loadbalancer play runs on the loadbalancer hosts
 (the service's frontend, and a staged HAProxy restart if the rendered frontend changed) and the service play on the
 service hosts (the service's containers, all of which restart on every drifted host). As in 2023.1, `common` is its
@@ -114,10 +114,10 @@ kolla-ansible -i multinode -t keystone reconfigure
   - keystone play (`site.yml:483-495`): config, check-containers, bootstrap (db sync), a handler flush (restarts happen
     here), Fernet key distribution, Keystone registration, and identity-provider registration when
     `enable_keystone_federation` is true (`roles/keystone/tasks/deploy.yml:2-21`; `reconfigure.yml` only imports
-    `deploy.yml`). **Still holds in 2024.1:** there is no `check.yml` in the role. `common` does not run: it is its own
+    `deploy.yml`). **Still holds in 2024.2:** there is no `check.yml` in the role. `common` does not run: it is its own
     play, tagged `common` only (`site.yml:88-103`). Unlike glance, placement, cinder, heat and neutron, which register
     first (e.g. `roles/glance/tasks/deploy.yml:2`), keystone registers last.
-  - **Changed in 2024.1:** keystone's registration no longer passes a list of roles to create
+  - **Since 2024.1:** keystone's registration no longer passes a list of roles to create
     (`roles/keystone/tasks/register.yml:14-19`; 2023.1 passed `keystone_ks_roles`, which no longer exists), and the
     `admin` endpoint is no longer listed for removal (`roles/keystone/defaults/main.yml:200-202`).
 - **Restarts:**
@@ -154,8 +154,8 @@ Even with a narrow tag, the code guarantees that the run also touches:
 
 | Implicit effect | Mechanism | Evidence |
 |---|---|---|
-| **HAProxy frontends of the service, on all loadbalancer hosts**, and a HAProxy restart if the rendered frontend changed | loadbalancer play includes `<svc>/loadbalancer.yml` under the same tag; that file imports `loadbalancer-config` with `tags: always`, which imports `haproxy-config` (and `proxysql-config` when `enable_proxysql`); handlers ignore tags. **New in 2024.1:** with `haproxy_single_external_frontend` (default `false`), the service's block of `external-frontend-map` is also written and also notifies the restart | `site.yml:105-326`, `roles/keystone/tasks/loadbalancer.yml:2-7`, `roles/loadbalancer-config/tasks/main.yml:2-8`, `roles/haproxy-config/tasks/main.yml:2-23, :25-53`, `group_vars/all.yml:1050`; [fact sheet A §1.9](../reference/factsheets/a-infra-lb-ovn.md#19-what-exactly-happens-in-the-haproxy-play-for--t-service-and--t-haproxy); [Tags §2.2–2.3](../risk/tags.md#22-handlers-ignore-tags-code) |
-| **`common` on every host of the service play**: **still not in 2024.1** | No role has a `meta/` directory (no meta dependency on `common`); `common` is a separate play on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups with `tags: common`, so it runs only under `-t common` or a run without tags | `site.yml:88-103`, `roles/common/tasks/main.yml:2`; [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
+| **HAProxy frontends of the service, on all loadbalancer hosts**, and a HAProxy restart if the rendered frontend changed | loadbalancer play includes `<svc>/loadbalancer.yml` under the same tag; that file imports `loadbalancer-config` with `tags: always`, which imports `haproxy-config` (and `proxysql-config` when `enable_proxysql`); handlers ignore tags. **Since 2024.1:** with `haproxy_single_external_frontend` (default `false`), the service's block of `external-frontend-map` is also written and also notifies the restart | `site.yml:105-326`, `roles/keystone/tasks/loadbalancer.yml:2-7`, `roles/loadbalancer-config/tasks/main.yml:2-8`, `roles/haproxy-config/tasks/main.yml:2-23, :25-53`, `group_vars/all.yml:1050`; [fact sheet A §1.9](../reference/factsheets/a-infra-lb-ovn.md#19-what-exactly-happens-in-the-haproxy-play-for--t-service-and--t-haproxy); [Tags §2.2–2.3](../risk/tags.md#22-handlers-ignore-tags-code) |
+| **`common` on every host of the service play**: **still not in 2024.2** | No role has a `meta/` directory (no meta dependency on `common`); `common` is a separate play on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups with `tags: common`, so it runs only under `-t common` or a run without tags | `site.yml:88-103`, `roles/common/tasks/main.yml:2`; [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
 | **Keystone registration** (services, endpoints, projects, users, roles of those users, grants) | `register.yml` imports `service-ks-register` from `deploy.yml`, which `reconfigure.yml` imports | `roles/glance/tasks/register.yml:2-7`, `roles/service-ks-register/tasks/main.yml:3-126` |
 | **DB creation/grants and DB schema sync** for most services, Neutron included (its `bootstrap_neutron` container has no `when`, [Reconfigure Neutron §2](reconfigure-neutron.md#2-execution-and-targets)) | `bootstrap.yml` imported by `deploy.yml` | [CODE] 12 one-shot container runs on a no-change redeploy of this service set (cell0 mapped; MariaDB, RabbitMQ and Fernet keys already bootstrapped): 8 DB-sync bootstraps (keystone, glance, placement, nova API, nova cell, neutron, cinder, heat) + map_cell0 + list_cells for cell0 (`roles/nova/tasks/map_cell0.yml:24-30`) + 2× list_cells, counted from each role's `bootstrap_service.yml` (`roles/keystone/tasks/bootstrap_service.yml:34-51`, `roles/glance/tasks/bootstrap_service.yml:19-37`, `roles/placement/tasks/bootstrap_service.yml:2-20`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/cinder/tasks/bootstrap_service.yml:2-20`, `roles/heat/tasks/bootstrap_service.yml:2-30`; nova: [Reconfigure Nova §1.1](reconfigure-nova.md#11-reconfigure-nova-control-plane-and-computes), [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)) |
 | **RabbitMQ user/vhost** (nova-cell only) | `service-rabbitmq`, imported from `nova-cell/tasks/bootstrap.yml` | `roles/nova-cell/tasks/bootstrap.yml:37`, `roles/nova-cell/tasks/rabbitmq.yml:3-29` |
@@ -167,12 +167,12 @@ Even with a narrow tag, the code guarantees that the run also touches:
 What a service tag does **not** do: it never touches MariaDB, RabbitMQ or memcached *containers* (other plays), and it
 never touches OVS (unless `-t openvswitch`), nor the `common` containers (fluentd, kolla_toolbox, cron). Under
 `-t haproxy` or a no-tag run, the loadbalancer role's containers (HAProxy, keepalived, ProxySQL when enabled and, new
-in 2024.1, `haproxy_ssh` when `enable_letsencrypt` is set, `roles/loadbalancer/defaults/main.yml:30-32`) are also
+in 2024.2, `haproxy_ssh` when `enable_letsencrypt` is set, `roles/loadbalancer/defaults/main.yml:30-32`) are also
 checked; a service tag touches only its frontend file (and, with the single external frontend, its block of the map).
 
 [CODE] `-t haproxy reconfigure` on an unchanged cloud: the loadbalancer role on the 2 loadbalancer hosts
 (`site.yml:105-120`, `inventory/multinode:84-85`); `common` does not run (its play is tagged `common` only,
-`site.yml:88-103`). **Changed in 2024.1:** the play holds 39 frontend `include_role` tasks, not 44 (freezer, murano,
+`site.yml:88-103`). **Since 2024.1:** the play holds 39 frontend `include_role` tasks, not 44 (freezer, murano,
 sahara, senlin, solum and vitrage are gone; letsencrypt is new). All 39 are evaluated; 12 run (placement's, which has
 no `when`, and the 11 whose condition is true for this service set: cinder, glance, heat, horizon, keystone, mariadb,
 memcached, neutron, nova, nova-cell, rabbitmq) and the other 27 are skipped by their `when`
@@ -193,7 +193,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
    (`roles/loadbalancer/handlers/main.yml:9-34`); HAProxy stops and starts on all backups together and the play waits
    for `haproxy_monitor_port` (`:54-68`, `:90-118`); then it stops and starts on the VIP holder and waits again
    (`:179-193`, `:224-252`) ([R8](../risk/risk-register.md#r8); [HAProxy +
-   Keepalived](../components/haproxy-keepalived.md#before-and-after-a-run)). **Corrected in 2024.1:** the 2023.1 page
+   Keepalived](../components/haproxy-keepalived.md#before-and-after-a-run)). **Corrected in 2024.2:** the 2023.1 page
    said "on
    all loadbalancer hosts at once"; the handlers stage it, and this order is unchanged from 2023.1 apart from the
    module rename. Whether the VIP moves meanwhile is [NOT AVAILABLE].
@@ -206,14 +206,14 @@ For an API service such as keystone, glance, cinder, heat or placement:
 
 **First 2024.1 run on a cloud deployed by 2023.1** [CODE]:
 
-- If `kolla-ansible upgrade` has not reached the service, its image changes: `openstack_release` defaults to `2024.1`
+- If `kolla-ansible upgrade` has not reached the service, its image changes: `openstack_release` defaults to `2024.2`
   (`group_vars/all.yml:798-800`), the check compares the image (`module_utils/kolla_container_worker.py:75`), and the
-  handler recreates the container on the 2024.1 image (`module_utils/kolla_docker_worker.py:353-361`), through the
+  handler recreates the container on the 2024.2 image (`module_utils/kolla_docker_worker.py:353-361`), through the
   deploy path, without the role's upgrade tasks (e.g. `roles/keystone/tasks/upgrade.yml:23-31`). Upgrade it first.
-- Every container whose unit no 2024.1 run has recreated or restarted yet drifts: `compare_container` also compares
+- Every container whose unit no 2024.2 run has recreated or restarted yet drifts: `compare_container` also compares
   the systemd unit text (`module_utils/kolla_container_worker.py:58-65`,
   `module_utils/kolla_systemd_worker.py:154-167`),
-  and the 2024.1 unit template differs from the one 2023.1 wrote; with Docker only the start-limit line differs
+  and the 2024.2 unit template differs from the one 2023.1 wrote; with Docker only the start-limit line differs
   ([F16](../reference/findings.md#f16)). A `kolla-ansible upgrade` that recreated the service's containers already
   wrote the new units. The services that talk to RabbitMQ
   also render `rabbit_quorum_queue = true` by default (`group_vars/all.yml:274`; e.g.
@@ -280,7 +280,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
   after `docker_graceful_timeout`) and [R14](../risk/risk-register.md#r14) (Docker restart by `bootstrap-servers`)
 - [Technical findings](../reference/findings.md) — [F16](../reference/findings.md#f16) (the changed systemd unit
   template) and [F17](../reference/findings.md#f17) (quorum queues on by default), the two causes of drift on the first
-  2024.1 run
+  2024.2 run
 - [Keystone](../components/keystone.md) — service card and where to look for the service of the §1.1 example
 - [HAProxy + Keepalived](../components/haproxy-keepalived.md) — service card and where to look for HAProxy, including
   the staged restart order and the loadbalancer play under a service tag

@@ -1,6 +1,6 @@
 ---
 title: Ten things to know before a production run
-description: Ten things to know before running Kolla-Ansible 2024.1 on production, each with the section that gives the evidence.
+description: Ten things to know before running Kolla-Ansible 2024.2 on production, each with the section that gives the evidence.
 tags: [reconfigure, deploy, loop-notify, serial, tags, limit, images, kolla-set-configs, genconfig, handlers, risk]
 remember:
   - "<code>reconfigure</code> is <code>deploy</code> for 52 of the 54 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code> <span class=\"ev ev-code\">CODE</span>."
@@ -17,7 +17,7 @@ quiz:
     options: ["One host at a time", "On every host of the play at once", "Only on the first host"]
     answer: 1
     explain: "For <code>deploy</code> the wrapper does not pass <code>ANSIBLE_SERIAL</code>; only <code>reconfigure</code> and <code>upgrade</code> do. Without batching, handlers restart a service on every host of the play at once: pass <code>-e kolla_serial=N</code> to <code>deploy</code> <span class=\"ev ev-code\">CODE</span>."
-  - q: "In 2024.1, what applies fluentd, cron and kolla_toolbox changes?"
+  - q: "In 2024.2, what applies fluentd, cron and kolla_toolbox changes?"
     options: ["Any service tag, which also runs <code>common</code>", "<code>-t common</code> or a run without tags", "<code>-t chrony</code>"]
     answer: 1
     explain: "<code>common</code> is its own play, tagged <code>common</code>, so these changes need <code>-t common</code> or a run without tags; a service tag leaves them pending <span class=\"ev ev-code\">CODE</span>."
@@ -29,7 +29,7 @@ quiz:
 
 # Ten things to know before a production run
 
-Ten things to know before running Kolla-Ansible 2024.1 on production. Each item restates a 2024.1 page and links to
+Ten things to know before running Kolla-Ansible 2024.2 on production. Each item restates a 2024.2 page and links to
 the section that gives the evidence; the main citations are repeated here.
 
 1. **`reconfigure` is `deploy`** for 52 of the 54 roles that have a `reconfigure.yml`: 51 import `deploy.yml` and
@@ -39,7 +39,7 @@ the section that gives the evidence; the main citations are repeated here.
    (`kolla_ansible/cli/commands.py:103-115`) followed by `deploy-containers` (`kolla_ansible/cli/commands.py:232-243`) ([Repository
    architecture §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy), [Execution flow
    §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)) [CODE].
-2. **Config is applied by a full stop/start, never a reload, and the stop timeout is 60 s.** Changed in 2024.1: the
+2. **Config is applied by a full stop/start, never a reload, and the stop timeout is 60 s.** Since 2024.1: the
    container module is `kolla_container`, which drives Docker or Podman according to `kolla_container_engine`
    (default `docker`, `group_vars/all.yml:94`; `library/kolla_container.py:415-420`). Containers run under systemd
    units whose stop is `<engine> stop <name> -t <graceful_timeout>` (`module_utils/kolla_systemd_worker.py:32`), with
@@ -50,7 +50,7 @@ the section that gives the evidence; the main citations are repeated here.
    (`roles/nova/tasks/refresh_scheduler_cell_cache.yml:10-12`). How the Podman path behaves on a real host is
    [NOT AVAILABLE].
 3. **One changed container restarts all containers of its role on that host** (ansible-core loop-notify,
-   `lib/ansible/plugins/strategy/__init__.py:640-653` in 2.16.20). With the default Nova settings, a nova-compute
+   `lib/ansible/plugins/strategy/__init__.py:640-653` in 2.17.14). With the default Nova settings, a nova-compute
    config change restarts **nova_libvirt** and **nova_ssh** with `nova_compute` on every compute
    (`roles/nova-cell/tasks/check-containers.yml:2-19`) ([Tags §2.4][readme-03-loop-notify]) [CODE].
 4. **Without batching, handlers restart a service on every host of the play at once.** Batching is `ANSIBLE_SERIAL`
@@ -58,9 +58,9 @@ the section that gives the evidence; the main citations are repeated here.
    `ANSIBLE_SERIAL` (`kolla_ansible/cli/commands.py:218-229`). MariaDB and RabbitMQ roll by themselves: their restarts run in
    separate plays with `serial: "33%"` (`mariadb.yml:18-52`, `rabbitmq.yml:30-49`; one node at a time with three
    nodes), and each RabbitMQ node is drained first (`roles/rabbitmq/tasks/restart_services.yml:10-18`). Changed in
-   2024.1: the etcd play has no `serial` (`site.yml:470-481`), and every play sets `max_fail_percentage`, 100 by
+   2024.2: the etcd play has no `serial` (`site.yml:470-481`), and every play sets `max_fail_percentage`, 100 by
    default (`site.yml:96-99`): a failed host only drops out, unless every host of a batch fails, which stops the
-   playbook (ansible-core 2.16.20 `lib/ansible/executor/playbook_executor.py:202-206`); with `ANSIBLE_SERIAL=1` or in
+   playbook (ansible-core 2.17.14 `lib/ansible/executor/playbook_executor.py:202-206`); with `ANSIBLE_SERIAL=1` or in
    the
    33% restart plays of three nodes, one failure ends the run ([Execution flow
    §5](../concepts/deployment-execution-flow.md#5-batching-serial-and-its-interaction-with-order)) [CODE].
@@ -76,7 +76,7 @@ the section that gives the evidence; the main citations are repeated here.
 6. **`-t common` does the work, and only it does.** `common` is its own play, tagged `common` (`site.yml:88-103`), so
    fluentd, cron and kolla_toolbox changes need `-t common` or a run without tags; a service tag leaves them pending
    ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [Apply `common`
-   changes](../operations/apply-common-changes.md)) [CODE]. New in 2024.1: the common config step runs `ensure_image`
+   changes](../operations/apply-common-changes.md)) [CODE]. Since 2024.1: the common config step runs `ensure_image`
    on the fluentd image (`roles/common/tasks/config.yml:42-51`), so `-t common` and `genconfig` can pull it when it is
    absent.
 7. **Global settings land in per-host files, and the first 2024.1 run changes some of them everywhere.** `enable_*`,
@@ -88,15 +88,15 @@ the section that gives the evidence; the main citations are repeated here.
    - **quorum queues on by default** ([F17](../reference/findings.md#f17)): `om_enable_rabbitmq_quorum_queues: true`
      (`group_vars/all.yml:272-274`) writes `rabbit_quorum_queue = true` into 26 templates of 24 roles (e.g.
      `roles/nova-cell/templates/nova.conf.j2:207-216`), and `prechecks` fails while classic queues exist;
-   - **the systemd unit text** ([F16](../reference/findings.md#f16)): the 2024.1 template differs from 2023.1's
+   - **the systemd unit text** ([F16](../reference/findings.md#f16)): the 2024.2 template differs from 2023.1's
      (`module_utils/kolla_systemd_worker.py:20-39`) and the whole unit file is compared (`:154-167`), so the first
-     2024.1 check of a container whose unit 2023.1 wrote reports drift;
+     2024.2 check of a container whose unit 2023.1 wrote reports drift;
    - **the new `hostnqn` file** of `nova_compute` and `cinder_volume` (`roles/nova-cell/tasks/config.yml:186-197`).
 
    In addition, every service that `kolla-ansible upgrade` has not reached still runs a 2023.1 image:
    `openstack_release`
-   defaults to `2024.1` (`group_vars/all.yml:798-800`) and the check task compares the image
-   (`module_utils/kolla_container_worker.py:75`), so a `deploy` or `reconfigure` recreates it on the 2024.1 image
+   defaults to `2024.2` (`group_vars/all.yml:798-800`) and the check task compares the image
+   (`module_utils/kolla_container_worker.py:75`), so a `deploy` or `reconfigure` recreates it on the 2024.2 image
    without
    the role's upgrade tasks. Upgrade first, settle the queue type and list the affected containers ([Pre-execution
    checklist
@@ -122,7 +122,7 @@ the section that gives the evidence; the main citations are repeated here.
       `docker/base/set_configs.py:170-174`), so the container restarts and the file is copied, as in 2023.1 ([Kolla
       images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
     - **It is not the whole check.** `compare_container` also restarts a container whose image, parameters or unit
-      text differ (`module_utils/kolla_container_worker.py:58-65`). New in 2024.1, with Podman a container that is not
+      text differ (`module_utils/kolla_container_worker.py:58-65`). Since 2024.1, with Podman a container that is not
       running counts as drift and an exit code other than 0 or 1, 137 included, fails the task
       (`module_utils/kolla_podman_worker.py:523-551`) ([Kolla images §3.3](../concepts/kolla-images.md#33-exit-codes)).
 
@@ -130,11 +130,11 @@ the section that gives the evidence; the main citations are repeated here.
 
 - [Find it fast](find-it-fast.md) — typical operator questions and the section that answers them
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run, and before the first
-  2024.1 run on a cloud deployed by 2023.1
+  2024.2 run on a cloud deployed by 2023.1
 - [Risk register](../risk/risk-register.md) — the risks [R1–R30](../risk/risk-register.md#r1), with their precautions
-  (R25 does not apply to 2024.1)
+  (R25 does not apply to 2024.2)
 - [Technical findings](../reference/findings.md) — the seventeen headline findings, each with its evidence
-  ([F16](../reference/findings.md#f16) and [F17](../reference/findings.md#f17) are new in 2024.1)
+  ([F16](../reference/findings.md#f16) and [F17](../reference/findings.md#f17) are there since 2024.1)
 - [Operations](../operations/index.md) — the operation pages, each with its commands
 
 [readme-03-loop-notify]: ../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code

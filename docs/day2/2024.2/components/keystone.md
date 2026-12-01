@@ -1,6 +1,6 @@
 ---
 title: Keystone
-description: Where the 2024.1 study covers Keystone (role keystone), from the reconfigure and its restart risk to the removed admin endpoint, Fernet keys and open points.
+description: Where the 2024.2 study covers Keystone (role keystone), from the reconfigure and its restart risk to the removed admin endpoint, Fernet keys and open points.
 tags: [keystone, reconfigure, serial, one-shot, risk, dependencies, bugs, unknowns]
 ---
 
@@ -18,9 +18,9 @@ dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-se
 the study covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what
 stays open; the service card follows them.
 
-## What changed in 2024.1
+## What since 2024.1
 
-- **The admin port and admin endpoint code is gone** [CODE]. 2024.1 defines no `keystone_admin_port`,
+- **The admin port and admin endpoint code is gone** [CODE]. 2024.2 defines no `keystone_admin_port`,
   `keystone_admin_listen_port`, `keystone_admin_url` or `admin_protocol` (no match under `ansible/`). The Keystone ports
   are now `keystone_public_port`, `keystone_public_listen_port: "5000"`, `keystone_internal_port: "5000"` and
   `keystone_internal_listen_port` (`group_vars/all.yml:506-509`). The `keystone_admin` HAProxy entry that 2023.1 kept
@@ -34,7 +34,7 @@ stays open; the service card follows them.
   (`roles/service-ks-register/tasks/main.yml:24-46`). `upgrade.yml` ends with the database steps
   (`roles/keystone/tasks/upgrade.yml:1-50`): the 2023.1 import of `service-ks-register` that removed the admin endpoint
   during an upgrade is not there. An `admin` endpoint still present in the catalogue is therefore left as it is by
-  2024.1 code; whether one is present on a given platform is [NOT AVAILABLE]. The bootstrap wrapper is called with seven
+  2024.2 code; whether one is present on a given platform is [NOT AVAILABLE]. The bootstrap wrapper is called with seven
   arguments, without an admin URL (`roles/keystone/tasks/register.yml:4-7`), which the kolla script treats as its
   "modern mode" (kolla `docker/keystone/keystone/keystone_bootstrap.sh:19-30`).
 - **URLs are built with the `kolla_url` filter** [CODE]. `keystone_internal_url` and `keystone_public_url` are
@@ -65,7 +65,7 @@ stays open; the service card follows them.
 - **Role assignments**: `service-ks-register` now grants a role on a project, a domain or the system
   (`roles/service-ks-register/tasks/main.yml:103-119`), and the keystone role no longer passes a list of extra roles to
   register (`roles/keystone/tasks/register.yml:14-19`) [CODE].
-- **Still holds in 2024.1** [CODE]: the handlers are the same five, in the same order, with the module renamed
+- **Still holds in 2024.2** [CODE]: the handlers are the same five, in the same order, with the module renamed
   `kolla_container` (`roles/keystone/handlers/main.yml:5-98`); the play still takes `serial` from `kolla_serial`,
   default `0` (`site.yml:488`), and now also sets `max_fail_percentage`, default 100 (`site.yml:489-492`), which never
   stops the play early
@@ -124,7 +124,7 @@ stays open; the service card follows them.
   (`roles/keystone/tasks/bootstrap_service.yml:23-32`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.1 the stop goes through the container's systemd
+- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:32`), with `docker_graceful_timeout` 60 s (`group_vars/all.yml:142`)
   ([F3](../reference/findings.md#f3)). Precautions: drain long operations before restarts; raise
@@ -141,14 +141,14 @@ stays open; the service card follows them.
   after, `openstack endpoint list --service <name>` is unchanged for each Keystone service the role registers, the API
   answers through the VIP, the container start times show which hosts restarted, and the haproxy container's start time
   shows whether HAProxy restarted. For Keystone, the endpoint list has an `internal` and a `public` endpoint only
-  (`roles/keystone/defaults/main.yml:200-208`); an `admin` endpoint left from an older release is not removed by 2024.1
-  code (see [What changed in 2024.1](#what-changed-in-20241)).
+  (`roles/keystone/defaults/main.yml:200-208`); an `admin` endpoint left from an older release is not removed by 2024.2
+  code (see [What since 2024.1](#what-changed-in-20241)).
 
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `keystone`: fernet cron generator
   hour calculation; precheck vs generator expiry limits; push script stops at the first unreachable peer. Status: all
-  three still hold in 2024.1 [CODE], and the files involved are unchanged from 2023.1: the generator computes
+  three still hold in 2024.2 [CODE], and the files involved are unchanged from 2023.1: the generator computes
   `hour = time % HOUR_SPAN` (`roles/keystone/files/fernet_rotate_cron_generator.py:69`); the precheck asserts
   `fernet_token_expiry <= 604800` (`roles/keystone/tasks/precheck.yml:44-54`) while the generator is fed
   `fernet_key_rotation_interval` (`roles/keystone/tasks/config.yml:177-182`); `fernet-push.sh` runs under

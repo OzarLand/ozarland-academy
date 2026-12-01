@@ -1,6 +1,6 @@
 ---
 title: Pre-execution checklist
-description: In 2024.1, the eight checks to make before every production run of kolla-ansible, and what to add on the first 2024.1 run after 2023.1.
+description: In 2024.2, the eight checks to make before every production run of kolla-ansible, and what to add on the first 2024.1 run after 2023.1.
 tags: [genconfig, kolla-set-configs, loop-notify, serial, max-fail-percentage, pull, limit, mariadb-backup, prechecks, quorum-queues, systemd, risk]
 remember:
   - "Before every production run: know the diff, the restart set and the batch size; pull first; health gates and workload gates; scope; rollback material."
@@ -39,7 +39,7 @@ scenarios:
         why: "Step 8 says it directly: do not <code>prune-images</code> before you are done. It prunes Kolla images by their <code>kolla_version</code> label; which ones it removes depends on the prune defaults of Docker or Podman <span class=\"ev ev-na\">NOT AVAILABLE</span>."
     see: "1-the-checklist"
   - title: "Prechecks fail on the first 2024.1 run"
-    situation: "You moved the deployment host to Kolla-Ansible 2024.1 and kept every RabbitMQ option at its 2023.1 default. <code>kolla-ansible -i multinode prechecks</code> fails on \"Check if RabbitMQ quorum queues need to be configured\", naming a non-quorum queue. A colleague proposes to run <code>prechecks</code> again with <code>-t nova,neutron</code>, which passes, and to go ahead."
+    situation: "You moved the deployment host to Kolla-Ansible 2024.2 and kept every RabbitMQ option at its 2023.1 default. <code>kolla-ansible -i multinode prechecks</code> fails on \"Check if RabbitMQ quorum queues need to be configured\", naming a non-quorum queue. A colleague proposes to run <code>prechecks</code> again with <code>-t nova,neutron</code>, which passes, and to go ahead."
     ask: "What would you do?"
     choices:
       - text: "Use the tagged run: it passes, so the platform is ready."
@@ -47,10 +47,10 @@ scenarios:
         why: "<code>-t &lt;svc&gt;</code> skips the untagged <code>prechecks</code> role and runs only the per-service prechecks, so the queue-type assertion of the rabbitmq role is simply not run <span class=\"ev ev-code\">CODE</span>. The services would still render <code>rabbit_quorum_queue = true</code> on the next run."
       - text: "Decide the queue type before any other run: either migrate to quorum queues (a procedure the precheck message calls manual), or set <code>om_enable_rabbitmq_quorum_queues: false</code> with <code>om_enable_rabbitmq_high_availability: true</code> and the <code>ha-all</code> policy; then run untagged <code>prechecks</code> again."
         verdict: "best"
-        why: "Quorum on is the 2024.1 default, and <code>prechecks</code> fails when the two options are equal, so also when both are off; with quorum on it fails while classic queues exist <span class=\"ev ev-code\">CODE</span>. Keeping classic queues needs the <code>ha-all</code> policy, which 2023.1 runs removed on a cloud with HA off, so that path is also a manual migration, as the HA precheck message says, and HA on also renders <code>amqp_durable_queues = true</code> in the service configs <span class=\"ev ev-code\">CODE</span>. What oslo.messaging does with the existing classic queues is not known <span class=\"ev ev-na\">NOT AVAILABLE</span>."
+        why: "Quorum on is the 2024.2 default, and <code>prechecks</code> fails when the two options are equal, so also when both are off; with quorum on it fails while classic queues exist <span class=\"ev ev-code\">CODE</span>. Keeping classic queues needs the <code>ha-all</code> policy, which 2023.1 runs removed on a cloud with HA off, so that path is also a manual migration, as the HA precheck message says, and HA on also renders <code>amqp_durable_queues = true</code> in the service configs <span class=\"ev ev-code\">CODE</span>. What oslo.messaging does with the existing classic queues is not known <span class=\"ev ev-na\">NOT AVAILABLE</span>."
       - text: "Set <code>om_enable_rabbitmq_quorum_queues: false</code> and leave high availability off, as in 2023.1."
         verdict: "avoid"
-        why: "It never passes <code>prechecks</code>: the 2024.1 <code>prechecks</code> role fails when both options are equal, both off included <span class=\"ev ev-code\">CODE</span>."
+        why: "It never passes <code>prechecks</code>: the 2024.2 <code>prechecks</code> role fails when both options are equal, both off included <span class=\"ev ev-code\">CODE</span>."
     see: "2-first-20241-run-on-a-cloud-deployed-by-20231"
 quiz:
   - q: "What should you run before <code>upgrade</code> or <code>deploy</code>, so that restart windows do not include downloads?"
@@ -61,23 +61,23 @@ quiz:
   - q: "Do <code>mariadb</code> and <code>rabbitmq</code> follow <code>ANSIBLE_SERIAL</code>?"
     options: ["Yes, like every other role", "No, they ignore it"]
     answer: 1
-    explain: "Their role plays have no <code>serial</code>, and their restart plays use a fixed <code>serial: \"33%\"</code> (step 3). In 2024.1 the etcd play has no <code>serial</code> either."
+    explain: "Their role plays have no <code>serial</code>, and their restart plays use a fixed <code>serial: \"33%\"</code> (step 3). In 2024.2 the etcd play has no <code>serial</code> either."
     see: "1-the-checklist"
-  - q: "What does <code>-t common</code> do in 2024.1?"
+  - q: "What does <code>-t common</code> do in 2024.2?"
     options: ["Nothing: it is a no-op", "It runs the common role (fluentd, kolla-toolbox, cron) in its own play"]
     answer: 1
-    explain: "As in 2023.1, <code>common</code> is its own play, tagged <code>common</code>, and service tags do not run it (step 7). New in 2024.1, its config step can pull the fluentd image."
+    explain: "As in 2023.1, <code>common</code> is its own play, tagged <code>common</code>, and service tags do not run it (step 7). Since 2024.1, its config step can pull the fluentd image."
     see: "1-the-checklist"
   - q: "After a 2023.1 → 2024.1 upgrade, <code>kolla_set_configs --check</code> exits 0 in a container. Can the next <code>reconfigure</code> still restart it?"
     options: ["No: 0 means the container will not restart", "Yes: its systemd unit may still be the one 2023.1 wrote, and the whole unit text is compared"]
     answer: 1
-    explain: "The check task also compares the unit file with the 2024.1 template; a unit that still holds <code>StartLimitIntervalSec=</code> differs, so the container restarts <span class=\"ev ev-code\">CODE</span>."
+    explain: "The check task also compares the unit file with the 2024.2 template; a unit that still holds <code>StartLimitIntervalSec=</code> differs, so the container restarts <span class=\"ev ev-code\">CODE</span>."
     see: "2-first-20241-run-on-a-cloud-deployed-by-20231"
 ---
 
 # Pre-execution checklist
 
-What to check before running `kolla-ansible` against a production cloud, read in Kolla-Ansible `2024.1-eom`. The
+What to check before running `kolla-ansible` against a production cloud, read in Kolla-Ansible `2024.2-eol`. The
 checklist of [§1](#1-the-checklist) applies to every production run;
 [§2](#2-first-20241-run-on-a-cloud-deployed-by-20231)
 adds what the first 2024.1 run on a cloud deployed by 2023.1 needs.
@@ -102,7 +102,7 @@ adds what the first 2024.1 run on a cloud deployed by 2023.1 needs.
      genconfig never notifies (`kolla_ansible/cli/commands.py:103-115`; e.g. `roles/nova-cell/handlers/main.yml:89-90, :114-115,
      :167-168`; `roles/swift/handlers/main.yml:2-4`; [Execution
      flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)).
-   - **New in 2024.1:** when the common play runs (no tag, or `-t common`), `genconfig` runs `kolla_container`
+   - **Since 2024.1:** when the common play runs (no tag, or `-t common`), `genconfig` runs `kolla_container`
      `ensure_image` on the fluentd image, which pulls it when that tag is not on the host
      (`roles/common/tasks/config.yml:42-51`; `module_utils/kolla_docker_worker.py:501-503`). Pull first (step 4) or
      expect `genconfig` to need the registry.
@@ -132,12 +132,12 @@ adds what the first 2024.1 run on a cloud deployed by 2023.1 needs.
      `deploy` (the plays read `serial: '{{ kolla_serial|default("0") }}'`, e.g. `site.yml:95`).
    - mariadb and rabbitmq ignore it: their role plays have no `serial` and their restart plays use a fixed
      `serial: "33%"` (`mariadb.yml:24, :42`; `rabbitmq.yml:36`).
-   - **Changed in 2024.1:** the etcd play has no `serial` any more (`site.yml:470-481`); its handlers stage the
+   - **Since 2024.1:** the etcd play has no `serial` any more (`site.yml:470-481`); its handlers stage the
      restarts themselves ([Controlled batches §1.2](controlled-batches.md#12-rolling-reconfigure-with-ansible_serial)).
    - cyborg uses the wrong variable (`serial: '{{ serial|default("0") }}'`, `site.yml:876`).
-   - **New in 2024.1:** every play sets `max_fail_percentage`, from `<service>_max_fail_percentage`, then
+   - **Since 2024.1:** every play sets `max_fail_percentage`, from `<service>_max_fail_percentage`, then
      `kolla_max_fail_percentage`, then 100 (e.g. `site.yml:96-99`). With 100 a failed host only drops out and the next
-     batches run, unless every host of a batch fails: ansible-core then stops the playbook (ansible-core 2.16.20
+     batches run, unless every host of a batch fails: ansible-core then stops the playbook (ansible-core 2.17.14
      `lib/ansible/executor/playbook_executor.py:202-206`), so with `ANSIBLE_SERIAL=1`, or in the 33% restart plays of
      a three-node mariadb or rabbitmq, one failed host ends the run. To stop a rolling run at the first bad batch, set
      `kolla_max_fail_percentage` lower ([Controlled
@@ -163,7 +163,7 @@ adds what the first 2024.1 run on a cloud deployed by 2023.1 needs.
      inherits its play tags `haproxy`, `keepalived` and `loadbalancer` (`site.yml:115-118`; [Tags
      §4](../risk/tags.md#4-practical-consequences)).
    - `-t common` runs the common role (fluentd, kolla-toolbox, cron) in its own play, as in 2023.1. Service tags do
-     not run common: no 2024.1 role has a `meta` dependency on it (`site.yml:88-103`, `roles/common/tasks/main.yml:2`).
+     not run common: no 2024.2 role has a `meta` dependency on it (`site.yml:88-103`, `roles/common/tasks/main.yml:2`).
 8. **Rollback material.**
    - Previous `/etc/kolla/config`, `globals.yml`, `passwords.yml` and inventory under git.
    - Previous image tags still present locally: do not run `prune-images` before you are done. It runs
@@ -178,7 +178,7 @@ adds what the first 2024.1 run on a cloud deployed by 2023.1 needs.
 
 ## 2. First 2024.1 run on a cloud deployed by 2023.1
 
-On the first `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that the 2024.1 code runs, three changes in the
+On the first `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that the 2024.2 code runs, three changes in the
 code restart containers even when the operator changed nothing, and the image tag changes for every service not yet
 upgraded. Add these checks to §1 [CODE]:
 
@@ -204,11 +204,11 @@ upgraded. Add these checks to §1 [CODE]:
      as the HA precheck message says (`roles/rabbitmq/tasks/precheck.yml:116-124`). [NOT AVAILABLE]
      What oslo.messaging does with existing classic queues when the services restart with quorum on.
 2. **List the units that 2023.1 wrote** ([F16](../reference/findings.md#f16)). The check task compares the whole unit
-   file with the 2024.1 template, which writes `StartLimitInterval=` and no longer `StartLimitIntervalSec=`
+   file with the 2024.2 template, which writes `StartLimitInterval=` and no longer `StartLimitIntervalSec=`
    (`module_utils/kolla_systemd_worker.py:20-39, :154-167`). On each host, `grep -l StartLimitIntervalSec
    /etc/systemd/system/kolla-*-container.service` lists the containers that the next check will restart (Swift `deploy`
    has no such check), with the
-   rest of their role on that host, even when `kolla_set_configs --check` exits 0. A container that a 2024.1 run
+   rest of their role on that host, even when `kolla_set_configs --check` exits 0. A container that a 2024.2 run
    created, recreated or restarted (an upgrade that reached its role does one of these) already has the new unit; after
    a partial upgrade (`upgrade -t <svc>`), every other service
    still has the old one. Plan those restarts in batches with `--limit` ([Controlled
@@ -221,7 +221,7 @@ upgraded. Add these checks to §1 [CODE]:
    `cinder_volume` exits 1. On a compute this restarts `nova_compute` and, by loop-notify, the other nova-cell
    containers of that host
    ([Nova deep dive §2.4](../components/nova-deep-dive.md#24-operational-dependencies-what-restarts-what)).
-4. **Upgrade every service before any `deploy` or `reconfigure`.** `openstack_release` defaults to `2024.1`
+4. **Upgrade every service before any `deploy` or `reconfigure`.** `openstack_release` defaults to `2024.2`
    (`group_vars/all.yml:798-800`) and every image tag follows it (e.g. `roles/keystone/defaults/main.yml:96-100`). The
    check task compares the image (`module_utils/kolla_container_worker.py:75`), and the restart handler recreates a
    container whose image differs, pulling the image first when it is absent

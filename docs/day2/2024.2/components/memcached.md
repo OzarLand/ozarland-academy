@@ -1,6 +1,6 @@
 ---
 title: Memcached
-description: Where the 2024.1 study covers memcached (role memcached, two tags), from the membership risk and the config.json blind spot to dependencies and open points.
+description: Where the 2024.2 study covers memcached (role memcached, two tags), from the membership risk and the config.json blind spot to dependencies and open points.
 tags: [memcached, kolla-set-configs, inventory, risk, dependencies, bugs, unknowns]
 ---
 
@@ -83,7 +83,7 @@ service card follows them.
      `healthcheck_listen memcached <memcached_port>` (`roles/memcached/defaults/main.yml:36-43`), so a port change also
      changes a compared parameter; a change of the connection limit or of the memory size does not.
 - **First 2024.1 check of a container that 2023.1 created** [CODE]: the systemd unit text changed
-  ([F16](../reference/findings.md#f16)), so a memcached container that no 2024.1 run has recreated or restarted yet is
+  ([F16](../reference/findings.md#f16)), so a memcached container that no 2024.2 run has recreated or restarted yet is
   restarted at its
   first 2024.1 `deploy`/`reconfigure`, on all memcached hosts at once (the play's `serial`, below).
 
@@ -92,7 +92,7 @@ service card follows them.
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `kolla images`:
   `kolla_set_configs --check` compares only `config_files` entries ([F14](../reference/findings.md#f14)): changes
   confined to `config.json` (`command`, `permissions`; all of memcached's settings) are never detected. **Still holds in
-  2024.1**: kolla's `docker/base/set_configs.py` is identical to 2023.1's [CODE].
+  2024.2**: kolla's `docker/base/set_configs.py` is identical to 2023.1's [CODE].
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files [CODE].
 - [What is not
@@ -100,7 +100,7 @@ service card follows them.
   "memcached": the sources do not establish whether cached tokens are lost when the membership changes or the container
   restarts, and the effect on auth latency and Horizon sessions.
 - [fact sheet A §3.8](../reference/factsheets/a-infra-lb-ovn.md#38-operationally-notable), "Operationally notable", four
-  items. Checked against 2024.1 [CODE]: all memcached instances restart at once (the play's `serial` is `kolla_serial`,
+  items. Checked against 2024.2 [CODE]: all memcached instances restart at once (the play's `serial` is `kolla_serial`,
   default `0`, `site.yml:407`; the play's new `max_fail_percentage` defaults to 100, `site.yml:408-411`, and so never
   stops it early); adding or removing a memcached host is expensive (27 roles loop over `groups['memcached']` in their
   templates or defaults, [R4](../risk/risk-register.md#r4)); tag aliases differ: only `-t memcached` selects the

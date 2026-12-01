@@ -1,14 +1,14 @@
 ---
 title: Stop and destroy
-description: The stop and destroy command lines in 2024.1, both rated Critical, with max_fail_percentage, the inventory paths destroy keeps, and where each one is described.
+description: The stop and destroy command lines in 2024.2, both rated Critical, with max_fail_percentage, the inventory paths destroy keeps, and where each one is described.
 tags: [stop, destroy, risk, podman, max-fail-percentage]
 impact: [critical]
 ---
 
 # Stop and destroy
 
-The command lines of `kolla-ansible stop` and `kolla-ansible destroy` in 2024.1, which the study files under
-"dangerous", and the changes of 2024.1 that touch them: `max_fail_percentage` on their plays, the inventory paths that
+The command lines of `kolla-ansible stop` and `kolla-ansible destroy` in 2024.2, which the study files under
+"dangerous", and the changes of 2024.2 that touch them: `max_fail_percentage` on their plays, the inventory paths that
 `destroy` now keeps, and the systemd units it now disables. What each command stops or removes in detail is described in
 the sections listed under [Related](#related).
 
@@ -39,10 +39,10 @@ kolla-ansible -i multinode destroy --yes-i-really-really-mean-it   # never on pr
   again at the next boot of the host.
 - `stop` honours `skip_stop_containers` (e.g. `-e '{"skip_stop_containers": ["nova_libvirt"]}'`) [CODE]
   (`roles/service-stop/tasks/main.yml:10-11`, default `[]` in `group_vars/all.yml:995`).
-- **New in 2024.1: `max_fail_percentage` on the plays of both commands.** Every play of `site.yml`, and the single play
+- **Since 2024.1: `max_fail_percentage` on the plays of both commands.** Every play of `site.yml`, and the single play
   of `destroy.yml`, sets `max_fail_percentage: {{ <svc>_max_fail_percentage | default(kolla_max_fail_percentage) |
   default(100) }}` (e.g. `site.yml:96-99`, `destroy.yml:4-7`) [CODE]. With the default 100, a host that fails drops
-  out and the others carry on: ansible-core 2.16.20 breaks a play only when the failed hosts of the current batch
+  out and the others carry on: ansible-core 2.17.14 breaks a play only when the failed hosts of the current batch
   exceed that share of the batch, and otherwise stops the playbook only when every host of a batch failed
   (`lib/ansible/plugins/strategy/linear.py:335-349`, `lib/ansible/executor/playbook_executor.py:196-209, :219-220`).
   `stop` passes no `kolla_serial` and `destroy.yml` sets no `serial`, so each play runs its hosts in one batch
@@ -57,10 +57,10 @@ kolla-ansible -i multinode destroy --yes-i-really-really-mean-it   # never on pr
   given `kolla_container_engine`, and `cleanup-containers` accepts only `docker` or `podman`
   (`tools/cleanup-containers:4-10`). It exits with an error, before it removes anything, when `nova_libvirt` runs and
   QEMU processes are found (`:16-22`).
-- **New in 2024.1: `cleanup-containers` disables the units.** For each Kolla container it disables, stops and, if
+- **Since 2024.1: `cleanup-containers` disables the units.** For each Kolla container it disables, stops and, if
   failed, resets `kolla-<name>-container.service`, then removes the containers, their volumes, the `/var/log/kolla`
   link and every `kolla-*-container.service` file (`tools/cleanup-containers:43-67`) [CODE].
-- **New in 2024.1: the inventories passed with `-i` are kept.** `destroy` joins every `-i` value into
+- **Since 2024.1: the inventories passed with `-i` are kept.** `destroy` joins every `-i` value into
   `-e inventories_comma_separated=…` (`tools/kolla-ansible:462-466, :474`); the role hands it to `cleanup-host` as
   `kolla_ansible_inventories` (`roles/destroy/tasks/cleanup_host.yml:17`). `cleanup-host` removes every entry of
   `/etc/kolla` except `passwords.yml`, `globals.yml`, `globals.d`, `kolla-build.conf`, `config`, `certificates` and the

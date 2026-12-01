@@ -1,26 +1,26 @@
 ---
 title: Operations
-description: Catalogue of the 2024.1 Day-2 operation pages with their commands, impact classes and risks, and the assumptions and conventions they share.
+description: Catalogue of the 2024.2 Day-2 operation pages with their commands, impact classes and risks, and the assumptions and conventions they share.
 tags: [reconfigure, deploy, upgrade, genconfig, deploy-containers, pull, loop-notify, limit, max-fail-percentage, risk]
 ---
 
 # Operations
 
-What Kolla-Ansible 2024.1 commands do when they run against a live platform, read from the source of the **unmodified
-`site.yml`**, its roles and ansible-core 2.16.20. Nothing was run against a host.
+What Kolla-Ansible 2024.2 commands do when they run against a live platform, read from the source of the **unmodified
+`site.yml`**, its roles and ansible-core 2.17.14. Nothing was run against a host.
 
 <img src="../assets/images/S3-predict-a-run.webp" width="1536" height="1024" loading="lazy" alt="LUMO holds a parchment beside a small brass server model on a workbench while Jo, carrying a crate, waits before touching anything.">
 
-Real `kolla-ansible` (2024.1) invocations with what they select, their scope and their impact.
+Real `kolla-ansible` (2024.2) invocations with what they select, their scope and their impact.
 
 > [!NOTE]
 > **Key answers**
 >
 > - **A service tag also touches** the HAProxy frontends of the service, Keystone registration, for most services DB
 >   creation and schema sync (Neutron's DB sync on every `deploy` and `reconfigure`), and hosts outside `--limit`.
->   Still holds in 2024.1: it does not touch `common`, because no role has a `meta` dependency on it ([Reconfigure a
+>   Still holds in 2024.2: it does not touch `common`, because no role has a `meta` dependency on it ([Reconfigure a
 >   single service §2](reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects)). A controller
->   membership change is a fleet-wide restart event for every messaging consumer; new in 2024.1, the etcd role adds a
+>   membership change is a fleet-wide restart event for every messaging consumer; since 2024.1, the etcd role adds a
 >   new member itself ([Change control-plane membership
 >   §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller)). What adding a
 >   compute with `deploy --limit` touches: [Add a compute node §2](add-a-compute-node.md#2-add-a-compute-node).
@@ -33,16 +33,16 @@ Real `kolla-ansible` (2024.1) invocations with what they select, their scope and
 > [Pre-execution checklist §2](pre-execution-checklist.md#2-first-20241-run-on-a-cloud-deployed-by-20231).
 > - **Recommended pattern:** `genconfig`, then `deploy-containers --limit` batch by batch, with its caveats [CODE]
 >   ([Write config first, apply in controlled batches
->   §2](controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern)). New in 2024.1: every play sets
+>   §2](controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern)). Since 2024.1: every play sets
 >   `max_fail_percentage`, default 100, which never stops a play early; lower it to stop a rolling run on failures
 >   ([§1.3](controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)). Why a small change can create
 >   a large workload: [Why a small change creates a large workload](../risk/small-change-large-workload.md).
 > - **Leave HAProxy alone:** `--skip-tags haproxy` ([Reconfigure a single service
 >   §1.2](reconfigure-a-service.md#12-avoid-touching-haproxy-during-a-service-run)). **Push `common` changes:**
->   `-t common`, which runs the common play (`site.yml:88-103`); still in 2024.1, `-t chrony` selects nothing, as there
+>   `-t common`, which runs the common play (`site.yml:88-103`); still in 2024.2, `-t chrony` selects nothing, as there
 > is
 >   no chrony role ([Apply `common` changes (fluentd, cron, kolla_toolbox)
->   §1.1](apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox)). New in 2024.1: the common
+>   §1.1](apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox)). Since 2024.1: the common
 >   play's config step can pull the fluentd image, `genconfig` included.
 > - **Add a compute:** `bootstrap-servers`, `pull` and `deploy`, each with `--limit` ([Add a compute node
 >   §1.1](add-a-compute-node.md#11-add-a-compute-node)). **Per-tag quick lookup** of hosts touched, possible restarts
@@ -74,7 +74,7 @@ the page cites, in its text or in its "Related" list.
 
 Every scenario assumes the same deployed state: 3 controllers, 2 network nodes, 3 computes, 1 storage node and 1
 monitoring node, with Keystone, Glance, Placement, Nova, Neutron/OVS, Cinder/LVM, Heat and Horizon. The container engine
-is Docker, the 2024.1 default (`kolla_container_engine: "docker"`, `group_vars/all.yml:94`) [CODE]; where a page
+is Docker, the 2024.2 default (`kolla_container_engine: "docker"`, `group_vars/all.yml:94`) [CODE]; where a page
 describes the Podman path, it says so.
 
 ## Conventions used by the command sections
@@ -86,7 +86,7 @@ The examples assume:
 
 - the inventory is `/etc/kolla/multinode` (adapt `-i`);
 - `globals.yml` and `passwords.yml` are in `/etc/kolla`;
-- Ansible is ansible-core 2.16 (`requirements.txt:14` accepts 2.15 to 2.16; only 2.16.20 was read).
+- Ansible is ansible-core 2.16 (`requirements.txt:14` accepts 2.16 to 2.17; only 2.17.14 was read).
 
 Conventions:
 
@@ -100,7 +100,7 @@ Drift means what `compare_container` detects: a missing container, a changed ima
 comparisons), `kolla_set_configs --check` reporting a change, or a systemd unit file whose text differs from the
 rendered template (`module_utils/kolla_container_worker.py:58-65`, `module_utils/kolla_container_worker.py:67-89`)
 [CODE]. The check reads `kolla_set_configs --check` per engine. With Docker, exit code 1 or 137, or a client error from
-the exec, is drift (`module_utils/kolla_docker_worker.py:146-181`). With Podman, new in 2024.1, a container that is not
+the exec, is drift (`module_utils/kolla_docker_worker.py:146-181`). With Podman, since 2024.1, a container that is not
 running is drift, 1 is drift, and any other non-zero code fails the task (`module_utils/kolla_podman_worker.py:523-551`)
 ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)). The
 unit-file comparison is what makes the first 2024.1 check report drift for a container whose unit 2023.1 wrote
@@ -125,12 +125,12 @@ labels](../start/conventions.md#evidence-labels).
 Three mechanisms explain almost every surprise on the operation pages, so they are restated here, each with the section
 that establishes it:
 
-1. **Config drift ⇒ full container stop/start.** It is never a reload. Still holds in 2024.1: the stop timeout is
+1. **Config drift ⇒ full container stop/start.** It is never a reload. Still holds in 2024.2: the stop timeout is
    `docker_graceful_timeout`, **60 s** by default (`group_vars/all.yml:142`), passed to the module as
    `graceful_timeout` in `docker_common_options` (`group_vars/all.yml:154`). Each container runs under a
    `kolla-<name>-container.service` systemd unit, and a restart goes through that unit
    (`module_utils/kolla_docker_worker.py:439-459`,
-   `module_utils/kolla_podman_worker.py:700-715`, `module_utils/kolla_systemd_worker.py:106-113`). Changed in 2024.1:
+   `module_utils/kolla_podman_worker.py:700-715`, `module_utils/kolla_systemd_worker.py:106-113`). Since 2024.1:
    the unit names the engine, `ExecStop=/usr/bin/${engine} stop ${name} -t ${graceful_timeout}`
    (`module_utils/kolla_systemd_worker.py:32`) ([Repository architecture
    §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)).
@@ -143,7 +143,7 @@ that establishes it:
 
 - [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) (what each tag executes)
 - [Risk register](../risk/risk-register.md) (risks [R1–R30](../risk/risk-register.md#r1))
-- [Technical findings](../reference/findings.md) (the 2024.1 findings [F16](../reference/findings.md#f16) and
+- [Technical findings](../reference/findings.md) (the 2024.2 findings [F16](../reference/findings.md#f16) and
   [F17](../reference/findings.md#f17) behind the first 2024.1 run)
 - [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) (nova-libvirt restarts)
 - [Tag index](../risk/tag-index.md) and [What is not known](../troubleshooting/what-is-not-known.md) (tag index,

@@ -1,6 +1,6 @@
 ---
 title: Change control-plane membership
-description: What adding, removing or replacing a controller changes in 2024.1 through the rabbitmq, memcached, keystone and etcd groups, what restarts, and why to batch it.
+description: What adding, removing or replacing a controller changes in 2024.2 through the rabbitmq, memcached, keystone and etcd groups, what restarts, and why to batch it.
 tags: [rabbitmq, memcached, mariadb, keystone, etcd, nova, neutron, haproxy, reconfigure, inventory, loop-notify]
 impact: [restarts-on-drift, maintenance-window]
 ---
@@ -11,7 +11,7 @@ What adding, removing or replacing a controller triggers on the rest of the plat
 `memcached`, `keystone` and `etcd` groups, which are children of `control` in the default inventory. The page gives no
 command line and no verification steps: it states what restarts, with the risks R3 and R4, lists what restarts when
 `control04` is added and `-t nova,neutron reconfigure` is run, and says that Galera and RabbitMQ membership changes need
-their own procedures (2024.1 still has no automated member removal for them, while the rewritten etcd role can remove a
+their own procedures (2024.2 still has no automated member removal for them, while the rewritten etcd role can remove a
 deleted member when asked to).
 
 The scenario section is written for the [assumed deployment](index.md#assumed-deployment).
@@ -29,20 +29,20 @@ The scenario section is written for the [assumed deployment](index.md#assumed-de
   server lists. In the default inventory both are children of `control` (`inventory/multinode:90-91`,
   `inventory/multinode:116-117`), so a controller change does both. That restarts all nova and neutron containers on all
   computes, and most control-plane services ([R3](../risk/risk-register.md#r3) and [R4](../risk/risk-register.md#r4)
-  in [Risk register](../risk/risk-register.md)). Still holds in 2024.1 [CODE]: `rpc_transport_url` and
+  in [Risk register](../risk/risk-register.md)). Still holds in 2024.2 [CODE]: `rpc_transport_url` and
   `notify_transport_url` loop over the `rabbitmq` group (`group_vars/all.yml:251-254`,
   `group_vars/all.yml:261-264`). A `memcached`-only change does not touch nova-compute (the cell `nova.conf` has no
   memcache setting; no match in `roles/nova-cell/templates/nova.conf.j2`) but still restarts the neutron agents on
   computes, whose `neutron.conf` lists every memcached host (`roles/neutron/templates/neutron.conf.j2:123`).
-- Galera and RabbitMQ membership changes need their own procedures. Still holds in 2024.1: the rabbitmq and mariadb
+- Galera and RabbitMQ membership changes need their own procedures. Still holds in 2024.2: the rabbitmq and mariadb
   roles never remove a node from the cluster (no member-removal command in `roles/rabbitmq` or `roles/mariadb`), they
   only render the current group into the configuration (`roles/mariadb/templates/galera.cnf.j2:33`,
   `roles/rabbitmq/templates/rabbitmq.conf.j2:18-21`) [CODE] (fact sheets [A](../reference/factsheets/a-infra-lb-ovn.md),
-  [B](../reference/factsheets/b-mariadb-rabbitmq-keystone.md)). With quorum queues on by default in 2024.1
+  [B](../reference/factsheets/b-mariadb-rabbitmq-keystone.md)). With quorum queues on by default in 2024.2
   ([F17](../reference/findings.md#f17)), the rabbitmq role runs no command that adds or removes quorum-queue replicas
   when a node joins or leaves (no such task in `roles/rabbitmq/tasks`) [CODE]; where RabbitMQ then places the replicas
   is [NOT AVAILABLE: RabbitMQ semantics].
-- **Changed in 2024.1: etcd membership is handled by the role** (when `enable_etcd`, default `no`,
+- **Since 2024.1: etcd membership is handled by the role** (when `enable_etcd`, default `no`,
   `group_vars/all.yml:883`; `etcd` is a child of `control`, `inventory/multinode:62-63`) [CODE]. A host whose
   `kolla_etcd` volume is new is added with `etcdctl member add`, run on the leader, and started with
   `ETCD_INITIAL_CLUSTER_STATE: "existing"` (`roles/etcd/tasks/bootstrap_services.yml:2-25`,

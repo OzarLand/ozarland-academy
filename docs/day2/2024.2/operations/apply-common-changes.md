@@ -1,14 +1,14 @@
 ---
 title: Apply common changes (fluentd, cron, kolla_toolbox)
-description: How -t common reconfigure reaches every host through the standalone common play in 2024.1, which runs bring common along, what restarts and how to verify.
+description: How -t common reconfigure reaches every host through the standalone common play in 2024.2, which runs bring common along, what restarts and how to verify.
 tags: [fluentd, cron, kolla-toolbox, common, reconfigure, tags, loop-notify, kolla-set-configs]
 impact: [restarts-on-drift]
 ---
 
 # Apply `common` changes (fluentd, cron, kolla_toolbox)
 
-How to push changes of the `common` role (fluentd, cron, kolla_toolbox) to hosts. In 2024.1 `common` is still a play
-of its own, tagged `common`, so `-t common reconfigure` reconfigures every host of the `common` group. New in 2024.1,
+How to push changes of the `common` role (fluentd, cron, kolla_toolbox) to hosts. In 2024.2 `common` is still a play
+of its own, tagged `common`, so `-t common reconfigure` reconfigures every host of the `common` group. Since 2024.1,
 the role's config step first makes sure the fluentd image is on each host and reads its labels.
 
 The page uses the definition of [drift](index.md#drift) of the Operations hub.
@@ -20,13 +20,13 @@ The page uses the definition of [drift](index.md#drift) of the Operations hub.
 >   a
 >   host only through the "Apply role common" play: a run without tags, or a run whose tags include `common`
 >   ([§3](#3-how-common-actually-reaches-hosts)). `-t nova` or `-t neutron` do not bring it along.
-> - **New in 2024.1: the config step can pull the fluentd image** [CODE]. With `enable_fluentd` on, every run of the
+> - **Since 2024.1: the config step can pull the fluentd image** [CODE]. With `enable_fluentd` on, every run of the
 >   role, `genconfig` included, runs `ensure_image` on the fluentd image and reads its labels to choose the fluentd
 >   command and user ([§3](#3-how-common-actually-reaches-hosts)).
 
 > [!WARNING]
 > [R2](../risk/risk-register.md#r2): fleet-wide restarts after an `enable_*` change — see "Hidden coupling" in
-> [§3](#3-how-common-actually-reaches-hosts). In 2024.1, `enable_redis`, `enable_letsencrypt` and `enable_ovn` join
+> [§3](#3-how-common-actually-reaches-hosts). In 2024.2, `enable_redis`, `enable_letsencrypt` and `enable_ovn` join
 > the flags that change the common configs.
 
 ## 1. Commands
@@ -34,7 +34,7 @@ The page uses the definition of [drift](index.md#drift) of the Operations hub.
 ### 1.1 Apply `common` changes (fluentd, cron, kolla_toolbox)
 
 ```bash
-# 2024.1: common is its own play, tagged common (site.yml:88-103)
+# 2024.2: common is its own play, tagged common (site.yml:88-103)
 kolla-ansible -i multinode -t common reconfigure
 kolla-ansible -i multinode -t common reconfigure --limit 'compute[0:49]'
 ```
@@ -42,19 +42,19 @@ kolla-ansible -i multinode -t common reconfigure --limit 'compute[0:49]'
 - The play targets the groups `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`, all children of `common`
   (control, network, compute, storage, monitoring) in the shipped inventory [CODE] (`site.yml:88-103`;
   `inventory/multinode:49-54`, `:203-213`). It runs with `serial: kolla_serial` (`site.yml:95`), so `ANSIBLE_SERIAL`
-  batches it (`kolla_ansible/cli/commands.py:126`). New in 2024.1, the play also sets `max_fail_percentage` from
+  batches it (`kolla_ansible/cli/commands.py:126`). Since 2024.1, the play also sets `max_fail_percentage` from
   `common_max_fail_percentage`, then `kolla_max_fail_percentage`, then 100 (`site.yml:96-99`); with the default 100 it
   never stops the play early ([Controlled batches](controlled-batches.md)).
-- The `chrony` tag used for this in Ussuri does not exist: there is no `chrony` role or play in 2024.1 (no
+- The `chrony` tag used for this in Ussuri does not exist: there is no `chrony` role or play in 2024.2 (no
   `roles/chrony`, no `chrony` in `site.yml`).
 - **Registry:** with `enable_fluentd` on (default `yes`, `group_vars/all.yml:884`), the run needs the fluentd image of
   the configured tag on each host of the play, or the registry to pull it (`roles/common/tasks/config.yml:42-51`).
 
 ## 2. The tag does nothing
 
-Still not true in 2024.1. `roles/common/tasks/main.yml:1-2` is a bare `include_tasks: "{{ kolla_action }}.yml"` with
+Still not true in 2024.2. `roles/common/tasks/main.yml:1-2` is a bare `include_tasks: "{{ kolla_action }}.yml"` with
 no tag and no `common_run` guard; the tag `common` is set on the play (`site.yml:100-101`). The tasks of a dynamic
-include keep the include's parent block (ansible-core 2.16.20 `lib/ansible/plugins/strategy/__init__.py:823-834`), a
+include keep the include's parent block (ansible-core 2.17.14 `lib/ansible/plugins/strategy/__init__.py:823-834`), a
 block extends its tags with those of its play (`lib/ansible/playbook/block.py:350-359`; `tags` is an `extend=True`
 field, `lib/ansible/playbook/taggable.py:40`), and the included block is then filtered by tag
 (`lib/ansible/plugins/strategy/linear.py:274`). The included `reconfigure.yml` tasks therefore carry `common` and run
@@ -64,24 +64,24 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
 
 - **Where it runs:** the `common` role (fluentd, cron, kolla_toolbox) runs only in the "Apply role common" play, on the
   hosts of `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` [CODE] (`site.yml:88-103`). No role declares `common` as
-  a dependency (no `roles/*/meta` directory in 2024.1), and there is no `common_run` guard.
+  a dependency (no `roles/*/meta` directory in 2024.2), and there is no `common_run` guard.
 
   | Command | Hosts that get `common` |
   |---|---|
   | `reconfigure` (no tag) | all hosts of the `common` group, in the common play (the first play after the prechecks play, `site.yml:77-103`) |
   | `-t nova` | none: the nova plays (`nova.yml:103-150`) do not include the `common` role [CODE] |
   | `-t neutron` | none (same reason) |
-  | `-t chrony` | none: no play carries the tag in 2024.1, only the `always`-tagged plays (fact gathering, host grouping) run |
+  | `-t chrony` | none: no play carries the tag in 2024.2, only the `always`-tagged plays (fact gathering, host grouping) run |
   | `-t haproxy` | none: the loadbalancer play (`site.yml:105-326`) does not include `common` |
   | `-t common` | all hosts of the `common` group (recommended way to push `common` changes) |
 - **What it can change:**
-  - **new in 2024.1, before any file:** the fluentd image. `Ensure fluentd image is present for label check` runs
+  - **since 2024.1, before any file:** the fluentd image. `Ensure fluentd image is present for label check` runs
     `kolla_container` `ensure_image`, which pulls the image only when it is absent
     (`roles/common/tasks/config.yml:42-51`; `module_utils/kolla_docker_worker.py:501-503`,
     `module_utils/kolla_podman_worker.py:773-775`). Its condition is `enable_fluentd` alone, so it runs on every host
     of the play. The labels `fluentd_binary` and `fluentd_user` are then read with `docker_image_info` or
     `podman_image_info` and set the facts `fluentd_cmd` and `fluentd_user`, `td-agent` when a label is missing
-    (`config.yml:53-91`). The 2024.1 kolla image sets both labels to `fluentd` (kolla
+    (`config.yml:53-91`). The 2024.2 kolla image sets both labels to `fluentd` (kolla
     `docker/fluentd/Dockerfile.j2:3,6`);
   - `config.json` of the three containers (`config.yml:127-136`). fluentd's command is now
     `<fluentd_cmd> -c /etc/<fluentd_cmd>/<fluentd_cmd>.conf -o /var/log/kolla/fluentd/fluentd.log`, and `td-agent.conf`
@@ -90,7 +90,7 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
   - `td-agent.conf` (fluentd inputs/outputs). It is built from `fluentd_input_openstack_services` (the `enable_*`
     flags of the OpenStack services, `roles/common/defaults/main.yml:154-210`) read by
     `conf/input/00-global.conf.j2:2-5`; the input files enabled by `enable_nova`/`enable_nova_libvirt_container`,
-    `enable_prometheus_fluentd_integration`, and, new in 2024.1, `enable_letsencrypt` and `enable_fluentd_systemd`
+    `enable_prometheus_fluentd_integration`, and, since 2024.1, `enable_letsencrypt` and `enable_fluentd_systemd`
     (the journal) (`config.yml:97-117`); the OVN log inputs when `enable_ovn`, on the OVN hosts only
     (`roles/common/templates/conf/input/10-openvswitch.conf.j2:31-67`); the local syslog outputs of
     `syslog_facilities` (swift and haproxy, and the glance and neutron TLS proxies, each only on its own hosts,
@@ -104,16 +104,16 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
   - with Podman only, `/etc/tmpfiles.d/kolla.conf` on the host, followed by `systemd-tmpfiles --create`
     (`config.yml:30-40`);
   - container definitions of fluentd, cron and kolla_toolbox (image tag, volumes, environment, dimensions). New in
-    2024.1, fluentd always mounts `/var/log/journal:/var/log/journal:ro` (`roles/common/defaults/main.yml:124`), and
+    2024.2, fluentd always mounts `/var/log/journal:/var/log/journal:ro` (`roles/common/defaults/main.yml:124`), and
     kolla_toolbox mounts `/run` with `:shared` only under Docker, plus `run_default_volumes_<engine>`
     (`roles/common/defaults/main.yml:22,111`; `group_vars/all.yml:168-175`).
 - **What restarts:** any drift restarts **all three** containers on that host (loop-notify in `check-containers.yml`)
   [CODE] (`roles/common/tasks/check-containers.yml:2-15`, `compare_container` with a looped
-  `notify: "Restart {{ item.key }} container"`; ansible-core 2.16.20 `lib/ansible/executor/task_executor.py:122-128`,
+  `notify: "Restart {{ item.key }} container"`; ansible-core 2.17.14 `lib/ansible/executor/task_executor.py:122-128`,
   `lib/ansible/plugins/strategy/__init__.py:640-665`;
   [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)). The
   `config.json` task is looped with the same `notify` (`roles/common/tasks/config.yml:42-50`).
-  - **First 2024.1 run after 2023.1:** a container that no 2024.1 run has recreated or restarted yet is reported as
+  - **First 2024.1 run after 2023.1:** a container that no 2024.2 run has recreated or restarted yet is reported as
     changed by its
     unit file ([F16](../reference/findings.md#f16)); for fluentd, the new journal volume also makes the container
     differ (`roles/common/defaults/main.yml:124`), so it is recreated [CODE].
@@ -125,7 +125,7 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
   - fluentd: log shipping gap. The Elasticsearch and OpenSearch outputs buffer to files under `/var/lib/fluentd/data`,
     the `fluentd_data` volume, which a restart or a recreate keeps (`roles/common/defaults/main.yml:123`;
     `roles/common/templates/conf/output/01-es.conf.j2:28-33`, `03-opensearch.conf.j2:28-33`). The tail read positions
-    are in `/var/run/<fluentd_user>/`, `/var/run/fluentd/` with the 2024.1 image, on no volume
+    are in `/var/run/<fluentd_user>/`, `/var/run/fluentd/` with the 2024.2 image, on no volume
     (`roles/common/templates/conf/input/00-global.conf.j2:12`; kolla `docker/fluentd/Dockerfile.j2:41-42`):
     [NOT AVAILABLE] whether they survive a config-only restart and whether they are lost when the container is recreated
     (e.g. an image or volume change) ([Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)).
@@ -139,7 +139,7 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
     VMs [CODE].
 - **Hidden coupling:** enabling a service that appears in either list (most OpenStack services, e.g. barbican) changes
   `td-agent.conf` and/or `logrotate.conf` on *every* host ([Repository architecture
-  §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)). New in 2024.1 [CODE]:
+  §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)). Since 2024.1 [CODE]:
   - `enable_redis` changes `logrotate.conf` on every cron host (`roles/common/tasks/config.yml:202`). With Octavia and
     the amphora driver, the jobboard is on by default (`group_vars/all.yml:951`) and the Octavia precheck requires
     `enable_redis` (`roles/octavia/tasks/precheck.yml:68-73`), so enabling Octavia can bring this change along;
@@ -182,7 +182,7 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
   rotation is delayed, and Kolla's own `kolla_toolbox` tasks fail while the container is not running. [NOT AVAILABLE]
   Whether VMs, APIs, networking or storage are affected ([§3](#3-how-common-actually-reaches-hosts)).
 - **Risks:** [R2](../risk/risk-register.md#r2) (fleet-wide restarts after an `enable_*` change),
-  [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a reconfigure; in 2024.1 `-t common` does reconfigure,
+  [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a reconfigure; in 2024.2 `-t common` does reconfigure,
   see [§2](#2-the-tag-does-nothing)), [F16](../reference/findings.md#f16) (first 2024.1 check after 2023.1).
 - **Verification:**
   - before: make sure the fluentd image of the configured tag is on the hosts or reachable in the registry; then
@@ -199,7 +199,7 @@ field, `lib/ansible/playbook/taggable.py:40`), and the included block is then fi
   restarts after an `enable_*` change) and [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a
   reconfigure)
 - [Common: fluentd, cron, kolla_toolbox](../components/common.md) — service card and where to look
-- [Chrony](../components/chrony.md) — the Ussuri tag used to push `common` changes; the role does not exist in 2024.1
+- [Chrony](../components/chrony.md) — the Ussuri tag used to push `common` changes; the role does not exist in 2024.2
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Controlled batches](controlled-batches.md) — `genconfig` first, then batches; `max_fail_percentage`
 - [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) — dynamic `include_tasks` and tag

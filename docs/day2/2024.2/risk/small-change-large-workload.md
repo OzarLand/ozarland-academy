@@ -1,9 +1,9 @@
 ---
 title: Why a small change creates a large workload
-description: Seven small changes that become a large workload in Kolla-Ansible 2024.1, each with the reason and the source.
+description: Seven small changes that become a large workload in Kolla-Ansible 2024.2, each with the reason and the source.
 tags: [risk, scaling, loop-notify, nova, neutron, rabbitmq, images, reconfigure, systemd]
 remember:
-  - "One option for nova-compute in <code>nova/nova-compute.conf</code> is not small: it targets every compute, and loop-notify adds the libvirt and ssh restarts. New in 2024.1: <code>nova/&lt;host&gt;/nova-compute.conf</code> reaches that compute only. <span class=\"ev ev-code\">CODE</span>"
+  - "One option for nova-compute in <code>nova/nova-compute.conf</code> is not small: it targets every compute, and loop-notify adds the libvirt and ssh restarts. Since 2024.1: <code>nova/&lt;host&gt;/nova-compute.conf</code> reaches that compute only. <span class=\"ev ev-code\">CODE</span>"
   - "A rebuilt image of one service, once pulled, restarts its sibling containers on the same host too."
   - "One extra controller changes the transport URL in every messaging service everywhere."
   - "One container-engine option such as <code>docker_graceful_timeout</code> changes the systemd unit of every container, and the next check of each container reports it as changed. <span class=\"ev ev-code\">CODE</span>"
@@ -56,7 +56,7 @@ quiz:
 
 # Why a small change creates a large workload
 
-Why a small change can create a large workload in Kolla-Ansible 2024.1: seven small changes, each with why it is large
+Why a small change can create a large workload in Kolla-Ansible 2024.2: seven small changes, each with why it is large
 and the source lines and sections that show it. The six rows of 2023.1 still hold, two with changes; the row on
 container-engine options is new on this page. The per-host work that every run pays, independently of restarts, closes
 the page.
@@ -65,24 +65,24 @@ the page.
 
 | Small change | Why it is large | Source |
 |---|---|---|
-| One option for nova-compute | `/etc/kolla/config/nova/nova-compute.conf` targets every compute; loop-notify adds libvirt + ssh restarts (with the default Nova settings, which enable the `nova_libvirt` and `nova_ssh` containers). **New in 2024.1:** the same option in `/etc/kolla/config/nova/<host>/nova-compute.conf` is merged into that host's `nova-compute/nova.conf` only, so it reaches one compute | `nova.yml:125-147`; `roles/nova-cell/tasks/config.yml:63-81` (sources at `:78`, `:80`); `roles/nova-cell/tasks/check-containers.yml:2-19`; [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code) |
+| One option for nova-compute | `/etc/kolla/config/nova/nova-compute.conf` targets every compute; loop-notify adds libvirt + ssh restarts (with the default Nova settings, which enable the `nova_libvirt` and `nova_ssh` containers). **Since 2024.1:** the same option in `/etc/kolla/config/nova/<host>/nova-compute.conf` is merged into that host's `nova-compute/nova.conf` only, so it reaches one compute | `nova.yml:125-147`; `roles/nova-cell/tasks/config.yml:63-81` (sources at `:78`, `:80`); `roles/nova-cell/tasks/check-containers.yml:2-19`; [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code) |
 | `enable_<new service>: yes` | changes fluentd/logrotate on every host (at the next run of the `common` play: no tag or `-t common`) and `nova.conf` sections on every compute (e.g. `[barbican]`) | `roles/common/defaults/main.yml:154-158`, `roles/common/tasks/config.yml:153-163`; `site.yml:88-103`; `roles/nova-cell/templates/nova.conf.j2:259-264`; [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code) |
 | One extra controller | changes the transport URL in every messaging service everywhere | `group_vars/all.yml:254`; [Change control-plane membership §2](../operations/change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller) |
 | A server-side ML2 option | still does not reach the agents: `ml2_conf.ini` (and its overrides) is rendered for `neutron-server` and `neutron-infoblox-ipam-agent` only, and `openvswitch_agent.ini` and `linuxbridge_agent.ini` do not merge the `ml2_conf.ini` overrides. A file added under `neutron/plugins/` in the custom config is still copied to every Open vSwitch and Linux bridge agent and restarts them | `roles/neutron/tasks/config.yml:143-161`, `:181-213`, `:15-21`, `:485-506`; [Reconfigure Neutron §3](../operations/reconfigure-neutron.md#3-what-restarts-code) |
 | Rebuilt image of one service | once the new image is on the host (a same-tag rebuild needs an explicit `pull`), its siblings on the same host restart too: the image ID differs for one item of the role's check loop, and that loop notifies the handlers of every item | `module_utils/kolla_docker_worker.py:107-122` (Podman: `module_utils/kolla_podman_worker.py:359-377`); `roles/nova-cell/tasks/check-containers.yml:2-19`; [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Update container images §2](../operations/update-container-images.md#2-how-image-pulling-and-recreation-work-code); [F4](../reference/findings.md#f4) |
-| Any OpenStack API service `-t <svc>` | runs the service's include in the `loadbalancer` play (haproxy configuration; new in 2024.1: also the service's block of `external-frontend-map` when `haproxy_single_external_frontend` is set, default `false`) and Keystone registration even with no change. Still holds in 2024.1: it does not run common, since no role has a `meta` directory and the common play is tagged `common` only; the DB sync runs on every `deploy` and, for most services, on every reconfigure. Neutron too: its bootstrap (`neutron-db-manage ... upgrade head`) has no `kolla_action` condition and runs on every `deploy` and `reconfigure`. Infrastructure tags such as `-t haproxy` run the `loadbalancer` play, whose 39 service includes are all evaluated and run for the enabled services, but no Keystone registration or DB sync | [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets), [Reconfigure a single service §2](../operations/reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects); `site.yml:88-103`, `:105-326`; `roles/haproxy-config/tasks/main.yml:25-53`, `group_vars/all.yml:1050`; `roles/neutron/tasks/reconfigure.yml:2`, `roles/neutron/tasks/deploy.yml:20`, `roles/neutron/tasks/bootstrap_service.yml:2-21`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13` |
+| Any OpenStack API service `-t <svc>` | runs the service's include in the `loadbalancer` play (haproxy configuration; since 2024.1: also the service's block of `external-frontend-map` when `haproxy_single_external_frontend` is set, default `false`) and Keystone registration even with no change. Still holds in 2024.2: it does not run common, since no role has a `meta` directory and the common play is tagged `common` only; the DB sync runs on every `deploy` and, for most services, on every reconfigure. Neutron too: its bootstrap (`neutron-db-manage ... upgrade head`) has no `kolla_action` condition and runs on every `deploy` and `reconfigure`. Infrastructure tags such as `-t haproxy` run the `loadbalancer` play, whose 39 service includes are all evaluated and run for the enabled services, but no Keystone registration or DB sync | [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets), [Reconfigure a single service §2](../operations/reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects); `site.yml:88-103`, `:105-326`; `roles/haproxy-config/tasks/main.yml:25-53`, `group_vars/all.yml:1050`; `roles/neutron/tasks/reconfigure.yml:2`, `roles/neutron/tasks/deploy.yml:20`, `roles/neutron/tasks/bootstrap_service.yml:2-21`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13` |
 | One container-engine option (`docker_graceful_timeout`, `docker_client_timeout`, `docker_restart_policy`, `docker_restart_policy_retry`; new on this page) | the value goes into `docker_common_options`, which every container task passes, and into the systemd unit text of every container. `compare_container` compares the whole unit file with the rendered one, so the next check of every long-running container reports it as changed and its restart handler restarts it, rewriting the unit; loop-notify then restarts the rest of its role on that host. One-shot containers have no unit; Swift `deploy` has no check task. A `docker_restart_policy` change between `unless-stopped` and `always` renders the same `Restart=always` and changes nothing | `group_vars/all.yml:142`, `:142-153`; `library/kolla_container.py:361-393`; `module_utils/kolla_systemd_worker.py:20-39`, `:56-79`, `:154-167`, `:172-185`; `module_utils/kolla_container_worker.py:32`, `:58-65`; `module_utils/kolla_docker_worker.py:439-459`; [F16](../reference/findings.md#f16) |
 
 > [!NOTE]
 > The first 2024.1 `deploy` or `reconfigure` after an upgrade from 2023.1 is a large workload with no operator change
-> at all [CODE]: the 2024.1 unit template differs from the one 2023.1 wrote, so every container whose unit 2023.1 wrote
+> at all [CODE]: the 2024.2 unit template differs from the one 2023.1 wrote, so every container whose unit 2023.1 wrote
 > is reported as changed at its first 2024.1 check ([F16](../reference/findings.md#f16);
 > `module_utils/kolla_systemd_worker.py:20-39`, `:154-167`); and `om_enable_rabbitmq_quorum_queues` now defaults to
 > `true` (`group_vars/all.yml:274`), which adds `rabbit_quorum_queue = true` to the messaging config of a cloud that
 > kept the 2023.1 default (e.g. `roles/nova-cell/templates/nova.conf.j2:207-216`;
 > [F17](../reference/findings.md#f17)).
 
-And independently of restarts, **every run pays the per-host work** [CODE]. Still holds in 2024.1: every full `deploy`
+And independently of restarts, **every run pays the per-host work** [CODE]. Still holds in 2024.2: every full `deploy`
 or `reconfigure` makes 10 `compare_container` calls per compute (common 3, iscsid with Cinder LVM, openvswitch 2,
 neutron 1, nova-cell 3), each one a `kolla_set_configs --check` exec in the container once it exists and no compared
 parameter differs (`roles/common/tasks/check-containers.yml:2-15`, `roles/nova-cell/tasks/check-containers.yml:2-19`,
@@ -90,7 +90,7 @@ parameter differs (`roles/common/tasks/check-containers.yml:2-15`, `roles/nova-c
 `roles/iscsi/tasks/check-containers.yml:2-15`; `module_utils/kolla_container_worker.py:20`, `:58-65`;
 `module_utils/kolla_docker_worker.py:146-181`, Podman `module_utils/kolla_podman_worker.py:523-551`). The common
 three run only when the `common` play runs (no tag or `-t common`, `site.yml:88-103`). The remote module invocations
-of a no-change `-t nova` run, 27 per compute in 2024.1 (31 on the first compute), are counted from the task files in
+of a no-change `-t nova` run, 27 per compute in 2024.2 (31 on the first compute), are counted from the task files in
 [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files).
 The number of task results per compute is [NOT AVAILABLE].
 

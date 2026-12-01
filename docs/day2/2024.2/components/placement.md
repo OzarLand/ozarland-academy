@@ -1,6 +1,6 @@
 ---
 title: Placement
-description: Where the 2024.1 study covers Placement (role placement), from its reconfigure and what its bootstrap container runs to its relation to Nova and open points.
+description: Where the 2024.2 study covers Placement (role placement), from its reconfigure and what its bootstrap container runs to its relation to Nova and open points.
 tags: [placement, reconfigure, one-shot, risk, dependencies, bugs, unknowns]
 ---
 
@@ -16,7 +16,7 @@ the DB sync and the online data migrations on every deploy and reconfigure ([Com
 how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open; the
 service card follows them.
 
-## What changed in 2024.1
+## What since 2024.1
 
 - **Endpoints and the external frontend** [CODE]: `placement_internal_endpoint` and `placement_public_endpoint` are
   built with the `kolla_url` filter (`roles/placement/defaults/main.yml:92-93`), and the public one uses
@@ -34,12 +34,12 @@ service card follows them.
 - **No RabbitMQ change applies** [CODE]: `placement.conf` has no messaging section
   (`roles/placement/templates/placement.conf.j2:1-55`), so the quorum-queue defaults of
   [F17](../reference/findings.md#f17) do not reach it.
-- **Still holds in 2024.1** [CODE]: the single handler, skipped when `kolla_action` is `config`
+- **Still holds in 2024.2** [CODE]: the single handler, skipped when `kolla_action` is `config`
   (`roles/placement/handlers/main.yml:2-16`); the deploy flow register → clone (if) → config → check-containers →
   bootstrap → flush (`roles/placement/tasks/deploy.yml:2-14`); the play still takes `serial` from `kolla_serial` and now
   also sets `max_fail_percentage`, default 100 (`site.yml:598-602`), which never stops the play early ([Controlled
   batches §1.3](../operations/controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)). The first
-  2024.1 check of a container whose unit 2023.1 wrote reports drift ([F16](../reference/findings.md#f16)).
+  2024.2 check of a container whose unit 2023.1 wrote reports drift ([F16](../reference/findings.md#f16)).
 
 ## Where to look
 
@@ -81,7 +81,7 @@ service card follows them.
   renders it (grep).
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.1 the stop goes through the container's systemd
+- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:32`), with `docker_graceful_timeout` 60 s (`group_vars/all.yml:142`)
   ([F3](../reference/findings.md#f3)). Precautions: drain long operations before restarts; raise
@@ -98,7 +98,7 @@ service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), second row `site.yml`: placement
-  haproxy include lacks `when: enable_placement` (`site.yml:248-251`). Status: still holds in 2024.1 [CODE].
+  haproxy include lacks `when: enable_placement` (`site.yml:248-251`). Status: still holds in 2024.2 [CODE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: Placement's `KOLLA_BOOTSTRAP` runs
   `db sync` + `online_data_migrations` on every deploy/reconfigure (`roles/placement/tasks/bootstrap_service.yml:10-12`,
   `roles/placement/tasks/deploy.yml:11`, `roles/placement/tasks/bootstrap.yml:38`; kolla

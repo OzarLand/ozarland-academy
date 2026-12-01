@@ -1,6 +1,6 @@
 ---
 title: Write config first, apply in controlled batches
-description: "In 2024.1, write the config with genconfig and apply it batch by batch with deploy-containers --limit, or roll a reconfigure with ANSIBLE_SERIAL."
+description: "In 2024.2, write the config with genconfig and apply it batch by batch with deploy-containers --limit, or roll a reconfigure with ANSIBLE_SERIAL."
 tags: [nova, genconfig, deploy-containers, reconfigure, serial, limit, loop-notify, kolla-set-configs, max-fail-percentage]
 remember:
   - "<code>genconfig</code> (zero restarts), a review of the diff, then <code>deploy-containers --limit &lt;batch&gt;</code>: each batch restarts only its hosts. <code>genconfig -t nova-cell</code> also renders the conductor and console config on controllers: give them a batch too. <span class=\"ev ev-code\">CODE</span>"
@@ -28,7 +28,7 @@ scenarios:
     situation: "You plan <code>ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure</code> on 40 computes. Your change manager asks that the run stop as soon as a compute of a batch fails, instead of carrying on with the next batches."
     ask: "What would you do?"
     choices:
-      - text: "Nothing more: 2024.1 sets <code>max_fail_percentage</code> on every play, so the run already stops on failures."
+      - text: "Nothing more: 2024.2 sets <code>max_fail_percentage</code> on every play, so the run already stops on failures."
         verdict: "avoid"
         why: "The default is 100, which never stops a play early: the failed hosts drop out and the next batches run. Only a batch in which every host failed ends the run <span class=\"ev ev-code\">CODE</span>."
       - text: "Set <code>kolla_max_fail_percentage: 0</code> in <code>globals.yml</code> (or <code>nova_cell_max_fail_percentage</code> for the nova-cell plays) for this run."
@@ -52,14 +52,14 @@ quiz:
   - q: "A newly rendered <code>optional</code> file is not yet in the container. What does <code>kolla_set_configs --check</code> do?"
     options: ["It exits 1 (drift): the restart copies the new file", "It exits 2 and the task fails"]
     answer: 0
-    explain: "A source without its destination counts as drift for <code>optional</code> files too; this still holds in 2024.1, where <code>set_configs.py</code> is unchanged."
+    explain: "A source without its destination counts as drift for <code>optional</code> files too; this still holds in 2024.2, where <code>set_configs.py</code> is unchanged."
     see: "11-compute-changes-in-controlled-batches-recommended-pattern"
   - q: "With <code>ANSIBLE_SERIAL=10</code> and the default settings, one compute of the first batch fails. What happens?"
     options: ["The run stops before the second batch", "The failed compute drops out and the next batches run"]
     answer: 1
     explain: "<code>max_fail_percentage</code> defaults to 100, which never stops a play early; only a batch in which every host failed ends the run."
     see: "13-stop-a-rolling-run-on-failures-max_fail_percentage"
-  - q: "Which play is no longer batched by <code>ANSIBLE_SERIAL</code> in 2024.1, while it was in 2023.1?"
+  - q: "Which play is no longer batched by <code>ANSIBLE_SERIAL</code> in 2024.2, while it was in 2023.1?"
     options: ["etcd", "nova-cell"]
     answer: 0
     explain: "The etcd play has no <code>serial</code> key any more; its handlers restart the non-leaders in groups, then the leader."
@@ -72,7 +72,7 @@ How to write the configuration first and apply it batch by batch, with Nova as t
 diff, then `deploy-containers --limit <batch>` is the only built-in way to separate "write the config" from "apply it"
 ([Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)). The page
 also covers a rolling `reconfigure` with `ANSIBLE_SERIAL`, and how to make it stop on failures with
-`max_fail_percentage`, new on every play in 2024.1.
+`max_fail_percentage`, new on every play in 2024.2.
 
 The page uses the definition of [drift](index.md#drift) of the Operations hub.
 
@@ -106,7 +106,7 @@ kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19
   `roles/nova-cell/tasks/deploy-containers.yml:2`]. These restart each container with drift written by `genconfig`
   and, by loop-notify, the other containers of that role on the same host: the nova-cell check is one looped task whose
   `notify` names `Restart {{ item.key }} container` (`roles/nova-cell/tasks/check-containers.yml:2-19`), and
-  ansible-core 2.16.20 saves the notifications of every item of a looped task once the task as a whole is changed
+  ansible-core 2.17.14 saves the notifications of every item of a looped task once the task as a whole is changed
   (`lib/ansible/plugins/strategy/__init__.py:640-653`) [CODE; [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)].
 
@@ -117,7 +117,7 @@ kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19
   `docker/base/set_configs.py:581-584`]. It does not see changes to `config.json`'s own `command`/`permissions` (e.g.
   memcached: empty `config_files`, `roles/memcached/templates/memcached.json.j2:1-4`), and no later
   `deploy`/`reconfigure` restarts for those either, because the `config.json` template task is then unchanged; they
-  take effect at the next restart for another reason. **Still holds in 2024.1:** kolla's `set_configs.py` is
+  take effect at the next restart for another reason. **Still holds in 2024.2:** kolla's `set_configs.py` is
   byte-identical to 2023.1 ([Kolla images
   §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
 
@@ -133,7 +133,7 @@ kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19
 - **Caveat:** `genconfig -t nova-cell` also renders the conductor and console config on controllers, because the
   nova-cell play targets `nova-conductor`, `nova-novncproxy`, `nova-serialproxy` and `nova-spicehtml5proxy` as well
   as `compute` (`nova.yml:125-134`). Include them in a batch too, or the drift stays pending there.
-- **New in 2024.1, first run after the code update:** nova-cell now writes a `hostnqn` file for nova-compute
+- **Since 2024.1, first run after the code update:** nova-cell now writes a `hostnqn` file for nova-compute
   (`roles/nova-cell/tasks/config.yml:186-197`) and lists it in `config_files` without `optional`
   (`roles/nova-cell/templates/nova-compute.json.j2:59-63`). On a compute whose nova_compute container was created by
   2023.1 code, that file is not in the container yet, so the first 2024.1 check reports drift there even if you
@@ -159,9 +159,9 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
     `serial` (`mariadb.yml:3-16`, `rabbitmq.yml:3-28`). Their handlers only add hosts to restart groups, and the
     restart plays use a fixed `serial: "33%"` (`mariadb.yml:24`, `mariadb.yml:42`, `rabbitmq.yml:36`). ansible-core
     rounds the percentage down with a minimum of one host (`lib/ansible/utils/helpers.py:28-30`): with three nodes,
-    one node per batch. **Changed in 2024.1:** outward RabbitMQ and its plays are gone; `rabbitmq.yml` has a single
+    one node per batch. **Since 2024.1:** outward RabbitMQ and its plays are gone; `rabbitmq.yml` has a single
     restart play.
-  - **etcd (changed in 2024.1).** In 2023.1 its play used `kolla_serial`; in 2024.1 it has no `serial` key
+  - **etcd (since 2024.1).** In 2023.1 its play used `kolla_serial`; in 2024.2 it has no `serial` key
     (`site.yml:470-481`). Its handlers stage the restarts instead: look up the leader, restart the non-leaders (outside
     `upgrade` and `config`, looping over the four values of `groups.etcd.index(host) % 4`), then the leader, whose
     handler is defined last (`roles/etcd/handlers/main.yml:9-17`, `roles/etcd/handlers/main.yml:40-55`,
@@ -171,7 +171,7 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
     included by one looped handler, so whether the `% 4` groups really restart one after another ([Execution flow
     §7](../concepts/deployment-execution-flow.md#7-dependencies-introduced-by-handlers)).
   - **cyborg**, whose play reads `serial` instead of `kolla_serial` and so ignores `ANSIBLE_SERIAL` (`site.yml:876`).
-    **Still holds in 2024.1.**
+    **Still holds in 2024.2.**
   - the helper plays (group-by, prechecks), which change nothing (`site.yml:7-75`, `site.yml:77-86`).
 - A `run_once` task runs once per batch of its own play: the linear strategy sends it to the first host of the current
   batch only (`lib/ansible/plugins/strategy/linear.py:178`, `lib/ansible/plugins/strategy/linear.py:204-206`). For
@@ -187,7 +187,7 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
   `nova-conductor` are children of `nova`, `ansible/inventory/multinode:226-230`): `nova_api_bootstrap` ×3,
   `nova_cell_bootstrap` ×1, discovery once per compute
   [CODE, [Tags §2.5](../risk/tags.md#25-run_once-with-serial-code)].
-- Batches apply per play: the whole fleet passes the nova-cell play before the next play starts. ansible-core 2.16.20
+- Batches apply per play: the whole fleet passes the nova-cell play before the next play starts. ansible-core 2.17.14
   loops over the plays (`lib/ansible/executor/playbook_executor.py:124`) and, inside each play, over its batches,
   restricting the inventory to one batch per run (`lib/ansible/executor/playbook_executor.py:179-188`) [CODE;
   [Execution flow §5](../concepts/deployment-execution-flow.md#5-batching-serial-and-its-interaction-with-order)].
@@ -199,7 +199,7 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
 ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure -e kolla_max_fail_percentage=0
 ```
 
-New in 2024.1 [CODE]:
+Since 2024.1 [CODE]:
 
 - Every play of `site.yml`, `gather-facts.yml`, `mariadb.yml` and `rabbitmq.yml`, and the nova plays except the cell
   bootstrap and the two online-migration plays, set `max_fail_percentage` from `<service>_max_fail_percentage`, then
@@ -208,7 +208,7 @@ New in 2024.1 [CODE]:
   `nova_max_fail_percentage` (`nova.yml:40-43`). The cell bootstrap play keeps `any_errors_fatal: true` instead
   (`nova.yml:78-79`). `kolla_max_fail_percentage` is unset by default, and `globals.yml` says that 100 is equivalent
   to not setting it (`etc/kolla/globals.yml:27-31`).
-- ansible-core 2.16.20 compares the hosts failed **in the current batch** with the batch size: the play breaks when
+- ansible-core 2.17.14 compares the hosts failed **in the current batch** with the batch size: the play breaks when
   `failed / batch_size` is greater than the percentage (`lib/ansible/plugins/strategy/linear.py:335-347`), and the
   failed-host list is cleared at the start of each batch (`lib/ansible/executor/task_queue_manager.py:328-334`). With
   100 that never happens. A broken play stops the whole run (`lib/ansible/executor/playbook_executor.py:194-196`,
@@ -236,10 +236,10 @@ New in 2024.1 [CODE]:
    on `kolla_action == "upgrade"` (e.g. `roles/etcd/handlers/main.yml:29-36`), plus swift's no-op `debug` handler
    (`roles/swift/handlers/main.yml:2-4`). The etcd handlers that restart outside `upgrade` carry the condition too
    (`roles/etcd/handlers/main.yml:40-65`), and so do the mariadb and rabbitmq handlers that fill the restart groups
-   (`roles/mariadb/handlers/main.yml:56-73`, `roles/rabbitmq/handlers/main.yml:2-6`). **Still holds in 2024.1**, from a
+   (`roles/mariadb/handlers/main.yml:56-73`, `roles/rabbitmq/handlers/main.yml:2-6`). **Still holds in 2024.2**, from a
    scan of every `roles/*/handlers/main.yml`.
 
-   An untagged `genconfig` also runs the common play, which in 2024.1 makes sure the fluentd image is present, pulling
+   An untagged `genconfig` also runs the common play, which in 2024.2 makes sure the fluentd image is present, pulling
    it if absent (`roles/common/tasks/config.yml:42-51`): no container restarts, but an image pull is possible.
 2. `kolla-ansible -t nova deploy-containers --limit compute001` restarts only compute001's nova containers. Drift is
    detected by `kolla_set_configs --check` inside `compare_container` (`module_utils/kolla_container_worker.py:20`,
@@ -247,7 +247,7 @@ New in 2024.1 [CODE]:
    (`group_vars/all.yml:1237`, `group_vars/all.yml:946`), its tasks make 4
    remote module invocations (`setup` and 3 `compare_container`: nova-libvirt, nova-ssh, nova-compute) plus the
    delegated fact loop (`gather-facts.yml:19-25`, `gather-facts.yml:49-61`;
-   `roles/nova-cell/tasks/check-containers.yml:2-19`). **Still holds in 2024.1:** roles have no `meta` dependency and
+   `roles/nova-cell/tasks/check-containers.yml:2-19`). **Still holds in 2024.2:** roles have no `meta` dependency and
    common runs only in its own play, tagged `common` (`site.yml:88-103`) ([Compute scaling
    §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). No
    bootstrap, no Keystone registration and no haproxy work run (`roles/nova-cell/tasks/deploy-containers.yml:2`,

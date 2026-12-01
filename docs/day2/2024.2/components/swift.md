@@ -1,6 +1,6 @@
 ---
 title: Swift
-description: Where the 2024.1 study covers Swift (role swift), an old-style role with its own reconfigure logic, from its fact sheet to known bugs and open points.
+description: Where the 2024.2 study covers Swift (role swift), an old-style role with its own reconfigure logic, from its fact sheet to known bugs and open points.
 tags: [swift, reconfigure, upgrade, kolla-set-configs, dependencies, bugs, unknowns]
 ---
 
@@ -17,18 +17,18 @@ container and object servers, `inventory/multinode:329-336`) of the example inve
 and `deploy` does not apply swift config or ring changes to running containers: no task of the role notifies a handler,
 and its only handler, `Restart swift-proxy-server container`, is a `debug` no-op (`roles/swift/handlers/main.yml:2-4`)
 ([fact sheet D §3.4](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#34-task-flow)). Still
-holds in 2024.1 [CODE]. The lists below say where the study covers how to operate it, its impact, its dependencies and
+holds in 2024.2 [CODE]. The lists below say where the study covers how to operate it, its impact, its dependencies and
 the evidence, what to check around a run and what stays open; the service card follows them.
 
-## What changed in 2024.1
+## What since 2024.1
 
 - **The reconfigure and upgrade tasks now pass `docker_common_options`** [CODE]. In 2023.1, the swift tasks that read
   the container state and environment, remove and restart containers (reconfigure), and stop containers (rolling and
-  legacy upgrade) passed no `common_options`. In 2024.1 they pass them (`roles/swift/tasks/reconfigure.yml:35`,
+  legacy upgrade) passed no `common_options`. In 2024.2 they pass them (`roles/swift/tasks/reconfigure.yml:35`,
   `roles/swift/tasks/reconfigure.yml:62`, `roles/swift/tasks/reconfigure.yml:73`,
   `roles/swift/tasks/reconfigure.yml:94`, `roles/swift/tasks/rolling_upgrade.yml:34`,
   `roles/swift/tasks/rolling_upgrade.yml:52`, `roles/swift/tasks/legacy_upgrade.yml:10`). What this changes in the
-  2024.1 code:
+  2024.2 code:
   - the container engine is `kolla_container_engine` (`group_vars/all.yml:156`), not the module fallback `docker`
     (`library/kolla_container.py:372`);
   - the restart of the reconfigure goes through the container's systemd unit, which it rewrites when its text differs
@@ -72,7 +72,7 @@ study says about running it is in fact sheet D: the plays the tag selects
 ([§3.1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#31-plays)) and the task flow per action
 ([§3.4](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#34-task-flow)). Its `reconfigure` is
 not `deploy`: `swift` and `bifrost` have their own reconfigure logic ([Repository architecture
-§4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)). The 2024.1 deploy flow is registration,
+§4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)). The 2024.2 deploy flow is registration,
 config, start, check (`roles/swift/tasks/deploy.yml:2-10`) [CODE].
 
 ### Dependencies
@@ -91,7 +91,7 @@ config, start, check (`roles/swift/tasks/deploy.yml:2-10`) [CODE].
   under `{{node_custom_config}}/swift/` (`roles/swift/tasks/precheck.yml:109-132`) [CODE].
 - [fact sheet D §3.4](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#34-task-flow), `deploy`:
   it does not apply swift config or ring changes to running containers (see the introduction and [What changed in
-  2024.1](#what-changed-in-20241)).
+  2024.2](#what-changed-in-20241)).
 - [fact sheet D §3.4](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#34-task-flow),
   `reconfigure`: it fails if any listed container is not running (`roles/swift/tasks/reconfigure.yml:32-42`), so it
   cannot repair a crashed container; it runs `kolla_set_configs --check` in each container through
@@ -103,7 +103,7 @@ config, start, check (`roles/swift/tasks/deploy.yml:2-10`) [CODE].
   by default it stops all storage containers on all storage hosts at once, restarts them, then stops and starts the
   proxies (`swift_enable_rolling_upgrade: "yes"`, `roles/swift/defaults/main.yml:76`;
   `roles/swift/tasks/upgrade.yml:2-3`; `roles/swift/tasks/rolling_upgrade.yml:31-43`,
-  `roles/swift/tasks/rolling_upgrade.yml:46-68`) [CODE]. Still holds in 2024.1, including the TODO comment that these
+  `roles/swift/tasks/rolling_upgrade.yml:46-68`) [CODE]. Still holds in 2024.2, including the TODO comment that these
   tasks should run host by host (`roles/swift/tasks/rolling_upgrade.yml:28-30`).
 - [R21](../risk/risk-register.md#r21), precautions for enabling Swift (or `glance_backend_ceph`) on a running cloud: set
   `glance_backend_*` explicitly before enabling Swift.
@@ -115,19 +115,19 @@ config, start, check (`roles/swift/tasks/deploy.yml:2-10`) [CODE].
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `swift`: no handlers are notified
   (deploy does not apply config/ring changes); `stop.yml` wrong container name; precheck probes rsync port 873 vs 10873.
-  Status: [CODE], all three still in 2024.1 (`roles/swift/tasks/stop.yml:23-31`, `roles/swift/tasks/precheck.yml:90`,
+  Status: [CODE], all three still in 2024.2 (`roles/swift/tasks/stop.yml:23-31`, `roles/swift/tasks/precheck.yml:90`,
   `group_vars/all.yml:737`); runtime effects [NOT AVAILABLE].
 - [What is not
   known](../troubleshooting/what-is-not-known.md#control-plane-haproxy-mariadb-rabbitmq-keystone-memcached-heat): the
   sources do not establish the runtime effects of the swift limitations.
 - [Q12](../troubleshooting/open-questions.md#q12): "Glance backend switch on enabling Swift". Status: [NOT AVAILABLE].
-- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`". In 2024.1, 54 roles have a `tasks/reconfigure.yml`: 52
+- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`". In 2024.2, 54 roles have a `tasks/reconfigure.yml`: 52
   run `deploy.yml` (skyline through `include_tasks`), and only swift and bifrost have their own logic ([Repository
   architecture §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)) [CODE].
 - [fact sheet D §3.8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#38-oddities), "Oddities":
   `enable_swift_recon` is tested without `| bool` (NOT AVAILABLE: whether the template treats that string as true and so
   always enables the recon middleware); the `proxy-logging` and `versioned_writes` filters are defined but not in the
-  proxy pipeline. Both still in 2024.1: `enable_swift_recon: "no"` (`group_vars/all.yml:963`) is tested as
+  proxy pipeline. Both still in 2024.2: `enable_swift_recon: "no"` (`group_vars/all.yml:963`) is tested as
   `{% if enable_swift_recon %}` (`roles/swift/templates/account.conf.j2:15,17`, `container.conf.j2:15,17`,
   `object.conf.j2:19,22`); `roles/swift/templates/proxy-server.conf.j2:13,33,92` [CODE].
 - [fact sheet D
@@ -140,7 +140,7 @@ config, start, check (`roles/swift/tasks/deploy.yml:2-10`) [CODE].
   1 to 4: the account-auditor guard of `stop.yml` checks `swift_object_auditor`; the precheck checks rsync port 873, but
   rsyncd uses 10873; `{% if enable_swift_recon %}` without `| bool` against the string `"no"`; deploy never restarts on
   config or ring change, reconfigure fails if any swift container is down, and the "rolling" upgrade stops all storage
-  at once. All four still hold in 2024.1 (citations above) [CODE].
+  at once. All four still hold in 2024.2 (citations above) [CODE].
 - [fact sheet D §8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#8-not-available-list):
   NOT AVAILABLE: whether the swift containers serve the new rings once `reconfigure` has restarted them; the effective
   value of `enable_swift_recon` in the rendered `object-server.conf`.

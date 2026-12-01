@@ -1,6 +1,6 @@
 ---
 title: Barbican
-description: Where the 2024.1 study covers Barbican (role barbican), which has no operation page of its own, from its fact sheet to the fleet-wide effect of enable_barbican.
+description: Where the 2024.2 study covers Barbican (role barbican), which has no operation page of its own, from its fact sheet to the fleet-wide effect of enable_barbican.
 tags: [barbican, one-shot, risk, dependencies, unknowns]
 ---
 
@@ -18,7 +18,7 @@ comes from `passwords.yml` (`etc/kolla/passwords.yml:56`, rendered as `kek` in
 covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays
 open; the service card follows them.
 
-## What changed in 2024.1
+## What since 2024.1
 
 - **Database options moved to `[database]`** [CODE]: `barbican.conf` no longer sets `sql_connection` in `[DEFAULT]`;
   it renders `[database] connection`, with `connection_recycle_time`, `max_pool_size` and `max_retries = -1`
@@ -58,7 +58,7 @@ study says about running it is in fact sheet D: the plays the tag selects
 ([§1.1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#11-plays-in-siteyml)) and the task flow
 per action
 ([§1.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#13-task-flow-per-kolla_action)). In
-2024.1 the deploy flow is registration, config, check-containers, clone (dev mode only), bootstrap, then the handlers
+2024.2 the deploy flow is registration, config, check-containers, clone (dev mode only), bootstrap, then the handlers
 (`roles/barbican/tasks/deploy.yml:2-14`); upgrade is config, check-containers, `bootstrap_service.yml`, then the
 handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
 
@@ -88,7 +88,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
   input entry (`enable_X` for most OpenStack services, e.g. barbican: `roles/common/defaults/main.yml:157-158` for the
   fluentd input, `roles/common/tasks/config.yml:163` for logrotate): treat `enable_*` changes as fleet-wide changes;
-  roll out with `--limit` batches; apply the `common` side deliberately with `-t common`. In 2024.1, as in 2023.1,
+  roll out with `--limit` batches; apply the `common` side deliberately with `-t common`. In 2024.2, as in 2023.1,
   `td-agent.conf` and `logrotate.conf` change only when the `common` play runs (an untagged run or `-t common`,
   `site.yml:88-103`), not under `-t barbican` [CODE].
 - [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code), row
@@ -97,7 +97,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
   restart, libvirt included on every compute; `td-agent.conf` and `logrotate.conf` change too, but fluentd, cron and
   kolla_toolbox restart only at the next run of the `common` play, not under `-t nova` [CODE]. Cinder renders the same
   section (`roles/cinder/templates/cinder.conf.j2:264-269`).
-- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.1 the stop goes through the container's systemd
+- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:32`), with `docker_graceful_timeout` 60 s (`group_vars/all.yml:142`). The
   first 2024.1 check of a container whose unit 2023.1 wrote reports drift ([F16](../reference/findings.md#f16)).
@@ -116,7 +116,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
   containers and no task generates the MKEK or HMAC keys (NOT AVAILABLE: what else an HSM setup needs); running
   `kolla-ansible deploy -t barbican` alone does not run the keystone play, so the `barbican_notifications` topic is not
   enabled in keystone.conf (NOT AVAILABLE: whether barbican-keystone-listener then receives project-deletion events);
-  copying the policy file uses `become: true`. All four still hold in 2024.1 [CODE]: `etc/kolla/passwords.yml:56`;
+  copying the policy file uses `become: true`. All four still hold in 2024.2 [CODE]: `etc/kolla/passwords.yml:56`;
   `barbican.conf.j2:34-46` sets `library_path`, `mkek_label` and `hmac_label`, while `barbican_library_path`
   (`group_vars/all.yml:1139`) appears nowhere else under `ansible/` (no task, no volume); the topic is enabled from the
   keystone role (`roles/keystone/defaults/main.yml:191-192`); `roles/barbican/tasks/config.yml:115-120` copies the
@@ -124,7 +124,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
   15: Barbican and other bootstraps (octavia, manila, ceilometer, masakari, zun, cyborg) re-run their DB sync container
-  on every deploy/reconfigure. For Barbican, still holds in 2024.1: `bootstrap_barbican` has no `kolla_action` guard
+  on every deploy/reconfigure. For Barbican, still holds in 2024.2: `bootstrap_barbican` has no `kolla_action` guard
   (`roles/barbican/tasks/bootstrap_service.yml:2-20`) [CODE].
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": a reconfigure re-runs Keystone registration, DB
   creation/grants and the DB-sync bootstrap containers of most services [CODE].
@@ -166,7 +166,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 - [Nova](nova.md) — the compute `nova.conf` changes when barbican is enabled
 - [Common: fluentd, cron, kolla_toolbox](common.md) — enabling a service such as barbican changes `td-agent.conf` and/or
   `logrotate.conf` on every host of the `common` play, when that play runs
-- [RabbitMQ](rabbitmq.md) — quorum queues on by default in 2024.1, rendered into `barbican.conf`
+- [RabbitMQ](rabbitmq.md) — quorum queues on by default in 2024.2, rendered into `barbican.conf`
 - [Why a small change creates a large workload](../risk/small-change-large-workload.md) — `enable_<new service>: yes`
   changes fluentd/logrotate on every host and `nova.conf` sections on every compute
 - [Components](index.md) — the other component pages

@@ -1,6 +1,6 @@
 ---
 title: Database operations
-description: The 2024.1 mariadb_backup and mariadb_recovery command lines, what their playbooks run, and the risk item and fact-sheet sections behind them.
+description: The 2024.2 mariadb_backup and mariadb_recovery command lines, what their playbooks run, and the risk item and fact-sheet sections behind them.
 tags: [mariadb, mariadb-backup, mariadb-recovery, risk]
 impact: [recovery]
 ---
@@ -8,7 +8,7 @@ impact: [recovery]
 # Database operations
 
 The command lines of the MariaDB backup (`mariadb_backup`) and of the Galera cluster recovery (`mariadb_recovery`) in
-2024.1, with what changed since 2023.1. What the two playbooks do in detail is described in the sections listed under
+2024.2, with what changed since 2023.1. What the two playbooks do in detail is described in the sections listed under
 [Related](#related).
 
 > [!WARNING]
@@ -27,8 +27,8 @@ kolla-ansible -i multinode mariadb_recovery             # ONLY when the whole Ga
 [CODE] `mariadb_backup` runs `mariadb_backup.yml` with `kolla_action=backup` and `mariadb_backup_type` set by
 `--full` (default) or `--incremental`; `mariadb_recovery` runs `mariadb_recovery.yml` with `kolla_action=deploy` and
 `mariadb_recover: true` (`setup.cfg:71-72`, `kolla_ansible/cli/commands.py:422-428`, `kolla_ansible/cli/commands.py:419-435`,
-`kolla_ansible/cli/commands.py:416-460`; `mariadb_backup.yml:1-11`; `mariadb_recovery.yml:1-13`). **Still holds in 2024.1.**
-**New in 2024.1:** both plays set `max_fail_percentage`, from `mariadb_backup_max_fail_percentage` or
+`kolla_ansible/cli/commands.py:416-460`; `mariadb_backup.yml:1-11`; `mariadb_recovery.yml:1-13`). **Still holds in 2024.2.**
+**Since 2024.1:** both plays set `max_fail_percentage`, from `mariadb_backup_max_fail_percentage` or
 `mariadb_recovery_max_fail_percentage`, then `kolla_max_fail_percentage`, then 100 (`mariadb_backup.yml:4-7`,
 `mariadb_recovery.yml:4-7`); with the default 100 nothing changes ([Write config first, apply in controlled batches
 §1.3](controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
@@ -42,20 +42,20 @@ started from the image of the running MariaDB container, or the configured image
 (`roles/mariadb/tasks/backup.yml:34`) with `kolla_mariadb_backup.sh` (`roles/mariadb/tasks/backup.yml:18`): a full
 backup streams `mariabackup --backup` through `gzip` and records the date in `last_full_date`, an incremental one
 reuses that date as its history name (kolla `docker/mariadb/mariadb-server/backup.sh:7-52`). **Still holds in
-2024.1.** The play runs the role only when `enable_mariabackup` is on (default `no`, `group_vars/all.yml:923`;
+2024.2.** The play runs the role only when `enable_mariabackup` is on (default `no`, `group_vars/all.yml:923`;
 `mariadb_backup.yml:8-11`). The backup's `my.cnf`, its `config.json` and the backup user are not created by the
 backup play: they come from the config and post-deploy steps of a deploy or reconfigure run with
 `enable_mariabackup: yes` (`roles/mariadb/tasks/config.yml:12-37`, `roles/mariadb/tasks/config.yml:49-59`,
 `roles/mariadb/tasks/register.yml:36-72`, `mariadb.yml:82-86`) [CODE].
 
-**Changed in 2024.1** [CODE]:
+**Since 2024.1** [CODE]:
 
 - The backup schema is `mysql` instead of `PERCONA_SCHEMA` (`roles/mariadb/defaults/main.yml:124`), and the task that
   created that database is gone. The backup user now gets `RELOAD,PROCESS,LOCK TABLES,BINLOG MONITOR` on `*.*` plus
   `CREATE,ALTER,INSERT` on `mysql.mariadb_backup_history` (`roles/mariadb/tasks/register.yml:49`), instead of the 2023.1
   list that also held `CREATE TABLESPACE` and `SUPER`; the following task still grants `CREATE,INSERT,SELECT` on the
   backup schema, now `mysql.*` (`roles/mariadb/tasks/register.yml:55-72`). Both tasks use `append_privs: True`
-  (`roles/mariadb/tasks/register.yml:50`, `roles/mariadb/tasks/register.yml:69`). No task of the 2024.1 tree drops the
+  (`roles/mariadb/tasks/register.yml:50`, `roles/mariadb/tasks/register.yml:69`). No task of the 2024.2 tree drops the
   2023.1 `PERCONA_SCHEMA` database or revokes the old privileges (no `percona` match under `ansible/`); whether
   `append_privs` keeps them on an upgraded cluster is module behaviour, [NOT AVAILABLE] from these sources.
 - The backup client still connects to `database_address:database_port` (`roles/mariadb/templates/backup.my.cnf.j2:5-6`),
@@ -67,7 +67,7 @@ backup play: they come from the config and post-deploy steps of a deploy or reco
   mariabackup does when the server it talks to is not the local one is [NOT AVAILABLE].
 - The kolla image ships a second script, `kolla_mariadb_backup_replica.sh`, which picks another Galera node than the
   one that answers and points the backup at it (kolla `docker/mariadb/mariadb-server/backup_replica.sh:91-129`,
-  kolla `docker/mariadb/mariadb-server/Dockerfile.j2:42`). Kolla-Ansible 2024.1 does not call it: the backup task runs
+  kolla `docker/mariadb/mariadb-server/Dockerfile.j2:42`). Kolla-Ansible 2024.2 does not call it: the backup task runs
   `kolla_mariadb_backup.sh` (`roles/mariadb/tasks/backup.yml:18`), and no file under `ansible/` names the replica
   script.
 
@@ -80,8 +80,8 @@ group; the host that sees no larger seqno writes its name to a file on the Ansib
 (`roles/mariadb/tasks/recover_cluster.yml:18-96`). The bootstrap host gets `safe_to_bootstrap: 1` in `grastate.dat`,
 starts with `--wsrep-new-cluster` and is set primary; the others start, then the bootstrap host is restarted normally
 (`roles/mariadb/tasks/recover_cluster.yml:102-232`), and the run waits for the database through the VIP
-(`roles/mariadb/tasks/recover_cluster.yml:234`, `roles/mariadb/tasks/check.yml:5-16`). **Still holds in 2024.1.**
-**Changed in 2024.1:** the log copy and `grastate.dat` use `container_engine_volumes_path`
+(`roles/mariadb/tasks/recover_cluster.yml:234`, `roles/mariadb/tasks/check.yml:5-16`). **Still holds in 2024.2.**
+**Since 2024.1:** the log copy and `grastate.dat` use `container_engine_volumes_path`
 (`roles/mariadb/tasks/recover_cluster.yml:47`, `roles/mariadb/tasks/recover_cluster.yml:106`), which is
 `/var/lib/docker/volumes` for Docker and `/var/lib/containers/storage/volumes` for Podman unless
 `docker_runtime_directory` is set (`group_vars/all.yml:159-161`); 2023.1 hard-coded the Docker path. The stop now

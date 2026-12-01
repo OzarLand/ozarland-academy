@@ -1,6 +1,6 @@
 ---
 title: Cinder
-description: Where the 2024.1 study covers Cinder (role cinder), from the multi-cluster Ceph layout and the 60 s stop timeout to the upgrade restarts and open points.
+description: Where the 2024.2 study covers Cinder (role cinder), from the multi-cluster Ceph layout and the 60 s stop timeout to the upgrade restarts and open points.
 tags: [cinder, reconfigure, one-shot, risk, dependencies, bugs, unknowns]
 ---
 
@@ -15,7 +15,7 @@ example inventory (`cinder-api` and `cinder-scheduler` on `cinder`, i.e. `contro
 where the study covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and
 what stays open; the service card follows them.
 
-## What changed in 2024.1
+## What since 2024.1
 
 - **External Ceph: one sub-directory and one file per cluster** [CODE]. The Ceph backend is no longer an entry of
   `cinder_backends`: it is a list of its own, `cinder_ceph_backends`, whose default has one entry, name
@@ -90,7 +90,7 @@ what stays open; the service card follows them.
   passes extra roles (`roles/cinder/tasks/register.yml:1-8`).
 - **etcd coordination URL** [CODE]: `backend_url` now ends in `?api_version=v3`
   (`roles/cinder/templates/cinder.conf.j2:274-280`).
-- **Still holds in 2024.1** [CODE]: the five handlers, in the same order, with the module renamed `kolla_container`
+- **Still holds in 2024.2** [CODE]: the five handlers, in the same order, with the module renamed `kolla_container`
   (`roles/cinder/handlers/main.yml:2-89`); the play still takes `serial` from `kolla_serial`, default `0`
   (`site.yml:584`), and now also sets `max_fail_percentage`, default 100 (`site.yml:585-588`), which never stops the
   play early ([Controlled batches
@@ -156,17 +156,17 @@ example is keystone ([Reconfigure a single service
 - **First run after the upgrade from 2023.1** [CODE]: on a Ceph cloud, expect `cinder_volume` and `cinder_backup` to
   restart for the new `config.json` and `ceph/` files, every `cinder_volume` for the new `hostnqn` file, and every
   cinder container for the quorum-queue option of `cinder.conf` unless the cloud already had it
-  ([What changed in 2024.1](#what-changed-in-20241), [F17](../reference/findings.md#f17)). A container that no 2024.1
+  ([What since 2024.1](#what-changed-in-20241), [F17](../reference/findings.md#f17)). A container that no 2024.2
   run
   has recreated or restarted yet is also flagged by the changed systemd unit text ([F16](../reference/findings.md#f16)).
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:
   the cinder role itself does not target computes; enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to
-  privileged with `/dev`, so glance-api is recreated. In 2024.1 `cinder_backend_ceph` (with Cinder enabled) still makes
+  privileged with `/dev`, so glance-api is recreated. In 2024.2 `cinder_backend_ceph` (with Cinder enabled) still makes
   glance-api privileged, without `/dev` (`roles/glance/defaults/main.yml:10`,
   `roles/glance/defaults/main.yml:202-203`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.1 the stop goes through the container's systemd
+- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:32`), with `docker_graceful_timeout` 60 s (`group_vars/all.yml:142`,
   `group_vars/all.yml:154`) ([F3](../reference/findings.md#f3)). Precautions: drain long operations before restarts;
@@ -184,7 +184,7 @@ example is keystone ([Reconfigure a single service
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `cinder`: no
   `host`/`backend_host`/`cluster`; etcd coordination uses only the first etcd host; Ceph backup driver default without a
-  Ceph config. Checked against 2024.1 [CODE]: `cinder.conf.j2` still sets no `host`, `backend_host` or `cluster` (the
+  Ceph config. Checked against 2024.2 [CODE]: `cinder.conf.j2` still sets no `host`, `backend_host` or `cluster` (the
   only `cluster` in the template is the new `rbd_cluster_name` and the VMware `vmware_cluster_name`); the etcd item
   still does not hold as written: with `cinder_coordination_backend: etcd` (the default only when Redis is disabled and
   etcd enabled, `group_vars/all.yml:1162`) the `backend_url` is
@@ -194,7 +194,7 @@ example is keystone ([Reconfigure a single service
   Ceph files are written only with `cinder_backend_ceph` (`roles/cinder/tasks/config.yml:18-22`,
   `roles/cinder/templates/cinder-backup.json.j2:15-21`).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
-  finding that still does not hold in 2024.1. The role handlers pass `docker_common_options`
+  finding that still does not hold in 2024.2. The role handlers pass `docker_common_options`
   (`roles/cinder/handlers/main.yml:7-9`), which carries `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and
   `client_timeout` (120 s) (`group_vars/all.yml:108`, `group_vars/all.yml:142`, `group_vars/all.yml:145-156`), and the
   container's systemd unit stops it with `<engine> stop <name> -t <graceful_timeout>`
@@ -209,7 +209,7 @@ example is keystone ([Reconfigure a single service
   cinder-backup restart; upgrade restarts every cinder-volume and cinder-backup at once; oddity: backup driver vs. ceph
   files; multipath is never configured; compute-host touchpoints; external Ceph needs cinder-volume and cinder-backup
   hosts in the `storage` group; the sanity check (if enabled) creates a 1 GB volume on every deploy/reconfigure.
-  Checked against 2024.1 [CODE]:
+  Checked against 2024.2 [CODE]:
   - the upgrade still restarts every cinder container of the play at once (handlers, `kolla_serial` 0 by default,
     `site.yml:584`), and then a second time. `upgrade.yml` renders the config on the first `cinder-api` host, runs the
     `db sync` bootstrap, renders the config everywhere, checks the containers, re-runs the Keystone user-role
@@ -231,7 +231,7 @@ example is keystone ([Reconfigure a single service
   "NOT AVAILABLE list", items 5 to 7: NOT AVAILABLE: whether cinder-backup works with default
   `cinder_backup_driver=ceph` and `cinder_backend_ceph=no`; whether the volumes owned by one of several RBD
   cinder-volume nodes can still be managed while that node is down, and what state an in-flight create-from-image is in
-  after a cinder-volume restart; Cinder RPC pinning after `kolla-ansible upgrade`. In 2024.1 the role still restarts all
+  after a cinder-volume restart; Cinder RPC pinning after `kolla-ansible upgrade`. In 2024.2 the role still restarts all
   cinder services after an upgrade to remove the RPC version pin (`roles/cinder/tasks/reload.yml:2`); whether the pin
   is in fact lifted is service-side behaviour: [NOT AVAILABLE].
 - Multi-cluster Ceph: what Cinder does with several RBD backends on different clusters, and whether Nova can attach a
@@ -278,7 +278,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
   service such as cinder, with the risks and the verification
 - [iscsid / tgtd](iscsi.md) — the `iscsi` role, on which cinder-volume (LVM) depends
 - [Glance](glance.md) — enabling the cinder iSCSI/LVM or Ceph backend recreates glance-api; Glance has the same
-  per-cluster Ceph layout in 2024.1
+  per-cluster Ceph layout in 2024.2
 - [Nova](nova.md) — Nova needs Cinder for volume-backed boots
 - [RabbitMQ](rabbitmq.md) — the quorum-queue default that changes `cinder.conf` ([F17](../reference/findings.md#f17))
 - [R24](../risk/risk-register.md#r24) — cinder-volume copies are among the in-flight work killed 60 s

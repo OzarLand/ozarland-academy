@@ -1,6 +1,6 @@
 ---
 title: Open vSwitch
-description: Where the 2024.1 study covers Open vSwitch (role openvswitch), from what the tag runs on compute and network nodes to the vswitchd restart risk.
+description: Where the 2024.2 study covers Open vSwitch (role openvswitch), from what the tag runs on compute and network nodes to the vswitchd restart risk.
 tags: [openvswitch, upgrade, serial, images, risk, dependencies, bugs, unknowns]
 ---
 
@@ -16,15 +16,15 @@ dependencies and the evidence, what to check around a run and what stays open; t
 > [!NOTE]
 > **Key answers**
 >
-> - **Bridges and ports, changed in 2024.1:** the external bridges and their ports are set by the `openvswitch_bridge`
+> - **Bridges and ports, since 2024.1:** the external bridges and their ports are set by the `openvswitch_bridge`
 >   (`fail_mode: standalone`) and `openvswitch_port` modules run inside `kolla_toolbox`, no longer by the image script
 >   `kolla_ensure_openvswitch_configured`; neither task notifies a handler
 >   (`roles/openvswitch/tasks/post-config.yml:25-53`) [CODE] ([Before and after a run](#before-and-after-a-run)).
-> - **New `hostname` key, changed in 2024.1:** post-config also writes `external_ids:hostname` from
+> - **New `hostname` key, since 2024.1:** post-config also writes `external_ids:hostname` from
 >   `ansible_facts.fqdn`, and a change of it, like one of `system-id` or `hw-offload`, notifies `Restart
 >   openvswitch-vswitchd container` (`post-config.yml:3-23`, `roles/openvswitch/defaults/main.yml:106`) [CODE].
 >   Whether the first 2024.1 run reports it changed, and so restarts `openvswitch_vswitchd`, is [NOT AVAILABLE].
-> - **`conf.db` conversion at start, new in the 2024.1 image:** the `openvswitch-db-server` image converts `conf.db`
+> - **`conf.db` conversion at start, new in the 2024.2 image:** the `openvswitch-db-server` image converts `conf.db`
 >   when `ovsdb-tool needs-conversion` says yes, before the Kolla-Ansible start script repeats the same test (kolla
 >   `docker/openvswitch/openvswitch-db-server/extend_start.sh:8-10`,
 >   `roles/openvswitch/templates/start-ovsdb-server.j2:5-7`) [CODE].
@@ -75,7 +75,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
   (`roles/openvswitch/handlers/main.yml:2-44`) [CODE]. A db restart does not notify the vswitchd handler (`:16-17`).
 - **Post-config runs after the flush** (`deploy.yml:8-11`), so a change it reports notifies `Restart
   openvswitch-vswitchd container` again, and that restart runs at the end of the play [CODE]:
-  - **Changed in 2024.1:** the first task, renamed `Set system-id, hostname and hw-offload`, sets three keys through
+  - **Since 2024.1:** the first task, renamed `Set system-id, hostname and hw-offload`, sets three keys through
     the `openvswitch_db` module in `kolla_toolbox`: `external_ids:system-id` (`openvswitch_system_id`, default
     `ansible_facts.hostname`), the new `external_ids:hostname` (`openvswitch_hostname`, default `ansible_facts.fqdn`)
     and `other_config:hw-offload` (present or absent from `openvswitch_hw_offload`), on the hosts that run
@@ -84,7 +84,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
     when a value is already set, is [NOT AVAILABLE]: its code is not in the studied sources (the kolla-toolbox image
     installs the `openvswitch.openvswitch` collection, `<3`, kolla `docker/kolla-toolbox/requirements.yml:13-14`).
     Nothing in the start scripts sets `hostname` (`roles/openvswitch/templates/start-ovsdb-server.j2:1-11`).
-  - **Changed in 2024.1:** `Ensuring OVS bridge is properly setup` runs the `openvswitch_bridge` module with
+  - **Since 2024.1:** `Ensuring OVS bridge is properly setup` runs the `openvswitch_bridge` module with
     `fail_mode: standalone` for each name of `neutron_bridge_name`, and the new `Ensuring OVS ports are properly setup`
     runs the `openvswitch_port` module for each bridge and interface pair of `neutron_bridge_name` and
     `neutron_external_interface`, both through `kolla_toolbox`, on network hosts and on computes when
@@ -101,10 +101,10 @@ dependencies and the evidence, what to check around a run and what stays open; t
   one batch [CODE]. Whether VM networking is interrupted on every compute at the same time is [NOT AVAILABLE] ([Update
   container images §4](../operations/update-container-images.md#4-risks), [R7](../risk/risk-register.md#r7)).
 - **First 2024.1 check after an upgrade from 2023.1:** the check compares the systemd unit too, and its text changed,
-  so an `openvswitch_db` or `openvswitch_vswitchd` whose unit 2023.1 wrote, and that no 2024.1 run has recreated or
+  so an `openvswitch_db` or `openvswitch_vswitchd` whose unit 2023.1 wrote, and that no 2024.2 run has recreated or
   restarted yet, is
   restarted by the first 2024.1 check ([F16](../reference/findings.md#f16)) [CODE].
-- **conf.db at start, new in the 2024.1 image:** `kolla_start` sources the image's extend_start chain before it runs
+- **conf.db at start, new in the 2024.2 image:** `kolla_start` sources the image's extend_start chain before it runs
   the command (kolla `docker/base/start.sh:21-27`). In `openvswitch-db-server` that chain creates `conf.db` if absent,
   then runs `ovsdb-tool convert` when `ovsdb-tool needs-conversion` answers `yes` (kolla
   `docker/openvswitch/openvswitch-base/extend_start.sh:12`,
@@ -113,13 +113,13 @@ dependencies and the evidence, what to check around a run and what stays open; t
   (`roles/openvswitch/templates/start-ovsdb-server.j2:5-11`;
   command `start-ovsdb-server 127.0.0.1`, `openvswitch-db-server.json.j2:2-3`) [CODE]. What a failed conversion does
   to the start is [NOT AVAILABLE].
-- **Log ownership, new in the 2024.1 image:** every OVS container start runs `chown -R openvswitch:openvswitch
+- **Log ownership, new in the 2024.2 image:** every OVS container start runs `chown -R openvswitch:openvswitch
   /var/log/kolla/openvswitch` (kolla `docker/openvswitch/openvswitch-base/extend_start.sh:10`), and the db and
   vswitchd images create their log file owned by `openvswitch` (`openvswitch-db-server/extend_start.sh:12-15`,
   `openvswitch-vswitchd/extend_start.sh:3-6`) [CODE]. kolla marks the `openvswitch` user "unused"
   (`kolla/common/users.py:280-283`); whether the image has that user is [NOT AVAILABLE] ([Kolla images
   §5](../concepts/kolla-images.md#5-per-image-start-behaviour), row `openvswitch-base`).
-- **Podman only, new in 2024.1:** config-host creates `/run/openvswitch` on the host when `kolla_container_engine` is
+- **Podman only, since 2024.1:** config-host creates `/run/openvswitch` on the host when `kolla_container_engine` is
   `podman` (`roles/openvswitch/tasks/config-host.yml:12-20`); the optional `ovs-vsctl` host wrapper
   (`openvswitch_ovs_vsctl_wrapper_enabled`, default `false`) now execs through `kolla_container_engine`
   (`roles/openvswitch/templates/ovs-vsctl.j2:3`, `tasks/config.yml:22-32`, `defaults/main.yml:99`) [CODE].
@@ -141,9 +141,9 @@ dependencies and the evidence, what to check around a run and what stays open; t
   `service-images-pull`, which reads `ovsdpdk_services` through `kolla_role_name: "ovsdpdk"`
   (`roles/ovs-dpdk/tasks/pull.yml:2-3`, `vars/main.yml:4`, `roles/service-images-pull/tasks/main.yml:14`); the NIC
   mapping file is still written once (`gen_config` only if the file is absent,
-  `roles/ovs-dpdk/files/ovs-dpdkctl.sh:350-353`). **Changed in 2024.1:** the notify is now spelled `Wait for dpdk tunnel
+  `roles/ovs-dpdk/files/ovs-dpdkctl.sh:350-353`). **Since 2024.1:** the notify is now spelled `Wait for dpdk tunnel
   ip`, like the handler (`roles/ovs-dpdk/handlers/main.yml:21, :88`), so a restart of `ovsdpdk_db` reaches it; the
-  handler still has no port (`:88-92`), and ansible-core 2.16.20 `wait_for` with neither `port` nor `path` sleeps for
+  handler still has no port (`:88-92`), and ansible-core 2.17.14 `wait_for` with neither `port` nor `path` sleeps for
   the whole `timeout`, here 300 s (`modules/wait_for.py:542-543`) [CODE]. See [fact sheet A
   §6](../reference/factsheets/a-infra-lb-ovn.md#6-ovs-dpdk-role).
 - [Q3](../troubleshooting/open-questions.md#q3): "Data-plane loss during an `openvswitch_vswitchd` restart or recreate".

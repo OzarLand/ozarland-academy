@@ -1,6 +1,6 @@
 ---
 title: MariaDB/Galera
-description: Where the 2024.1 study covers MariaDB/Galera (role mariadb), from the backup and recovery commands to tag impact, risks, dependencies, bugs and open points.
+description: Where the 2024.2 study covers MariaDB/Galera (role mariadb), from the backup and recovery commands to tag impact, risks, dependencies, bugs and open points.
 tags: [mariadb, mariadb-backup, mariadb-recovery, serial, inventory, risk, dependencies, bugs, unknowns]
 ---
 
@@ -12,7 +12,7 @@ This page is the starting point for MariaDB/Galera, the `mariadb` role: the cont
 inventory (`inventory/multinode:87-88`), selected by the tag `mariadb`. The role is not applied by a play of `site.yml`
 itself: `site.yml:400` imports `mariadb.yml`, whose five plays all carry the tag `mariadb`: apply the role (no
 `serial`), restart the hosts the handlers put in `mariadb_restart`, start those in `mariadb_start` (both
-`serial: "33%"`), restart the bootstrap host, then post-configuration (`mariadb.yml:3-92`) [CODE]. **New in 2024.1:**
+`serial: "33%"`), restart the bootstrap host, then post-configuration (`mariadb.yml:3-92`) [CODE]. **Since 2024.1:**
 each of the five plays sets `max_fail_percentage` (`mariadb.yml:8-11`, `mariadb.yml:25-28`, `mariadb.yml:43-46`,
 `mariadb.yml:59-62`, `mariadb.yml:75-78`), which changes nothing unless the operator sets it ([Known limits and open
 points](#known-limits-and-open-points)). The service card below summarises these plays. The lists below say where the
@@ -36,7 +36,7 @@ stays open; the service card follows them.
 - **What the tag executes (`mariadb`):** [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) and [Tags
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `mariadb`
 - **Risks:** [R9](../risk/risk-register.md#r9); `mariadb_recovery`: [R18](../risk/risk-register.md#r18)
-- **After an upgrade from 2023.1:** [F16](../reference/findings.md#f16): a MariaDB container that no 2024.1 run has
+- **After an upgrade from 2023.1:** [F16](../reference/findings.md#f16): a MariaDB container that no 2024.2 run has
   recreated or restarted yet, and whose systemd unit 2023.1 wrote, is reported as changed by its first 2024.1 check
   (`roles/mariadb/tasks/check-containers.yml:2-15`); the handler then puts its host in `mariadb_restart`
   (`roles/mariadb/handlers/main.yml:56-63`), so it restarts in the `serial: "33%"` restart play
@@ -51,10 +51,10 @@ stays open; the service card follows them.
   when `enable_proxysql` is set (default `no`, `group_vars/all.yml:958`): `loadbalancer-config` skips `haproxy-config`
   for the `mariadb` project when ProxySQL is enabled (`roles/loadbalancer-config/defaults/main.yml:2`,
   `roles/loadbalancer-config/tasks/main.yml:1-8`), and the loadbalancer role then removes the HAProxy `mariadb.cfg`
-  (`roles/loadbalancer/tasks/config.yml:51-62`) [CODE]. **Still holds in 2024.1.** ProxySQL gets one writer per shard
+  (`roles/loadbalancer/tasks/config.yml:51-62`) [CODE]. **Still holds in 2024.2.** ProxySQL gets one writer per shard
   (`max_writers: 1`), with weight 100 for the first host of the shard and 10 for the others
   (`roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:49-85`) [CODE]; which node ProxySQL actually writes to is
-  [NOT AVAILABLE]. **Changed in 2024.1:** the backend port in that file is `mariadb_port`, no longer `database_port`
+  [NOT AVAILABLE]. **Since 2024.1:** the backend port in that file is `mariadb_port`, no longer `database_port`
   (`roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:59`); both are 3306 unless overridden, since `mariadb_port`
   defaults to `database_port` (`group_vars/all.yml:85`, `group_vars/all.yml:533`) [CODE].
 
@@ -73,7 +73,7 @@ stays open; the service card follows them.
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 3 (batch size): `ANSIBLE_SERIAL` covers
   `reconfigure`/`upgrade` (`kolla_ansible/cli/commands.py:265`, `kolla_ansible/cli/commands.py:126`) and `-e kolla_serial=N` covers
   `deploy`; mariadb ignores it: its role play has no `serial` and its restart plays use a fixed `serial: "33%"`
-  (`mariadb.yml:3-16`, `mariadb.yml:24`, `mariadb.yml:42`) [CODE]. **Still holds in 2024.1.**
+  (`mariadb.yml:3-16`, `mariadb.yml:24`, `mariadb.yml:42`) [CODE]. **Still holds in 2024.2.**
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 5 (health gates): before the run, check
   Galera: `wsrep_cluster_size`, `wsrep_local_state_comment=Synced`. Repeat after each batch.
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 8 (rollback material): a MariaDB backup
@@ -99,11 +99,11 @@ stays open; the service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `mariadb`: the restart batches
-  have no `any_errors_fatal`; recovery stops healthy nodes; clustercheck started even when disabled. Status in 2024.1
-  [CODE]: **changed in 2024.1**, the restart plays now set `max_fail_percentage`, from `mariadb_max_fail_percentage`,
+  have no `any_errors_fatal`; recovery stops healthy nodes; clustercheck started even when disabled. Status in 2024.2
+  [CODE]: **since 2024.1**, the restart plays now set `max_fail_percentage`, from `mariadb_max_fail_percentage`,
   then `kolla_max_fail_percentage`, then 100 (`mariadb.yml:25-28`, `mariadb.yml:43-46`); neither variable is defined in
-  the 2024.1 tree (`etc/kolla/globals.yml:27-31` only shows `kolla_max_fail_percentage` commented out), so the value
-  is 100. They still set no `any_errors_fatal` (`mariadb.yml:18-52`). With 100, ansible-core 2.16.20 never breaks the
+  the 2024.2 tree (`etc/kolla/globals.yml:27-31` only shows `kolla_max_fail_percentage` commented out), so the value
+  is 100. They still set no `any_errors_fatal` (`mariadb.yml:18-52`). With 100, ansible-core 2.17.14 never breaks the
   play on the percentage: it compares the failed hosts of the current batch with the batch size and breaks only above
   1.0 (`lib/ansible/plugins/strategy/linear.py:335-347`, `lib/ansible/executor/task_queue_manager.py:326-334`). So the
   2023.1 behaviour still holds by default: a node that fails its port or WSREP wait
@@ -111,7 +111,7 @@ stays open; the service card follows them.
   batch (always so with three nodes, one host per batch, `lib/ansible/utils/helpers.py:23-30`), ansible-core ends the
   playbook and the later batches are not restarted (`lib/ansible/executor/playbook_executor.py:202-207`,
   `lib/ansible/executor/playbook_executor.py:217-218`); when the batch has other hosts that succeed, the next batch
-  still restarts its nodes ([R9](../risk/risk-register.md#r9)). **New in 2024.1:** with
+  still restarts its nodes ([R9](../risk/risk-register.md#r9)). **Since 2024.1:** with
   `-e mariadb_max_fail_percentage=0` (or `kolla_max_fail_percentage`), the first failed node of a batch marks the
   rest of its batch failed and ends the run before the next batch, whatever the batch size
   (`lib/ansible/plugins/strategy/linear.py:339-347`, `lib/ansible/executor/playbook_executor.py:194-196`) [CODE].
@@ -119,10 +119,10 @@ stays open; the service card follows them.
   enabled items (`roles/mariadb/tasks/config.yml:39-47`, `roles/mariadb/tasks/check-containers.yml:13-15`); only
   recovery still starts it when disabled (`roles/mariadb/tasks/recover_cluster.yml:172-186` and
   `roles/mariadb/tasks/recover_cluster.yml:203-217` loop over `mariadb_services` with no `enabled` check). **Still
-  holds in 2024.1.** Whether the failed node is then still joining, and how large the quorum and availability risk
+  holds in 2024.2.** Whether the failed node is then still joining, and how large the quorum and availability risk
   is, [NOT AVAILABLE].
 - [Q6](../troubleshooting/open-questions.md#q6): "MariaDB rolling restart under load with a failure in wave 1: do later
-  waves proceed?" Status in 2024.1: control flow answered from the source [CODE], as in the row above: with the
+  waves proceed?" Status in 2024.2: control flow answered from the source [CODE], as in the row above: with the
   default `max_fail_percentage` of 100, a failed batch ends the playbook and a batch with a partial failure lets the
   next batch restart its nodes; a lower value ends the run at the first failed node. [NOT AVAILABLE] Whether the
   failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the
@@ -141,7 +141,7 @@ stays open; the service card follows them.
   of the recursive chown on large trees (the MariaDB datadir among them).
 - [fact sheet B
   §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities),
-  "Operationally notable behaviour, risks and oddities", eleven items. Checked against 2024.1 [CODE]:
+  "Operationally notable behaviour, risks and oddities", eleven items. Checked against 2024.2 [CODE]:
   - reconfigure with a galera.cnf change: the handlers only sort hosts into `mariadb_restart` and `mariadb_start`
     (`roles/mariadb/handlers/main.yml:56-73`); the `mariadb.yml` restart plays restart them in `serial: "33%"`
     batches (`mariadb.yml:18-52`). **Still holds.**
@@ -158,18 +158,18 @@ stays open; the service card follows them.
     `roles/mariadb/tasks/recover_cluster.yml:203-217`). **Still holds.**
   - recovery assumptions: fixed `/tmp` files on the host (`roles/mariadb/tasks/recover_cluster.yml:45-62`) and on the
     Ansible control host (`roles/mariadb/tasks/recover_cluster.yml:7-16`, `roles/mariadb/defaults/main.yml:113`).
-    **Changed in 2024.1:** the volume path is no longer the hard-coded Docker one: the log copy and `grastate.dat`
+    **Since 2024.1:** the volume path is no longer the hard-coded Docker one: the log copy and `grastate.dat`
     use `container_engine_volumes_path` (`roles/mariadb/tasks/recover_cluster.yml:47`,
     `roles/mariadb/tasks/recover_cluster.yml:106`), the Docker or the Podman volume directory
     (`group_vars/all.yml:159-161`).
   - upgrade: `upgrade_mariadb` runs in the post-configuration play, which has no `serial`, so on all nodes at once
-    (`mariadb.yml:70-92`, `roles/mariadb/tasks/post-upgrade.yml:2-24`). **Still holds.** **Changed in 2024.1:** the
+    (`mariadb.yml:70-92`, `roles/mariadb/tasks/post-upgrade.yml:2-24`). **Still holds.** **Since 2024.1:** the
     image now appends the `mysql_upgrade` output to `mariadb-upgrade.log` under `/var/log/kolla/mariadb` (kolla
     `docker/mariadb/mariadb-server/extend_start.sh:3`, kolla `docker/mariadb/mariadb-server/extend_start.sh:55`),
     that is in the `kolla_logs` volume (`roles/mariadb/defaults/main.yml:86`); `start.sh` runs with `pipefail`
     (kolla `docker/base/start.sh:3-4`), so a failed `mysql_upgrade` still fails the one-shot.
   - backup: client pointed at `database_address` (`roles/mariadb/templates/backup.my.cnf.j2:5`), run on the first
-    shard host (`roles/mariadb/defaults/main.yml:123`). **Still holds.** **Changed in 2024.1:** the backup user's
+    shard host (`roles/mariadb/defaults/main.yml:123`). **Still holds.** **Since 2024.1:** the backup user's
     privileges and schema ([Database operations](../operations/database-operations.md)).
   - credentials on the command line: `mysql -uroot -p{{ database_password }}`
     (`roles/mariadb/tasks/restart_services.yml:33-38`, `roles/mariadb/tasks/recover_cluster.yml:149`). **Still
@@ -181,9 +181,9 @@ stays open; the service card follows them.
   at every start, the MariaDB datadir among them [CODE]; MariaDB has no automatic Galera recovery.
 - [R20](../risk/risk-register.md#r20): a Glance reconfigure or deploy toggles the global MariaDB
   `log_bin_trust_function_creators` 1→0 around db sync (`roles/glance/tasks/bootstrap_service.yml:2-54`) [CODE].
-  **Still holds in 2024.1.**
+  **Still holds in 2024.2.**
 
-### Changed in 2024.1
+### Since 2024.1
 
 - **`max_fail_percentage` on every MariaDB play**, and on `mariadb_backup.yml` and `mariadb_recovery.yml` (default 100,
   no change in behaviour unless set) ([Known limits and open points](#known-limits-and-open-points)).
@@ -198,7 +198,7 @@ stays open; the service card follows them.
   operations](../operations/database-operations.md).
 - **Image side:** the `mysql_upgrade` log (kolla `docker/mariadb/mariadb-server/extend_start.sh:55`); two new scripts
   in the images, `kolla_mariadb_backup_replica.sh` (kolla `docker/mariadb/mariadb-server/Dockerfile.j2:42`) and
-  `socat_wrapper` (kolla `docker/mariadb/mariadb-clustercheck/Dockerfile.j2:9`), that Kolla-Ansible 2024.1 does not
+  `socat_wrapper` (kolla `docker/mariadb/mariadb-clustercheck/Dockerfile.j2:9`), that Kolla-Ansible 2024.2 does not
   use: the backup runs `kolla_mariadb_backup.sh` (`roles/mariadb/tasks/backup.yml:18`) and clustercheck runs `socat`
   directly (`roles/mariadb/templates/mariadb-clustercheck.json.j2:2`) [CODE]. The clustercheck script is fetched
   from version 10.9 instead of 10.6 (kolla `docker/mariadb/mariadb-base/Dockerfile.j2:27-31`) [CODE].

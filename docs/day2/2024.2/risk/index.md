@@ -1,12 +1,12 @@
 ---
 title: Risk and impact
-description: "Entry to the 2024.1 risk pages: the rated risks, what a tag really executes, the tag index, and why a small change creates a large workload."
+description: "Entry to the 2024.2 risk pages: the rated risks, what a tag really executes, the tag index, and why a small change creates a large workload."
 tags: [risk, tags, loop-notify, limit, scaling]
 ---
 
 # Risk and impact
 
-Potentially dangerous operations on a running Kolla-Ansible 2024.1 platform, what a tag really executes, and why a small
+Potentially dangerous operations on a running Kolla-Ansible 2024.2 platform, what a tag really executes, and why a small
 change can create a large workload. Ratings are relative to a production cloud with running VMs.
 
 <img src="../assets/images/S3-small-change-large-effect.webp" width="1536" height="1024" loading="lazy" alt="Jo, holding a crate, and LUMO, reading, stand by a large brass gear mechanism on a bench where a small brass key lies on a parchment.">
@@ -29,11 +29,11 @@ change can create a large workload. Ratings are relative to a production cloud w
 - **[Risk register](risk-register.md)** — the rated risks, with the IDs R1–R25 of 2023.1 kept and R26–R30 new, each with
   what actually
   happens, its blast radius, VM and API impact, likelihood, severity, precautions and evidence, and whether it still
-  applies to 2024.1 (a risk that no longer applies stays listed with the reason).
-- **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible 2024.1, and what each
+  applies to 2024.2 (a risk that no longer applies stays listed with the reason).
+- **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible 2024.2, and what each
   important tag executes: on which hosts, and which containers can restart.
 - **[Tag index](tag-index.md)** — One row per tag: the component page of the tag, or the full row for the tags without
-  a component page (among them the new `letsencrypt`, `etcd` and the tags of the services removed in 2024.1).
+  a component page (among them the new `letsencrypt`, `etcd` and the tags of the services removed in 2024.2).
 - **[Why a small change creates a large workload](small-change-large-workload.md)** — Seven small changes, each with
   why it is large and its source (one container-engine option is new on the page), and the per-host work that every
   run pays.

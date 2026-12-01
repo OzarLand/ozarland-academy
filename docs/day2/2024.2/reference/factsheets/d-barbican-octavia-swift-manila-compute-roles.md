@@ -1,16 +1,16 @@
 ---
 title: Fact sheet D
-description: Fact sheet for Barbican, Octavia, Swift, Manila and every role that places containers on compute hosts in 2024.1, with the templates embedding host lists.
+description: Fact sheet for Barbican, Octavia, Swift, Manila and every role that places containers on compute hosts in 2024.2, with the templates embedding host lists.
 tags: [barbican, octavia, swift, manila, iscsi, scaling]
 ---
 
 # Fact sheet D
 
-Source: Kolla-Ansible tag `2024.1-eom` (commit `890396f`), kolla tag `2024.1-eom` (commit `ed7a36a`),
-ansible-collection-kolla `2024.1-eom` (commit `82a0f5c`). All paths below are relative to the repo root.
+Source: Kolla-Ansible tag `2024.2-eol` (commit `e3f40c8`), kolla tag `2024.2-eol` (commit `a77ec9d`),
+ansible-collection-kolla `2024.2-eol` (commit `73bc3fa`). All paths below are relative to the repo root.
 Labels: **FACT** (the default, not written out) = read directly from the cited source: kolla-ansible, the kolla image
 repository (cited as kolla `docker/...`), the collection (cited as ansible-collection-kolla `roles/...`) or Ansible
-(cited as ansible-core 2.16.20 `lib/ansible/...`). **NOT AVAILABLE** = these sources do not establish it, often because
+(cited as ansible-core 2.17.14 `lib/ansible/...`). **NOT AVAILABLE** = these sources do not establish it, often because
 it depends on upstream OpenStack, Swift, Ceph, libvirt, iSCSI, Redis, Pacemaker or container-engine behaviour that is
 not in them.
 Out of scope here, because other fact sheets cover them: site.yml mechanics, nova/nova-cell/neutron/openvswitch/common,
@@ -18,17 +18,17 @@ Out of scope here, because other fact sheets cover them: site.yml mechanics, nov
 only as cross-references.
 
 Common facts used throughout:
-- Every role below that still exists in 2024.1 has `tasks/main.yml` = `include_tasks: "{{ kolla_action }}.yml"` (for
+- Every role below that still exists in 2024.2 has `tasks/main.yml` = `include_tasks: "{{ kolla_action }}.yml"` (for
   example `ansible/roles/barbican/tasks/main.yml:2`). **No role has a meta dependency on `common`**: no role in
   `ansible/roles/` has a `meta/` directory, and `common` is its own play tagged `common` (`ansible/site.yml:88-103`).
-  The roles `chrony`, `skydive`, `nova-hyperv` and, **new in 2024.1, `monasca`** do not exist: `ansible/roles/monasca`
+  The roles `chrony`, `skydive`, `nova-hyperv` and, **since 2024.1, `monasca`** do not exist: `ansible/roles/monasca`
   and `ansible/monasca_cleanup.yml` are gone, and no file of `ansible/` mentions monasca (sections 5.10 to 5.13).
 - The container module is now `kolla_container` (`ansible/library/kolla_container.py`; `kolla_docker` is gone, see
   [Repository architecture §6](../../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)). Bootstrap containers are started with `kolla_container action=start_container detach=False restart_policy=oneshot` (for example `ansible/roles/barbican/tasks/bootstrap_service.yml:6-17`); a `oneshot` container is started directly, without a systemd unit (`ansible/module_utils/kolla_docker_worker.py:379-389`). `remove_on_exit` defaults to `True` (`ansible/library/kolla_container.py:314`; `ansible/module_utils/kolla_docker_worker.py:391-410`), so a bootstrap container (DB sync) is created afresh and **re-runs on every deploy/reconfigure** for any role whose `deploy.yml` imports `bootstrap.yml`.
 - `kolla-ansible upgrade` and `reconfigure` pass `-e kolla_serial=${ANSIBLE_SERIAL}`, which defaults to 0
   (`kolla_ansible/cli/commands.py:20,126,265`). In every play, `run_once` tasks (keystone registration, DB bootstrap) run once
   per serial batch: each batch is a separate run of the play, and a `run_once` task is queued for the first host left
-  only (ansible-core 2.16.20 `lib/ansible/executor/playbook_executor.py:179-188`,
+  only (ansible-core 2.17.14 `lib/ansible/executor/playbook_executor.py:179-188`,
   `lib/ansible/plugins/strategy/linear.py:178,204-206`).
 - Every play below now also sets `max_fail_percentage` (default 100, for example `ansible/site.yml:861-864` for
   barbican); with 100 it never stops a play early (see
@@ -36,7 +36,7 @@ Common facts used throughout:
 - The transport URLs are global host lists:
   `ansible/group_vars/all.yml:254`
   `rpc_transport_url: "{{ om_rpc_transport }}://{% for host in groups[om_rpc_group] %}...{% endfor %}/{{ om_rpc_vhost }}"` with `om_rpc_group: "rabbitmq"` (`:245`). Similarly `notify_transport_url` at `:258` with `om_notify_group: "rabbitmq"` (`:255`).
-- **Changed in 2024.1, common to most roles below:** RabbitMQ quorum queues are on by default, so
+- **Since 2024.1, common to most roles below:** RabbitMQ quorum queues are on by default, so
   `rabbit_quorum_queue = true` is now rendered in the `[oslo_messaging_rabbit]` section of the barbican, octavia,
   manila, ceilometer, zun, cyborg and masakari templates (for example
   `ansible/roles/barbican/templates/barbican.conf.j2:98-107`): a cloud that kept the 2023.1 default gets a changed
@@ -65,7 +65,7 @@ Default inventory: all three groups are children of `barbican`, which has `contr
 | barbican-keystone-listener | `barbican_keystone_listener` | barbican-keystone-listener | `true` | no haproxy |
 | barbican-worker | `barbican_worker` | barbican-worker | `true` | no haproxy |
 
-New in 2024.1: each service mounts `/dev/shm` when `om_enable_queue_manager` is set (`defaults/main.yml:138,145,152`;
+Since 2024.1: each service mounts `/dev/shm` when `om_enable_queue_manager` is set (`defaults/main.yml:138,145,152`;
 off by default).
 Keystone registration: service type `key-manager` (`:186-192`), user `barbican` with admin on `service` (`:194-198`),
 and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:166-169,200-204`, `tasks/register.yml:2-8`).
@@ -75,7 +75,7 @@ and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:166-169
 - **deploy** (`tasks/deploy.yml:1-14`): register.yml (keystone) → config.yml → check-containers.yml (compare_container,
   notify restart) → clone.yml (dev mode only) → bootstrap.yml → flush handlers.
 - **reconfigure** = deploy (`tasks/reconfigure.yml:2`). So keystone registration and the DB bootstrap container **re-run
-  on every reconfigure**. Still holds in 2024.1.
+  on every reconfigure**. Still holds in 2024.2.
 - **upgrade** (`tasks/upgrade.yml:1-9`): config → check-containers → bootstrap_service (DB sync only, no DB/user
   creation) → flush. No keystone re-registration.
 - **stop / pull / precheck / deploy-containers / loadbalancer / config_validate** use the standard helpers
@@ -97,13 +97,13 @@ Handlers (`handlers/main.yml:2-48`): `recreate_or_restart_container` for each of
 
 ### 1.5 Dependencies (from templates)
 
-- MariaDB: **changed in 2024.1**, the connection moved from `[DEFAULT] sql_connection` to `[database] connection`, with
+- MariaDB: **since 2024.1**, the connection moved from `[DEFAULT] sql_connection` to `[database] connection`, with
   `connection_recycle_time`, `max_pool_size` and `max_retries = -1` (`templates/barbican.conf.j2:18-22`). The DB is
   created via `kolla_toolbox mysql_db/mysql_user`, delegated to `groups['barbican-api'][0]`
   (`tasks/bootstrap.yml:2-34`). The login user is `barbican_database_shard_root_user` (`defaults/main.yml:61`), which is
   `root_shard_<id>` when `enable_proxysql` is set.
 - RabbitMQ: `transport_url = {{ rpc_transport_url }}` (`barbican.conf.j2:16`) and the notifications transport
-  (`:77-84`). **New in 2024.1:** the notifications driver is `messagingv2` with topic `notifications` when
+  (`:77-84`). **Since 2024.1:** the notifications driver is `messagingv2` with topic `notifications` when
   `enable_ceilometer`, otherwise `noop` (`barbican.conf.j2:79-84`; `defaults/main.yml:209-213`). Barbican does **not**
   use the `service-rabbitmq` role.
 - Memcached: `memcached_servers` loops over `groups['memcached']` (`barbican.conf.j2:75`).
@@ -113,7 +113,7 @@ Handlers (`handlers/main.yml:2-48`): `recreate_or_restart_container` for each of
 - Consumers: cinder (`ansible/roles/cinder/templates/cinder.conf.j2:264-269`), glance (`glance-api.conf.j2:163-168`),
   nova and nova-cell (`ansible/roles/nova-cell/templates/nova.conf.j2:259-264`, so **compute** `nova.conf` changes when
   barbican is enabled), octavia (`octavia.conf.j2:21-25`), magnum, tacker and skyline (templates that test
-  `enable_barbican`). **Changed in 2024.1:** horizon and murano no longer test it (no `barbican` in
+  `enable_barbican`). **Since 2024.1:** horizon and murano no longer test it (no `barbican` in
   `ansible/roles/horizon/`; no murano role).
 
 ### 1.6 Operationally notable
@@ -165,12 +165,12 @@ Keystone: service type `load-balancer` (`:252-258`). User `octavia` is given adm
 
 - **deploy** (`tasks/deploy.yml:1-19`): register → **prepare.yml** when `octavia_auto_configure` (see 2.5) →
   **config-host.yml** (the health-manager interface when `octavia_network_type: tenant`, `tasks/config-host.yml:2-6`) →
-  config → check-containers → clone (dev mode only) → bootstrap → flush. **Changed in 2024.1:** bootstrap now creates
+  config → check-containers → clone (dev mode only) → bootstrap → flush. **Since 2024.1:** bootstrap now creates
   two databases and two users, `octavia` and the new **`octavia_persistence`**, before the `bootstrap_octavia` container
   (`tasks/bootstrap.yml:2-74`; `defaults/main.yml:80`).
 - **reconfigure** = deploy (`tasks/reconfigure.yml:2`), so the DB sync, keystone registration and, with
   `octavia_auto_configure`, the resource creation re-run.
-- **upgrade** (`tasks/upgrade.yml:1-46`): config → check-containers → **new in 2024.1:** create the
+- **upgrade** (`tasks/upgrade.yml:1-46`): config → check-containers → **since 2024.1:** create the
   `octavia_persistence` database and its user (`:6-41`, gated only by `not use_preconfigured_databases`, not by the
   jobboard flag) → bootstrap_service → flush. Upgrade still does **not** run register.yml, prepare.yml or
   config-host.yml, and there is still no task that removes a role from the octavia user.
@@ -182,7 +182,7 @@ Keystone: service type `load-balancer` (`:252-258`). User `octavia` is given adm
     AVAILABLE:** what that lookup does when the resources were created manually under other names (the `os_*_info`
     modules are not in these sources).
 - `check.yml` is empty (`tasks/check.yml:1`).
-- **New in 2024.1:** `kolla-ansible octavia-certificates --check-expiry <days>` only checks the certificates and
+- **Since 2024.1:** `kolla-ansible octavia-certificates --check-expiry <days>` only checks the certificates and
   generates nothing (`kolla_ansible/cli/commands.py:187-215`; `ansible/roles/octavia-certificates/tasks/main.yml:10-12,51`).
 
 ### 2.4 Config files and handlers (`tasks/config.yml`)
@@ -203,7 +203,7 @@ anyway (`ansible/module_utils/kolla_container_worker.py:412-414`).
 
 ### 2.5 OpenStack resources: Kolla creates none
 
-**Still not true by default in 2024.1.** With `octavia_auto_configure` (default: true when `amphora` is in
+**Still not true by default in 2024.2.** With `octavia_auto_configure` (default: true when `amphora` is in
 `octavia_provider_drivers`, which it is by default, `ansible/group_vars/all.yml:1400`,
 `ansible/roles/octavia/defaults/main.yml:386`), `deploy` and `reconfigure` run `prepare.yml`, which creates, `run_once`
 and delegated to `groups['octavia-api'][0]`: the amphora flavor (`amphora`, 1 vCPU, 1024 MB, 5 GB, not public,
@@ -216,7 +216,7 @@ automatic registration as the default ("Option 1: Automatic resource registratio
 The template consumes the IDs:
 - With `octavia_auto_configure`, `amp_image_owner_id`, `amp_boot_network_list`, `amp_secgroup_list` and `amp_flavor_id`
   come from the facts that `get_resources_info.yml` registered (`templates/octavia.conf.j2:104-108`). **Changed in
-  2024.1:** the fallbacks to the older `openstack_projects`/`secgroup` result keys are gone (`octavia.conf.j2:105,107`;
+  2024.2:** the fallbacks to the older `openstack_projects`/`secgroup` result keys are gone (`octavia.conf.j2:105,107`;
   `tasks/get_resources_info.yml:72-75`). With it off, each is written only if the operator defines
   `octavia_amp_image_owner_id`, `octavia_amp_boot_network_list`, `octavia_amp_secgroup_list` or `octavia_amp_flavor_id`
   (`octavia.conf.j2:91-103`); no group default defines them, and **no precheck validates them**:
@@ -230,7 +230,7 @@ The template consumes the IDs:
   in use.
 - Barbican: if `enable_barbican`, the region and endpoint for the cert manager are set (`:21-25`). **NOT AVAILABLE:**
   whether TLS-terminated listeners need barbican.
-- **New in 2024.1, the jobboard:** `enable_octavia_jobboard` defaults to true whenever octavia is enabled with the
+- **Since 2024.1, the jobboard:** `enable_octavia_jobboard` defaults to true whenever octavia is enabled with the
   amphora provider (`ansible/group_vars/all.yml:951`). It renders a `[task_flow]` section with `jobboard_backend_hosts`
   looping over **`groups['redis']`**, the Redis password and sentinel port, and `persistence_connection` to the
   `octavia_persistence` database (`octavia.conf.j2:177-189`). A new precheck fails unless `enable_redis` is set
@@ -264,7 +264,7 @@ The template consumes the IDs:
   (`tasks/precheck.yml:30-39`). The two differ only when `octavia_network_interface` is not `api_interface` (for example
   with `tenant`). Still present.
 - Adding or removing a health-manager host changes octavia.conf on all octavia hosts and restarts them
-  (`octavia.conf.j2:82`; `tasks/config.yml:76-91`). **New in 2024.1:** the same holds for a host added to or removed
+  (`octavia.conf.j2:82`; `tasks/config.yml:76-91`). **Since 2024.1:** the same holds for a host added to or removed
   from `redis`, through `jobboard_backend_hosts` (`octavia.conf.j2:180`). **NOT AVAILABLE:** whether the controller list
   is written into an amphora at boot, so that existing amphorae keep the old list until failover.
 - Security spread: `server_ca.key.pem` (the CA private key) is copied to the worker, housekeeping **and** health-manager
@@ -275,7 +275,7 @@ The template consumes the IDs:
 MariaDB (`octavia.conf.j2:41-45`, plus the persistence DB at `:188`), RabbitMQ rpc (`:10`) and notify (`:123-130`;
 **new:** driver `messagingv2` with topic `notifications` when `enable_ceilometer`, else `noop`,
 `defaults/main.yml:276-280`), memcached ×2 loops (`:59,76`), keystone (`:47-76`), glance, neutron and nova via internal
-endpoints (`:163-176`) and, **new in 2024.1, Redis** with the jobboard (`:177-189`). With `neutron_plugin_agent: ovn`,
+endpoints (`:163-176`) and, **since 2024.1, Redis** with the jobboard (`:177-189`). With `neutron_plugin_agent: ovn`,
 the OVN NB and SB connections (`:30-34`). Topology is `octavia_loadbalancer_topology: "SINGLE"`
 (`roles/octavia/defaults/main.yml:298`).
 
@@ -341,7 +341,7 @@ all swift logs go over UDP syslog to `syslog_server = api_interface_address` (`d
     `kolla_set_configs` copies config and rings into the container only at container start (kolla
     `docker/base/start.sh:11`, `docker/base/set_configs.py:551-569`; both files are byte-identical to 2023.1); every
     swift command reads those copies, not the bind-mounted sources (`/etc/swift/*.conf` or `/etc/rsyncd.conf` in
-    `templates/swift-*.json.j2`; no template sets `swift_dir`); and no task notifies a handler. Still holds in 2024.1.
+    `templates/swift-*.json.j2`; no template sets `swift_dir`); and no task notifies a handler. Still holds in 2024.2.
     See [Kolla images §2](../../concepts/kolla-images.md#2-start-path-common-to-every-image).
 - **reconfigure** (`tasks/reconfigure.yml:1-105`) is a different, legacy flow:
   1. It builds the list of all swift containers, plus replication servers if `swift_has_replication_network` (`:2-30`).
@@ -349,11 +349,11 @@ all swift logs go over UDP syslog to `syslog_server = api_interface_address` (`d
   3. It runs config.yml, then `{{ kolla_container_engine }} exec -u root <c> kolla_set_configs --check` (`:44-54`).
   4. It removes and re-creates containers under COPY_ONCE (`:70-89`), or does a plain `restart_container` under
      COPY_ALWAYS when the check returns rc==1 (`:91-105`). `restart_container` restarts the container through its
-     systemd unit (`module_utils/kolla_docker_worker.py:439-459`). **Changed in 2024.1:** these `kolla_container` calls
+     systemd unit (`module_utils/kolla_docker_worker.py:439-459`). **Since 2024.1:** these `kolla_container` calls
      now pass `common_options` (`reconfigure.yml:35,62,73,94`), so they follow `kolla_container_engine` like the other
      roles.
   - Under COPY_ALWAYS (the default, `all.yml:43`), all changed containers on all hosts of the batch restart in the same
-    task (`:91-105`; the linear strategy queues a task for every host of the batch, ansible-core 2.16.20
+    task (`:91-105`; the linear strategy queues a task for every host of the batch, ansible-core 2.17.14
     `lib/ansible/plugins/strategy/linear.py:47-90`). With default `kolla_serial=0` (`kolla_ansible/cli/commands.py:20`) the batch
     is every host of the play (`lib/ansible/executor/playbook_executor.py:298-300`), so **every changed proxy, on every
     proxy host, restarts in that one task**. **NOT AVAILABLE:** whether this opens an outage window.
@@ -442,7 +442,7 @@ are under `manila` (control) (`:140-141,314-324`). `openvswitch` children includ
 | manila-share | `manila_share` | **privileged**, `/run:/run` (`:shared` only with Docker), `/lib/modules:ro`, plus the engine's `run_default_volumes_<engine>` (empty for Docker) (`:38-39`, `:158-166`; `ansible/group_vars/all.yml:168-175`). Its handler adds `ipc_mode: host` (`handlers/main.yml:51-67`, `ipc_mode` at `:62`), which is not in the services dict and not compared by check-containers (`tasks/check-containers.yml:2-15`) |
 | manila-data | `manila_data` | **privileged**, `/dev/:/dev/`, `/run` as above (`:47-48`, `:181-188`) |
 
-Backends: generic, hnas and glusterfsnfs in `manila_backends` (`:221-238`) and, **changed in 2024.1**, the two CephFS
+Backends: generic, hnas and glusterfsnfs in `manila_backends` (`:221-238`) and, **since 2024.1**, the two CephFS
 backends moved to a new list `manila_ceph_backends`, each with a `share_name` and a `cluster` (default `ceph`)
 (`:240-256`); `manila_enabled_backends` joins both lists (`:257`). Each is gated by `enable_manila_backend_*`
 (`all.yml:918-922`, all `"no"`).
@@ -462,7 +462,7 @@ backends moved to a new list `manila_ceph_backends`, each with a `share_name` an
 
 | Output | Chain | Notifies |
 |---|---|---|
-| **Changed in 2024.1:** a `manila-share/ceph/` sub-directory (`external_ceph.yml:2-12`), then per enabled entry of `manila_ceph_backends`: `ceph/<cluster>.conf` **merged** from `{{node_custom_config}}/manila/<cluster>.conf` and `.../manila/manila-share/<cluster>.conf` (`:16-29`), and the keyring `ceph/<cluster>.client.<user>.keyring` templated from `{{node_custom_config}}/manila/<cluster>.client.<user>.keyring` (`:31-42`; `ceph_manila_keyring: "client.{{ ceph_manila_user }}.keyring"`, `all.yml:1293`); only with `enable_manila_backend_cephfs_native` or `_cephfs_nfs` on manila-share hosts (`config.yml:12-15`) | For the default cluster `ceph` the operator file names are still `ceph.conf` and `ceph.client.manila.keyring`, but `config.json` now copies the whole `ceph/` directory to `/etc/ceph` (`templates/manila-share.json.j2:9-15`) and the backend sections read `/etc/ceph/<cluster>.conf` (`manila-share.conf.j2:108-143`) | Restart manila-share |
+| **Since 2024.1:** a `manila-share/ceph/` sub-directory (`external_ceph.yml:2-12`), then per enabled entry of `manila_ceph_backends`: `ceph/<cluster>.conf` **merged** from `{{node_custom_config}}/manila/<cluster>.conf` and `.../manila/manila-share/<cluster>.conf` (`:16-29`), and the keyring `ceph/<cluster>.client.<user>.keyring` templated from `{{node_custom_config}}/manila/<cluster>.client.<user>.keyring` (`:31-42`; `ceph_manila_keyring: "client.{{ ceph_manila_user }}.keyring"`, `all.yml:1293`); only with `enable_manila_backend_cephfs_native` or `_cephfs_nfs` on manila-share hosts (`config.yml:12-15`) | For the default cluster `ceph` the operator file names are still `ceph.conf` and `ceph.client.manila.keyring`, but `config.json` now copies the whole `ceph/` directory to `/etc/ceph` (`templates/manila-share.json.j2:9-15`) and the backend sections read `/etc/ceph/<cluster>.conf` (`manila-share.conf.j2:108-143`) | Restart manila-share |
 | config.json | `:43-54` | Restart `<svc>` |
 | manila.conf (api, data, scheduler) | template → global.conf → manila.conf → `manila/<svc>.conf` → `manila/<host>/manila.conf` (`:56-75`) | Restart `<svc>` |
 | manila-share manila.conf | `manila.conf.j2` **+** `manila-share.conf.j2` → global.conf → manila.conf → `{{node_custom_config}}/manila-share.conf` → manila/manila-share.conf → `manila/<host>/manila.conf` (`:77-99`) | Restart manila-share |
@@ -477,7 +477,7 @@ difference, and a restart, on its first 2024.1 run (`kolla_set_configs --check` 
 - MariaDB (`manila.conf.j2:27-28`), RabbitMQ rpc (`:22`) and notify (`:50-51`), memcached (`:48`).
 - manila-share.conf additionally loops over memcached 3× (`manila-share.conf.j2:35,52,70`) and holds **glance, cinder,
   nova and neutron service-user passwords** (`manila-share.conf.j2:8-70`).
-- Ceph is external only: there is no ceph deployment role in 2024.1 (`ansible/roles/` has no `ceph` role; only
+- Ceph is external only: there is no ceph deployment role in 2024.2 (`ansible/roles/` has no `ceph` role; only
   `ceph-rgw`, which has "no container deployment" and only configures the load balancer,
   `ansible/roles/ceph-rgw/defaults/main.yml:3-4`). The config is supplied by the operator (`external_ceph.yml`).
 
@@ -488,7 +488,7 @@ difference, and a restart, on its first 2024.1 run (`kolla_set_configs --check` 
   `service_image_name = manila-service-image` (`:85`).
 - The generic backend's service-instance credentials default to `manila`/`manila` (`defaults/main.yml:208-209`,
   `manila-share.conf.j2:83-84`).
-- **Changed in 2024.1:** endpoints no longer use `kolla_internal_fqdn` and `kolla_external_fqdn` directly but
+- **Since 2024.1:** endpoints no longer use `kolla_internal_fqdn` and `kolla_external_fqdn` directly but
   `manila_internal_fqdn`/`manila_external_fqdn` through the `kolla_url` filter (`defaults/main.yml:199-200`); those two
   default to the global FQDNs (`all.yml:525-526`).
 
@@ -501,9 +501,9 @@ Default multinode membership (compute ∈): collectd (`multinode:56-57`), telegr
 (`:402-406`), multipathd (`:452-454`), zun-compute and zun-cni-daemon (`:515-519`), prometheus-node-exporter,
 prometheus-cadvisor and prometheus-libvirt-exporter (`:543-548,556-561,575-576`), masakari-instancemonitor (`:590-591`),
 ovn-controller-compute (`:597-598`). The kuryr play targets `compute` directly (`site.yml:695-707`). There is **no
-`chrony`, `skydive-agent`, `hyperv` or (new in 2024.1) `monasca-agent` group** in the 2024.1 `inventory/multinode`.
+`chrony`, `skydive-agent`, `hyperv` or (since 2024.1) `monasca-agent` group** in the 2024.2 `inventory/multinode`.
 
-Podman note (new in 2024.1): the compute-side containers that mount `/run` (ceilometer_compute, iscsid, tgtd,
+Podman note (since 2024.1): the compute-side containers that mount `/run` (ceilometer_compute, iscsid, tgtd,
 multipathd, zun_compute, zun_cni_daemon, kuryr) now mount it `:shared` only when `kolla_container_engine == 'docker'`
 and add `run_default_volumes_<engine>`, which is empty for Docker (for example
 `ansible/roles/iscsi/defaults/main.yml:10,46`; `ansible/group_vars/all.yml:168-175`). With the default Docker engine the
@@ -524,10 +524,10 @@ volume list is unchanged.
 | zun (no) | `zun_compute` (privileged, `/var/lib/docker`, `/dev`, `/run`), `zun_cni_daemon` (privileged) | `handlers/main.yml:40-57`, `:59-76`, plus a loopback copy at `:78-88` | **Global**: rabbit rpc, memcached ×2, **DB creds** | container workloads, outcome NOT AVAILABLE; see 5.7 |
 | kuryr (no) | `kuryr` (privileged, NET_ADMIN, `/run`, `/usr/lib/docker`) | `handlers/main.yml:2-18` | Per-host | docker network ops, outcome NOT AVAILABLE; see 5.8 |
 | cyborg (no) | `cyborg_agent` (privileged) | `handlers/main.yml:36-51` | **Global**: rabbit rpc and notify, memcached, **DB creds**, placement and nova creds | none |
-| skydive | **no role in 2024.1** (see 5.10) | – | – | – |
-| monasca | **no role at all in 2024.1** (see 5.11) | – | – | – |
-| chrony | **no role in 2024.1** (see 5.12) | – | – | – |
-| nova-hyperv | **no role in 2024.1** (see 5.13) | – | – | – |
+| skydive | **no role in 2024.2** (see 5.10) | – | – | – |
+| monasca | **no role at all in 2024.2** (see 5.11) | – | – | – |
+| chrony | **no role in 2024.2** (see 5.12) | – | – | – |
+| nova-hyperv | **no role in 2024.2** (see 5.13) | – | – | – |
 | (cross-ref) ovn-controller | `ovn_controller` | ovn-controller role | **Global**: `ovn-remote` = SB host list | out of scope |
 
 ### 5.1 ceilometer
@@ -545,7 +545,7 @@ volume list is unchanged.
   `transport_url = rpc_transport_url` (`templates/ceilometer.conf.j2:6`), `notify_transport_url` (`:36`) and
   `memcache_servers` over `groups['memcached']` (`:69`). The same file is rendered for ceilometer-compute on **every
   compute**, so a rabbitmq or memcached membership change restarts `ceilometer_compute` on every compute.
-- **Changed in 2024.1:** `event_pipeline.yaml` is now a `merge_yaml` of the role template,
+- **Since 2024.1:** `event_pipeline.yaml` is now a `merge_yaml` of the role template,
   `{{node_custom_config}}/ceilometer/event_pipeline.yaml` and a per-host file (`tasks/config.yml:236-249`), instead of
   "custom file if it exists, else template"; the `stat` on localhost for it is gone.
 - Scaling oddities:
@@ -586,7 +586,7 @@ volume list is unchanged.
   down. The `iscsi_info` named volume holds the initiator IQN (kolla `docker/iscsid/extend_start.sh:3-7`). **NOT
   AVAILABLE:** whether recreating the volume (for example after `destroy`) changes the IQN and breaks array ACLs.
 - **tgtd restart (consequences NOT AVAILABLE):** the command is only `tgtd -d 1 -f --iscsi portal=...` with empty
-  `config_files` (`templates/tgtd.json.j2:2-3`); **new in 2024.1**, the portal address is the variable
+  `config_files` (`templates/tgtd.json.j2:2-3`); **since 2024.1**, the portal address is the variable
   `tgtd_interface_address`, default `api_interface_address` (`defaults/main.yml:25`). The image adds no start script of
   its own. It only inserts `include /var/lib/cinder/volumes/*` into `/etc/tgt/targets.conf` (kolla
   `docker/tgtd/Dockerfile.j2:19`), and nothing runs `tgt-admin` at start. The tgtd container does **not** mount the
@@ -617,7 +617,7 @@ volume list is unchanged.
   while multipathd is down, and whether a path failure in that window causes I/O errors or queueing depending on
   `no_path_retry`. Restarts run in the same handler step on all notified multipathd hosts of the batch: `flush_handlers`
   puts the notified hosts in the handlers state and the linear strategy queues each handler like a task for every such
-  host (ansible-core 2.16.20 `lib/ansible/plugins/strategy/__init__.py:951-962`,
+  host (ansible-core 2.17.14 `lib/ansible/plugins/strategy/__init__.py:951-962`,
   `lib/ansible/plugins/strategy/linear.py:87-88,126-195`); with serial 0 by default the batch is every host
   (`lib/ansible/executor/playbook_executor.py:298-300`).
 
@@ -632,7 +632,7 @@ volume list is unchanged.
   (`ansible/roles/telegraf/defaults/main.yml:2-10,20-27`). telegraf.conf is first-found, not merged
   (`tasks/config.yml:26-40`). It **loops over `groups['influxdb']`** (`telegraf.conf.j2:14-24`), so adding or removing
   an influxdb host restarts telegraf on every host. The haproxy and elasticsearch inputs test the `loadbalancer` and
-  `opensearch` groups (`telegraf.conf.j2:50,58`); **new in 2024.1**, the outward-rabbitmq input is gone with outward
+  `opensearch` groups (`telegraf.conf.j2:50,58`); **since 2024.1**, the outward-rabbitmq input is gone with outward
   RabbitMQ.
   - **Latent bug, still present:** the "Copying over telegraf plugin files" task tests `item.value.enabled` inside a
     `with_fileglob` loop of path strings (`tasks/config.yml:42-54`). The glob is currently empty because
@@ -657,7 +657,7 @@ volume list is unchanged.
 - Compute-side config is config.json only (per-host). The **server** config `prometheus.yml.j2` loops over
   node-exporter, cadvisor, libvirt-exporter and other groups (`templates/prometheus.yml.j2:25-277`). Adding a compute
   changes prometheus.yml and restarts `prometheus_server` (`tasks/config.yml:73-90`), and rendering it needs facts for
-  every compute. **Changed in 2024.1:** the haproxy exporter container is gone; prometheus.yml scrapes the
+  every compute. **Since 2024.1:** the haproxy exporter container is gone; prometheus.yml scrapes the
   `loadbalancer` hosts directly (`prometheus.yml.j2:70`), and the server now has a basic-auth `web.yml`
   (`tasks/config.yml:92-106`).
 - Scaling: "Find prometheus host config overrides" runs `delegate_to: localhost` **per host**, explicitly
@@ -700,10 +700,10 @@ volume list is unchanged.
   - The docker daemon on zun-compute hosts is opened on TCP 2375 **without TLS or auth** by bootstrap-servers when
     `docker_configure_for_zun` is set (`ansible/group_vars/all.yml:126-127`; ansible-collection-kolla
     `roles/docker/templates/docker_systemd_service.j2:13`).
-  - **Changed in 2024.1:** `docker_zun_config` is now `{}` (`all.yml:128`), so bootstrap-servers no longer merges an
+  - **Since 2024.1:** `docker_zun_config` is now `{}` (`all.yml:128`), so bootstrap-servers no longer merges an
     etcd `cluster-store` host list into `/etc/docker/daemon.json` on zun-compute hosts (ansible-collection-kolla
     `roles/docker/tasks/config.yml:35-37`).
-  - New in 2024.1: the Ceph files for zun-compute are now `<zun_ceph_cluster>.conf` and `<zun_ceph_cluster>.<keyring>`
+  - Since 2024.1: the Ceph files for zun-compute are now `<zun_ceph_cluster>.conf` and `<zun_ceph_cluster>.<keyring>`
     (`zun_ceph_cluster: "ceph"`, `defaults/main.yml:251`; `tasks/external_ceph.yml`).
 - Handlers: check-containers notifies `"<svc> container changed"`, and handlers `listen` on that as well as being named
   "Restart <svc> container" (`tasks/check-containers.yml:14-18`; `handlers/main.yml:40-76`). On a zun-cni-daemon
@@ -718,7 +718,7 @@ volume list is unchanged.
 - The container is privileged with `cap_add: NET_ADMIN`, `/run` (`:shared` with Docker) and `/usr/lib/docker`
   (`:16-19,50-59`). `kuryr.spec` is placed into `/usr/lib/docker/plugins/kuryr/` (`templates/kuryr.json.j2:10-15`).
 - Config is per-host: `kuryr_uri` uses its own api IP (`templates/kuryr.conf.j2:2`, `defaults/main.yml:95`), and
-  kuryr.conf has no rabbit, memcached or DB (`templates/kuryr.conf.j2:1-29`). **Changed in 2024.1:** `capability_scope`
+  kuryr.conf has no rabbit, memcached or DB (`templates/kuryr.conf.j2:1-29`). **Since 2024.1:** `capability_scope`
   is now `local` instead of `global` (`kuryr.conf.j2:6`), so kuryr.conf changes, and kuryr restarts, on every compute at
   the first 2024.1 run. **NOT AVAILABLE:** what the scope change means for existing Docker networks (kuryr-libnetwork
   and Docker code are not in the sources).
@@ -730,7 +730,7 @@ volume list is unchanged.
 
 - Play: `site.yml:869-883` still uses **`serial: '{{ serial|default("0") }}'`** (`:876`), not `kolla_serial`.
   `ANSIBLE_SERIAL` is therefore ignored for cyborg on reconfigure and upgrade. This **oddity** is still present in
-  2024.1.
+  2024.2.
 - `cyborg-agent` runs on compute and is privileged (`ansible/roles/cyborg/defaults/main.yml:25-33`).
 - `cyborg.conf` is rendered for all services (`tasks/config.yml:57-72`). It contains DB connection credentials
   (`templates/cyborg.conf.j2:12-13`), placement service credentials (`:34-44`), nova service credentials (`:46-56`),
@@ -739,8 +739,8 @@ volume list is unchanged.
 - **Bugs and oddities:**
   - `cyborg_services` has **no `haproxy` key** (`defaults/main.yml:2-27`), so `loadbalancer.yml` configures nothing, yet
     the keystone endpoints are built for port 6666 (`all.yml:389`) behind an FQDN.
-  - **New in 2024.1:** the endpoints are `cyborg_internal_fqdn | kolla_url(...)` and
-    `cyborg_external_fqdn | kolla_url(...)` (`defaults/main.yml:147-148`), but **no file of the 2024.1 tree defines
+  - **Since 2024.1:** the endpoints are `cyborg_internal_fqdn | kolla_url(...)` and
+    `cyborg_external_fqdn | kolla_url(...)` (`defaults/main.yml:147-148`), but **no file of the 2024.2 tree defines
     `cyborg_internal_fqdn` or `cyborg_external_fqdn`** (a grep of the whole kolla-ansible tree finds only these two
     uses; `group_vars/all.yml` defines `<svc>_internal_fqdn` for other services, for example `manila_internal_fqdn` at
     `:461`). They are used by keystone registration (`tasks/register.yml`, `defaults/main.yml:169-175`). **NOT
@@ -750,21 +750,21 @@ volume list is unchanged.
 
 ### 5.10 skydive (agent)
 
-**Still does not exist in 2024.1.** `ansible/roles/` has no `skydive` role, `site.yml` has no skydive play, and
+**Still does not exist in 2024.2.** `ansible/roles/` has no `skydive` role, `site.yml` has no skydive play, and
 `inventory/multinode` has no `skydive-agent` or `skydive-analyzer` group (a grep for `skydive` in `ansible/` finds
 nothing).
 
 ### 5.11 monasca (agents)
 
-**No longer anything in 2024.1.** The 2023.1 leftovers are gone too: `ansible/roles/monasca` (with its
+**No longer anything in 2024.2.** The 2023.1 leftovers are gone too: `ansible/roles/monasca` (with its
 `tasks/cleanup.yml`), `ansible/monasca_cleanup.yml` and the `monasca_cleanup` command of `tools/kolla-ansible` do not
 exist, the `monasca-agent*` groups are gone from `inventory/multinode`, and a grep for `monasca` in `ansible/` and
 `tools/kolla-ansible` finds nothing. Containers that an older release left behind are therefore not cleaned up by any
-2024.1 playbook.
+2024.2 playbook.
 
 ### 5.12 chrony
 
-**Still does not exist in 2024.1** (see [Chrony](../../components/chrony.md)): `ansible/roles/` has no `chrony` role,
+**Still does not exist in 2024.2** (see [Chrony](../../components/chrony.md)): `ansible/roles/` has no `chrony` role,
 `site.yml` has no chrony play, and `inventory/multinode` has no `chrony` or `chrony-server` group. There is no chrony
 container or `chrony.conf` to restart or reconfigure on computes. Time sync is left to the host;
 `kolla-ansible prechecks` checks it (`ansible/roles/prechecks/tasks/timesync_checks.yml`, see the Chrony page). **NOT
@@ -772,7 +772,7 @@ AVAILABLE:** which time source the hosts use.
 
 ### 5.13 nova-hyperv
 
-**Still does not exist in 2024.1**: `ansible/roles/` has no `nova-hyperv` role, `site.yml` has no hyperv play, and
+**Still does not exist in 2024.2**: `ansible/roles/` has no `nova-hyperv` role, `site.yml` has no hyperv play, and
 `inventory/multinode` has no `hyperv` group (a grep for `hyperv` in `ansible/` finds only `hypervisor_inspector` and a
 comment, `ansible/roles/ceilometer/templates/ceilometer.conf.j2:9`, `ansible/roles/nova-cell/tasks/deploy.yml:21`).
 
@@ -810,14 +810,14 @@ through `kolla_toolbox openvswitch_db` (`ansible/roles/ovn-controller/tasks/setu
 Memcached loops (`groups['memcached']`) appear in: aodh, barbican, blazar, **ceilometer**, cinder, cloudkitty,
 **cyborg**, designate, glance, gnocchi, heat (×2), horizon, ironic (×2), keystone (×2), magnum, manila (×4), masakari
 (api/engine only), mistral, **neutron**, nova (×2), octavia (×2), placement (×2), swift (×2), tacker, venus, watcher,
-**zun (×2)** (27 roles in 2024.1; the 2023.1 freezer, murano, sahara, senlin, solum and vitrage roles no longer exist).
+**zun (×2)** (27 roles in 2024.2; the 2023.1 freezer, murano, sahara, senlin, solum and vitrage roles no longer exist).
 
 Other group loops:
 - certificates `tls-backend` and `compute`; designate `designate-backend-bind9`/`designate-worker`; opensearch
   `opensearch`; haproxy-config backends (`groups[host_group]`); loadbalancer (keepalived) `loadbalancer`; **new in
-  2024.1:** letsencrypt `loadbalancer` (`letsencrypt/templates/crontab.j2:4,7`, `letsencrypt-lego-run.sh.j2:6,9`);
+  2024.2:** letsencrypt `loadbalancer` (`letsencrypt/templates/crontab.j2:4,7`, `letsencrypt-lego-run.sh.j2:6,9`);
   keystone fernet-push `keystone`; galera `mariadb` (per shard group); hacluster corosync `hacluster`
-  (`hacluster/templates/hacluster_corosync.conf.j2:13`); octavia `octavia-health-manager` and, **new in 2024.1,
+  (`hacluster/templates/hacluster_corosync.conf.j2:13`); octavia `octavia-health-manager` and, **since 2024.1,
   `redis`** (`octavia.conf.j2:82,180`); prometheus.yml (13 groups, including `prometheus-node-exporter`,
   `prometheus-cadvisor`, `prometheus-libvirt-exporter` and now `loadbalancer`); prometheus-alertmanager; rabbitmq;
   **telegraf** `influxdb`.
@@ -828,7 +828,7 @@ Other group loops:
 - Host lists defined as **variables** rather than template loops: `rpc_transport_url`/`notify_transport_url`
   (`all.yml:254,264`), `nova_cell_rpc/notify_transport_url` (`ansible/roles/nova-cell/defaults/main.yml:206-207`, groups
   default to `om_rpc_group` at `:191,200`), `ovn_nb/sb_connection` (`all.yml:648-649`), and `redis_connection_string`
-  (`all.yml:1012`). **Changed in 2024.1:** `docker_zun_config` no longer holds an etcd list (`all.yml:128`).
+  (`all.yml:1012`). **Since 2024.1:** `docker_zun_config` no longer holds an etcd list (`all.yml:128`).
 
 ### 6.2 Config files on COMPUTE hosts that embed per-cluster host lists
 
@@ -841,10 +841,10 @@ Other group loops:
 | `ceilometer-compute/ceilometer.conf`, `ceilometer-ipmi/ceilometer.conf` | ceilometer_compute, ceilometer_ipmi | rabbit rpc and notify, **memcached** | `ceilometer.conf.j2:6,36,69` |
 | `zun-compute/zun.conf`, `zun-cni-daemon/zun.conf` | zun_compute, zun_cni_daemon | rabbit rpc, **memcached ×2** | `zun.conf.j2:10,46,69` |
 | `cyborg-agent/cyborg.conf` | cyborg_agent | rabbit rpc and notify, **memcached** | `cyborg.conf.j2:6,21,64` |
-| `skydive-agent/skydive.conf` | – | **no skydive in 2024.1** (5.10) | – |
+| `skydive-agent/skydive.conf` | – | **no skydive in 2024.2** (5.10) | – |
 | `telegraf/telegraf.conf` | telegraf | influxdb hosts | `telegraf.conf.j2:14-24` |
-| `/etc/docker/daemon.json` (zun-compute, bootstrap-servers only) | – | **no longer any host list in 2024.1** (`docker_zun_config: {}`, `all.yml:128`) | ansible-collection-kolla `roles/docker/tasks/config.yml:35-37` |
-| Windows `nova.conf` and `neutron_hyperv_agent.conf` (hyperv group) | – | **no nova-hyperv in 2024.1** (5.13) | – |
+| `/etc/docker/daemon.json` (zun-compute, bootstrap-servers only) | – | **no longer any host list in 2024.2** (`docker_zun_config: {}`, `all.yml:128`) | ansible-collection-kolla `roles/docker/tasks/config.yml:35-37` |
+| Windows `nova.conf` and `neutron_hyperv_agent.conf` (hyperv group) | – | **no nova-hyperv in 2024.2** (5.13) | – |
 
 Compute-side files with **no** cluster lists (per-host only): iscsid and tgtd config.json, multipath.conf,
 collectd.conf, node-exporter, cadvisor and libvirt-exporter config.json, masakari-monitors.conf, the
@@ -857,7 +857,7 @@ controllers), then running deploy or reconfigure across the fleet:
 - re-templates the files above on **every compute**;
 - fires `recreate_or_restart_container` for ceilometer_compute, ceilometer_ipmi, zun_compute, zun_cni_daemon,
   cyborg_agent, the neutron agents, nova_compute (cross-ref) and others;
-- runs those restarts in the same handler step on all notified hosts of the batch (ansible-core 2.16.20
+- runs those restarts in the same handler step on all notified hosts of the batch (ansible-core 2.17.14
   `lib/ansible/plugins/strategy/__init__.py:951-962`, `lib/ansible/plugins/strategy/linear.py:87-88,126-195`); with the
   default `kolla_serial=0` the batch is every host (`lib/ansible/executor/playbook_executor.py:298-300`). **NOT
   AVAILABLE:** whether this causes a fleet-wide reconnect storm on RabbitMQ.
@@ -874,7 +874,7 @@ Conversely, **adding a compute** changes non-compute configs: prometheus.yml (pr
 
 ## 7. Consolidated bugs and oddities
 
-Status against 2024.1 in each item.
+Status against 2024.2 in each item.
 
 1. Swift `stop.yml:23-31`: account-auditor guard checks `swift_object_auditor`. Still present.
 2. Swift precheck checks rsync port 873, but rsyncd uses 10873 (`swift/tasks/precheck.yml:87-96` vs `all.yml:737`).
@@ -887,19 +887,19 @@ Status against 2024.1 in each item.
 5. Octavia: `heartbeat_key = insecure` is still hard-coded (`octavia.conf.j2:81`). The amp network, secgroup and flavor
    are filled in by default from the resources that `octavia_auto_configure` creates, and stay unset with no precheck
    only when it is off (`octavia.conf.j2:91-108`, `all.yml:1400`). The HM precheck still uses `api_interface_address`
-   (`precheck.yml:30-39`). The CA private key is still copied to 3 services (`config.yml:107-152`). **New in 2024.1:**
+   (`precheck.yml:30-39`). The CA private key is still copied to 3 services (`config.yml:107-152`). **Since 2024.1:**
    the jobboard is on by default with the amphora provider but needs Redis, which is off by default, so `prechecks`
    fails with the defaults (`all.yml:951,959`; `octavia/tasks/precheck.yml:68-74`).
 6. Manila: policy copy still has no `become` (`manila/tasks/config.yml:91-100`). Service-instance password still
    defaults to `manila` (`defaults/main.yml:209`). Neutron host_in_groups for manila-share are still asymmetric (OVS:
-   generic only, `neutron/defaults/main.yml:36`; LB: any backend, `:60`). **New in 2024.1:** the CephFS config moved to
+   generic only, `neutron/defaults/main.yml:36`; LB: any backend, `:60`). **Since 2024.1:** the CephFS config moved to
    a `ceph/` sub-directory with per-cluster files (`manila/tasks/external_ceph.yml:2-40`), which changes the copied
    config on the first run.
 7. Masakari: policy-file dest still uses a dict `item` (`masakari/tasks/config.yml:34`). A hostmonitor exists (5.6,
    5.15); there is still no processmonitor. instancemonitor uses qemu+tcp and receives the SASL `auth.conf` when SASL is
    on (`masakari/tasks/config.yml:125-140`; `masakari-monitors.conf.j2:18`; `nova-cell/defaults/main.yml:569`).
 8. Cyborg: the play still uses `serial` instead of `kolla_serial` (`site.yml:876`). There is still no haproxy entry
-   (`cyborg/defaults/main.yml:2-41`). **New in 2024.1:** the endpoints use
+   (`cyborg/defaults/main.yml:2-41`). **Since 2024.1:** the endpoints use
    `cyborg_internal_fqdn`/`cyborg_external_fqdn`, which nothing defines (`defaults/main.yml:161-162`). DB credentials
    (and placement and nova credentials) are on compute.
 9. Telegraf: `item.value.enabled` in a `with_fileglob` loop (`telegraf/tasks/config.yml:42-54`). Still present.
@@ -910,14 +910,14 @@ Status against 2024.1 in each item.
     on `tgtd_interface_address` (`iscsi/tasks/precheck.yml:18-28`). Both still present.
 12. multipathd has no meta and no dimensions (`multipathd/defaults/main.yml:2-10`); config overrides are first-found
     (`multipathd/tasks/config.yml:22-36`). Still as in 2023.1.
-13. nova-hyperv: **does not apply**, the role does not exist in 2024.1 (5.13).
+13. nova-hyperv: **does not apply**, the role does not exist in 2024.2 (5.13).
 14. Security spread onto compute: DB credentials (zun `zun.conf.j2:21-22`, cyborg `cyborg.conf.j2:12-13`);
     unauthenticated docker TCP 2375 for zun (`all.yml:127`); cadvisor with rw `/var/run` (docker.sock)
     (`prometheus/defaults/main.yml:421`); the shared Pacemaker `authkey` on every compute when masakari is enabled
-    (`hacluster/tasks/config.yml:69-82`). No skydive or chrony in 2024.1.
+    (`hacluster/tasks/config.yml:69-82`). No skydive or chrony in 2024.2.
 15. Barbican and other bootstraps (octavia, manila, ceilometer, masakari, zun, cyborg) re-run their DB sync container on
     every deploy/reconfigure (bootstrap containers are auto-removed, `kolla_container.py:314`). Still present.
-16. New in 2024.1: kuryr's `capability_scope` changed from `global` to `local` (`kuryr/templates/kuryr.conf.j2:6`), so
+16. Since 2024.1: kuryr's `capability_scope` changed from `global` to `local` (`kuryr/templates/kuryr.conf.j2:6`), so
     every kuryr container restarts on the first 2024.1 run; the effect on existing networks is NOT AVAILABLE.
 
 ## 8. NOT AVAILABLE list
@@ -940,11 +940,11 @@ Status against 2024.1 in each item.
   other names (2.3).
 - NOT AVAILABLE: whether and how fast masakari-hostmonitor detects a failed compute, and what a
   `hacluster_pacemaker_remote` restart or a removed compute does to the Pacemaker cluster (5.6, 5.15).
-- NOT AVAILABLE (new in 2024.1): what Octavia does when the jobboard Redis is unreachable or a Redis host is replaced
+- NOT AVAILABLE (since 2024.1): what Octavia does when the jobboard Redis is unreachable or a Redis host is replaced
   (2.5, 2.6).
-- NOT AVAILABLE (new in 2024.1): whether cyborg registration fails because `cyborg_internal_fqdn`/`cyborg_external_fqdn`
+- NOT AVAILABLE (since 2024.1): whether cyborg registration fails because `cyborg_internal_fqdn`/`cyborg_external_fqdn`
   are undefined (5.9).
-- NOT AVAILABLE (new in 2024.1): what kuryr's `capability_scope = local` means for existing Docker networks (5.8).
+- NOT AVAILABLE (since 2024.1): what kuryr's `capability_scope = local` means for existing Docker networks (5.8).
 
 ## Related
 

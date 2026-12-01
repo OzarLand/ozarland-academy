@@ -1,6 +1,6 @@
 ---
 title: Glance
-description: Where the 2024.1 study covers Glance (role glance), from the file-backend outage risk and the per-cluster Ceph layout to the backend switch and open points.
+description: Where the 2024.2 study covers Glance (role glance), from the file-backend outage risk and the per-cluster Ceph layout to the backend switch and open points.
 tags: [glance, reconfigure, one-shot, inventory, risk, dependencies, bugs, unknowns]
 ---
 
@@ -16,7 +16,7 @@ then a full Image API outage ([R20](../risk/risk-register.md#r20)). The lists be
 operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open; the service
 card follows them.
 
-## What changed in 2024.1
+## What since 2024.1
 
 - **External Ceph: one sub-directory and one file per cluster** [CODE]. The `rbd` store is no longer an entry of
   `glance_backends`: it is a list of its own, `glance_ceph_backends`, whose default has one entry, name `rbd`, type
@@ -76,7 +76,7 @@ card follows them.
   HAProxy entries carry `external_fqdn` (`roles/glance/defaults/main.yml:25-36`).
 - **Image side** [CODE]: the glance-api image adds `lsscsi` (kolla `docker/glance/glance-api/Dockerfile.j2:10-23`); the
   start script is unchanged (kolla `docker/glance/glance-api/extend_start.sh:1-27`).
-- **Still holds in 2024.1** [CODE]: the two handlers, in the same order, with the module renamed `kolla_container`
+- **Still holds in 2024.2** [CODE]: the two handlers, in the same order, with the module renamed `kolla_container`
   (`roles/glance/handlers/main.yml:2-34`); the upgrade task files differ from 2023.1 only by that rename; the play still
   takes `serial` from `kolla_serial`, default `0` (`site.yml:548`), and now also sets `max_fail_percentage`, default 100
   (`site.yml:549-552`), which never stops the play early ([Controlled batches
@@ -133,25 +133,25 @@ card follows them.
   60 s (`docker_graceful_timeout`, `group_vars/all.yml:142`; [R24](../risk/risk-register.md#r24)).
 - **First run after the upgrade from 2023.1** [CODE]: expect `glance_api` to restart for the quorum-queue option and
   the new `[cors]` section of `glance-api.conf`, and on a Ceph cloud for the new `config.json` and `ceph/` files
-  ([What changed in 2024.1](#what-changed-in-20241), [F17](../reference/findings.md#f17)). A container that no 2024.1
+  ([What since 2024.1](#what-changed-in-20241), [F17](../reference/findings.md#f17)). A container that no 2024.2
   run
   has recreated or restarted yet is also flagged by the changed systemd unit text ([F16](../reference/findings.md#f16)).
 - [R20](../risk/risk-register.md#r20), precautions for a Glance reconfigure or deploy: avoid during image-heavy
   operations.
 - [R21](../risk/risk-register.md#r21), precautions for enabling Swift (or `glance_backend_ceph`, or now
   `glance_backend_s3`) on a running cloud: set `glance_backend_*` explicitly before enabling Swift. Still holds in
-  2024.1 [CODE]: `glance_backend_swift` follows `enable_swift`, and `glance_backend_file` is true only when none of
+  2024.2 [CODE]: `glance_backend_swift` follows `enable_swift`, and `glance_backend_file` is true only when none of
   ceph, s3, swift and vmware is (`group_vars/all.yml:1120`, `group_vars/all.yml:1125`).
 - [R22](../risk/risk-register.md#r22), precautions for an inventory reordering, after which glance moves (file backend):
   treat inventory order as configuration; never reorder casually. Still holds: `glance_api_hosts` is then the first
   host of `glance-api` (`group_vars/all.yml:1130`) [CODE].
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:
   enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to privileged with `/dev`, so glance-api is
-  recreated. In 2024.1 `cinder_backend_ceph` (with Cinder enabled) still makes glance-api privileged, without `/dev`
+  recreated. In 2024.2 `cinder_backend_ceph` (with Cinder enabled) still makes glance-api privileged, without `/dev`
   (`roles/glance/defaults/main.yml:10`, `roles/glance/defaults/main.yml:202-203`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.1 the stop goes through the container's systemd
+- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:32`), with `docker_graceful_timeout` 60 s (`group_vars/all.yml:142`,
   `group_vars/all.yml:154`) ([F3](../reference/findings.md#f3)). Precautions: drain long operations before restarts;
@@ -169,7 +169,7 @@ card follows them.
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `glance`: global
   `log_bin_trust_function_creators` toggle on every deploy/reconfigure; file backend = single host; backend switches
-  silently when Swift/Ceph is enabled. Status: all three still hold in 2024.1 [CODE]
+  silently when Swift/Ceph is enabled. Status: all three still hold in 2024.2 [CODE]
   (`roles/glance/tasks/bootstrap_service.yml:2-17`, `roles/glance/tasks/bootstrap_service.yml:39-54`;
   `group_vars/all.yml:1130`; `group_vars/all.yml:1120`, `roles/glance/defaults/main.yml:247`), and S3 is one more flag
   that turns the file store off.
@@ -191,7 +191,7 @@ card follows them.
   `docker/glance/glance-api/extend_start.sh:5-9`; `bootstrap_glance` runs once, on `glance_api_hosts[0]`,
   `roles/glance/tasks/bootstrap_service.yml:19-37`).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
-  finding that still does not hold in 2024.1. The role handlers pass `docker_common_options`
+  finding that still does not hold in 2024.2. The role handlers pass `docker_common_options`
   (`roles/glance/handlers/main.yml:7-9`), which carries `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and
   `client_timeout` (120 s) (`group_vars/all.yml:108`, `group_vars/all.yml:142`, `group_vars/all.yml:145-156`), and the
   container's systemd unit stops it with `<engine> stop <name> -t <graceful_timeout>`
@@ -203,9 +203,9 @@ card follows them.
   creation/grants and the DB-sync bootstrap containers of most services [CODE].
 - [fact sheet C §1.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#18-operational-notes),
   "Operational notes", seven items: backend switch via unrelated flags; inventory order matters; restart impact; rolling
-  upgrade; the image cache is never pruned (no task or image of 2024.1 runs a glance cache pruner or cleaner: no match
+  upgrade; the image cache is never pruned (no task or image of 2024.2 runs a glance cache pruner or cleaner: no match
   under `roles/glance/` or kolla `docker/glance/`); the sanity check (if enabled) creates and deletes an image on every
-  deploy/reconfigure; Glance does not touch compute hosts. The sanity check still does not exist in 2024.1: the role has
+  deploy/reconfigure; Glance does not touch compute hosts. The sanity check still does not exist in 2024.2: the role has
   no `check.yml`, `tasks/deploy.yml` has no check step (`roles/glance/tasks/deploy.yml:1-15`), and
   `kolla_enable_sanity_glance` is not defined in `group_vars/all.yml` [CODE].
 - **Upgrade paths** [CODE]: `upgrade.yml` runs `rolling_upgrade.yml` when `glance_enable_rolling_upgrade` (default
@@ -260,7 +260,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
   `log_bin_trust_function_creators`
 - [Swift](swift.md) — enabling Swift changes Glance's default backend
 - [Cinder](cinder.md) — enabling its iSCSI/LVM or Ceph backend flips glance-api to privileged, so glance-api is
-  recreated; Cinder has the same per-cluster Ceph layout in 2024.1
+  recreated; Cinder has the same per-cluster Ceph layout in 2024.2
 - [Nova](nova.md) — Nova needs Glance for image-backed boots
 - [RabbitMQ](rabbitmq.md) — the quorum-queue default that changes `glance-api.conf`
   ([F17](../reference/findings.md#f17))

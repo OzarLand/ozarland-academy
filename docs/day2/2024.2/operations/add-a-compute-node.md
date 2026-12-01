@@ -1,6 +1,6 @@
 ---
 title: Add a compute node
-description: The three limited commands that add a compute in 2024.1, what deploy --limit touches on the new host and on the others, and the /etc/hosts caveat.
+description: The three limited commands that add a compute in 2024.2, what deploy --limit touches on the new host and on the others, and the /etc/hosts caveat.
 tags: [nova, neutron, bootstrap-servers, pull, deploy, limit, facts, scaling]
 ---
 
@@ -32,26 +32,26 @@ Details in [§2](#2-add-a-compute-node).
 
 - `bootstrap-servers` runs `ansible/kolla-host.yml` (`kolla_ansible/cli/commands.py:148-159`): facts first, then the
   `openstack.kolla.baremetal` role of ansible-collection-kolla on the `baremetal` hosts of the limit
-  (`kolla-host.yml:2-14`). **Changed in 2024.1:** the container engine it installs is no longer always Docker. The role
+  (`kolla-host.yml:2-14`). **Since 2024.1:** the container engine it installs is no longer always Docker. The role
   imports `openstack.kolla.{{ container_engine }}` and then `openstack.kolla.{{ container_engine }}_sdk` (collection
   `roles/baremetal/tasks/install.yml:37-38`, `roles/baremetal/tasks/post-install.yml:6-7`), with `container_engine`
   taken from `kolla_container_engine`, `docker` by default (collection `roles/baremetal/defaults/main.yml:37`;
   kolla-ansible `group_vars/all.yml:94`). So the new compute gets the `docker` and `docker_sdk` roles, or, with
-  `kolla_container_engine: podman`, the `podman` and `podman_sdk` roles, which are new in the 2024.1 collection.
+  `kolla_container_engine: podman`, the `podman` and `podman_sdk` roles, which are new in the 2024.2 collection.
   Use the engine of the rest of the deployment: every `kolla_container` task of `deploy` passes the same variable
   (`group_vars/all.yml:145-156`, key at `:153`).
 - Facts for **all** hosts are still gathered, sequentially from `compute501` (`gather-facts.yml:34-62`; loop items
-  run one after another, ansible-core 2.16.20 `lib/ansible/executor/task_executor.py:287-335`). Enable fact caching for
-  large inventories: with cached facts the delegated `setup` is skipped (`gather-facts.yml:60-61`). New in 2024.1, both
+  run one after another, ansible-core 2.17.14 `lib/ansible/executor/task_executor.py:287-335`). Enable fact caching for
+  large inventories: with cached facts the delegated `setup` is skipped (`gather-facts.yml:60-61`). Since 2024.1, both
   fact plays and the `baremetal` play set `max_fail_percentage`, 100 unless you set it (`gather-facts.yml:7-10, :36-39`,
   `kolla-host.yml:8-11`): with the default, nothing changes for a single new host.
 - Discovery runs from the first compute of the batch, delegated to `nova-conductor[0]`
   (`roles/nova-cell/tasks/deploy.yml:19-37`, `roles/nova-cell/tasks/wait_discover_computes.yml:42-43, :87-90`,
   `roles/nova-cell/tasks/discover_computes.yml:21`). That host is outside the limit, but `delegate_to` works: Ansible
-  looks the delegated host up in the whole inventory [CODE ansible-core 2.16.20 `lib/ansible/vars/manager.py:529-537`,
+  looks the delegated host up in the whole inventory [CODE ansible-core 2.17.14 `lib/ansible/vars/manager.py:529-537`,
   `lib/ansible/inventory/manager.py:196-197`].
 - `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited). Still holds
-  in 2024.1: the file is written by the `openstack.kolla.etc_hosts` role, imported first by `openstack.kolla.baremetal`
+  in 2024.2: the file is written by the `openstack.kolla.etc_hosts` role, imported first by `openstack.kolla.baremetal`
   and run on the play hosts only (collection `roles/baremetal/tasks/main.yml:2-3`, `roles/etc_hosts/tasks/main.yml:2-4`,
   `roles/etc_hosts/tasks/etc-hosts.yml:25-37`; `kolla-host.yml:4-14`). Live migration with `libvirt_tls`
   (hostname-based) and RabbitMQ name resolution may need a full `bootstrap-servers` run later ([fact sheet E
@@ -71,19 +71,19 @@ task files:
   2023.1 ([Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). The number of
   task results is [NOT AVAILABLE].
-- **New in 2024.1, `hostnqn`:** the nova-cell config step writes `/etc/kolla/nova-compute/hostnqn` on the compute,
+- **Since 2024.1, `hostnqn`:** the nova-cell config step writes `/etc/kolla/nova-compute/hostnqn` on the compute,
   `nqn.2014-08.org.nvmexpress:uuid:` followed by a UUID computed from `ansible_facts.hostname`, and notifies the
   nova-compute restart (`roles/nova-cell/tasks/config.yml:186-197`, `roles/nova-cell/templates/hostnqn.j2:1`).
   `kolla_set_configs` copies it to `/etc/nvme/hostnqn` in the `nova_compute` container
   (`roles/nova-cell/templates/nova-compute.json.j2:59-64`). The UUID is a name-based `uuid5` of the hostname
-  [CODE ansible-core 2.16.20 `lib/ansible/plugins/filter/core.py:314-322`], so it depends only on the hostname: a new
+  [CODE ansible-core 2.17.14 `lib/ansible/plugins/filter/core.py:314-322`], so it depends only on the hostname: a new
   compute that reuses a former host's hostname gets the same NQN. 2023.1 wrote no such file (no `hostnqn` in its
   `ansible/` tree). Whether a storage backend uses it is [NOT AVAILABLE].
 - **Order on the new host:** `nova.yml` is imported before the `openvswitch` and `neutron` plays
   (`site.yml:609, :611-624, :671-693`). So on compute004 the `nova_compute` container is started, and its registration
   awaited, before `openvswitch_db`, `openvswitch_vswitchd` and `neutron_openvswitch_agent` exist. The wait only looks
   for the compute service in `openstack compute service list` (`roles/nova-cell/tasks/wait_discover_computes.yml:8-43`).
-  Still holds in 2024.1. [NOT AVAILABLE] Whether instances can be scheduled on compute004 successfully before the
+  Still holds in 2024.2. [NOT AVAILABLE] Whether instances can be scheduled on compute004 successfully before the
   later plays finish ([Execution flow
   §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)).
 - **Elsewhere (via `delegate_to`):**
@@ -92,7 +92,7 @@ task files:
   - `nova-manage cell_v2 list_cells` (one-shot `nova_list_cells` container) and `discover_hosts` (through
     `kolla_container_engine exec -t nova_conductor`) on `control01` (`roles/nova-cell/tasks/discover_computes.yml:4-23`,
     `get_cell_settings.yml:2-21`; `nova-conductor` → `nova` → `control`, `inventory/multinode:99-100, :230-231`).
-    Changed in 2024.1: the `exec` gets `-t` (`discover_computes.yml:17`). A failure of this block stops every host of
+    Since 2024.1: the `exec` gets `-t` (`discover_computes.yml:17`). A failure of this block stops every host of
     the play (`any_errors_fatal: true`, `discover_computes.yml:23`);
   - `openstack compute service list` through `kolla_toolbox` on `control01`, retried up to 20 times every 10 s until
     the new compute's service is registered (`roles/nova-cell/tasks/wait_discover_computes.yml:8-43`).
@@ -135,7 +135,7 @@ task files:
 > **Outside this study.** The Academy has a page that shows these checks on a lab, with the commands and the expected
 > result of each: [Adding a compute node to a running Kolla-Ansible
 > deployment](../../../deploy/operations/adding-a-compute-node/), step 6, "Verify, then test with an instance". It is a
-> deployment pattern, status `draft`, written for 2026.1, not for 2024.1. It is a pointer, not evidence for 2024.1:
+> deployment pattern, status `draft`, written for 2026.1, not for 2024.2. It is a pointer, not evidence for 2024.2:
 > check the commands against your own release. The case of a host not mapped to a cell is explained in [No valid host
 > was found, although capacity exists](../../../runbooks/scheduling/no-valid-host-with-free-capacity/) (runbook,
 > 2026.1).
@@ -149,7 +149,7 @@ task files:
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) — work per
-  compute host, read from the task files: the `compare_container` items of a compute (10 in 2024.1, §2)
+  compute host, read from the task files: the `compare_container` items of a compute (10 in 2024.2, §2)
 - [Execution flow
   §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences) —
   compute node deployment: what one compute host experiences

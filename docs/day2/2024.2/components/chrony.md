@@ -1,31 +1,31 @@
 ---
 title: Chrony
-description: Chrony in 2024.1 - still no chrony role, play, group or image; host time sync is the operator's job and is only checked by the prechecks.
+description: Chrony in 2024.2 - still no chrony role, play, group or image; host time sync is the operator's job and is only checked by the prechecks.
 tags: [chrony, fluentd, cron, kolla-toolbox, tags, risk, dependencies, unknowns]
 ---
 
 # Chrony
 
-This page was the starting point for chrony, the `chrony` role of Ussuri. **2024.1 has no chrony role**, as 2023.1 had
+This page was the starting point for chrony, the `chrony` role of Ussuri. **2024.2 has no chrony role**, as 2023.1 had
 none [CODE]: `ansible/roles/` has no `chrony` directory (none of its 71 roles mentions chrony outside the prechecks),
 `site.yml` has no chrony play (its first service play is "Apply role common", `site.yml:88-103`), `inventory/multinode`
-has no `chrony` or `chrony-server` group, and kolla 2024.1 has no `docker/chrony` image. Kolla-Ansible does not deploy
+has no `chrony` or `chrony-server` group, and kolla 2024.2 has no `docker/chrony` image. Kolla-Ansible does not deploy
 a time service. Time sync is left to the host, and the only code that deals with it is a precheck ([Before and after a
 run](#before-and-after-a-run)), unchanged since 2023.1. The page keeps its sections so that links to it still resolve;
-each says what applies in 2024.1.
+each says what applies in 2024.2.
 
 ## Where to look
 
 ### Operate
 
-- **Scenario:** none for chrony in 2024.1. `common` changes are pushed with `-t common` ([Apply `common` changes
+- **Scenario:** none for chrony in 2024.2. `common` changes are pushed with `-t common` ([Apply `common` changes
   (fluentd, cron, kolla_toolbox) §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts)): the
   common play is tagged `common` only (`site.yml:100-101`).
 - **Command:** [Apply `common` changes (fluentd, cron, kolla_toolbox)
   §1.1](../operations/apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox):
   `kolla-ansible -i multinode -t common reconfigure`.
 - [Command quick lookup by tag](../operations/command-quick-lookup.md), row `-t chrony reconfigure`: no `chrony` role or
-  play in 2024.1; only the `always`-tagged plays run (fact gathering, `site.yml:2` and `gather-facts.yml:26`, `:62`;
+  play in 2024.2; only the `always`-tagged plays run (fact gathering, `site.yml:2` and `gather-facts.yml:26`, `:62`;
   host grouping, `site.yml:7-75`) [CODE].
 - Host time sync itself is checked by `kolla-ansible prechecks` (`kolla_ansible/cli/commands.py:89-100` sets
   `kolla_action=precheck`; the prechecks play runs on the group `kolla_action_precheck`, `site.yml:77-86`) [CODE].
@@ -51,12 +51,12 @@ each says what applies in 2024.1.
 ### Evidence
 
 - **Fact sheet:** [fact sheet A §4](../reference/factsheets/a-infra-lb-ovn.md#4-chrony-role) describes the Ussuri role.
-- **Code for 2024.1:** `roles/prechecks/tasks/timesync_checks.yml:1-47` (host NTP daemon and clock checks),
+- **Code for 2024.2:** `roles/prechecks/tasks/timesync_checks.yml:1-47` (host NTP daemon and clock checks),
   `roles/prechecks/tasks/main.yml:7-9` (where they run), `roles/prechecks/defaults/main.yml:5-6` (the switch). **Still
-  holds in 2024.1** [CODE]: `timesync_checks.yml` and `datetime_checks.yml` are identical to their 2023.1 versions.
+  holds in 2024.2** [CODE]: `timesync_checks.yml` and `datetime_checks.yml` are identical to their 2023.1 versions.
 - **Image side:** [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour): no chrony image in kolla
-  2024.1.
-- **Host side:** ansible-collection-kolla 2024.1 (`bootstrap-servers`) neither installs nor configures an NTP daemon
+  2024.2.
+- **Host side:** ansible-collection-kolla 2024.2 (`bootstrap-servers`) neither installs nor configures an NTP daemon
   (no `chrony`, `ntp` or `timesync` in its `roles/`; its package lists are `roles/packages/defaults/main.yml:10-30`),
   and does not remove the host `chrony` package ([R14](../risk/risk-register.md#r14)) [CODE].
 
@@ -84,11 +84,11 @@ each says what applies in 2024.1.
   [§4.8](../reference/factsheets/a-infra-lb-ovn.md#48-operationally-notable); [fact sheet D
   §5.12](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#512-chrony)): the VIP as internal time
   source, `ip_nonlocal_bind` on the chrony servers, the public pool default, a chrony restart stepping the clock. None
-  of them applies to 2024.1: there is no chrony container, configuration or VIP time source to restart or reconfigure.
+  of them applies to 2024.2: there is no chrony container, configuration or VIP time source to restart or reconfigure.
 - [NOT AVAILABLE] Which time source the hosts use, and how the operator configures it: the host NTP daemon is outside
   the Kolla-Ansible code. The precheck only proves that one of five daemons is active and that `timedatectl` reports a
   synchronised clock at precheck time; no deploy or reconfigure task checks it again.
-- [NOT AVAILABLE] What happens to a `chrony` container left on a host from an earlier release: no 2024.1 task stops,
+- [NOT AVAILABLE] What happens to a `chrony` container left on a host from an earlier release: no 2024.2 task stops,
   removes or checks it (no `chrony` reference in `ansible/` outside the precheck that looks at host services).
 - [R14](../risk/risk-register.md#r14): a `bootstrap-servers` re-run on a live host still removes host packages
   (`open-iscsi`, `libvirt*`, …), but `chrony` is not among them (ansible-collection-kolla
@@ -100,7 +100,7 @@ each says what applies in 2024.1.
 
 The rows of the card are explained in [How to read a service card](index.md#how-to-read-a-service-card).
 
-<!-- Service card removed: there is no chrony role in 2024.1. -->
+<!-- Service card removed: there is no chrony role in 2024.2. -->
 
 ## Related
 

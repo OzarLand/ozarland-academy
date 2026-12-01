@@ -1,6 +1,6 @@
 ---
 title: Nova
-description: Where the 2024.1 study covers Nova (roles nova and nova-cell), from the three reconfigure commands and the compute restart risk to dependencies and open points.
+description: Where the 2024.2 study covers Nova (roles nova and nova-cell), from the three reconfigure commands and the compute restart risk to dependencies and open points.
 tags: [nova, libvirt, reconfigure, loop-notify, serial, limit, one-shot, risk, dependencies, unknowns]
 ---
 
@@ -15,7 +15,7 @@ every compute (`nova.yml:103-147`; [Tags §3](../risk/tags.md#3-what-a-tag-reall
 below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to check around
 a run and what stays open; the two service cards follow them.
 
-## What changed in 2024.1
+## What since 2024.1
 
 - **Every Nova play gets `max_fail_percentage`, and one more play gets `any_errors_fatal`** [CODE]. Seven of the ten
   plays of `nova.yml` now set `max_fail_percentage` from `nova_max_fail_percentage` (API-level plays) or
@@ -59,7 +59,7 @@ a run and what stays open; the two service cards follow them.
   host first and named after `nova_ceph_cluster` (default `ceph`) (`roles/nova-cell/tasks/external_ceph.yml:1-129`,
   `roles/nova-cell/defaults/main.yml:536`); the nova role no longer registers an extra Keystone role
   (`roles/nova/tasks/register.yml:1-8`).
-- **Still holds in 2024.1** [CODE]: the handlers of both roles are the same, in the same order, with the module renamed
+- **Still holds in 2024.2** [CODE]: the handlers of both roles are the same, in the same order, with the module renamed
   `kolla_container` (`roles/nova/handlers/main.yml:1-54`, `roles/nova-cell/handlers/main.yml:1-168`); the deploy flows
   are unchanged (`roles/nova/tasks/deploy.yml:1-9`, `roles/nova-cell/tasks/deploy.yml:1-39`); every play still takes
   `serial` from `kolla_serial`, default `0` (e.g. `nova.yml:140`).
@@ -108,7 +108,7 @@ a run and what stays open; the two service cards follow them.
 - **Risks (`nova-cell`):** [R1](../risk/risk-register.md#r1)
 - **First 2024.1 run after 2023.1:** [F16](../reference/findings.md#f16) (changed systemd unit text) and
   [F17](../reference/findings.md#f17) (quorum queues on by default), see
-  [What changed in 2024.1](#what-changed-in-20241)
+  [What since 2024.1](#what-changed-in-20241)
 - **What the tag executes (`nova-bootstrap`, `nova-reload`, `nova-online-data-migrations` (with their `-api-`/`-cell-`
   variants) and `nova-refresh-scheduler-cell-cache`):** [Tags
   §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), one row each; use as narrower play tags: [Tags
@@ -170,7 +170,7 @@ a run and what stays open; the two service cards follow them.
   into every cell `nova.conf` (`roles/nova-cell/templates/nova.conf.j2:37`,
   `roles/nova-cell/templates/nova.conf.j2:184`)
   [CODE].
-- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.1 the stop goes through the container's systemd
+- [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd
   unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:32`), with `docker_graceful_timeout` 60 s (`group_vars/all.yml:142`)
   ([F3](../reference/findings.md#f3)). Precautions: drain long operations before restarts; raise
@@ -220,7 +220,7 @@ a run and what stays open; the two service cards follow them.
   `roles/nova/tasks/config.yml:58-73`; [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
-  holds in 2024.1 [CODE]. Both values reach the module through `docker_common_options` (`group_vars/all.yml:145-156`),
+  holds in 2024.2 [CODE]. Both values reach the module through `docker_common_options` (`group_vars/all.yml:145-156`),
   and the stop timeout is written into each container's systemd unit (`module_utils/kolla_systemd_worker.py:32`); for
   `nova_libvirt` this matters only if libvirtd has not exited by then.
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": `-t nova` starts 6 one-shot containers on `control01`
@@ -246,14 +246,14 @@ a run and what stays open; the two service cards follow them.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": Nova's bootstrap
   containers run with `KOLLA_UPGRADE` (schema sync, no online data migrations outside `upgrade`) [CODE], as in Q14
   above.
-- [F16](../reference/findings.md#f16), new in 2024.1: the first 2024.1 check of a Nova container whose unit 2023.1 wrote
+- [F16](../reference/findings.md#f16), since 2024.1: the first 2024.1 check of a Nova container whose unit 2023.1 wrote
   reports drift, and on a compute loop-notify then restarts `nova_compute`, `nova_libvirt` and `nova_ssh` together
   (`module_utils/kolla_systemd_worker.py:154-167`, `module_utils/kolla_container_worker.py:58-65`,
   `roles/nova-cell/tasks/check-containers.yml:2-19`) [CODE].
-- [F17](../reference/findings.md#f17), new in 2024.1: quorum queues on by default change every Nova `nova.conf` [CODE];
+- [F17](../reference/findings.md#f17), since 2024.1: quorum queues on by default change every Nova `nova.conf` [CODE];
   what oslo.messaging does with existing classic queues is [NOT AVAILABLE].
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `masakari`, which names
-  nova-libvirt: the Ussuri SASL mismatch does not hold in 2024.1, since with `libvirt_enable_sasl` (default `true`) the
+  nova-libvirt: the Ussuri SASL mismatch does not hold in 2024.2, since with `libvirt_enable_sasl` (default `true`) the
   instancemonitor gets an `auth.conf` with the libvirt SASL credentials (`roles/masakari/defaults/main.yml:182`,
   `roles/masakari/templates/masakari-instancemonitor.json.j2:9-15`). Its `connection_uri` is still hard-coded
   `qemu+tcp` (`roles/masakari/templates/masakari-monitors.conf.j2:18`), while with `libvirt_tls` libvirtd listens on

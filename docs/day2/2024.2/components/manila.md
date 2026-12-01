@@ -1,6 +1,6 @@
 ---
 title: Manila
-description: Where the 2024.1 study covers Manila (role manila), from its fact sheet and the new external Ceph layout to the neutron agents on manila-share hosts.
+description: Where the 2024.2 study covers Manila (role manila), from its fact sheet and the new external Ceph layout to the neutron agents on manila-share hosts.
 tags: [manila, neutron, one-shot, dependencies, bugs, unknowns]
 ---
 
@@ -45,7 +45,7 @@ selects the manila include of the loadbalancer play (`site.yml:218-222`) [CODE].
   check-containers, bootstrap (DB and DB user, then `bootstrap_manila`), flush (`roles/manila/tasks/deploy.yml:2-14`,
   `roles/manila/tasks/bootstrap.yml:2-38`). `upgrade` runs config, check-containers, `bootstrap_service.yml` and flush,
   without register or DB creation (`roles/manila/tasks/upgrade.yml:2-9`) [CODE].
-- **External Ceph: changed in 2024.1** [CODE]. With `enable_manila_backend_cephfs_native` or `_cephfs_nfs`, config
+- **External Ceph: since 2024.1** [CODE]. With `enable_manila_backend_cephfs_native` or `_cephfs_nfs`, config
   still includes `external_ceph.yml` on manila-share hosts (`roles/manila/tasks/config.yml:12-15`), but the file now
   follows the multi-cluster layout:
   1. The Ceph backends moved to their own list, `manila_ceph_backends`, each with a `cluster` (default `ceph`) and a
@@ -69,7 +69,7 @@ selects the manila include of the loadbalancer play (`site.yml:218-222`) [CODE].
      of the role removes the 2023.1 files `manila-share/ceph.conf` and `manila-share/ceph.client.manila.keyring` (no
      `state: absent` under `roles/manila/`); they stay in the config directory but are no longer listed in
      `config.json`.
-- **Other 2024.1 changes to the containers** [CODE]: `manila_share` and `manila_data` mount `/run` as
+- **Other 2024.2 changes to the containers** [CODE]: `manila_share` and `manila_data` mount `/run` as
   `/run:/run:shared` under Docker (2023.1 `/run/:/run/:shared`) and get `run_default_volumes_<engine>`, empty for
   Docker (`roles/manila/defaults/main.yml:39,48,162,186`, `group_vars/all.yml:168-175`); `/dev/shm` is mounted only with
   `om_enable_queue_manager` (default `false`, `group_vars/all.yml:275`). [NOT AVAILABLE] Whether the Docker engine
@@ -82,31 +82,31 @@ selects the manila include of the loadbalancer play (`site.yml:218-222`) [CODE].
   default inventory `manila-share` is a child of `network`, and the `openvswitch` children include `manila-share`
   (`inventory/multinode:105-108,319-320`); the OVS agent, `openvswitch_db` and `openvswitch_vswitchd` run on
   manila-share hosts only with the generic backend (`roles/neutron/defaults/main.yml:36`,
-  `roles/openvswitch/defaults/main.yml:11,27`) [CODE]. Still holds in 2024.1.
+  `roles/openvswitch/defaults/main.yml:11,27`) [CODE]. Still holds in 2024.2.
 - [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets): `-t neutron reconfigure` runs
   the neutron play on `neutron-server`, every agent group, every compute and `manila-share` (`site.yml:671-693`) [CODE].
 - [fact sheet D
   §4.6](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#46-operationally-notable): Kolla does
-  not create share types, the service image or networks (no such task in `roles/manila/tasks/` in 2024.1) [CODE].
+  not create share types, the service image or networks (no such task in `roles/manila/tasks/` in 2024.2) [CODE].
 
 ### Known limits and open points
 
 - [fact sheet D §4.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#43-task-flow): the
   Ussuri `fix_cephfs_owner.yml`, which mounted CephFS with `secret=<keyring secret>` on the command line, is still
-  absent in 2024.1: no task under `roles/manila/tasks/` mounts anything or passes `secret=` [CODE].
+  absent in 2024.2: no task under `roles/manila/tasks/` mounts anything or passes `secret=` [CODE].
 - [fact sheet D
   §4.6](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#46-operationally-notable),
-  "Operationally notable", three points, checked against 2024.1 [CODE]: Kolla does not create share types, the service
+  "Operationally notable", three points, checked against 2024.2 [CODE]: Kolla does not create share types, the service
   image or networks (still holds); the generic backend's service-instance credentials default to `manila`/`manila`
   (still holds, `roles/manila/defaults/main.yml:208-209`); endpoints use `kolla_internal_fqdn` and
-  `kolla_external_fqdn` directly: **changed in 2024.1**, they use `manila_internal_fqdn` and `manila_external_fqdn`
+  `kolla_external_fqdn` directly: **since 2024.1**, they use `manila_internal_fqdn` and `manila_external_fqdn`
   through the `kolla_url` filter (`roles/manila/defaults/main.yml:199-200`), which default to `kolla_internal_fqdn` and
   `kolla_external_fqdn` (`group_vars/all.yml:525-526`), and the public endpoint uses `manila_api_public_port`, the
   single external frontend port when `haproxy_single_external_frontend` is set (`group_vars/all.yml:529-531`).
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
   6: CephFS secret on the command line on every deploy; policy copy has no `become`; service-instance password defaults
-  to `manila`; neutron `host_in_groups` for manila-share are asymmetric (OVS: generic only; LB: any backend). In 2024.1
+  to `manila`; neutron `host_in_groups` for manila-share are asymmetric (OVS: generic only; LB: any backend). In 2024.2
   the CephFS point is still gone (see above); the other three still hold (`roles/manila/tasks/config.yml:91-100`,
   `roles/manila/defaults/main.yml:209`, `roles/neutron/defaults/main.yml:36,60`) [CODE].
 - [fact sheet D

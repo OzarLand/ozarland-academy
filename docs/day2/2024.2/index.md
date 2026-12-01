@@ -1,7 +1,7 @@
 ---
 template: home.html
 title: Kolla-Ansible Academy
-description: "Source-level study of Kolla-Ansible 18.x (OpenStack 2024.1, tag 2024.1-eom): what each tag really executes and what commands do to a running platform."
+description: "Source-level study of Kolla-Ansible 19.x (OpenStack 2024.2, tag 2024.2-eol): what each tag really executes and what commands do to a running platform."
 tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 ---
 
@@ -36,7 +36,7 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 
     ---
 
-    Risk and impact: the 30 rated risks (R25 does not apply to 2024.1), what a tag really executes, and why a small
+    Risk and impact: the 30 rated risks (R25 does not apply to 2024.2), what a tag really executes, and why a small
     change creates a large workload.
 
 - **[I want to understand how a run works](concepts/index.md)**
@@ -58,7 +58,7 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 Operator situations, from an incident to a failed VM deployment, are mapped to the pages to open first in [Start from a
 situation](start/find-it-fast.md#start-from-a-situation).
 
-## New in 2024.1
+## Since 2024.1
 
 What a cloud deployed by 2023.1 meets on its first 2024.1 run, each with the section that gives the evidence:
 
@@ -104,7 +104,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 <div data-portal-recent="8" markdown>
 
 Every change is in the
-[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/2024.1).
+[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/2024.2).
 
 </div>
 
@@ -123,7 +123,7 @@ impact, not that all do. The classes and the sections that support each one are 
 classes](start/conventions.md#operation-impact-classes):
 
 - `read-only` — the corpus says the command changes nothing.
-- `writes-config` — the command renders config and restarts no container; in 2024.1 it can pull the fluentd image.
+- `writes-config` — the command renders config and restarts no container; in 2024.2 it can pull the fluentd image.
 - `pulls-images` — the command downloads images; running containers do not change.
 - `restarts-on-drift` — the command can restart containers, only if drift is detected.
 - `recreates-containers` — the command recreates containers (stop, rm, create, start) when their image or parameters
@@ -142,23 +142,23 @@ linked section says, and the linked section is the reference.
 
 <img src="assets/images/S3-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds an open book, with a compass, route pins and a small lantern on the satchel and belt.">
 
-The portal is a source-level study of Kolla-Ansible `2024.1-eom` (`openstack/kolla-ansible`, tag `2024.1-eom`, commit
-`890396f`). All conclusions come from the 2024.1 implementation, not from older or newer releases ([Method and limits
+The portal is a source-level study of Kolla-Ansible `2024.2-eol` (`openstack/kolla-ansible`, tag `2024.2-eol`, commit
+`e3f40c8`). All conclusions come from the 2024.2 implementation, not from older or newer releases ([Method and limits
 of the study](reference/method-and-limits.md)).
 
 | Component | Version |
 |---|---|
-| OpenStack release | 2024.1 (`openstack_release: "2024.1"`, `group_vars/all.yml:798`) |
-| Kolla-Ansible | 18.x series, the 2024.1 series: tag `2024.1-eom`, commit `890396f` |
-| Kolla (images) | tag `2024.1-eom` of `openstack/kolla`, commit `ed7a36a` |
-| ansible-collection-kolla | tag `2024.1-eom`, commit `82a0f5c` (`requirements.yml` pins `stable/2024.1`, `requirements.yml:5`) |
-| Ansible | ansible-core 2.16.20 (`requirements.txt:14` accepts 2.15 to 2.16) |
+| OpenStack release | 2024.2 (`openstack_release: "2024.2"`, `group_vars/all.yml:798`) |
+| Kolla-Ansible | 19.x series, the 2024.2 series: tag `2024.2-eol`, commit `e3f40c8` |
+| Kolla (images) | tag `2024.2-eol` of `openstack/kolla`, commit `a77ec9d` |
+| ansible-collection-kolla | tag `2024.2-eol`, commit `73bc3fa` (`requirements.yml` pins `stable/2024.2`, `requirements.yml:5`) |
+| Ansible | ansible-core 2.17.14 (`requirements.txt:14` accepts 2.16 to 2.17) |
 
-- **Source code only.** The study rests only on reading source code: kolla-ansible `2024.1-eom`, the kolla image
-  repository `2024.1-eom`, ansible-collection-kolla `2024.1-eom` and the ansible-core 2.16.20 source. The only Ansible
+- **Source code only.** The study rests only on reading source code: kolla-ansible `2024.2-eol`, the kolla image
+  repository `2024.2-eol`, ansible-collection-kolla `2024.2-eol` and the ansible-core 2.17.14 source. The only Ansible
   output used is its `--list-tags`/`--list-tasks` parse of the playbooks, which runs nothing against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.
 - **No container or VM behaviour is used as evidence.** Every statement about data-plane or VM impact is
-  [NOT AVAILABLE]. The Podman paths new in 2024.1 were read in the code only, and ansible-core 2.15 was not read.
+  [NOT AVAILABLE]. The Podman paths since 2024.1 were read in the code only, and ansible-core 2.15 was not read.
 
 The other limits are in [Limits of this study](reference/method-and-limits.md#limits-of-this-study).
