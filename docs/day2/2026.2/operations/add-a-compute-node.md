@@ -91,6 +91,14 @@ task files:
   of the 2026.1 script check is gone in 2026.2. The current-version
   read runs only where a `nova_libvirt` container exists with another image, so not on compute004
   (`roles/nova-cell/tasks/version-check.yml:51-62`) ([F8](../reference/findings.md#f8)).
+- **Since 2026.2, availability zones and aggregates:** give the new compute its `nova_compute_availability_zone` or
+  `nova_compute_aggregates` in the inventory before the run. When any compute of the cell has an AZ, the nova-cell
+  play, `run_once` on the first conductor, resets the hosts of every AZ aggregate to what the inventory says, with
+  `purge_hosts: true` (`roles/nova-cell/tasks/aggregate.yml:23-51`); under `--limit` the map is still built from all
+  computes of the cell, from their `ansible_facts.nodename` (`roles/nova-cell/tasks/aggregate.yml:2-5`,
+  `kolla_ansible/nova_filters.py:138-152`), which `gather-facts.yml` collects for hosts outside the limit
+  (`gather-facts.yml:28-59`) [CODE reading]. A compute added to an aggregate by
+  hand is removed again at the next run ([F37](../reference/findings.md#f37), [R37](../risk/risk-register.md#r37)).
 - **Order on the new host, since 2025.1:** the `openvswitch` play now runs before `nova.yml`, and the `neutron`
   play after it (`site.yml:626-637`, `site.yml:682-683`, `site.yml:685-705`). So on compute004 `openvswitch_db` and
   `openvswitch_vswitchd` exist before `nova_compute` starts, and `neutron_openvswitch_agent` only after the nova plays,

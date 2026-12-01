@@ -302,7 +302,7 @@ marked [NOT AVAILABLE]:
 | 1 | Bootstrap nova API databases (`29-65`) | `nova-api` | deploy, reconfigure; upgrade → `bootstrap_upgrade` | `mysql_db` nova_api/cell0 (`run_once`); grants; `nova-api-bootstrap` config; `nova_api_bootstrap` one-shot container (`run_once`, `roles/nova/tasks/bootstrap_service.yml:2-21`); `map_cell0`, a cell0 `list_cells` and, only if the cell0 DB connection changed, `update_cell` for cell0; `nova_api_bootstrap` runs again only if `map_cell0` reported changed (`roles/nova/tasks/map_cell0.yml:2-85`) |
 | 2 | Bootstrap nova cell databases (`67-100`) | `nova-conductor` | deploy, reconfigure; upgrade | cell DB/user on the first conductor; RabbitMQ vhost/user; `nova_cell_bootstrap` one-shot (cell DB sync); `list_cells` → `create_cell` or `update_cell` (`roles/nova-cell/tasks/bootstrap.yml:2-49`, `roles/nova-cell/tasks/create_cells.yml:1-63`). **In 2026.2** `create_cell` runs every time and `update_cell` never ([F32](../reference/findings.md#f32), below) |
 | 3 | Apply role nova (`103-122`) | `nova-api`, `nova-scheduler`, `nova-super-conductor` | every action | register, config, check-containers, flush (`roles/nova/tasks/deploy.yml:1-12`) |
-| 4 | Apply role nova-cell (`125-147`) | `compute`, `nova-compute-ironic`, `nova-conductor`, consoles | every action | libvirt version checks (since 2025.1); **since 2026.1:** `cleanup.yml`, which stops and removes the `nova_compute_ironic_<N>` containers and config of a host that is no longer in `nova-compute-ironic-<N>` (`roles/nova-cell/tasks/cleanup.yml:2-26`); config-host, config (with the per-compute hypervisor list), check-containers, flush, **wait for compute registration + discover_hosts** (`roles/nova-cell/tasks/deploy.yml:1-50`, `roles/nova-cell/tasks/deploy.yml:9-11`) |
+| 4 | Apply role nova-cell (`125-147`) | `compute`, `nova-compute-ironic`, `nova-conductor`, consoles | every action | libvirt version checks (since 2025.1); **since 2026.1:** `cleanup.yml`, which stops and removes the `nova_compute_ironic_<N>` containers and config of a host that is no longer in `nova-compute-ironic-<N>` (`roles/nova-cell/tasks/cleanup.yml:2-26`); config-host, config (with the per-compute hypervisor list), check-containers, flush, **wait for compute registration + discover_hosts** (`roles/nova-cell/tasks/deploy.yml:1-50`, `roles/nova-cell/tasks/deploy.yml:9-11`); **since 2026.2:** then host aggregates and AZs from the inventory, with `purge_hosts: true` (`roles/nova-cell/tasks/deploy.yml:52-53`, `roles/nova-cell/tasks/aggregate.yml:2-95`; [F37](../reference/findings.md#f37)) |
 | 5 | Refresh scheduler cell cache (`152-172`) | `nova-scheduler` | deploy, reconfigure | ``kill -HUP `<engine> inspect … nova_scheduler` `` |
 | 6 | Reload global Nova super conductor services (`180-201`) | `nova-super-conductor` | upgrade | `recreate_or_restart` to drop the RPC pin |
 | 7 | Reload Nova cell services (`203-229`) | computes, conductors, consoles | upgrade | same (`roles/nova-cell/tasks/reload.yml:21-41`) |
@@ -436,10 +436,12 @@ What happens to running VMs is **not established by these sources** [NOT AVAILAB
 
 nova-compute start [CODE]: with the default `config_strategy: COPY_ALWAYS` (`group_vars/all/common.yml:177`), every start of
 `nova_compute`, a plain restart included, runs `kolla_set_configs`, whose `permissions` block chowns `/var/lib/nova`
-recursively, one `chown` per file of the instance datadir (`roles/nova-cell/templates/nova-compute.json.j2:108-124`;
+recursively, one `chown` per file of the instance datadir (`roles/nova-cell/templates/nova-compute.json.j2:108-123`;
 [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) item 10). It also copies the `compute_id` file to
 `/var/lib/nova/compute_id` on every start (`nova-compute.json.j2:9-14`). [NOT AVAILABLE] Whether start time grows with
-the number of files, in particular on NFS-backed trees such as the cinder shares under `/var/lib/nova/mnt`.
+the number of files, in particular on NFS-backed trees. **Since 2026.2** the cinder shares mount under `/var/lib/nova-mnt`, outside
+`/var/lib/nova` (`roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:37`), but `nova-compute.json.j2` chowns that
+directory recursively too when the shared mount is enabled (`roles/nova-cell/templates/nova-compute.json.j2:118-123`).
 
 nova-compute restart [NOT AVAILABLE: upstream Nova behaviour]: whether running VMs are affected; whether the service is
 marked down only if the restart exceeds `service_down_time`; whether in-flight operations owned by that compute fail

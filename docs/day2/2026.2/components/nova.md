@@ -16,6 +16,31 @@ This page is the starting point for Nova, which is split into two roles: `nova` 
 formatting changed), and `site.yml` imports it after the Open vSwitch and OVN plays and before the neutron play
 (`site.yml:626-683`, `site.yml:685`) [CODE].
 
+**Changed in 2026.2** [CODE]:
+
+- **Host aggregates and availability zones from the inventory ([F37](../reference/findings.md#f37)).** The new
+  `aggregate.yml`, imported at the end of the nova-cell deploy tasks and so run by `deploy` and `reconfigure`
+  (`roles/nova-cell/tasks/deploy.yml:52-53`), reads `nova_compute_availability_zone` and `nova_compute_aggregates`
+  per compute (`roles/nova-cell/defaults/main.yml:537`, `:542`). Once one compute has an AZ, it loops over every Nova
+  aggregate that has an AZ and keeps only the hosts the current cell's inventory places there, with
+  `purge_hosts: true` (`roles/nova-cell/tasks/aggregate.yml:23-51`); arbitrary aggregates are purged the same way
+  (`:78-95`). Hand-made AZ aggregates and hosts of other cells can lose their hosts
+  ([R37](../risk/risk-register.md#r37), [Q27](../troubleshooting/open-questions.md#q27)). Nothing runs while both
+  variables are unset.
+- **Shared mount base moved:** NFS and Quobyte volumes mount under `/var/lib/nova-mnt` instead of
+  `/var/lib/nova/mnt` (`roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:37`, `:40`;
+  `roles/nova-cell/defaults/main.yml:458`, `:465`, `:496`). What happens to instances whose volumes are attached
+  under the old path when `nova_compute` and `nova_libvirt` are recreated is [NOT AVAILABLE], to be confirmed by the
+  community.
+- **Libvirt checks:** only the version check is left; the 2026.1 check that the image holds
+  `kolla_nova_libvirt_start` is gone (`roles/nova-cell/tasks/version-check.yml:2-77`).
+- **SPICE TLS:** `nova_spice_require_secure` (default `false`, `group_vars/all/nova.yml:77`) adds `spice_tls` to
+  `qemu.conf` and the libvirt certificates to `nova_libvirt`, and the precheck requires `libvirt_tls` with it
+  (`roles/nova-cell/templates/qemu.conf.j2:9-12`, `roles/nova-cell/tasks/precheck.yml:149-159`).
+- **Volumes and logs:** `/etc/localtime` is no longer mounted in any nova container and `TZ` is passed instead, so the
+  first 2026.2 run recreates every Nova container, `nova_libvirt` and `nova_compute` on every compute included
+  ([F35](../reference/findings.md#f35)).
+
 **Since 2026.1** [CODE]:
 
 - **Cell mappings are never updated ([F32](../reference/findings.md#f32)).** The create and update tasks test
@@ -23,7 +48,7 @@ formatting changed), and `site.yml` imports it after the Open vSwitch and OVN pl
   filter of ansible-core 2.21 turns both into `false` (`roles/nova-cell/tasks/create_cells.yml:31-33`, `:60-63`,
   `roles/nova/tasks/map_cell0.yml:79-81`; ansible-core 2.21.7 `lib/ansible/plugins/filter/core.py:101-134`). So
   `nova-manage cell_v2 create_cell` runs on every deploy and reconfigure, and `update_cell` never runs, even when the
-  cell's transport or database URL changed. 2025.1 tested `| length` (2025.1 `roles/nova-cell/tasks/create_cells.yml:29`).
+  cell's transport or database URL changed. 2025.1 tested `| length`.
 - **Named cells get their own database user:** `nova_cell_database_user` is `nova_<cell name>` when `nova_cell_name` is
   set, still `nova` for the default cell (`roles/nova-cell/defaults/main.yml:163-165`), and ProxySQL gets one user
   and one routing rule per named cell (`roles/nova-cell/defaults/main.yml:195-241`). With F32, the cell mapping in the
@@ -40,7 +65,7 @@ formatting changed), and `site.yml` imports it after the Open vSwitch and OVN pl
   `roles/nova-cell/defaults/main.yml:695-704`), emulated TPM (`enable_nova_swtpm`,
   `roles/nova-cell/defaults/main.yml:599-601`), and `nova_spice_html5` (default `true`) for the SPICE HTML5 proxy
   (`group_vars/all/nova.yml:71`, `roles/nova-cell/defaults/main.yml:36`). The VMware driver, its `[vmware]` section and
-  `vmware_ca` are gone (2025.1 `roles/nova-cell/templates/nova.conf.j2:167-179`).
+  `vmware_ca` are gone.
 - **Variables moved:** the API and cell0 database variables are now in `group_vars/all/nova.yml:23-34`; the image names
   use `docker_image_url` and the volume lists no longer mount `/etc/timezone` on Debian and Ubuntu
   (`roles/nova/defaults/main.yml:118-126`).
