@@ -109,9 +109,8 @@ Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inh
   4. flush handlers, in definition order: Restart fluentd → Restart kolla-toolbox (→ toolbox `ansible --version`
      init) → Restart cron (`roles/common/handlers/main.yml:2, :18, :37-40, :42`).
 - **Hosts, parallelism:** all reached hosts at once, unless batched (`serial: kolla_serial`, `site.yml:93`).
-- **Interruption:** one stop/start per container. The stop goes through the container's systemd unit, `docker stop -t
-  <graceful_timeout>`, with `docker_graceful_timeout: 60` (`module_utils/kolla_docker_worker.py:801-814`,
-  `module_utils/kolla_systemd_worker.py:33`, `group_vars/all.yml:148`; [Repository architecture
+- **Interruption:** one stop/start per container. The stop is a Docker API `stop` with `graceful_timeout`, `docker_graceful_timeout: 60`
+  (`module_utils/kolla_docker_worker.py:801-814,822-834`, `group_vars/all.yml:148`; [Repository architecture
   §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker)). Log shipping
   pauses, cron rotation is delayed, and Kolla's own `kolla_toolbox` tasks wait. [NOT AVAILABLE] Whether VMs, APIs,
   networking or storage are affected ([§3](#3-how-common-actually-reaches-hosts)).

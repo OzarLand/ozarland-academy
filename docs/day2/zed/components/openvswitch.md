@@ -46,9 +46,9 @@ check around a run and what stays open; the service card follows them.
 
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row
   `openvswitch`: safe on its own "yes if unchanged"; **changed in Zed:** `system-id` and `hw-offload` are set
-  through the `openvswitch_db` module in `kolla_toolbox`, and a change notifies `Restart openvswitch-vswitchd container`
-  (`roles/openvswitch/tasks/post-config.yml:3-18`) [CODE]; whether the module reports *ok* when the value is already set
-  is [NOT AVAILABLE] (the module is not in these sources). Image changes per host batch; prerequisite: the
+  through the `openvswitch_db` module in `kolla_toolbox`, and a change notifies no handler
+  (`roles/openvswitch/tasks/post-config.yml:3-18`) [CODE], so a new `hw-offload` value reaches `ovs-vswitchd` only at
+  its next restart for another reason; whether `ovs-vswitchd` needs that restart is [NOT AVAILABLE]. Image changes per host batch; prerequisite: the
   `openvswitch` kernel module.
 - [R7](../risk/risk-register.md#r7), precautions: upgrade or recreate OVS host by host with evacuation or acceptance;
   never fleet-wide with serial 0.
@@ -64,9 +64,9 @@ check around a run and what stays open; the service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `openvswitch`: the Ussuri
-  `Set system-id` command that always reported changed is gone; Zed uses the `openvswitch_db` module and restarts
-  `openvswitch_vswitchd` when it reports changed (`roles/openvswitch/tasks/post-config.yml:3-18`) [CODE]. Whether it
-  reports changed on an unchanged host: [NOT AVAILABLE].
+  `Set system-id` command that always reported changed is gone; Zed uses the `openvswitch_db` module and notifies no
+  restart when it reports changed (`roles/openvswitch/tasks/post-config.yml:3-18`) [CODE]. Whether it reports changed
+  on an unchanged host: [NOT AVAILABLE].
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `ovs-dpdk`: the `pull` bug is
   fixed in Zed (`pull` imports `service-images-pull`, which reads `ovsdpdk_services` through
   `kolla_role_name: "ovsdpdk"`; `roles/ovs-dpdk/tasks/pull.yml:2-3`, `vars/main.yml:4`,

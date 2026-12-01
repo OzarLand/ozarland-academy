@@ -47,10 +47,10 @@ study says about running it is in the rows linked under [Impact and risk](#impac
   on its own "check manual `ovn-cms-options` first"; prerequisite: Open vSwitch.
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (E): any manual
   `ovn-cms-options` value is overwritten or removed on every deploy/reconfigure of `ovn-controller`. In Zed the value
-  is `enable-chassis-as-gw` on `ovn-controller-network` hosts, plus `availability-zones=` from
-  `neutron_ovn_availability_zones` when set; elsewhere the key is removed
-  (`roles/ovn-controller/tasks/setup-ovs.yml:17, :39`) [CODE]. Availability-zone hints therefore belong in
-  `neutron_ovn_availability_zones`, not in a manual value. The impact of losing a manual value is [NOT AVAILABLE].
+  is `enable-chassis-as-gw` on `ovn-controller-network` hosts; elsewhere the key is removed
+  (`roles/ovn-controller/tasks/setup-ovs.yml:17, :39`) [CODE]. Zed has no `neutron_ovn_availability_zones` (it
+  arrives in 2023.1), so a manual `availability-zones=` hint in `ovn-cms-options` is lost on gateway and other
+  hosts alike. The impact of losing a manual value is [NOT AVAILABLE].
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (A): any change to
   `ovn-nb-db`/`ovn-sb-db` restarts every member at once under serial 0: the handlers have no serialization
   (`roles/ovn-db/handlers/main.yml:2-45`) [CODE]. **Changed in Zed:** `ANSIBLE_SERIAL` or `--limit` is no longer a
@@ -64,9 +64,9 @@ study says about running it is in the rows linked under [Impact and risk](#impac
   `deploy.yml`): the volume and leader lookup, the bootstrap of members without a volume (a member whose IP is already
   in
   the cluster is first kicked out with `cluster/kick`, then joins the leader), config, check-containers, flush, and on
-  hosts in both `ovn-nb-db` and `ovn-sb-db` an `ovn_leader_election_pause` pause (default 5 s) when the cluster existed,
-  then `set-connection` on the NB and SB leaders (`roles/ovn-db/tasks/deploy.yml:2-22`,
-  `bootstrap-initial.yml:35-67`, `bootstrap-db.yml:2-25`, `defaults/main.yml:98`) [CODE]. What `set-connection` does to
+  hosts in both `ovn-nb-db` and `ovn-sb-db` `set-connection` on the NB and SB leaders, with no pause for a leader
+  election first (`roles/ovn-db/tasks/deploy.yml:2-22`, `bootstrap-initial.yml:35-67`, `bootstrap-db.yml:2-26`)
+  [CODE]; the `ovn_leader_election_pause` arrives in 2023.1. What `set-connection` does to
   established client connections is [NOT AVAILABLE].
 - [Reconfigure a single service
   §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure): `ovn` is

@@ -97,7 +97,7 @@ the service card follows them.
   metadata requests fail meanwhile; how HAProxy treats backends that are not up yet on a first deploy. The Ussuri
   haproxy upgrade bugs no longer exist in Zed (above).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
-  holds as written in Zed; containers stop through their systemd unit with `docker_graceful_timeout` (60 s)
+  holds as written in Zed; containers stop through the Docker API with `docker_graceful_timeout` (60 s)
   ([R24](../risk/risk-register.md#r24))
   [CODE]. Still [NOT AVAILABLE]: whether services started by a shell wrapper that does not `exec` them (e.g.
   `neutron-l3-agent`, `haproxy`: `haproxy_run.sh` ends in `xargs /usr/sbin/haproxy`,

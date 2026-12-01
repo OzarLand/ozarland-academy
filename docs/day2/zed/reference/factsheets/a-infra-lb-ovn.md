@@ -29,11 +29,8 @@ Common mechanics that apply to every role below (all verified in code):
 - **A config-only change means a full stop+start.** `config_strategy: "COPY_ALWAYS"` (`ansible/group_vars/all.yml:51`)
   is passed as `KOLLA_CONFIG_STRATEGY` in `docker_common_options` (`ansible/group_vars/all.yml:151-162`). With
   COPY_ALWAYS and no parameter drift, `recreate_or_restart_container` calls `restart_container`
-  (`module_utils/kolla_docker_worker.py:646-668`). **Changed in Zed:** for a container with a systemd unit (every
-  container except one-shot ones) that is a systemd `RestartUnit` of `kolla-<name>-container.service`, after the unit
-  file is rewritten (`module_utils/kolla_docker_worker.py:460-480`, `module_utils/kolla_systemd_worker.py:101-107`).
-  The unit's `ExecStop` is `docker stop <name> -t <graceful_timeout>` (`module_utils/kolla_systemd_worker.py:33`), and
-  `graceful_timeout` now keeps the `common_options` value, `docker_graceful_timeout: 60`
+  (`module_utils/kolla_docker_worker.py:646-668`). **Changed in Zed:** that is a Docker API `stop` with `graceful_timeout`, then `start`, of the same container
+  (`module_utils/kolla_docker_worker.py:822-834`); there are no systemd units. `graceful_timeout` now keeps the `common_options` value, `docker_graceful_timeout: 60`
   (`library/kolla_docker.py:347-377`; `ansible/group_vars/all.yml:148,160`). The Ussuri 10 s effective timeout no
   longer applies ([R24](../../risk/risk-register.md#r24)). **There is no "reload" path anywhere in scope.** The haproxy
   image ships a reload helper, `kolla_ensure_haproxy_latest_config` (kolla `docker/haproxy/haproxy/Dockerfile.j2:17,21`,
@@ -46,16 +43,16 @@ Common mechanics that apply to every role below (all verified in code):
 - **Handlers fire in definition order across all hosts of the batch in lockstep** (linear strategy).
   - With the default serial 0, a handler restarts that container on **every host of the play at the same time**
     (unless the handler itself selects hosts, as the loadbalancer handlers do, section 1.5).
-  - At a flush, every host walks the play's handler list in definition order and runs the handlers it was notified
-    for (ansible-core 2.13.13 `lib/ansible/executor/play_iterator.py:197,430-453`); the linear strategy keeps the hosts
-    on the same handler index (`lib/ansible/plugins/strategy/linear.py:84-87,111-113`). A notify, including one sent by
+  - At a flush, ansible-core 2.13.13 walks the play's handler list in definition order and queues each handler on
+    every host notified for it, then waits for all of them before the next handler
+    (`lib/ansible/plugins/strategy/__init__.py:1029-1048, :1080-1096`). A notify, including one sent by
     a handler or one that matches a `listen` topic, is recorded while results are processed
     (`lib/ansible/plugins/strategy/__init__.py:655-688`), so a handler defined later and notified that way runs in the
     same flush.
 - **Handlers are not tag-filtered in ansible-core 2.13.**
   - Tags filter only the play's compiled task blocks and dynamically included blocks (ansible-core 2.13.13
-    `lib/ansible/executor/play_iterator.py:211-214`, `lib/ansible/plugins/strategy/linear.py:311`). The handler list is
-    copied unfiltered (`play_iterator.py:197`) and handler selection has no tag check (`play_iterator.py:430-453`). So
+    `lib/ansible/executor/play_iterator.py:208-214`, `lib/ansible/plugins/strategy/linear.py:373`). The handler list is
+    walked unfiltered, with no tag check (`lib/ansible/plugins/strategy/__init__.py:1036-1044`). So
     under `-t <service>` the handlers listening to `Restart haproxy container` still run, although they only carry the
     inherited play tags `haproxy`, `keepalived`, `loadbalancer`.
 
@@ -273,8 +270,8 @@ None.
   - Every haproxy-relevant change goes to the `Restart haproxy container` topic. That includes a change in any one
     service's `services.d/<svc>.cfg`, a cert, haproxy.cfg or haproxy_run.sh.
   - **Changed in Zed:** the restart is staged (1.5): `haproxy` stops and starts on all backups of the batch at once,
-    the play waits for their monitor port, then it stops and starts on the VIP holder. Each stop is a systemd stop of
-    the unit, i.e. `docker stop -t 60` ([R24](../../risk/risk-register.md#r24)). While the master's haproxy is stopped,
+    the play waits for their monitor port, then it stops and starts on the VIP holder. Each stop is a Docker API stop with
+    `graceful_timeout` 60 s ([R24](../../risk/risk-register.md#r24)). While the master's haproxy is stopped,
     every API, MariaDB (through the VIP, `group_vars/all.yml:91`), RabbitMQ management, etc. that reaches the VIP holder
     is not served there.
   - NOT AVAILABLE: how long the outage lasts per run, and whether established connections are cut. From the code:
@@ -318,9 +315,10 @@ None.
   - **Likely BUG 1** (no `when: enable_keepalived`; `stop_container` failing on a missing container) is gone with the
     task. The stop handlers also pass `ignore_missing: true` (`handlers/main.yml:47,65,81,190,207,222`).
   - **Likely BUG 2** (`ansible_facts[api_interface]` with the raw interface name) is gone with the task: the handlers
-    read the addresses with `ip addr show dev {{ api_interface }}` instead of facts (`handlers/main.yml:15-21`). The
-    precheck now converts the name: `ansible_facts[kolla_external_vip_interface | replace('-', '_')]`
-    (`roles/loadbalancer/tasks/precheck.yml:104-110`).
+    read the addresses with `ip addr show dev {{ api_interface }}` instead of facts (`handlers/main.yml:15-21`). It
+    survives in the precheck: Zed still reads `ansible_facts[kolla_external_vip_interface]['active']` with the raw
+    name (`roles/loadbalancer/tasks/precheck.yml:103-107`), so an external VIP interface whose name contains `-`
+    makes the precheck fail with an undefined key; the `replace('-', '_')` arrives in 2023.1.
 - **(G) Things that run on every deploy, reconfigure and upgrade:**
   - The IPv6 check, sysctl and modprobe (config-host).
   - The 17 tasks of `config.yml` (directories, checks, templates, copies).
@@ -485,7 +483,7 @@ It has none of its own. It notifies `Restart haproxy container`, a `listen` topi
 the loadbalancer role is in the same play.
 
 `include_role` also *appends the included role's handlers* to the play (ansible-core 2.13.13
-`lib/ansible/playbook/role_include.py:120-124`; `lib/ansible/plugins/strategy/linear.py:293-295`).
+`lib/ansible/playbook/role_include.py:120-125`; in 2.13 the play's handler list is extended there directly).
 They are never notified here, so this is harmless.
 
 ### 2.4 Notable
@@ -686,8 +684,8 @@ In Zed: `ovn_controller_services` (`roles/ovn-controller/defaults/main.yml:2-9`)
 | ovn-sb-db | `ovn_sb_db` | ovn-sb-db | true | named volume **`ovn_sb_db:/var/lib/openvswitch/ovn-sb/`** (56-60) |
 
 `ovn_remote_probe_interval: "60000"` (`ovn-controller/defaults/main.yml:36`); new: `ovn_openflow_probe_interval: "60"`
-(38), `ovn_monitor_all: "false"` (40), `ovn_db_inactivity_probe: "60000"` (`ovn-db/defaults/main.yml:75`),
-`ovn_leader_election_pause: 5` (98).
+(38), `ovn_monitor_all: "false"` (40), `ovn_db_inactivity_probe: "60000"` (`ovn-db/defaults/main.yml:75`).
+Zed has no `ovn_leader_election_pause` (it arrives in 2023.1).
 
 ### 5.3 Task flow
 
@@ -715,7 +713,7 @@ longer runs `docker exec openvswitch_vswitchd ovs-vsctl …`; each task runs an 
 | Configure OVN in OVSDB (13-40), one loop item per key of `Open_vSwitch . external_ids` | ovn-controller | `ovn-encap-ip=<tunnel_interface_address>`, `ovn-encap-type=geneve`, `ovn-remote=<ovn_sb_connection>`, `ovn-remote-probe-interval`, `ovn-openflow-probe-interval`, `ovn-monitor-all` (31-36) |
 | — `ovn-bridge-mappings` (37) | set on `ovn-controller-network`, or everywhere if `computes_need_external_bridge` (`group_vars/all.yml:998`); **removed** elsewhere | `physnet1:<br>,…` from `neutron_bridge_name` (15) |
 | — `ovn-chassis-mac-mappings` (38) | set on `ovn-controller-compute`, removed elsewhere | `physnetN:<random_mac seeded by host+bridge>` (16) |
-| — `ovn-cms-options` (39) | set on `ovn-controller-network`, **removed** elsewhere | `enable-chassis-as-gw`, plus `,availability-zones=…` when `neutron_ovn_availability_zones` is set (17). This **overwrites** the whole value. |
+| — `ovn-cms-options` (39) | set on `ovn-controller-network`, **removed** elsewhere | `enable-chassis-as-gw` (17); Zed has no `neutron_ovn_availability_zones`. This **overwrites** the whole value. |
 
 ### 5.4 Config files
 
@@ -767,9 +765,9 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
   volume: on an existing cluster, an old member with the same IP is removed with `cluster/kick` on the leader
   (35-57); the bootstrap args are set (5-13, 59-67); config, check-containers and a flush start the containers
   (69-74); `bootstrap-db.yml` runs (76); the args are unset (78-81).
-- **`bootstrap-db.yml`** (deploy.yml:19-22): when a cluster existed, a pause of `ovn_leader_election_pause` seconds
-  (7-10); then `set-connection` on the NB and SB leaders (12-36), with no `changed_when`, so it reports *changed* on
-  every run on the leader; then the port waits (38-58).
+- **`bootstrap-db.yml`** (deploy.yml:19-22): `set-connection` on the NB and SB leaders (2-26), with no pause for a
+  leader election first and no `changed_when`, so it reports *changed* on every run on the leader; then the port
+  waits (28-48).
 - **Chassis registration** (`setup-ovs.yml`) **re-runs on every deploy, reconfigure and upgrade** of `ovn-controller`.
 
 ### 5.7 Dependencies
@@ -778,12 +776,12 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
   `kolla_toolbox` container (from the `common` play), which mounts `/run/:/run/:shared`
   (`roles/common/defaults/main.yml:106-112`), and an OVSDB on the host's `/run/openvswitch`. `ovn_controller` itself
   connects to the local OVSDB on TCP 6640 (`ansible/roles/openvswitch/templates/start-ovsdb-server.j2:11`).
-- **neutron.** `ml2_conf.ini.j2:39-40`, `ovn_agent.ini.j2:2-3` and `neutron_ovn_metadata_agent.ini.j2:17-18` use
-  `ovn_nb_connection` and `ovn_sb_connection`.
+- **neutron.** `ml2_conf.ini.j2:39-40` and `neutron_ovn_metadata_agent.ini.j2:17-18` use `ovn_nb_connection` and
+  `ovn_sb_connection` (Zed has no `neutron-ovn-agent` and no `ovn_agent.ini`).
   - Adding or removing a DB host therefore also needs a neutron reconfigure, and it changes the ovn-northd command
     line (restart on all northd hosts) and `ovn-remote` on every chassis.
-- **Shared variables.** `neutron_bridge_name` (`group_vars/all.yml:989`), `tunnel_interface_address` (268),
-  `computes_need_external_bridge` (999), `neutron_ovn_availability_zones` (1020).
+- **Shared variables.** `neutron_bridge_name` (`group_vars/all.yml:989`), `tunnel_interface_address` (275),
+  `computes_need_external_bridge` (998).
 
 ### 5.8 Operationally notable
 
@@ -820,11 +818,11 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
   - NOT AVAILABLE: whether the `openvswitch_db`/`openvswitch_bridge` modules report changed on an unchanged host, and
     whether a changed `ovn_sb_connection` makes every chassis reconnect.
 - **(E) Gateway options are clobbered.**
-  - `ovn-cms-options` is *overwritten* on network nodes with `enable-chassis-as-gw` (plus `availability-zones=` from
-    `neutron_ovn_availability_zones`) and *removed* on every other ovn-controller host, on every run
-    (`roles/ovn-controller/tasks/setup-ovs.yml:17, :39`).
+  - `ovn-cms-options` is *overwritten* on network nodes with `enable-chassis-as-gw` and *removed* on every other
+    ovn-controller host, on every run (`roles/ovn-controller/tasks/setup-ovs.yml:17, :39`).
   - Any manual `ovn-cms-options` value, such as availability-zone hints, is overwritten or removed on every
-    deploy/reconfigure (the code above); zones belong in `neutron_ovn_availability_zones`. The impact of losing a
+    deploy/reconfigure (the code above); Zed offers no variable for zones (`neutron_ovn_availability_zones` arrives in
+    2023.1). The impact of losing a
     manual value is NOT AVAILABLE.
   - **Changed in Zed:** bridge mappings are now removed (`state: absent`) on hosts that are neither network nodes
     nor covered by `computes_need_external_bridge` (37).
