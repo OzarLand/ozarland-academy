@@ -141,8 +141,8 @@ The action now comes first (`kolla-ansible <action> <options>`); see [Repository
   nova-cell play targets `nova-conductor`, `nova-novncproxy`, `nova-serialproxy` and `nova-spicehtml5proxy` as well
   as `compute` (`nova.yml:125-134`). Include them in a batch too, or the drift stays pending there.
 - **New in 2024.2, first run after the code update:** whatever you changed, the first check after the upgrade from
-  2024.1 can report drift on containers whose `config.json` `command` changed in 2024.2 (for example fluentd and the
-  two Open vSwitch containers, [Kolla images
+  2024.1 can report drift on containers whose `config.json` `command` changed in 2024.2 (for example the two Open vSwitch
+  containers and neutron-server, [Kolla images
   §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)). Run that first
   apply as its own controlled batch sequence, or after the upgrade itself, not together with a config change. The
   2024.1 note on the nova-compute `hostnqn` file (`roles/nova-cell/tasks/config.yml:186-197`) describes the first run

@@ -16,6 +16,12 @@ dependencies and the evidence, what to check around a run and what stays open; t
 > [!NOTE]
 > **Key answers**
 >
+> - **Start scripts gone, changed in 2024.2:** Kolla-Ansible no longer renders `start-ovs` and `start-ovsdb-server`.
+>   Both containers run the daemon directly under kolla's `ovs_wrapper`, with every option in the `command` of
+>   `config.json` and an empty `config_files` list (`roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2-3`,
+>   `openvswitch-db-server.json.j2:2-3`) [CODE]. The wrapper's stop handler does not reach the daemon
+>   ([F20](../reference/findings.md#f20)), and the changed command restarts both containers at the first 2024.2 run
+>   ([F19](../reference/findings.md#f19), [R32](../risk/risk-register.md#r32)).
 > - **Bridges and ports, since 2024.1:** the external bridges and their ports are set by the `openvswitch_bridge`
 >   (`fail_mode: standalone`) and `openvswitch_port` modules run inside `kolla_toolbox`, no longer by the image script
 >   `kolla_ensure_openvswitch_configured`; neither task notifies a handler
@@ -24,13 +30,12 @@ dependencies and the evidence, what to check around a run and what stays open; t
 >   `ansible_facts.fqdn`, and a change of it, like one of `system-id` or `hw-offload`, notifies `Restart
 >   openvswitch-vswitchd container` (`post-config.yml:3-23`, `roles/openvswitch/defaults/main.yml:106`) [CODE].
 >   Whether the first 2024.1 run reports it changed, and so restarts `openvswitch_vswitchd`, is [NOT AVAILABLE].
-> - **`conf.db` conversion at start, new in the 2024.2 image:** the `openvswitch-db-server` image converts `conf.db`
->   when `ovsdb-tool needs-conversion` says yes, before the Kolla-Ansible start script repeats the same test (kolla
->   `docker/openvswitch/openvswitch-db-server/extend_start.sh:8-10`,
->   `roles/openvswitch/templates/start-ovsdb-server.j2:5-7`) [CODE].
+> - **`conf.db` conversion at start:** the `openvswitch-db-server` image converts `conf.db` when `ovsdb-tool
+>   needs-conversion` says yes (kolla `docker/openvswitch/openvswitch-db-server/extend_start.sh:8-10`); changed in
+>   2024.2, no Kolla-Ansible script repeats the test afterwards [CODE].
 > - **Restart semantics still hold:** same handlers in the same order, now through `kolla_container`
 >   (`roles/openvswitch/handlers/main.yml:1-44`); the play has `serial: kolla_serial`, default `0`
->   (`site.yml:612`) [CODE]. What a restart does to VM traffic is [NOT AVAILABLE].
+>   (`site.yml:612`), and `reconfigure` and `upgrade` force it to `0` ([F18](../reference/findings.md#f18)) [CODE]. What a restart does to VM traffic is [NOT AVAILABLE].
 
 ## Where to look
 
@@ -83,37 +88,37 @@ dependencies and the evidence, what to check around a run and what stays open; t
     wrote only `system-id` and `hw-offload`. Whether the module reports *changed* when it adds the new key, or *ok*
     when a value is already set, is [NOT AVAILABLE]: its code is not in the studied sources (the kolla-toolbox image
     installs the `openvswitch.openvswitch` collection, `<3`, kolla `docker/kolla-toolbox/requirements.yml:13-14`).
-    Nothing in the start scripts sets `hostname` (`roles/openvswitch/templates/start-ovsdb-server.j2:1-11`).
+    Nothing in the container commands sets `hostname` (`roles/openvswitch/templates/openvswitch-db-server.json.j2:2`).
   - **Since 2024.1:** `Ensuring OVS bridge is properly setup` runs the `openvswitch_bridge` module with
     `fail_mode: standalone` for each name of `neutron_bridge_name`, and the new `Ensuring OVS ports are properly setup`
     runs the `openvswitch_port` module for each bridge and interface pair of `neutron_bridge_name` and
     `neutron_external_interface`, both through `kolla_toolbox`, on network hosts and on computes when
-    `computes_need_external_bridge` (`post-config.yml:25-53`) [CODE]. Neither task has a `notify`. 2023.1 ran
-    `docker exec openvswitch_db kolla_ensure_openvswitch_configured`, a script that fails when the interface does not
-    exist (kolla `docker/openvswitch/openvswitch-db-server/ovs_ensure_configured.sh:7-10`); the image still ships it
-    (`Dockerfile.j2:8`), but no task of `ansible/` calls it any more (grep). Whether the modules fail on a missing
+    `computes_need_external_bridge` (`post-config.yml:25-53`) [CODE]. Neither task has a `notify`. The image script
+    `kolla_ensure_openvswitch_configured` that 2023.1 called is gone from kolla 2024.2 (no `ovs_ensure_configured.sh`
+    in kolla `docker/openvswitch/openvswitch-db-server/`). Whether the modules fail on a missing
     interface, and what setting `fail_mode` does to an existing bridge, is [NOT AVAILABLE].
 - **Image changes and upgrade:** an OVS image change makes `Check openvswitch containers` report drift on every
   `openvswitch` host of the batch, and the handlers recreate the containers there; with the default `kolla_serial` of
-  `0` the batch is the whole group (`check-containers.yml:2-15`, `site.yml:607-620`) [CODE]. `kolla-ansible upgrade`
-  and `reconfigure` pass `ANSIBLE_SERIAL` as `kolla_serial` (`tools/kolla-ansible:296, :522, :531`), so
-  `ANSIBLE_SERIAL=<n> kolla-ansible upgrade -t openvswitch`, or `--limit` batches, bound how many hosts are recreated in
-  one batch [CODE]. Whether VM networking is interrupted on every compute at the same time is [NOT AVAILABLE] ([Update
+  `0` the batch is the whole group (`check-containers.yml:2-15`, `site.yml:607-620`) [CODE]. **Changed in 2024.2:**
+  `upgrade` and `reconfigure` always pass `kolla_serial=0` (`kolla_ansible/cli/commands.py:118-130`, `:257-269`;
+  [F18](../reference/findings.md#f18)), so `ANSIBLE_SERIAL` no longer batches them; bound the recreated hosts with
+  `--limit` batches, or pull the image and apply it with `deploy -e kolla_serial=<n> -t openvswitch` [CODE]. Whether VM networking is interrupted on every compute at the same time is [NOT AVAILABLE] ([Update
   container images §4](../operations/update-container-images.md#4-risks), [R7](../risk/risk-register.md#r7)).
-- **First 2024.1 check after an upgrade from 2023.1:** the check compares the systemd unit too, and its text changed,
-  so an `openvswitch_db` or `openvswitch_vswitchd` whose unit 2023.1 wrote, and that no 2024.2 run has recreated or
-  restarted yet, is
-  restarted by the first 2024.1 check ([F16](../reference/findings.md#f16)) [CODE].
-- **conf.db at start, new in the 2024.2 image:** `kolla_start` sources the image's extend_start chain before it runs
+- **First 2024.2 run after an upgrade from 2024.1** [CODE]: the `config.json` of both containers changes (new command,
+  no `config_files`), and the image changes with the release, so both containers are restarted or recreated by the
+  first 2024.2 `upgrade` or `deploy`, on every `openvswitch` host of the play at once unless `--limit` is used
+  ([R32](../risk/risk-register.md#r32)). The systemd unit template is unchanged since 2024.1
+  ([F16](../reference/findings.md#f16) does not apply).
+- **conf.db at start:** `kolla_start` sources the image's extend_start chain before it runs
   the command (kolla `docker/base/start.sh:21-27`). In `openvswitch-db-server` that chain creates `conf.db` if absent,
   then runs `ovsdb-tool convert` when `ovsdb-tool needs-conversion` answers `yes` (kolla
   `docker/openvswitch/openvswitch-base/extend_start.sh:12`,
-  `docker/openvswitch/openvswitch-db-server/Dockerfile.j2:8`, `extend_start.sh:3-10`). Kolla-Ansible's
-  `start-ovsdb-server`, unchanged, repeats the test before it runs `ovsdb-server`
-  (`roles/openvswitch/templates/start-ovsdb-server.j2:5-11`;
-  command `start-ovsdb-server 127.0.0.1`, `openvswitch-db-server.json.j2:2-3`) [CODE]. What a failed conversion does
+  `docker/openvswitch/openvswitch-db-server/extend_start.sh:3-10`). **Changed in 2024.2:** no Kolla-Ansible script
+  repeats the test afterwards; the command starts `ovsdb-server` on `/var/lib/openvswitch/conf.db` directly, on the
+  unix socket and on `ptcp:<ovsdb_port>:127.0.0.1` (`roles/openvswitch/templates/openvswitch-db-server.json.j2:2`)
+  [CODE]. What a failed conversion does
   to the start is [NOT AVAILABLE].
-- **Log ownership, new in the 2024.2 image:** every OVS container start runs `chown -R openvswitch:openvswitch
+- **Log ownership, since 2024.1:** every OVS container start runs `chown -R openvswitch:openvswitch
   /var/log/kolla/openvswitch` (kolla `docker/openvswitch/openvswitch-base/extend_start.sh:10`), and the db and
   vswitchd images create their log file owned by `openvswitch` (`openvswitch-db-server/extend_start.sh:12-15`,
   `openvswitch-vswitchd/extend_start.sh:3-6`) [CODE]. kolla marks the `openvswitch` user "unused"
@@ -154,16 +159,16 @@ dependencies and the evidence, what to check around a run and what stays open; t
   whether VM network traffic stops under `kolla-ansible stop`.
 - [What is not known](../troubleshooting/what-is-not-known.md#signals-the-container-runtime-and-image-start-behaviour):
   whether services started by a shell wrapper that does not `exec` them receive SIGTERM before the container stops is
-  [NOT AVAILABLE]; `start-ovs` runs `ovs-vswitchd` and `start-ovsdb-server` runs `ovsdb-server` without `exec`
-  (`roles/openvswitch/templates/start-ovs.j2:2`, `start-ovsdb-server.j2:11`) [CODE]. The image's new `ovs_wrapper`,
-  which traps TERM and QUIT, is not used by any Kolla-Ansible template (kolla
-  `docker/openvswitch/openvswitch-base/ovs_wrapper.sh:3-19`, `Dockerfile.j2:36`; grep of `ansible/`) ([Kolla images
-  §2.6](../concepts/kolla-images.md#26-signals-and-pid-1)).
+  [NOT AVAILABLE]. **Changed in 2024.2**, both daemons run under `ovs_wrapper`, which traps TERM and QUIT but builds
+  the `ovs-appctl` control path from an empty `$1`, so the daemon is not asked to exit before the wrapper does (kolla
+  `docker/openvswitch/openvswitch-base/ovs_wrapper.sh:3-19`) [CODE] ([F20](../reference/findings.md#f20), [Kolla
+  images §2.6](../concepts/kolla-images.md#26-signals-and-pid-1)). How the daemons then end, and whether that matters
+  for flows and `conf.db`, is [NOT AVAILABLE]; to be confirmed by the community.
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: the OVS images have no one-shot
   branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in kolla `docker/openvswitch/*`, grep).
-- [F13](../reference/findings.md#f13), "The Nova deploy order" still puts nova-compute before OVS and the Neutron
-  agents on new computes (`site.yml:669` imports `nova.yml` before the openvswitch play at `:607`) [CODE]; [NOT
-  AVAILABLE] whether instances can be scheduled on such a compute before the later plays finish.
+- [F13](../reference/findings.md#f13), "The Nova deploy order", partly no longer holds in 2024.2: the openvswitch play
+  (`site.yml:607-620`) now runs before `nova.yml` (`:669`), and the neutron play still after it (`:671-694`) [CODE];
+  [NOT AVAILABLE] whether instances can be scheduled on such a compute before the neutron play finishes.
 - [fact sheet A §6.8](../reference/factsheets/a-infra-lb-ovn.md#68-operationally-notable), "Operationally notable" for
   the `ovs-dpdk` role (no fact sheet covers `openvswitch`): a restart of `ovsdpdk_db` notifies, among others, `Restart
   ovsdpdk-vswitchd container` (`roles/ovs-dpdk/handlers/main.yml:16-22`) [CODE].

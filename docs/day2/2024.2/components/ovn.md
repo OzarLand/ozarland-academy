@@ -85,7 +85,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (A): any change to
   `ovn-nb-db`/`ovn-sb-db` restarts every member of the batch at once: the handlers have no serialization
   (`roles/ovn-db/handlers/main.yml:2-45`), and the play has `serial: kolla_serial`, default `0` (`site.yml:658`)
-  [CODE]. **Still holds in 2024.2:** `ANSIBLE_SERIAL` or `--limit` is not a mitigation on an existing cluster: when
+  [CODE]. **Still holds in 2024.2:** `deploy -e kolla_serial=N` or `--limit` is not a mitigation on an existing cluster: when
   the current batch holds an NB (or SB) DB host that has its volume but not every `ovn-nb-db` (or `ovn-sb-db`) host,
   `lookup_cluster.yml` fails the play (`any_errors_fatal`); a `--limit` that holds no OVN DB host does not run the
   `ovn-db` play at all (`roles/ovn-db/tasks/lookup_cluster.yml:21-42, :79-95, :132`, `site.yml:651-657`) [CODE]. It
@@ -100,10 +100,15 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   (`bootstrap-db.yml:29-32, :52-55`), and the `docker exec` calls of `bootstrap-db.yml` now use
   `kolla_container_engine` (`:14-17, :25-28, :37-40, :48-51`) [CODE]. What `set-connection` does to established
   client connections is [NOT AVAILABLE].
-- **First 2024.1 check after an upgrade from 2023.1:** the check compares the systemd unit too, and its text changed,
-  so an OVN container whose unit 2023.1 wrote, and that no 2024.2 run has recreated or restarted yet, is restarted by
-  the first 2024.1
-  check ([F16](../reference/findings.md#f16)) [CODE]. For the DB containers, that is every member of the batch.
+- **First 2024.2 run after an upgrade from 2024.1:** [F16](../reference/findings.md#f16) does not apply (the systemd
+  unit template is unchanged since 2024.1); the OVN containers are recreated by the image change of the upgrade, and
+  for the DB containers that is every member of the batch [CODE].
+- **Physical network names, changed in 2024.2:** `ovn-bridge-mappings` and `ovn-chassis-mac-mappings` now pair the
+  names of the new `neutron_physical_networks` (`group_vars/all.yml:1199`, default `physnet1`, `physnet2`, … one per
+  bridge, as before) with `neutron_bridge_name` (`roles/ovn-controller/tasks/setup-ovs.yml:14-18`). With the default
+  the values render as in 2024.1; a custom `neutron_physical_networks` renames the physical networks on every chassis
+  and must match the networks Neutron already knows [CODE]. What Neutron does with networks whose physical network no
+  longer exists on any chassis is [NOT AVAILABLE].
 - **Image start, since 2024.1:** the ovn-base start script, which replaces the Open vSwitch one, now ends by sourcing
   `kolla_ovn_extend_start` (kolla `docker/ovn/ovn-base/Dockerfile.j2:23`, `docker/ovn/ovn-base/extend_start.sh:13`).
   ovn-controller, ovn-northd, ovn-nb-db-server and ovn-sb-db-server each install their own, which creates the

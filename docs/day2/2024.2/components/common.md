@@ -10,9 +10,9 @@ This page is the starting point for the `common` role: the containers `fluentd`,
 compute, control, monitoring, network and storage nodes of the example inventory. In 2024.2 the role is still no meta
 dependency of any other role (no `roles/*/meta` directory): it runs only in its own play, "Apply role common", on the
 groups `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`, with the play tag `common` (`site.yml:88-103`). `-t common`
-therefore runs it, and a service tag such as `-t nova` does not [CODE]. Since 2024.1, its config step also makes sure
-the fluentd image is on the host and reads two labels from it (`roles/common/tasks/config.yml:42-91`), so even a
-config-only run of the role can pull that image [CODE]. The lists below say where the study covers how to operate it,
+therefore runs it, and a service tag such as `-t nova` does not [CODE]. **Changed in 2024.2** [CODE]: the 2024.1 step
+that pulled the fluentd image and read its labels during the config step is gone; the fluentd command, file names and
+user are fixed to `fluentd` (`roles/common/templates/fluentd.json.j2:2-8`), so a config-only run pulls nothing. The lists below say where the study covers how to operate it,
 its impact, its dependencies and the evidence, what to check around a run and what stays open; the service card
 follows them.
 
@@ -40,13 +40,9 @@ follows them.
   §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses), [Component dependencies
   §2](dependencies.md#2-infrastructure-components) (row "Fluentd"), [Component dependencies
   §5](dependencies.md#5-compute-node-dependency-summary)
-- **Image registry, since 2024.1:** with `enable_fluentd` on (default `yes`, `group_vars/all.yml:884`), the config
-  step runs `kolla_container` `ensure_image` on the fluentd image, which pulls it when it is not on the host
-  (`roles/common/tasks/config.yml:42-51`; `module_utils/kolla_docker_worker.py:501-503`,
-  `module_utils/kolla_podman_worker.py:773-775`), then reads its labels with `docker_image_info` or
-  `podman_image_info` (`config.yml:53-91`), modules of the `community.docker` and `containers.podman` collections
-  (ansible-core 2.17.14 `lib/ansible/config/ansible_builtin_runtime.yml:61-62,733-734`; `requirements-core.yml:18-23`)
-  [CODE].
+- **Image registry, changed in 2024.2:** the config step no longer touches the fluentd image (no `ensure_image`, no
+  `docker_image_info` or `podman_image_info` in `roles/common/tasks/config.yml`); only `pull`, `deploy` and the other
+  container-starting actions need the registry [CODE].
 
 ### Evidence
 
@@ -58,37 +54,36 @@ follows them.
 - **Also:** [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md); handlers:
   [Tags §5](../risk/tags.md#5-role--handler-map-core-services)
 
-### What since 2024.1
+### What changed in 2024.2
 
-Read in the 2024.2 sources and compared with 2023.1 [CODE]:
+Read in the 2024.2 sources and compared with 2024.1 [CODE]:
 
 | Item | 2024.2 | Evidence |
 |---|---|---|
-| Play | Same hosts, tag and `serial`; new `max_fail_percentage`, `common_max_fail_percentage`, then `kolla_max_fail_percentage`, then 100 | `site.yml:88-103` |
-| fluentd command and user | Read from the image labels `fluentd_binary` and `fluentd_user`, `td-agent` when a label is missing; the 2024.2 kolla image sets both to `fluentd`. The command is now `<fluentd_cmd> -c /etc/<cmd>/<cmd>.conf -o …`, and `td-agent.conf` is copied to `/etc/<cmd>/<cmd>.conf`. In 2023.1 the template hard-coded `td-agent` | `roles/common/tasks/config.yml:53-91`; `roles/common/templates/fluentd.json.j2:1-9`; kolla `docker/fluentd/Dockerfile.j2:3,6` |
-| fluentd read positions | `pos_file /var/run/<fluentd_user>/…` instead of `/var/run/td-agent/…`; the image creates `/var/run/fluentd` | `roles/common/templates/conf/input/00-global.conf.j2:12`; kolla `docker/fluentd/Dockerfile.j2:41-42` |
-| fluentd volumes | Always mounts `/var/log/journal:/var/log/journal:ro`, whatever `enable_fluentd_systemd` says | `roles/common/defaults/main.yml:118-124` |
-| New fluentd inputs | `11-letsencrypt.conf.j2` with `enable_letsencrypt`; `12-systemd.conf.j2` (the journal) with `enable_fluentd_systemd`, which defaults to `enable_fluentd` and `enable_central_logging` (default `no`); OVN log files with `enable_ovn`, on the OVN hosts only | `roles/common/tasks/config.yml:114-117`; `group_vars/all.yml:866,885`; `roles/common/templates/conf/input/10-openvswitch.conf.j2:31-67` |
-| fluentd outputs | `bulk_message_request_threshold` (`20M`) and `chunk_limit_size` (`8M`) on the Elasticsearch and OpenSearch outputs | `roles/common/defaults/main.yml:147,152`; `roles/common/templates/conf/output/01-es.conf.j2:27-33` |
-| kolla_toolbox | Command `kolla_toolbox` instead of `sleep infinity`: a `sleep 1` loop that exits 0 on TERM or QUIT. `/run` is mounted `:shared` only with Docker, plus `run_default_volumes_<engine>` (empty for Docker). The image ships `ansible-core==2.16.*` | `roles/common/templates/kolla-toolbox.json.j2:2`; kolla `docker/kolla-toolbox/kolla_toolbox.sh:3-16`, `docker/kolla-toolbox/Dockerfile.j2:94`; `roles/common/defaults/main.yml:22,111`; `group_vars/all.yml:168-175` |
-| Service lists | fluentd input list: `placement` added; freezer, murano, sahara, senlin and solum gone. Logrotate list: `redis` added; freezer, murano, outward-rabbitmq, sahara, senlin, solum and vitrage gone | `roles/common/defaults/main.yml:154-210`; `roles/common/tasks/config.yml:160-209` |
-| Podman | With `kolla_container_engine: podman` only: `/etc/tmpfiles.d/kolla.conf` and `systemd-tmpfiles --create` on the host | `roles/common/tasks/config.yml:30-40` |
+| fluentd image labels | No `ensure_image`, no image label read: the command is `fluentd -c /etc/fluentd/fluentd.conf -o /var/log/kolla/fluentd/fluentd.log` and the owner of every path is `fluentd`. The rendered file is `fluentd.conf` (2024.1: `td-agent.conf`), so `config.json` changes and the container restarts at the first 2024.2 run. With the 2024.1 kolla image, whose labels already named `fluentd`, the command string is the same as in 2024.1 | `roles/common/templates/fluentd.json.j2:2-8`; `roles/common/tasks/config.yml:88-151`; kolla `docker/fluentd/Dockerfile.j2:3,6` (2024.1 and 2024.2) |
+| fluentd read positions | `pos_file /var/run/fluentd/…` in every input (2024.1: `/var/run/<fluentd_user>/…`). `enable_watch_timer` is now the variable `fluentd_enable_watch_timer` (default `"false"`, as before) | `roles/common/templates/conf/input/00-global.conf.j2:12, :15`; `10-openvswitch.conf.j2:4, :19`; `roles/common/defaults/main.yml:140` |
+| Service selection | The config, `config.json` and check loops filter `common_services` with `select_services_enabled_and_mapped_to_host` instead of a per-item `when` | `roles/common/tasks/config.yml:48`; `roles/common/tasks/check-containers.yml:13` |
+| kolla_toolbox | Same `kolla_toolbox` sleep loop; the image ships `ansible-core==2.17.*` (2024.1: 2.16) | kolla `docker/kolla-toolbox/kolla_toolbox.sh:3-16`, `docker/kolla-toolbox/Dockerfile.j2:94` |
+| Image names | `docker_image_name_prefix` added to the three image names (default `""`) | `roles/common/defaults/main.yml:65, :69, :73` |
+| Unchanged since 2024.1 | The play (hosts, tag, `serial`, `max_fail_percentage`), the `/var/log/journal` volume, the letsencrypt, systemd and OVN inputs, the Elasticsearch/OpenSearch output limits, the service lists and the Podman tmpfiles step | `site.yml:88-103`; `roles/common/defaults/main.yml:118-124`; `roles/common/tasks/config.yml:30-40, :114-117, :160-209` |
 
 ### Before and after a run
 
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 7 (scope): `-t common` runs the common
   role in its own play, and service tags do not run it (`site.yml:88-103`, `roles/common/tasks/main.yml:2`).
 - [R2](../risk/risk-register.md#r2), precautions: treat `enable_*` changes as fleet-wide changes for the `common` play;
-  roll out with `--limit` batches or `ANSIBLE_SERIAL` (the play has `serial: kolla_serial`, `site.yml:95`).
-- Registry: the run needs the fluentd image of the configured tag on every host of the play, or access to the
-  registry to pull it, even for `genconfig` (`roles/common/tasks/config.yml:42-51`) [CODE].
+  roll out with `--limit` batches or `deploy -e kolla_serial=N` (the play has `serial: kolla_serial`, `site.yml:95`;
+  `reconfigure` forces 0, [R31](../risk/risk-register.md#r31)).
+- Registry: changed in 2024.2, `genconfig` no longer needs the fluentd image (no `ensure_image` in
+  `roles/common/tasks/config.yml`) [CODE].
 - [Apply `common` changes (fluentd, cron, kolla_toolbox)
   §4](../operations/apply-common-changes.md#4-sequence-risks-and-verification), verification: before, `genconfig`, then
   `kolla_set_configs --check` in each of `fluentd`, `cron` and `kolla_toolbox` (1 in any of them = all three will
-  restart, by loop-notify); the check does not cover image, volume or `command` changes. After, `docker ps` shows
+  restart, by loop-notify); the check does not cover image or volume changes, and since 2024.2 it does cover `command`
+  changes ([F19](../reference/findings.md#f19)). After, `docker ps` shows
   fresh start times, `docker logs fluentd` has no parse errors and logs still reach the configured output.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `common`:
-  config files that can change: `config.json`, `td-agent.conf`, the cron logrotate config and the kolla_toolbox files,
+  config files that can change: `config.json`, `fluentd.conf`, the cron logrotate config and the kolla_toolbox files,
   on every host of `common` [CODE] (`roles/common/tasks/config.yml:42-270`); safe on its own: "yes; the way to push
   common config fleet-wide".
 
@@ -108,31 +103,29 @@ Read in the 2024.2 sources and compared with 2023.1 [CODE]:
   notification (`:809-813`), and the strategy saves the notifications of every item of a changed result
   (`lib/ansible/plugins/strategy/__init__.py:640-665`): a change for one container restarts all three on that host
   [CODE].
-- [F16](../reference/findings.md#f16): a common container whose systemd unit was written by 2023.1 code is reported as
-  changed at its first 2024.1 check, and the fluentd container also differs by its new `/var/log/journal` volume
-  (`roles/common/defaults/main.yml:124`) [CODE].
+- [F16](../reference/findings.md#f16) does not apply to an upgrade from 2024.1 (the unit template is unchanged). At the
+  first 2024.2 run the fluentd container restarts anyway, because its `config.json` changed (`fluentd.conf` instead of
+  `td-agent.conf`, `roles/common/templates/fluentd.json.j2:5`) [CODE].
 - [Q10](../troubleshooting/open-questions.md#q10) compares Ansible 2.8.20 and 2.9.27 and does not cover
   ansible-core 2.17.14; for 2024.2, F1 and F2 are settled by the code cited in the items above.
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": for `common`, the
   `enable_*` flags of the OpenStack services (`fluentd_input_openstack_services`,
   `roles/common/defaults/main.yml:154-210`)
-  and the logrotate services list (`roles/common/tasks/config.yml:160-209`) end up in `td-agent.conf` and
-  `logrotate.conf` on every common host [CODE]. New flags in 2024.2:
+  and the logrotate services list (`roles/common/tasks/config.yml:160-209`) end up in `fluentd.conf` and
+  `logrotate.conf` on every common host [CODE]. Flags added in 2024.1, unchanged in 2024.2:
   - `enable_redis` (default `no`, `group_vars/all.yml:959`) changes `logrotate.conf` on every cron host
-    (`config.yml:202`), not `td-agent.conf` (redis is not in the fluentd list). The Octavia precheck requires it when
+    (`config.yml:202`), not `fluentd.conf` (redis is not in the fluentd list). The Octavia precheck requires it when
     the jobboard is on (`roles/octavia/tasks/precheck.yml:68-73`), and the jobboard is on by default with Octavia and
     the amphora driver (`group_vars/all.yml:951`);
   - `enable_letsencrypt` (default `no`, `group_vars/all.yml:915`) adds the `11-letsencrypt.conf.j2` input to
-    `td-agent.conf` on every fluentd host (`config.yml:147-148`). A `cron-logrotate-letsencrypt.conf.j2` template
+    `fluentd.conf` on every fluentd host (`config.yml:114-115`). A `cron-logrotate-letsencrypt.conf.j2` template
     exists, but `letsencrypt` is not in the logrotate list (`config.yml:160-209`), so it is never rendered;
-  - `enable_ovn` (`group_vars/all.yml:953`) adds OVN log inputs to `td-agent.conf`, but only on the hosts of the
+  - `enable_ovn` (`group_vars/all.yml:953`) adds OVN log inputs to `fluentd.conf`, but only on the hosts of the
     `ovn-controller`, `ovn-nb-db`, `ovn-northd` and `ovn-sb-db` groups
     (`roles/common/templates/conf/input/10-openvswitch.conf.j2:31-67`).
-- OVN read positions: the OVN inputs write their positions to `/var/run/fluentd/`, hard-coded, while every other input
-  uses `/var/run/<fluentd_user>/` (`roles/common/templates/conf/input/10-openvswitch.conf.j2:36,54`, `:4,19`). With the
-  2024.2 image both are `/var/run/fluentd` (kolla `docker/fluentd/Dockerfile.j2:3,41-42`); with an image whose labels
-  are missing, `fluentd_user` falls back to `td-agent` (`roles/common/tasks/config.yml:65-71`) and the two paths differ
-  [CODE]. What fluentd then does is [NOT AVAILABLE].
+- Read positions: no longer an open point in 2024.2. Every input, OVN included, writes its positions to
+  `/var/run/fluentd/` (`roles/common/templates/conf/input/10-openvswitch.conf.j2:4,19,36,54`), which the image creates
+  (kolla `docker/fluentd/Dockerfile.j2:41-42`) [CODE].
 - [What is not known](../troubleshooting/what-is-not-known.md#running-vms-and-compute-hosts): the sources do not
   establish whether restarts that touch none of the containers the study traces to running VMs (the `common` containers,
   the control-plane services) affect running VMs, APIs or traffic another way.

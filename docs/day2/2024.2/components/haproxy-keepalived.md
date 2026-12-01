@@ -10,7 +10,7 @@ This page is the starting point for HAProxy and keepalived in 2024.2. The `loadb
 role loadbalancer" play to the `loadbalancer` group (the network nodes of the example inventory,
 `inventory/multinode:84-85`), restricted to `enable_loadbalancer_True`, with play tags `haproxy`, `keepalived` and
 `loadbalancer` and, since 2024.1, a `max_fail_percentage` (`site.yml:105-120`). It runs the containers `haproxy`,
-`keepalived` (`enable_keepalived`, default: follows `enable_haproxy`), `proxysql` (`enable_proxysql`, default `no`) and,
+`keepalived` (`enable_keepalived`, default: follows `enable_haproxy`), `proxysql` (`enable_proxysql`, default `yes` since 2024.2) and,
 since 2024.1, `haproxy_ssh` (only with `enable_letsencrypt`, default `no`)
 (`roles/loadbalancer/defaults/main.yml:2-36`,
 `group_vars/all.yml:842-844, :915, :958`). The same play holds 39 per-service `include_role … tasks_from: loadbalancer`
@@ -21,6 +21,27 @@ frontend through `haproxy-config` and, with `enable_proxysql`, the ProxySQL user
 not covered here; nor is the new `letsencrypt` play (`site.yml:328-340`), except where it touches HAProxy. The lists
 below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to check
 around a run and what stays open; the service card follows them.
+
+> [!NOTE]
+> **Changed in 2024.2** [CODE]
+>
+> - **ProxySQL on by default:** `enable_proxysql: "yes"` (`group_vars/all.yml:958`; 2024.1 `"no"`), so the `mariadb`
+>   HAProxy frontend is not rendered and the existing `services.d/mariadb.cfg` is removed, which notifies a HAProxy
+>   restart (`roles/loadbalancer-config/defaults/main.yml:2`, `roles/loadbalancer/tasks/config.yml:52-62`); database
+>   traffic goes through ProxySQL on the internal VIP. `mariadb_monitor_user` becomes `monitor`
+>   (`group_vars/all.yml:539`), with new ProxySQL monitor and shun tuning variables (`:540-556`). The switch of a 2024.1
+>   cloud that ran without ProxySQL: [MariaDB/Galera](mariadb.md), [R33](../risk/risk-register.md#r33).
+> - **TLS 1.3 only by default:** `kolla_haproxy_ssl_settings: "modern"` (`group_vars/all.yml:440`) renders
+>   `no-tlsv12` on the bind and server sides (`:442, :456-460`, `roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:16-18`).
+>   `intermediate` or `legacy` (the 2024.1 settings) restore older protocols. Which clients break is [NOT AVAILABLE]
+>   from the code ([R34](../risk/risk-register.md#r34)).
+> - **`haproxy_run.sh` execs HAProxy** with `-f /etc/haproxy/services.d/` instead of piping the file list through
+>   `xargs` (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`), so HAProxy replaces the shell and receives
+>   the container's stop signal ([Kolla images §2.6](../concepts/kolla-images.md#26-signals-and-pid-1)).
+> - **Single external frontend:** the role default was renamed to `haproxy_single_external_frontend_public_port`
+>   (`roles/loadbalancer/defaults/main.yml:195`), the name `group_vars/all.yml:1051` sets, so the 2024.1 port mismatch
+>   between the frontend and the endpoints is gone. An override of the old name `haproxy_external_single_frontend_public_port`
+>   is read nowhere and silently ignored.
 
 > [!NOTE]
 > **Since 2024.1** [CODE]
@@ -184,11 +205,9 @@ around a run and what stays open; the service card follows them.
 - **Single external frontend, two points to check before enabling it** [CODE]: the map is copied into the container
   only when external TLS is on and Let's Encrypt is off (`roles/loadbalancer/templates/haproxy/haproxy.json.j2:21-28`),
   while the frontend always reads `/etc/haproxy/external-frontend-map`
-  (`roles/loadbalancer/templates/haproxy/haproxy_external_frontend.cfg.j2:11`); and the frontend binds
-  `haproxy_external_single_frontend_public_port` (role default `"443"`, `roles/loadbalancer/defaults/main.yml:195`,
-  used at `haproxy_external_frontend.cfg.j2:10`) while the endpoints use `haproxy_single_external_frontend_public_port`
-  (`443` with external TLS, else `80`, `group_vars/all.yml:1051`). How HAProxy behaves without the map file, and
-  whether the two ports disagree in a working setup without TLS, is [NOT AVAILABLE].
+  (`roles/loadbalancer/templates/haproxy/haproxy_external_frontend.cfg.j2:11`). How HAProxy behaves without the map
+  file is [NOT AVAILABLE]. The 2024.1 port mismatch between the frontend and the endpoints is gone in 2024.2: both use
+  `haproxy_single_external_frontend_public_port` (`haproxy_external_frontend.cfg.j2:10`, `group_vars/all.yml:1051`).
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), second row `site.yml`: the placement
   loadbalancer include still lacks `when: enable_placement` (`site.yml:248-251`). Status: [CODE].
 - [Q5](../troubleshooting/open-questions.md#q5): "HAProxy restart: VIP behaviour". Status: [NOT AVAILABLE].
@@ -199,9 +218,9 @@ around a run and what stays open; the service card follows them.
   metadata requests fail meanwhile; how HAProxy treats backends that are not up yet on a first deploy.
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
   holds in 2024.2; containers stop through their systemd unit with `docker_graceful_timeout`
-  ([R24](../risk/risk-register.md#r24)) [CODE]. Still [NOT AVAILABLE]: whether services started by a shell wrapper that
-  does not `exec` them (e.g. `neutron-l3-agent`, `haproxy`: `haproxy_run.sh` ends in `xargs /usr/sbin/haproxy`,
-  `roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`) receive SIGTERM at all.
+  ([R24](../risk/risk-register.md#r24)) [CODE]. Changed in 2024.2: `haproxy_run.sh` now `exec`s HAProxy
+  (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`). Still [NOT AVAILABLE]: whether a service started by a
+  shell wrapper that does not `exec` it (`neutron-l3-agent`) receives SIGTERM at all.
 - [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally
   notable behaviour", read against 2024.2: any change means a full restart of haproxy, never a reload, staged backups
   first and VIP holder last (R8 above); whether a haproxy restart causes VIP failover or a VIP outage is [NOT
@@ -223,7 +242,7 @@ around a run and what stays open; the service card follows them.
   With `keepalived_track_script_enabled: false` there is no `vrrp_script` at all
   (`roles/loadbalancer/defaults/main.yml:190`, `keepalived.conf.j2:1-8, :45-49`). Whether an HAProxy restart puts the
   node in FAULT, and for how long, is [NOT AVAILABLE: keepalived semantics].
-- **ProxySQL**, still off by default [CODE]: `proxysql-config` is unchanged; `loadbalancer-config` skips the HAProxy
+- **ProxySQL**, on by default since 2024.2 [CODE]: `loadbalancer-config` skips the HAProxy
   frontend of `mariadb` when ProxySQL is on (`roles/loadbalancer-config/defaults/main.yml:2`); the ProxySQL backends now
   use `mariadb_port` (`roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:59`), which defaults to `database_port`
   (`group_vars/all.yml:533`). An haproxy change also stops and starts proxysql on the backup hosts, not on the VIP

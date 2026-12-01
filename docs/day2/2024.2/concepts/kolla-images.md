@@ -407,7 +407,8 @@ container. A missing `/run_command` raises a plain `FileNotFoundError`: exit 2 (
 `/run_command` keeps its first value, so a changed command is drift until the container is recreated, which both
 workers always do under that strategy ([§3.5](#35-what-a-restart-applies)). Consequence: at the first 2024.2 run,
 every container whose Kolla-Ansible command changed is restarted even when none of its files changed; in 2024.2 that
-covers at least Open vSwitch (both containers), fluentd and neutron-server ([F19](../reference/findings.md#f19)).
+covers at least Open vSwitch (both containers) and neutron-server (fluentd's command is unchanged when the 2024.1
+image's labels named `fluentd`, as the 2024.1 kolla image does) ([F19](../reference/findings.md#f19)).
 
 Then, for each entry whose source glob matches something (`:225-247`) [CODE]:
 

@@ -119,7 +119,7 @@ Short IDs (X1…X19) are used in the impact table (§2). The lots add their own 
 - kolla `docker/base/set_configs.py:63,572-578,598`: with `--check`, a `command` in `config.json` that differs from the
   saved `/run_command` raises `ConfigFileCommandDiffers`. A container whose command changes is therefore seen as
   changed by `compare_container`, even when no file changed. Lot 3 re-reads which 2024.2 commands changed (OVS, X10;
-  Fluentd, X9; neutron-server, X11).
+  neutron-server, X11; not Fluentd with the 2024.1 image, X9).
 - Permissions get an `exclude` list (`set_configs.py`, `handle_exclusion`). `StateMismatch` (2025.1) is not there yet.
 - **Still holds:** handlers are still notified by each role's `config.yml` and `check-containers.yml`; there is no
   generic `service-check-containers` role (2025.1).
@@ -159,7 +159,9 @@ Short IDs (X1…X19) are used in the impact table (§2). The lots add their own 
   `fluentd.conf` (`ansible/roles/common/tasks/config.yml:88,144-145`; 2024.1 `td-agent.conf`), positions are kept in
   `/var/run/fluentd/*.pos`, and `enable_watch_timer` is a variable (`fluentd_enable_watch_timer`,
   `ansible/roles/common/defaults/main.yml:140`).
-- Consequence: the `fluentd` container changes command and files at the first 2024.2 run (X6).
+- Consequence: the host file becomes `/etc/kolla/fluentd/fluentd.conf`, so `config.json` changes and the `fluentd`
+  container restarts at the first 2024.2 run. Its command does not change when the running 2024.1 image carries the
+  `fluentd` labels, as the 2024.1 kolla image does (kolla 2024.1 `docker/fluentd/Dockerfile.j2:3,6`).
 
 ### X10 — Open vSwitch: the start scripts are gone [CODE]
 
@@ -364,7 +366,7 @@ cloud installed in 2024.1 and upgraded to 2024.2. Feedback goes through an
 |---|---|---|
 | Upgrade 2024.1 → 2024.2 with `enable_proxysql` never set | X7 | the order in which ProxySQL takes over from HAProxy, the connection cut, and what is left of `mariadb_clustercheck` |
 | `kolla-ansible upgrade -e kolla_serial=…` | X2 | that the run uses `kolla_serial=0` (the code says so) |
-| First 2024.2 run on network and compute nodes, no config change | X6, X10, X11 | which containers restart because their command changed (OVS, Fluentd, neutron-server) |
+| First 2024.2 run on network and compute nodes, no config change | X6, X10, X11 | which containers restart because their command changed (OVS, neutron-server) |
 | Clients of the public and internal endpoints after the upgrade | X8 | which clients fail on TLS 1.3 only |
 | `prechecks` on a cloud with several `cinder-volume` hosts | X13 | the failure, and the effect of setting `cinder_cluster_name` on existing volumes |
 | `bootstrap-servers` on a host whose Docker uses the containerd image store | X17 | whether the containerd restart stops the running containers |

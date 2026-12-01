@@ -77,9 +77,10 @@ Common mechanics that apply to every role below (all verified in code):
   container (kolla `docker/haproxy/haproxy-ssh/update-haproxy-cert.sh:23,50,123-125`,
   `docker/letsencrypt/letsencrypt-lego/sync-and-update-certificate.sh:83-89`). That path is outside the
   Kolla-Ansible handlers.
-- **`kolla_serial` is only set for two actions.** The CLI passes it only for `upgrade` and `reconfigure`
-  (`kolla_ansible/cli/commands.py:126,265`), from `ANSIBLE_SERIAL`, which defaults to `0` = all hosts at once
-  (`kolla_ansible/cli/commands.py:20`).
+- **`kolla_serial` is forced for two actions.** Changed in 2024.2: the CLI passes `kolla_serial` only for `upgrade`
+  and `reconfigure` (`kolla_ansible/cli/commands.py:126,265`), always as `ANSIBLE_SERIAL`, a constant `0` = all hosts
+  at once (`kolla_ansible/cli/commands.py:18-20`), added after the user's `-e` so it wins
+  ([F18](../findings.md#f18)). Only the other actions honour `-e kolla_serial=N`.
 - **Since 2024.1, `max_fail_percentage` on every play.** Each play in scope sets
   `max_fail_percentage: {{ <play>_max_fail_percentage | default(kolla_max_fail_percentage) | default(100) }}`
   (e.g. `ansible/site.yml:111-114`). It counts the failures of the current batch only: `PlaybookExecutor` runs
@@ -139,7 +140,7 @@ Common mechanics that apply to every role below (all verified in code):
 ## 1. `haproxy` role (haproxy + keepalived)
 
 **Still holds in 2024.2:** this role is `loadbalancer` (`ansible/roles/loadbalancer/`). It runs `haproxy`, `keepalived`
-and, with `enable_proxysql` (default `no`, `group_vars/all.yml:958`), `proxysql`. **Since 2024.1:** with
+and, with `enable_proxysql` (default `yes` since 2024.2, `group_vars/all.yml:958`; 2024.1 `no`), `proxysql`. **Since 2024.1:** with
 `enable_letsencrypt` (default `no`, `group_vars/all.yml:915`) it also runs `haproxy_ssh`. ProxySQL and `haproxy_ssh`
 are described here only where they change the haproxy/keepalived behaviour.
 
@@ -370,11 +371,10 @@ None.
     VIP holder is not served there.
   - Exception, since 2024.1: a Let's Encrypt renewal is loaded through the admin socket by the letsencrypt containers,
     without a Kolla-Ansible restart (common mechanics).
-  - NOT AVAILABLE: how long the outage lasts per run, and whether established connections are cut. From the code:
-    `haproxy_run.sh` does not `exec` haproxy (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`), so
-    dumb-init's child is bash, not haproxy ([Kolla images §2.6](../../concepts/kolla-images.md#26-signals-and-pid-1)).
-    Whether haproxy itself gets the SIGTERM of the engine stop is NOT AVAILABLE; a container still running after 60 s
-    is killed.
+  - NOT AVAILABLE: how long the outage lasts per run, and whether established connections are cut. From the code,
+    changed in 2024.2: `haproxy_run.sh` now `exec`s haproxy (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`),
+    so dumb-init's child is haproxy itself ([Kolla images §2.6](../../concepts/kolla-images.md#26-signals-and-pid-1));
+    a container still running after 60 s is killed.
 - **(B) Whether a haproxy restart causes VIP failover or a VIP outage is NOT AVAILABLE.**
   - keepalived tracks `check_alive` with `interval 2 fall 2 rise 10`
     (`roles/loadbalancer/templates/keepalived/keepalived.conf.j2:2-7`).
@@ -832,15 +832,15 @@ In 2024.2: `ovn_controller_services` (`roles/ovn-controller/defaults/main.yml:2-
 **`setup-ovs.yml` runs on every deploy, reconfigure and upgrade of `ovn-controller`.** **Still holds in 2024.2:** each
 task runs an Ansible module inside the `kolla_toolbox` container (`kolla_toolbox` with `module_name:
 openvswitch_bridge` / `openvswitch_db`, with `container_engine`), whose result, `changed` included, is the inner
-module's (`library/kolla_toolbox.py:113-131,145-199`). The second task runs only on `ovn-controller` hosts (40):
+module's (`library/kolla_toolbox.py:113-131,145-199`). The second task runs only on `ovn-controller` hosts (42):
 
 | task (lines) | hosts | effect |
 |---|---|---|
 | Create br-int bridge (2-11) | ovn-controller | `openvswitch_bridge` `br-int`, `fail_mode: secure` |
-| Configure OVN in OVSDB (13-40), one loop item per key of `Open_vSwitch . external_ids` | ovn-controller | `ovn-encap-ip=<tunnel_interface_address>`, `ovn-encap-type=geneve`, `ovn-remote=<ovn_sb_connection>`, `ovn-remote-probe-interval`, `ovn-openflow-probe-interval`, `ovn-monitor-all` (31-36) |
-| — `ovn-bridge-mappings` (37) | set on `ovn-controller-network`, or everywhere if `computes_need_external_bridge` (`group_vars/all.yml:1208`); **removed** elsewhere | `physnet1:<br>,…` from `neutron_bridge_name` (15) |
-| — `ovn-chassis-mac-mappings` (38) | set on `ovn-controller-compute`, removed elsewhere | `physnetN:<random_mac seeded by host+bridge>` (16) |
-| — `ovn-cms-options` (39) | set on `ovn-controller-network`, **removed** elsewhere | `enable-chassis-as-gw`, plus `,availability-zones=…` when `neutron_ovn_availability_zones` is set (17). This **overwrites** the whole value. |
+| Configure OVN in OVSDB (13-42), one loop item per key of `Open_vSwitch . external_ids` | ovn-controller | `ovn-encap-ip=<tunnel_interface_address>`, `ovn-encap-type=geneve`, `ovn-remote=<ovn_sb_connection>`, `ovn-remote-probe-interval`, `ovn-openflow-probe-interval`, `ovn-monitor-all` (31-36) |
+| — `ovn-bridge-mappings` (39) | set on `ovn-controller-network`, or everywhere if `computes_need_external_bridge` (`group_vars/all.yml:1208`); **removed** elsewhere | `<physnet>:<br>,…` pairing `neutron_physical_networks` with `neutron_bridge_name` (16; changed in 2024.2, same values with the default names) |
+| — `ovn-chassis-mac-mappings` (40) | set on `ovn-controller-compute`, removed elsewhere | `<physnet>:<random_mac seeded by host+bridge>` (18) |
+| — `ovn-cms-options` (41) | set on `ovn-controller-network`, **removed** elsewhere | `enable-chassis-as-gw`, plus `,availability-zones=…` when `neutron_ovn_availability_zones` is set (19). This **overwrites** the whole value. |
 
 ### 5.4 Config files
 
@@ -909,7 +909,8 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
   mounts `/run/:/run/:shared` with Docker, and `/run/` without `:shared` plus the `run_default_volumes_podman`
   sub-mounts (`/run/openvswitch:/run/openvswitch:shared` among them) with Podman
   (`roles/common/defaults/main.yml:22,111`; `group_vars/all.yml:168-175`). `ovn_controller` itself connects to the
-  local OVSDB on TCP 6640 (`ansible/roles/openvswitch/templates/start-ovsdb-server.j2:11`).
+  local OVSDB on TCP 6640, which `ovsdb-server` now opens on `127.0.0.1` in its own command
+  (`ansible/roles/openvswitch/templates/openvswitch-db-server.json.j2:2`; 2024.2 removed `start-ovsdb-server.j2`).
 - **neutron.** `ml2_conf.ini.j2:39-40`, `ovn_agent.ini.j2:2-3` and `neutron_ovn_metadata_agent.ini.j2:17-18` use
   `ovn_nb_connection` and `ovn_sb_connection`.
   - Adding or removing a DB host therefore also needs a neutron reconfigure, and it changes the ovn-northd command
@@ -924,7 +925,7 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
   an image change on upgrade, and the unit-text drift after an upgrade from 2023.1 ([F16](../findings.md#f16)).
   - NOT AVAILABLE: whether RAFT loses quorum, how the neutron-server OVN driver and ovn-northd reconnect, and whether
     the data plane keeps its installed flows while the SB is unreachable.
-  - **Still holds in 2024.2:** `ANSIBLE_SERIAL` (or a `--limit`) is not a mitigation on an existing cluster: when the
+  - **Still holds in 2024.2:** `deploy -e kolla_serial=N` (or a `--limit`) is not a mitigation on an existing cluster: when the
     batch holds a DB host that has its volume but not every `ovn-nb-db` (or `ovn-sb-db`) host, `lookup_cluster.yml`
     fails the play (`roles/ovn-db/tasks/lookup_cluster.yml:32-42, :85-95`).
 - **(B) Whether the seed host is a single point of failure for re-deploys is NOT AVAILABLE.**
@@ -988,7 +989,10 @@ new `max_fail_percentage` (632-635), role tag `ovs-dpdk`.
 
 ### 6.2 `ovsdpdk_services` (`ansible/roles/ovs-dpdk/defaults/main.yml:6-35`)
 
-Unchanged from 2023.1 (the only difference in the file is a comment spelling).
+Changed in 2024.2 (`roles/ovs-dpdk/defaults/main.yml:40-43`): `ovs_bridge_mappings` now pairs `neutron_physical_networks`
+with `neutron_bridge_name` instead of numbering `physnetN`, and `ovs_port_mappings` no longer puts a space before each
+interface; with the default `neutron_physical_networks` the bridge mappings render as before. The image names gain
+`docker_image_name_prefix`. The table below is otherwise unchanged.
 
 | key | container | mapping | enabled | flags / volumes |
 |---|---|---|---|---|
@@ -996,7 +1000,7 @@ Unchanged from 2023.1 (the only difference in the file is a comment spelling).
 | ovsdpdk-vswitchd | `ovsdpdk_vswitchd` | same expression (26-33) | same | **privileged: True**; **`/lib/modules:ro`, `/run/openvswitch:shared`, `/dev:/dev:shared`** (78-85) |
 
 - Container commands: `start-ovsdb-server 127.0.0.1` and `ovs-vswitchd unix:/run/openvswitch/db.sock … --mlockall`
-  (`roles/ovs-dpdk/templates/*.json.j2`).
+  (`roles/ovs-dpdk/templates/*.json.j2`); unlike the `openvswitch` containers, `ovsdpdk_db` keeps the `start-ovsdb-server` command in 2024.2.
 - `neutron_bridge_name` is set in `group_vars/all.yml:1198`: `br_dpdk` when `enable_ovs_dpdk` (else `br-ex`, or
   `br-dvs` for vmware_dvs); the role has no default of its own.
 - **Templating bug in `ovs_cidr_mappings`** (44), unchanged. For multiple bridges it emits the literal text
@@ -1111,13 +1115,19 @@ from handlers**, i.e. when `ovsdpdk-db` restarts. It is not re-asserted on a pla
 
 ### 7.2 Tasks (`ansible/roles/service-cert-copy/tasks/main.yml`)
 
-Unchanged from 2023.1.
+**Changed in 2024.2:** the condition of the two backend tasks. 2024.1 copied the backend certificate and key for a
+service whose `haproxy` entry was enabled with `tls_backend` true, unless `kolla_externally_managed_cert`; 2024.2 copies
+them for every enabled service of the role when `kolla_enable_tls_backend` is on and the host is in the `tls-backend`
+group (`:27-29`, `:47-49`), which the example inventories define as `control` and `network`
+(`inventory/multinode:42-44`). With TLS backend on, `kolla_externally_managed_cert` no longer skips these copies, and
+a service without a TLS backend frontend now gets the files too [CODE]. Whether a service on a host outside
+`tls-backend` (a compute, for example) then misses a certificate it needs is [NOT AVAILABLE].
 
 | task (lines) | dest | when | notifies |
 |---|---|---|---|
 | Copy extra CA certs (2-12) | `/etc/kolla/<item.key>/ca-certificates` from `{{kolla_certificates_dir}}/ca/` | `kolla_copy_ca_into_containers` | `Restart <item.key> container` |
-| Backend TLS cert (14-34) | `/etc/kolla/<item.key>/<project_name>-cert.pem`. first_found: `certificates/<host>/<project>-cert.pem` → `certificates/<host>-cert.pem` → `certificates/<project>-cert.pem` → `kolla_tls_backend_cert` | the service has an enabled haproxy entry with `tls_backend` true, and not `kolla_externally_managed_cert` | `Restart <item.key> container` |
-| Backend TLS key (36-56) | `…/<project_name>-key.pem` (mode 0600), with the same lookup order for `-key.pem` | same | same |
+| Backend TLS cert (14-32) | `/etc/kolla/<item.key>/<project_name>-cert.pem`. first_found: `certificates/<host>/<project>-cert.pem` → `certificates/<host>-cert.pem` → `certificates/<project>-cert.pem` → `kolla_tls_backend_cert` | `kolla_enable_tls_backend`, and the host is in `tls-backend` | `Restart <item.key> container` |
+| Backend TLS key (34-52) | `…/<project_name>-key.pem` (mode 0600), with the same lookup order for `-key.pem` | same | same |
 
 The loop is `with_dict: project_services | select_services_enabled_and_mapped_to_host`
 (`kolla_ansible/filters.py:100-109`).
