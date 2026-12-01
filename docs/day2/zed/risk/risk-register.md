@@ -215,19 +215,19 @@ reaches the OVS agents.
 
 ### R6 — `neutron_l3_agent` restart with `enable_neutron_agent_ha: yes`
 
-**Still applies to Zed** [CODE]; Zed adds `neutron_l3_agent_failover_delay` to stagger the restarts.
+**Still applies to Zed** [CODE]. Zed has no `neutron_l3_agent_failover_delay`, and the L3 agents of all notified network nodes restart at once (`roles/neutron/handlers/main.yml:90-106`).
 
 | | |
 |---|---|
 | **Operation / trigger** | Any restart of `neutron_l3_agent` with `enable_neutron_agent_ha: yes` (default `no`) |
-| **What actually happens** | the wrapper runs `neutron-netns-cleanup --force --agent-type l3` **before** the agent starts (the wrapper's comment: "Remove all l3 related netns in case of multiple active routers in l3 high available mode"), then `neutron-l3-agent` starts [CODE]. The handler first starts stopped agents, then restarts running agents in a loop over the hosts of `neutron_l3_agent_running_True`, pausing `neutron_l3_agent_failover_delay` seconds between items (default `0`) [CODE]. [NOT AVAILABLE] What the command deletes: it is neutron code, which is not in these sources ([F12](../reference/findings.md#f12)) |
+| **What actually happens** | the wrapper runs `neutron-netns-cleanup --force --agent-type l3` **before** the agent starts (the wrapper's comment: "Remove all l3 related netns in case of multiple active routers in l3 high available mode"), then `neutron-l3-agent` starts [CODE]. The single handler "Restart neutron-l3-agent container" restarts the agent on every notified network node at once; Zed has no running/stopped split and no `neutron_l3_agent_failover_delay` [CODE]. [NOT AVAILABLE] What the command deletes: it is neutron code, which is not in these sources ([F12](../reference/findings.md#f12)) |
 | **Blast radius** | network nodes (and computes with `enable_neutron_dvr`) |
 | **VM impact** | [NOT AVAILABLE] whether north-south and floating-IP traffic of the routers on that node stops, whether and when `neutron-l3-agent` rebuilds the namespaces, and whether HA routers fail over |
 | **API impact** | none |
 | **Likelihood** | Certain (if HA flag) |
 | **Severity** | High |
-| **Precautions** | Restart network nodes one at a time; fail routers over first; set `neutron_l3_agent_failover_delay` to space the restarts |
-| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`; `group_vars/all.yml:721`; `roles/neutron/handlers/main.yml:90-157`, `roles/neutron/defaults/main.yml:77-88,631-633` |
+| **Precautions** | Restart network nodes one at a time (`--limit` or `ANSIBLE_SERIAL`); fail routers over first |
+| **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`; `group_vars/all.yml:721`; `roles/neutron/handlers/main.yml:90-106`, `roles/neutron/defaults/main.yml:77-88` |
 
 <a id="r7"></a>
 

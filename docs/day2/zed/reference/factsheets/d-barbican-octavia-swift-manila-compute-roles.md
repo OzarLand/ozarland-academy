@@ -70,9 +70,8 @@ and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:156-159
   on every reconfigure**.
 - **upgrade** (`tasks/upgrade.yml:1-9`): config → check-containers → bootstrap_service (DB sync only, no DB/user
   creation) → flush. No keystone re-registration.
-- **stop / pull / precheck / deploy-containers / loadbalancer / config_validate** use the standard helpers
-  (`config_validate` is new in Zed: `kolla-ansible validate-config` sets `kolla_action=config_validate`,
-  `tools/kolla-ansible:544-547`). The Ussuri `check.yml` (a secret store/fetch/delete sanity check gated by
+- **stop / pull / precheck / deploy-containers / loadbalancer** use the standard helpers. There is no
+  `config_validate` action and no `kolla-ansible validate-config` command in Zed. The Ussuri `check.yml` (a secret store/fetch/delete sanity check gated by
   `kolla_enable_sanity_barbican`) **no longer exists**: `ansible/roles/barbican/tasks/` has no `check.yml`, no
   `kolla_enable_sanity_*` variable is left in `ansible/`, and `tools/kolla-ansible` has no `check` subcommand.
 
@@ -143,7 +142,7 @@ inventory its hosts are the same control hosts.
 ### 2.2 Services (`ansible/roles/octavia/defaults/main.yml:2-56`)
 
 `octavia_api` (haproxy `octavia_api`/`octavia_api_external` on port 9876, now **with `listen_port` and
-`tls_backend: octavia_enable_tls_backend`**, `:11-25`), `octavia_driver_agent` (new in Zed,
+`tls_backend: octavia_enable_tls_backend`**, `:11-25`), `octavia_driver_agent` (new since Ussuri,
 `enabled: enable_octavia_driver_agent`, `:26-32`; default: only with `neutron_plugin_agent: ovn`,
 `ansible/group_vars/all.yml:735`), `octavia_health_manager`, `octavia_housekeeping`, `octavia_worker`. The other four
 have `enabled: true`, and none has privileged or special flags.
@@ -232,7 +231,7 @@ The template consumes the IDs:
   rendered into octavia.conf for **all services**, so **every octavia host (api, worker and housekeeping too) must have
   `octavia_network_interface` with an address**, or templating fails.
 - With the default `provider` type, Kolla does not create the lb-mgmt interface, bridge or VLAN on the controllers; the
-  doc says to bridge it to OVS manually (`doc/source/reference/networking/octavia.rst:84-99`). **New in Zed:** with
+  doc says to bridge it to OVS manually (`doc/source/reference/networking/octavia.rst:84-99`). **New since Ussuri:** with
   `octavia_network_type: tenant` (and `octavia_auto_configure`), on each health-manager host Kolla creates a Neutron
   port, adds it to `br-int` with `docker exec openvswitch_vswitchd ovs-vsctl`, and installs and starts an
   `octavia-interface` systemd unit (`tasks/config-host.yml:2-6`, `tasks/hm-interface.yml:2-100`); a precheck rejects
@@ -409,7 +408,7 @@ are under `manila` (control) (`:170-171,357-368`). `openvswitch` children includ
 | manila-share | `manila_share` | **privileged**, `/run:/run:shared`, `/lib/modules:ro` (`:35`, `:163-170`). Its handler adds `ipc_mode: host` (`handlers/main.yml:51-67`, `ipc_mode` at `:62`), which is not in the services dict and not compared by check-containers (`tasks/check-containers.yml:2-18`) |
 | manila-data | `manila_data` | **privileged**, `/dev/:/dev/`, `/run:shared` (`:44`, `:175-182`) |
 
-Backends (`:215-245`): generic, hnas, cephfsnative, cephfsnfs and, new in Zed, glusterfsnfs, each gated by
+Backends (`:215-245`): generic, hnas, cephfsnative, cephfsnfs and, new since Ussuri, glusterfsnfs, each gated by
 `enable_manila_backend_*` (`all.yml:704-708`, all `"no"`).
 
 ### 4.3 Task flow
@@ -458,9 +457,9 @@ Backends (`:215-245`): generic, hnas, cephfsnative, cephfsnfs and, new in Zed, g
 ## 5. Other roles that deploy containers onto `compute` hosts
 
 Default multinode membership (compute ∈): collectd (`multinode:55-56`), telegraf (`:73-78`), hacluster-remote (`:83-84`,
-new in Zed), monasca-agent (`:98-103`, a group that no Zed play deploys, see 5.11), cyborg and cyborg-agent
+new since Ussuri), monasca-agent (`:98-103`, a group that no Zed play deploys, see 5.11), cyborg and cyborg-agent
 (`:179-181,536-537`), iscsid (`:347-350`), ceilometer-compute and ceilometer-ipmi (`:513-517`), multipathd (`:563-564`),
-zun-compute and zun-cni-daemon (`:639-643`), prometheus-node-exporter, prometheus-cadvisor and, new in Zed,
+zun-compute and zun-cni-daemon (`:639-643`), prometheus-node-exporter, prometheus-cadvisor and, new since Ussuri,
 prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonitor (`:733-734`), ovn-controller-compute
 (`:740-741`). The kuryr play targets `compute` directly (`site.yml:652-660`). There is **no `chrony`, `skydive-agent` or
 `hyperv` group** in the Zed `inventory/multinode`.
@@ -476,7 +475,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
 | telegraf (no) | `telegraf` (pid host, docker.sock ro) | `handlers/main.yml:2-19` | **Global**: influxdb hosts | none |
 | prometheus (no) | `prometheus_node_exporter` (pid host, `/:/host:ro,rslave`), `prometheus_cadvisor` (`/var/run:rw`, `/var/lib/docker:ro`), `prometheus_libvirt_exporter` (new: `/run/libvirt:ro`; enabled with prometheus when nova uses kvm or qemu, `all.yml:1131`) | `handlers/main.yml:17-32`, `:78-92`, `:154-168` | Per-host on compute. The **server** config lists every compute | none on compute; prometheus_server restarts when computes are added |
 | masakari (no) | `masakari_instancemonitor` (privileged) | `handlers/main.yml:34-48` | Per-host | none directly; see 5.6 |
-| hacluster (`enable_hacluster` = `enable_masakari_hostmonitor` = `enable_masakari`, `all.yml:671,712`) | `hacluster_pacemaker_remote` (ipc host), new in Zed | `hacluster/handlers/main.yml:36-50` | Per-host (shared Pacemaker authkey) | NOT AVAILABLE; see 5.15 |
+| hacluster (`enable_hacluster` = `enable_masakari_hostmonitor` = `enable_masakari`, `all.yml:671,712`) | `hacluster_pacemaker_remote` (ipc host), new since Ussuri | `hacluster/handlers/main.yml:36-50` | Per-host (shared Pacemaker authkey) | NOT AVAILABLE; see 5.15 |
 | zun (no) | `zun_compute` (privileged, `/var/lib/docker`, `/dev`, `/run:shared`), `zun_cni_daemon` (privileged) | `handlers/main.yml:40-57`, `:59-76`, plus a loopback copy at `:78-88` | **Global**: rabbit rpc, memcached ×2, **DB creds** | container workloads, outcome NOT AVAILABLE; see 5.7 |
 | kuryr (no) | `kuryr` (privileged, NET_ADMIN, `/run:shared`, `/usr/lib/docker`) | `handlers/main.yml:2-18` | Per-host | docker network ops, outcome NOT AVAILABLE; see 5.8 |
 | cyborg (no) | `cyborg_agent` (privileged) | `handlers/main.yml:36-51` | **Global**: rabbit rpc and notify, memcached, **DB creds**, placement and nova creds | none |
@@ -598,7 +597,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
   `/opt/cadvisor --port={{ prometheus_cadvisor_port }}` (18080, `all.yml:486`) with **no listen address**
   (`defaults/main.yml:256-265`; `templates/prometheus-cadvisor.json.j2:2`). **NOT AVAILABLE:** whether it listens on all
   interfaces.
-- libvirt-exporter (new in Zed): `/run/libvirt:/run/libvirt:ro`, listening on `api_interface_address:9177`
+- libvirt-exporter (new since Ussuri): `/run/libvirt:/run/libvirt:ro`, listening on `api_interface_address:9177`
   (`defaults/main.yml:115-121,287-291`; `templates/prometheus-libvirt-exporter.json.j2:2`; `all.yml:488,1131`).
 - Compute-side config is config.json only (per-host). The **server** config `prometheus.yml.j2` loops over
   node-exporter, cadvisor, libvirt-exporter and other groups (`templates/prometheus.yml.j2:23-190`). Adding a compute
@@ -611,7 +610,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
 
 - Play: `site.yml:989-1000`. Hosts are masakari-api, masakari-engine, `masakari-hostmonitor` (= control) and
   `masakari-instancemonitor` (= compute) (`multinode:731-735`).
-- `masakari-instancemonitor` and, **new in Zed, `masakari-hostmonitor`** are deployed
+- `masakari-instancemonitor` and, **new since Ussuri, `masakari-hostmonitor`** are deployed
   (`ansible/roles/masakari/defaults/main.yml:28-43`), both enabled with `enable_masakari` (`all.yml:711-712`). The
   Ussuri statement "there is no hostmonitor or processmonitor, so Kolla-deployed masakari cannot detect compute host
   failure on its own" **no longer holds for the hostmonitor**: it runs on the control hosts with
@@ -724,7 +723,7 @@ In Zed this is the `ovn-controller` role (Ussuri: `ovn`). Its `setup-ovs.yml` se
 neutron-ovn-metadata-agent ini on compute also lists the NB and SB DBs
 (`ansible/roles/neutron/templates/neutron_ovn_metadata_agent.ini.j2:17-18`).
 
-### 5.15 hacluster (pacemaker-remote), new in Zed
+### 5.15 hacluster (pacemaker-remote), new since Ussuri
 
 - Play: `site.yml:662-671`, hosts `hacluster` (= control) and `hacluster-remote` (= compute, `multinode:80-84`),
   `&enable_hacluster_True`. `enable_hacluster` defaults to `enable_masakari_hostmonitor`, which defaults to
@@ -850,7 +849,7 @@ Status against Zed in each item.
 14. Security spread onto compute: cloud admin credentials (skydive): **gone**, no skydive in Zed; DB credentials (zun
     `zun.conf.j2:19-20`, cyborg `cyborg.conf.j2:12-15`); unauthenticated docker TCP 2375 for zun (`all.yml:132`);
     cadvisor with rw `/var/run` (docker.sock) (`prometheus/defaults/main.yml:262`); default chrony to public pool:
-    **gone**, no chrony in Zed (5.12). New in Zed: the shared Pacemaker `authkey` on every compute when masakari
+    **gone**, no chrony in Zed (5.12). New since Ussuri: the shared Pacemaker `authkey` on every compute when masakari
     is enabled (`hacluster/tasks/config.yml:81-96`).
 15. Barbican and other bootstraps (octavia, manila, ceilometer, masakari, zun, cyborg) re-run their DB sync container on
     every deploy/reconfigure (bootstrap containers are auto-removed, `kolla_docker.py:301`). Still present.
@@ -876,9 +875,9 @@ Status against Zed in each item.
 - NOT AVAILABLE: whether common runs (and fails) on Windows hyperv hosts. Does not apply to Zed (no nova-hyperv role,
   no meta dependencies, 5.13).
 - NOT AVAILABLE: whether ceilometer-ipmi can reach local IPMI without privileged mode or `/dev`.
-- NOT AVAILABLE (new in Zed): what `octavia_auto_configure` does during an upgrade from manually registered Ussuri
+- NOT AVAILABLE (new since Ussuri): what `octavia_auto_configure` does during an upgrade from manually registered Ussuri
   resources with other names (2.3).
-- NOT AVAILABLE (new in Zed): whether and how fast masakari-hostmonitor detects a failed compute, and what a
+- NOT AVAILABLE (new since Ussuri): whether and how fast masakari-hostmonitor detects a failed compute, and what a
   `hacluster_pacemaker_remote` restart or a removed compute does to the Pacemaker cluster (5.6, 5.15).
 
 ## Related

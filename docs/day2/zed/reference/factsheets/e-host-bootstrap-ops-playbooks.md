@@ -105,7 +105,7 @@ are redirected out of ansible-core: ansible-core 2.13.13 `lib/ansible/config/ans
    argument
    (`include-dev:` at `:266`) but is handled as a flag (`:345-348`). `$CMD` is run unquoted (`:142`), so it is
    word-split and
-   glob-expanded. New in Zed: without `-i`, **no inventory is passed at all** (`INVENTORY` set at `:275` is never
+   glob-expanded. New since Ussuri: without `-i`, **no inventory is passed at all** (`INVENTORY` set at `:275` is never
    used; only `-i` values are appended, `:574-576`), so ansible-core's default inventory source applies
    (`/etc/ansible/hosts` unless configured, ansible-core 2.13.13 `lib/ansible/config/base.yml:735-737`).
 9. **No `ansible.cfg` is shipped for users.** The only ones are the CI template `tests/templates/ansible.cfg.j2` and a
@@ -124,7 +124,7 @@ are redirected out of ansible-core: ansible-core 2.13.13 `lib/ansible/config/ans
     images with `docker_prune` (`roles/prune-images/tasks/prune_images.yml:2-8`), a module that now comes from the
     `community.docker` collection, which is outside the sources; whether it removes only dangling images, so that old
     release tags are not reclaimed, is NOT AVAILABLE ([§7](#7-prune-images-ansibleprune-imagesyml-role-prune-images)).
-11. **New in Zed: no `kolla` user by default.** `create_kolla_user` defaults to `False` in ansible-collection-kolla
+11. **New since Ussuri: no `kolla` user by default.** `create_kolla_user` defaults to `False` in ansible-collection-kolla
     (`baremetal/defaults/main.yml:23`, `docker_sdk/defaults/main.yml:31`) and kolla-ansible does not override it (grep
     of `ansible/` is empty). So by default bootstrap-servers creates no `kolla` user, group, authorized key or sudoers
     file (`baremetal/tasks/post-install.yml:2-4`), and `/etc/kolla` is not chowned (`:9-16`). The kolla-ansible doc says

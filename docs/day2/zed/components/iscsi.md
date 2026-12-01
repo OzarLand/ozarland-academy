@@ -69,7 +69,7 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   11: both still hold in Zed. iscsid runs `iscsid -d 8 -f` (`roles/iscsi/templates/iscsid.json.j2:2`); the precheck
   tests that `iscsi_port` (3260, `group_vars/all.yml:376`) is free on the iscsid hosts while no `iscsid` container
   exists yet (`roles/iscsi/tasks/precheck.yml:17-27`) [CODE].
-- New in Zed [CODE]: the `iscsid` and `tgtd` containers no longer mount the `cinder` volume or `/sys/fs/cgroup`, and
+- New since Ussuri [CODE]: the `iscsid` and `tgtd` containers no longer mount the `cinder` volume or `/sys/fs/cgroup`, and
   `tgtd` no longer mounts `iscsi_info` (`roles/iscsi/defaults/main.yml:39-57`). The precheck fails on RedHat-family
   hosts when `enable_tgtd` is true (`roles/iscsi/tasks/precheck.yml:29-35`); `cinder_target_helper` defaults to
   `lioadm` there (`group_vars/all.yml:948`), so `tgtd` is not enabled by default on those hosts.

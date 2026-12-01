@@ -253,7 +253,7 @@ Runtime facts [CODE]:
 - **The OVS bridge layout is set in a post-config step.** It is ensured on every deploy/reconfigure, on network hosts
   (and computes with `computes_need_external_bridge`), by `kolla_ensure_openvswitch_configured`
   (`roles/openvswitch/tasks/post-config.yml:20-30`). The command reports `changed` only when it actually changes the
-  bridge. New in Zed, the same file first sets `external_ids:system-id` and `other_config:hw-offload` through
+  bridge. New since Ussuri, the same file first sets `external_ids:system-id` and `other_config:hw-offload` through
   `kolla_toolbox`, and a change there notifies `Restart openvswitch-vswitchd container` (`post-config.yml:2-18`) [CODE].
 
 ---

@@ -133,8 +133,8 @@ is (`haproxy-config/templates/haproxy_single_service_split.cfg.j2:80-83`). Other
 | `glance-api/glance-api.conf` | merge: `templates/glance-api.conf.j2` → `global.conf` → `glance.conf` → `glance/glance-api.conf` → `glance/<host>/glance-api.conf` (:69-86) | – | Restart glance-api |
 | `glance-api/glance-cache.conf` | merge: template → `glance-cache.conf` → `glance/glance-cache.conf` → `glance/<host>/glance-cache.conf` (:88-105). Note that **no `global.conf`** is in this merge. | `enable_glance_image_cache` | Restart glance-api |
 | `glance-api/glance-swift.conf` | merge: template → `glance-swift.conf` → `glance/glance-swift.conf` → `glance/<host>/...` (:107-124) | `glance_backend_swift` | Restart glance-api |
-| `glance-api/glance-image-import.conf` (new in Zed) | `copy {{node_custom_config}}/glance/glance-image-import.conf` (:126-139) | `glance_enable_interoperable_image_import` (default `no`, `all.yml:913`) | Restart glance-api |
-| `glance-api/property-protections-rules.conf` (new in Zed) | `copy {{node_custom_config}}/glance/property-protections-rules.conf` (:141-154) | `glance_enable_property_protection` (default `no`, `all.yml:912`) | Restart glance-api |
+| `glance-api/glance-image-import.conf` (new since Ussuri) | `copy {{node_custom_config}}/glance/glance-image-import.conf` (:126-139) | `glance_enable_interoperable_image_import` (default `no`, `all.yml:913`) | Restart glance-api |
+| `glance-api/property-protections-rules.conf` (new since Ussuri) | `copy {{node_custom_config}}/glance/property-protections-rules.conf` (:141-154) | `glance_enable_property_protection` (default `no`, `all.yml:912`) | Restart glance-api |
 | `glance-tls-proxy/glance-tls-proxy.cfg` | first_found: `glance/<host>/glance-tls-proxy.cfg` → `glance/glance-tls-proxy.cfg` → role template (:171-187) | TLS proxy | Restart glance-tls-proxy |
 
 `glance-api.json.j2:53-58` has
@@ -559,7 +559,7 @@ horizon config changed.
 | `horizon/horizon.conf` (Apache) | first_found: `horizon/<host>/horizon.conf` → `horizon/horizon.conf` → template (:62-78). This is a **whole-file override**, not a merge. | Restart horizon |
 | `horizon/local_settings` | first_found: `horizon/<host>/local_settings` → `horizon/local_settings` → `local_settings.j2` (:80-96). Whole-file override. | Restart horizon |
 | `horizon/custom_local_settings` | first_found, same pattern; the default template is empty (:98-114). It is imported last by `local_settings` (`local_settings.j2:869-870`). | Restart horizon |
-| custom themes (new in Zed) | `{{node_custom_config}}/horizon/themes/<name>` for each `horizon_custom_themes` entry (default `[]`, `defaults/main.yml:77`) (:131-145) | Restart horizon |
+| custom themes (new since Ussuri) | `{{node_custom_config}}/horizon/themes/<name>` for each `horizon_custom_themes` entry (default `[]`, `defaults/main.yml:77`) (:131-145) | Restart horizon |
 | certs | service-cert-copy (:147-149) | |
 
 ### 4.5 Handlers

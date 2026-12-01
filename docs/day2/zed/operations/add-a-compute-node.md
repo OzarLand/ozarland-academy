@@ -31,15 +31,15 @@ kolla-ansible -i multinode deploy --limit compute501
 Details in [§2](#2-add-a-compute-node).
 
 - Facts for **all** hosts are still gathered, sequentially from `compute501` (`gather-facts.yml:30-52`; loop items
-  run one after another, ansible-core 2.13.13 `lib/ansible/executor/task_executor.py:259-335`). Enable fact caching for
-  large inventories: with cached facts the delegated `setup` is skipped (`gather-facts.yml:52-53`).
+  run one after another, ansible-core 2.13.13 `lib/ansible/executor/task_executor.py:260-419`). Enable fact caching for
+  large inventories: a host that already has facts is skipped by the delegated `setup` (`gather-facts.yml:50-51`).
 - Discovery runs from the first compute of the batch, delegated to `nova-conductor[0]`. That host is outside the
   limit, but `delegate_to` works: Ansible looks the delegated host up in the whole inventory [CODE ansible-core 2.13.13
   `lib/ansible/vars/manager.py:612-626`, `lib/ansible/inventory/manager.py:194-195`].
 - `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited; in Zed
-  the file is written by the `openstack.kolla.etc_hosts` role of ansible-collection-kolla, run by
-  `openstack.kolla.baremetal` on the play hosts only: ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-3`,
-  `roles/etc_hosts/tasks/etc-hosts.yml:25-37`; `kolla-host.yml:4-10`). Live
+  the file is written by the `pre-install.yml` tasks of the `openstack.kolla.baremetal` role of
+  ansible-collection-kolla, on the play hosts only, when `customize_etc_hosts` is true: ansible-collection-kolla
+  `roles/baremetal/tasks/main.yml:2`, `roles/baremetal/tasks/pre-install.yml:27-45`; `kolla-host.yml:3-9`). Live
   migration with `libvirt_tls` (hostname-based) and RabbitMQ name resolution may need a full `bootstrap-servers` run
   later ([fact sheet E §3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#3-etchosts-generation)).
 

@@ -111,8 +111,8 @@ service cards follow them.
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
   maintenance; batch with `--limit`; verify RabbitMQ cluster health first.
 - [R24](../risk/risk-register.md#r24), precautions for the container stop timeout, in Zed the 60 s of
-  `docker_graceful_timeout` written into each container's systemd unit: drain long operations before restarts; raise
-  `docker_graceful_timeout` if needed (it reaches the unit on the next restart).
+  `docker_graceful_timeout` passed to every Docker API stop: drain long operations before restarts; raise
+  `docker_graceful_timeout` if needed (it applies to the next stop).
 - [Reconfigure Nova §6](../operations/reconfigure-nova.md#6-operational-risks-and-verification), verification: before,
   `kolla-ansible -t nova genconfig` (restarts nothing), then a diff of `/etc/kolla/nova-*/nova.conf` on one controller
   and one compute, `kolla_set_configs --check` in `nova_compute` on a few computes (exit 1 means the container will
@@ -129,7 +129,7 @@ service cards follow them.
   [NOT AVAILABLE].
 - [Nova deep dive §5](nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special), "nova-libvirt: why its restart is
   special": what the code shows about the container is [CODE] (`pid_mode: host`, state on named volumes, a start path
-  that is passive towards running guests, the 60 s stop timeout of its systemd unit, the restart handler's retries);
+  that is passive towards running guests, the 60 s Docker stop timeout, the restart handler's retries);
   what happens to running
   VMs is [NOT AVAILABLE].
 - [Nova deep dive §6](nova-deep-dive.md#6-live-migration-resize-and-consoles), live migration, resize and consoles:
@@ -149,13 +149,13 @@ service cards follow them.
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": a nova-compute-only change restarts `nova_libvirt` and
   `nova_ssh`; a scheduler-only change restarts `nova_api` [CODE].
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
-  holds in Zed [CODE]. Both values reach the module through `docker_common_options` and the stop timeout is written
-  into each container's systemd unit (`ExecStop=docker stop <name> -t <graceful_timeout>`), so a container still
-  running 60 s after SIGTERM is killed (`group_vars/all.yml:148,160`, `module_utils/kolla_systemd_worker.py:31-36`;
+  holds in Zed [CODE]. Both values reach the module through `docker_common_options`, and every stop or restart is a
+  Docker API `stop` with that timeout, 60 s by default (`group_vars/all.yml:148,160`,
+  `module_utils/kolla_docker_worker.py:801-814,822-834`;
   [R24](../risk/risk-register.md#r24)); for `nova_libvirt` this matters only if libvirtd has not exited by then.
-- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": in Zed `-t nova` starts 6 one-shot containers on
-  `control01` when cell0 is mapped with an unchanged connection and the cell is unchanged; `map_cell0.yml` adds a cell0
-  `list_cells` ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), row `nova`) [CODE].
+- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": in Zed `-t nova` starts 5 one-shot containers on
+  `control01` when cell0 is mapped and the cell is unchanged; `map_cell0.yml` is a single `map_cell0` container
+  ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), row `nova`) [CODE].
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files [CODE].
 - [F8](../reference/findings.md#f8), "`--limit` does not confine actions": with `deploy --limit` set to a compute host,

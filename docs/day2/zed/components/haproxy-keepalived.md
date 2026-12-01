@@ -110,7 +110,7 @@ the service card follows them.
   keepalived containers" task is gone, and `upgrade` is the same task flow as `deploy`/`reconfigure`
   (`roles/loadbalancer/tasks/upgrade.yml:2`, `reconfigure.yml:2`); non-local bind is still set by the role
   (`net.ipv4/ipv6.ip_nonlocal_bind`, `roles/loadbalancer/tasks/config-host.yml:8-26`, with `set_sysctl`); VRRP router id
-  collisions: `keepalived_virtual_router_id` still defaults to `51` (`group_vars/all.yml:197`). New in Zed:
+  collisions: `keepalived_virtual_router_id` still defaults to `51` (`group_vars/all.yml:197`). New since Ussuri:
   `keepalived_traffic_mode: unicast` (default `multicast`, `roles/loadbalancer/defaults/main.yml:50`,
   `keepalived.conf.j2:17-29`) [CODE].
 - [fact sheet A §2.4](../reference/factsheets/a-infra-lb-ovn.md#24-notable), "Notable" for the `haproxy-config` role:

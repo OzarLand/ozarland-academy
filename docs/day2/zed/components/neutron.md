@@ -56,9 +56,9 @@ them.
   neutron-server (`roles/neutron/tasks/config.yml:157-177`); put agent options in `neutron/openvswitch_agent.ini` and
   check the rendered diff.
 - [R6](../risk/risk-register.md#r6), precautions for any restart of `neutron_l3_agent` with
-  `enable_neutron_agent_ha: yes`: restart network nodes one at a time; fail routers over first; Zed adds
-  `neutron_l3_agent_failover_delay` (default `0`) to pause between the restarts of running L3 agents
-  (`roles/neutron/handlers/main.yml:136-157`).
+  `enable_neutron_agent_ha: yes`: restart network nodes one at a time; fail routers over first; Zed has
+  no `neutron_l3_agent_failover_delay`: the single L3 handler restarts the agents of all notified hosts at once
+  (`roles/neutron/handlers/main.yml:90-106`).
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
   maintenance; batch with `--limit`; verify RabbitMQ cluster health first.
 - [R4](../risk/risk-register.md#r4), precautions for a change of memcached membership: plan as a dataplane change, like
@@ -66,7 +66,7 @@ them.
 - [R12](../risk/risk-register.md#r12), precautions for changing `openstack_tag` / `*_tag` and running `deploy` instead
   of `upgrade`: use `pull` then `upgrade` (Zed docs); per-service tags; `ANSIBLE_SERIAL`.
 - [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets): the bootstrap step always runs
-  the Neutron DB and user/grant tasks (skipped only with `use_preconfigured_databases`) and, new in Zed, the
+  the Neutron DB and user/grant tasks (skipped only with `use_preconfigured_databases`) and, new since Ussuri, the
   `bootstrap_neutron` DB-sync container on neutron-server[0] on every `deploy` and `reconfigure`
   (`roles/neutron/tasks/bootstrap.yml:2-38`, `bootstrap_service.yml:2-21`, no `when`) [CODE], so MariaDB must be
   reachable.

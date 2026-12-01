@@ -61,7 +61,7 @@ study says about running it is in fact sheet D: the plays the tag selects
 - [fact sheet D §2.6][sheet-d-26], health-manager network requirements: every octavia host (api, worker and housekeeping
   too) must have `octavia_network_interface` with an address, or templating fails (`octavia.conf.j2:79-81`,
   `group_vars/all.yml:251, :276`). With the default `octavia_network_type: provider`, the interface defaults to
-  `api_interface` and Kolla creates nothing on the controllers. **New in Zed:** with `octavia_network_type: tenant`
+  `api_interface` and Kolla creates nothing on the controllers. **New since Ussuri:** with `octavia_network_type: tenant`
   (and `octavia_auto_configure`), the interface defaults to `o-hm0`, and on each health-manager host Kolla creates a
   Neutron port, adds it to `br-int` with `docker exec openvswitch_vswitchd ovs-vsctl`, and installs and starts an
   `octavia-interface` systemd unit (`roles/octavia/tasks/config-host.yml:2-6`, `hm-interface.yml:2-100`); a precheck
