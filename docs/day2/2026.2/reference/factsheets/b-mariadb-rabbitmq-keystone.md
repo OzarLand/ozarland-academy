@@ -14,25 +14,38 @@ Labels: **FACT** = read directly from source code (cited): kolla-ansible, the ko
 establish it, often because it depends on upstream MariaDB, ProxySQL, RabbitMQ, Keystone, HAProxy, Docker or Podman
 behaviour that is not in them. The points marked NOT AVAILABLE are to be confirmed by the community.
 
-The supported Ansible range is ansible-core 2.19 to 2.20 (`roles/prechecks/vars/main.yml:4-5`). Statements about
-handler, serial and include semantics cite the ansible-core 2.21.7 source; ansible-core 2.19 is NOT AVAILABLE.
+The supported Ansible range is ansible-core 2.20 to 2.21 (`roles/prechecks/vars/main.yml:4-5`). Statements about
+handler, serial and include semantics cite the ansible-core 2.21.7 source; ansible-core 2.20 is NOT AVAILABLE.
 
-**What changed since 2025.1, in one paragraph (FACT):** the play structure is the same: MariaDB and RabbitMQ are applied
+**What changed in 2026.2, in one paragraph (FACT):** **MariaDB:** the `mariadb` playbook is imported before the
+loadbalancer play (`site.yml:144-148`); the loadbalancer include no longer creates the monitor user
+(`roles/mariadb/tasks/loadbalancer.yml:1-7`); the post-deploy check asks each node for its Galera state instead of
+going through the VIP (`roles/mariadb/tasks/check.yml:6-47`); recovery restarts the other nodes one at a time
+(`roles/mariadb/tasks/recover_cluster_slave.yml:1-44`); the health check start period is 120 s
+(`roles/mariadb/defaults/main.yml:57`); `upgrade` no longer removes `mariadb_clustercheck`; with backend TLS the
+backup gets the CA. **RabbitMQ:** RabbitMQ 4.3 (kolla `kolla/docker/rabbitmq/Dockerfile.j2:27-30`), the precheck
+accepts the backend certificate again, the start wait retries. **Keystone:** the API container is `keystone_api`
+(service key `keystone-api`), `upgrade` removes `keystone` on all hosts first ([F34](../findings.md#f34)), and
+`update_keystone_service_user_passwords` defaults to `false` ([F36](../findings.md#f36)). In all three roles
+`/etc/localtime` is no longer mounted and `TZ` is passed ([F35](../findings.md#f35)), and the log directories come
+from `config.json` `directories` with `0664` log files.
+
+**What changed in 2026.1, in one paragraph (FACT):** the play structure is the same: MariaDB and RabbitMQ are applied
 by their own playbooks, which `site.yml` imports (`site.yml:144-145,521-522`), the role handlers only fill `group_by`
 groups and separate plays restart them in `serial: "33%"` batches (`mariadb.yml:1-96`, `rabbitmq.yml:1-72`), and
 `service-check-containers` decides every restart, as in 2025.1 (`roles/service-check-containers/tasks/main.yml:4-42`).
 **MariaDB:** ProxySQL is the only internal database load balancer and `enable_proxysql` follows `enable_mariadb`; the
-`mariadb_clustercheck` container, its image and the HAProxy `mariadb` frontend are gone, and `upgrade` removes the
-2025.1 clustercheck containers (`group_vars/all/proxysql.yml:2`; `roles/mariadb/defaults/main.yml:2-23`;
-`roles/mariadb/tasks/upgrade.yml:28-37`; commit `7beb0c8d8`). The image moves to MariaDB 11.4 and the container health
+`mariadb_clustercheck` container, its image and the HAProxy `mariadb` frontend are gone, and `upgrade` removed the
+2025.1 clustercheck containers (`group_vars/all/proxysql.yml:2`; `roles/mariadb/defaults/main.yml:2-23`; commit
+`7beb0c8d8`). The image moves to MariaDB 11.4 and the container health
 check to MariaDB's `healthcheck.sh` (kolla `kolla/template/repos.yaml:43-44`, `kolla/docker/mariadb-server/Dockerfile.j2:47-51`;
-`roles/mariadb/defaults/main.yml:58-62`). `galera.cnf` gains `innodb_flush_log_at_trx_commit = 0`
+`roles/mariadb/defaults/main.yml:58-61`). `galera.cnf` gains `innodb_flush_log_at_trx_commit = 0`
 ([F30](../findings.md#f30)) and an optional `wsrep_notify_cmd`; `upgrade` switches the SST method around its config
-pass ([F31](../findings.md#f31)); recovery sets `pc.bootstrap` through `galera.cnf`; the post-deploy check goes through
-the VIP again (`roles/mariadb/templates/galera.cnf.j2:34,47-49,62-65`; `roles/mariadb/tasks/check.yml:6-21`).
+pass ([F31](../findings.md#f31)); recovery sets `pc.bootstrap` through `galera.cnf`; the post-deploy check went through
+the VIP again (`roles/mariadb/templates/galera.cnf.j2:34,47-49,62-65`).
 **RabbitMQ:** one image, RabbitMQ 4.2; a monitoring user that HAProxy's management check uses; a stream retention
-policy; a prefetch of 50 in every service; a version check driven by `rabbitmq_allowed_upgrades` (kolla
-`kolla/docker/rabbitmq/Dockerfile.j2:27-30`; `roles/rabbitmq/defaults/main.yml:20-30,91-102,131-138`;
+policy; a prefetch of 50 in every service; a version check driven by `rabbitmq_allowed_upgrades`
+(`roles/rabbitmq/defaults/main.yml:20-30,91-102,131-138`;
 `group_vars/all/common.yml:296`). **Keystone:** the API runs under uWSGI instead of Apache, federation moves to a
 `keystone_httpd` container, and HAProxy checks `GET /healthcheck` (`roles/keystone/templates/keystone-startup.sh.j2:22`;
 `roles/keystone/defaults/main.yml:20-23,47-54`). The CLI commands are unchanged (`mariadb-backup`, `mariadb-recovery`,
@@ -56,7 +69,7 @@ policy; a prefetch of 50 in every service; a version check driven by `rabbitmq_a
 | Graceful stop | Effective stop timeout is **60 s** (`docker_graceful_timeout`), passed through `docker_common_options` (`library/kolla_container.py:318,364-396`; `group_vars/all/common.yml:55,67`). With Docker, a container with a systemd unit is stopped and restarted through that unit, whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>` (`module_utils/kolla_docker_worker.py:456-476`; `module_utils/kolla_systemd_worker.py:33`). For MariaDB the image still runs `dumb-init` without `--single-child`, and its comment says that mysqld_safe ignores SIGTERM and that TERM is then sent to all subprocesses, including mysqld (kolla `kolla/docker/mariadb-server/Dockerfile.j2:78-89`). NOT AVAILABLE: the dumb-init and mysqld_safe behaviour itself, and so whether mysqld shuts down cleanly within the 60 s | `group_vars/all/common.yml:55` |
 | Bootstrap containers | `kolla_container` defaults `remove_on_exit: True`, so `detach: False` bootstrap/upgrade containers are stopped and removed after they exit. With Docker they use `restart_policy: oneshot` and get no systemd unit. Containers started with a `BOOTSTRAP` label are later recreated because `compare_labels` sees a difference | `library/kolla_container.py:319`; `module_utils/kolla_docker_worker.py:355-356,397-399,422-424`; `module_utils/kolla_container_worker.py:344-359` |
 | `compare_environment` | Checks only that the *desired* env keys exist with equal values. Extra env vars on the running container (for example `BOOTSTRAP_ARGS`) are not detected; labels are what force the recreate | `module_utils/kolla_container_worker.py:484-496` |
-| First 2026.1 check | The unit text is the 2025.1 one ([F16](../findings.md#f16) concerns units that 2024.1 wrote), but the first 2026.1 check of every container of the three roles reports a change: new image, and on Debian and Ubuntu a volume list without `/etc/timezone`; MariaDB also gets a new health check and `config.json`, Keystone a new command. For MariaDB and RabbitMQ that notification only fills the restart groups, so the restart is batched by the restart plays; for Keystone it restarts the containers through the handlers (3.5) | `module_utils/kolla_systemd_worker.py:161-174`; `module_utils/kolla_container_worker.py:63-87` |
+| First 2026.2 check | The unit text is unchanged ([F16](../findings.md#f16) concerns units that 2024.1 wrote), but the first 2026.2 check of every container of the three roles reports a change: new image, a volume list without `/etc/localtime` and a `TZ` variable ([F35](../findings.md#f35)); MariaDB also gets a new health check start period, and `keystone` is replaced by `keystone_api` (3.6). For MariaDB and RabbitMQ that notification only fills the restart groups, so the restart is batched by the restart plays; for Keystone it restarts the containers through the handlers (3.5) | `module_utils/kolla_systemd_worker.py:161-174`; `module_utils/kolla_container_worker.py:63-87` |
 | Handler order | Ansible runs handlers in the order they are **defined in `handlers/main.yml`**, not in notify order: at a flush each host walks a copy of the play's handler list and runs those it was notified for. Under the default `linear` strategy each handler is queued on every notified host before the results are awaited. This matters for the keystone handlers and for the order in which the mariadb `group_by` handlers fill their groups | ansible-core 2.21.7 `lib/ansible/executor/play_iterator.py:210-215,427-446`, `lib/ansible/plugins/strategy/linear.py:131,194,237` |
 | Loadbalancer config | The loadbalancer play (`site.yml:147-391`; hosts `loadbalancer` + `&enable_loadbalancer_True`, `serial: kolla_serial`) runs `include_role ... tasks_from: loadbalancer` for each service. `loadbalancer-config` now renders the HAProxy fragment and, with `enable_proxysql`, the ProxySQL users and rules of the service | `site.yml:147-152`; `roles/loadbalancer-config/tasks/main.yml:2-10` |
 | Batch semantics of `serial: "33%"` | The batch size is `int(0.33 × N)`, at least 1, where N is the number of hosts the restart play targets: 1 host per batch up to 6 hosts, 2 for 7 to 9, 3 for 10 to 12. If every host of a batch fails, the playbook stops and later batches do not run; if only some fail, the next batch runs (with the default `max_fail_percentage` of 100) | ansible-core 2.21.7 `lib/ansible/executor/playbook_executor.py:170-195,260-300`, `lib/ansible/utils/helpers.py:23-32` |
@@ -75,9 +88,9 @@ every service that registers with Keystone.
 
 | Play | Lines | Hosts | Tags | Serial | Notes |
 |---|---|---|---|---|---|
-| `Apply role loadbalancer` -> `include_role mariadb tasks_from: loadbalancer` | `site.yml:283-288` | `loadbalancer` + `&enable_loadbalancer_True` (`:142-147`) | `mariadb` | loadbalancer play has `serial: kolla_serial` (`:147`) | `when: enable_mariadb or enable_external_mariadb_load_balancer`. Ensures the monitor user `monitor` on the first host of each shard, `run_once`, `failed_when: False`, with `USAGE,REPLICATION CLIENT`; **since 2026.1:** always with `mariadb_monitor_password` (2025.1 left it empty without ProxySQL) (`roles/mariadb/tasks/loadbalancer.yml:18-41`; `group_vars/all/mariadb.yml:23`) |
-| `Apply role mariadb` | `mariadb.yml:3-17` | `mariadb` + `&enable_mariadb_True` | `mariadb` | **none** | `gather_facts: false` (facts come from `gather-facts.yml`, `site.yml:2-3`) |
+| `Apply role mariadb` (**since 2026.2 before the loadbalancer play**, `site.yml:144-145`) | `mariadb.yml:3-17` | `mariadb` + `&enable_mariadb_True` | `mariadb` | **none** | `gather_facts: false` (facts come from `gather-facts.yml`, `site.yml:2-3`) |
 | `Restart mariadb services` | `mariadb.yml:19-36` | `mariadb_restart` + `&enable_mariadb_True` | `mariadb` | **`"33%"`** | runs `restart_services.yml` on the hosts that handler 5 grouped (1.5) |
+| `Apply role loadbalancer` -> `include_role mariadb tasks_from: loadbalancer` | `site.yml:283-288` | `loadbalancer` + `&enable_loadbalancer_True` (`:147-152`) | `mariadb` | loadbalancer play has `serial: kolla_serial` (`:152`) | `when: enable_mariadb or enable_external_mariadb_load_balancer`. **Changed in 2026.2:** only renders the ProxySQL (or external HAProxy) configuration through `loadbalancer-config` (`roles/mariadb/tasks/loadbalancer.yml:1-7`); the 2026.1 task that ensured the monitor user here first is gone, and the user is created only by `register.yml` (`roles/mariadb/tasks/register.yml:20-36`) |
 | `Start mariadb services` | `mariadb.yml:38-55` | `mariadb_start` + `&enable_mariadb_True` | `mariadb` | **`"33%"`** | same task file, hosts grouped by handler 6 |
 | `Restart bootstrap mariadb service` | `mariadb.yml:57-72` | `mariadb_bootstrap_restart` + `&enable_mariadb_True` | `mariadb` | none | the first-bootstrap host only (handler 4) |
 | `Apply mariadb post-configuration` | `mariadb.yml:74-96` | `mariadb` + `&enable_mariadb_True` | `mariadb` | none | `post-deploy.yml` (`register.yml`, `check.yml`) for deploy/reconfigure/upgrade; `post-upgrade.yml` for upgrade |
@@ -134,12 +147,12 @@ item 13).
 |---|---|---|
 | **deploy** | role play: `deploy.yml`: `config.yml` -> `check-containers.yml` -> `recover_cluster.yml` [only with `migration_flag`, see below] -> `bootstrap.yml` (= `lookup_cluster.yml` -> `bootstrap_cluster.yml` [only if no cluster and host is `groups[mariadb_shard_group][0]`] -> `recover_cluster.yml` [only if `mariadb_recover`]); handlers at the end of the play. Then the restart, start and bootstrap-restart plays, then post-configuration: `register.yml` -> `check.yml` | `roles/mariadb/tasks/deploy.yml:1-15`, `bootstrap.yml:1-13`, `post-deploy.yml:1-4`; `mariadb.yml:3-90` |
 | **reconfigure** | `import_tasks: deploy.yml` (identical to deploy) | `roles/mariadb/tasks/reconfigure.yml:2-3` |
-| **upgrade** | role play: `upgrade.yml` = **since 2026.1:** `SET GLOBAL wsrep_sst_method='rsync'` on each running node, `deploy.yml` with `mariadb_wsrep_sst_method: rsync`, `SET GLOBAL wsrep_sst_method='mariabackup'`, `deploy.yml` again with the default, then stop and remove `mariadb_clustercheck` (`ignore_missing`, unless in `skip_stop_containers`) ([F31](../findings.md#f31)); restart plays; post-configuration: `post-deploy.yml`, then **"Run upgrade in MariaDB container"** (`upgrade_mariadb`, `KOLLA_UPGRADE`, `DB_HOST=api_interface_address`, `DB_PORT`, `detach: False`) on **every** mariadb host, in a play without `serial`, with no `run_once` and no image-changed condition. The image appends the output to `mariadb-upgrade.log` (kolla `kolla/docker/mariadb-server/extend_start.sh:47-57`), now with `mariadb-upgrade` | `roles/mariadb/tasks/upgrade.yml:1-37`, `roles/mariadb/tasks/post-upgrade.yml:1-24`; `mariadb.yml:74-96` |
+| **upgrade** | role play: `upgrade.yml` = **since 2026.1:** `SET GLOBAL wsrep_sst_method='rsync'` on each running node, `deploy.yml` with `mariadb_wsrep_sst_method: rsync`, `SET GLOBAL wsrep_sst_method='mariabackup'`, `deploy.yml` again with the default ([F31](../findings.md#f31)); the 2026.1 removal of `mariadb_clustercheck` that followed is gone in 2026.2; restart plays; post-configuration: `post-deploy.yml`, then **"Run upgrade in MariaDB container"** (`upgrade_mariadb`, `KOLLA_UPGRADE`, `DB_HOST=api_interface_address`, `DB_PORT`, `detach: False`) on **every** mariadb host, in a play without `serial`, with no `run_once` and no image-changed condition. The image appends the output to `mariadb-upgrade.log` (kolla `kolla/docker/mariadb-server/extend_start.sh:47-57`), now with `mariadb-upgrade` | `roles/mariadb/tasks/upgrade.yml:1-26`, `roles/mariadb/tasks/post-upgrade.yml:1-24`; `mariadb.yml:74-96` |
 | **deploy-containers** | `check-containers.yml` -> `lookup_cluster.yml` (prerequisite for the handlers; comment `# handlers prerequisite`). Handlers at the end of the role play, then the restart plays. No post-configuration (`when` lists deploy/reconfigure/upgrade only) | `roles/mariadb/tasks/deploy-containers.yml:1-7`; `mariadb.yml:90` |
 | **pull** | `service-images-pull` (pulls `mariadb`; no clustercheck image in 2026.1) | `roles/mariadb/tasks/pull.yml` |
 | **stop** | `service-stop`: `stop_container` for each enabled, mapped service **on all hosts at once**, unless the name is in `skip_stop_containers` | `roles/mariadb/tasks/stop.yml`, `roles/service-stop/tasks/main.yml:2-14` |
 | **precheck** | `service-precheck` (inventory group exists) plus free-port checks for 3306/4567/4568/4444, only if no `mariadb` container is listed | `roles/mariadb/tasks/precheck.yml:1-57` |
-| **check** | **Since 2025.1:** `kolla-ansible check` exists again (`kolla_ansible/cli/commands.py:526`). `check.yml` = `service-check` (fails if a container of the role is missing or not running; the unhealthy test finds nothing in 22.2.0, [F25](../findings.md#f25)), then a `kolla_toolbox mysql_query` `SHOW DATABASES;`, 6 retries x 10 s. **Since 2026.1:** the query goes to `database_address`, the internal VIP, so through ProxySQL, as `mariadb_shard_database_user` with the CA when `database_enable_tls_internal`; 2025.1 queried each host's own address as `database_user`. It runs on **every** mariadb host, in post-configuration and at the end of recovery | `roles/mariadb/tasks/check.yml:1-21`; `roles/service-check/tasks/main.yml:3-40`; `roles/mariadb/tasks/recover_cluster.yml:245-246` |
+| **check** | **Since 2025.1:** `kolla-ansible check` exists again (`kolla_ansible/cli/commands.py:526`). `check.yml` = `service-check` (fails if a container of the role is missing or not running; the unhealthy test finds nothing in 23.0.0, [F25](../findings.md#f25)). **Changed in 2026.2:** then a `kolla_toolbox mysql_query` of `wsrep_cluster_status`, `wsrep_local_state_comment`, `wsrep_ready` and `wsrep_connected` at the host's own address (`api_interface_address`, `mariadb_port`) as `mariadb_shard_database_user`, with the CA when `database_enable_tls_backend`, 6 retries x 10 s, a `rescue` that fails with the last result, and an assert of `Primary`, `Synced`, `ON`, `ON`. 2026.1 ran `SHOW DATABASES;` through `database_address`, the VIP. It runs on **every** mariadb host, in post-configuration and at the end of recovery | `roles/mariadb/tasks/check.yml:1-47`; `roles/service-check/tasks/main.yml:3-40`; `roles/mariadb/tasks/recover_cluster.yml:245-246` |
 | **config** (genconfig) | `config.yml`. Nothing notifies, so nothing restarts | `roles/mariadb/tasks/config.yml:1-112` |
 | **backup** | `backup.yml`: one-shot `mariabackup` container (`detach: False`, `remove_on_exit: True`) on `mariadb_backup_host` only (and only if `mariadb_backup_possible`), using the image of the running `mariadb` container when there is one, mounting `mariadb:/var/lib/mysql` and `mariadb_backup:/backup` and running `kolla_set_configs && /usr/local/bin/kolla_mariadb_backup.sh` with `BACKUP_TYPE` | `roles/mariadb/tasks/backup.yml:1-35`; `roles/mariadb/defaults/main.yml:91` |
 | **recovery** (`mariadb-recovery`) | `kolla_action=deploy` with `mariadb_recover=true`, so `deploy.yml` runs and `bootstrap.yml` includes `recover_cluster.yml`. The port and WSREP block of `lookup_cluster.yml` is **skipped** (`when: not mariadb_recover`). `mariadb_recovery.yml` has no restart and no post-configuration plays, so `register.yml` does not run; `recover_cluster.yml` ends with `check.yml` | `roles/mariadb/tasks/lookup_cluster.yml:20-22`, `roles/mariadb/tasks/bootstrap.yml:11-13`, `roles/mariadb/tasks/recover_cluster.yml:245-246`; `mariadb-recovery.yml:1-13` |
@@ -267,8 +280,8 @@ service; the file ends at line 74.
 builds from the key `mariadb` (`roles/service-check-containers/tasks/main.yml:42`), and no handler has the
 `kolla_action != "config"` guard any more.
 
-The monitor user is created by `register.yml` in post-configuration (`roles/mariadb/tasks/register.yml:20-36`) and by the loadbalancer
-play (`roles/mariadb/tasks/loadbalancer.yml:18-41`).
+The monitor user is created by `register.yml` in post-configuration (`roles/mariadb/tasks/register.yml:20-36`); **since
+2026.2** no longer also by the loadbalancer play.
 
 `restart_services.yml` (run by the three restart plays of `mariadb.yml`): `recreate_or_restart_container mariadb` ->
 wait for port 3306 (`timeout 60`, `retries 10`, `delay 6`) -> wait, through `kolla_toolbox mysql_query`, for WSREP
@@ -334,9 +347,9 @@ batch node 0 restarts.
 - **Implicit:**
   - `lookup_cluster.yml`, `restart_services.yml` and `register.yml` log in at the node's own address
     (`roles/mariadb/tasks/lookup_cluster.yml:59`, `roles/mariadb/tasks/restart_services.yml:38`,
-    `roles/mariadb/tasks/register.yml:9`), since 2025.1. **Since 2026.1:** `check.yml` logs in at
-    `database_address`, the VIP, again (`roles/mariadb/tasks/check.yml:16`), so the post-deploy step and the end of a
-    recovery need ProxySQL to serve the database. The services log in at `database_address` too
+    `roles/mariadb/tasks/register.yml:9`), since 2025.1. In 2026.1 `check.yml` logged in at `database_address`, the VIP;
+    **since 2026.2** it logs in at the node's own address too (`roles/mariadb/tasks/check.yml:16`), so the post-deploy
+    step and the end of a recovery no longer test ProxySQL. The services log in at `database_address`
     (`group_vars/all/common.yml:361`).
   - `kolla_toolbox` (from `common`) for the `mysql_query` and `mysql_user` modules, which now carry the WSREP waits as
     well.
@@ -376,26 +389,24 @@ batch node 0 restarts.
 8. **Upgrade.** `mariadb-upgrade` (`upgrade_mariadb`) runs on **all nodes concurrently** and on every upgrade, even when
    the image is unchanged, in the post-configuration play after the batched restarts (`mariadb.yml:74-96`,
    `roles/mariadb/tasks/post-upgrade.yml:2-24`). NOT AVAILABLE: whether concurrent `mariadb-upgrade` on Galera nodes
-   conflicts, and how the 10.11 → 11.4 step behaves in a rolling Galera restart. **Since 2026.1:** the role play
-   first sets the SST method to `rsync` and back around its config pass ([F31](../findings.md#f31)), then removes
-   `mariadb_clustercheck` on every mariadb host, whatever the load balancer (`roles/mariadb/tasks/upgrade.yml:2-37`).
-   NOT AVAILABLE: whether, on a 2025.1 cloud that still used HAProxy for the database, connections are cut between the
-   moment the loadbalancer play starts ProxySQL and removes `mariadb.cfg` and the end of the run (to be confirmed by the
-   community).
+   conflicts. **Since 2026.1:** the role play first sets the SST method to `rsync` and back around its config pass
+   ([F31](../findings.md#f31); `roles/mariadb/tasks/upgrade.yml:2-26`). The 2026.1 removal of `mariadb_clustercheck`
+   is gone in 2026.2, so a container left from 2025.1 stays.
 9. **Backup.** It runs only on `mariadb_backup_host`, the first host of the shard (`roles/mariadb/defaults/main.yml:87`;
    `roles/mariadb/tasks/backup.yml:33-35`), and `my.cnf` now points the client at that host's own address (`roles/mariadb/templates/backup.my.cnf.j2:5-6`), so the
    tool reads the server whose files it copies. **Since 2025.1:** the image's `kolla_mariadb_backup.sh` writes
-   `mysqlbackup-<date>.qp.xbc.xbs.gz` under `full-<date>/` (kolla `kolla/docker/mariadb-server/backup.sh:7-21`). The
-   image also ships `kolla_mariadb_backup_replica.sh`, which picks another Galera node from `wsrep_incoming_addresses`
-   and backs it up (kolla `kolla/docker/mariadb-server/Dockerfile.j2:56-56`, `kolla/docker/mariadb-server/backup_replica.sh:92-130`), but
-   kolla-ansible 2026.1 always runs `kolla_mariadb_backup.sh` (`roles/mariadb/tasks/backup.yml:16`). Kolla-Ansible does not schedule or
+   `mysqlbackup-<date>.qp.xbc.xbs.gz` under `full-<date>/` (kolla `kolla/docker/mariadb-server/backup.sh:7-21`), and
+   kolla-ansible always runs it (`roles/mariadb/tasks/backup.yml:16`). The 2026.1 image also shipped
+   `kolla_mariadb_backup_replica.sh`, never called; **the 2026.2 image no longer ships it**. **Since 2026.2:** with
+   `database_enable_tls_backend` the CA is copied for `mariabackup` and `backup.my.cnf` sets `ssl_ca`
+   (`roles/mariadb/tasks/copy-certs.yml:2-10`, `roles/mariadb/templates/backup.my.cnf.j2:7-9`). Kolla-Ansible does not schedule or
    rotate backups (no such task in `roles/mariadb/tasks/`).
 10. **Credentials.** Since 2025.1 most root logins go through `kolla_toolbox`. **Since 2026.1:** the module now
     pushes an inventory and a playbook with the module arguments into the `kolla_toolbox` container through
     `put_archive` and runs `ansible-runner` with only the directory path on its command line
     (`library/kolla_toolbox.py:267-326`, `:355-419`), so the password no longer appears in a process's arguments. The
     tasks `roles/mariadb/tasks/lookup_cluster.yml:52-65`, `roles/mariadb/tasks/restart_services.yml:31-47`,
-    `roles/mariadb/tasks/check.yml:6-21` and handler 3 still have no `no_log`. NOT AVAILABLE: what Ansible prints of
+    `roles/mariadb/tasks/check.yml:8-26` and handler 3 still have no `no_log`. NOT AVAILABLE: what Ansible prints of
     those arguments at a given verbosity. The recovery no longer runs `mariadb -uroot -p...`, but the upgrade's two SST
     switches do, with `no_log` (`roles/mariadb/tasks/upgrade.yml:2-23`), and `galera.cnf` carries `wsrep_sst_auth` with
     the root password (`roles/mariadb/templates/galera.cnf.j2:44`).
@@ -405,11 +416,11 @@ batch node 0 restarts.
     container mounts `mariadb:/var/lib/mysql` (`roles/mariadb/tasks/backup.yml:30`). NOT AVAILABLE: what bootstrap detection and backup do
     when an operator sets `mariadb_datadir_volume` to another name or a host path.
 13. **New oddity: `mariadb_backup_target` is never read.** `group_vars/all/mariadb.yml:42` sets it to `replica` with ProxySQL,
-    but no role, template or playbook of the 2026.2 tree uses it, and the replica backup script of the image is never
-    called (item 9). NOT AVAILABLE: whether an operator setting it expects a replica backup that does not happen.
-14. **No longer holds in 2026.2:** the 2025.1 oddity of a "through VIP" check that did not use the VIP. The check
-    queries `database_address` again (`roles/mariadb/tasks/check.yml:6-21`), so a deploy fails when ProxySQL does not
-    serve the database.
+    but no role, template or playbook of the 2026.2 tree uses it, and the 2026.2 image has no replica backup script
+    (item 9). NOT AVAILABLE: whether an operator setting it expects a replica backup that does not happen.
+14. **Holds again in 2026.2, by design:** the 2025.1 check queried each node's own address; 2026.1 queried
+    `database_address`, the VIP; 2026.2 asks each node for its Galera state (`roles/mariadb/tasks/check.yml:6-47`), so a
+    deploy no longer fails when ProxySQL does not serve the database, and nothing in the role tests the VIP path.
 
 ---
 
@@ -440,10 +451,9 @@ batch node 0 restarts.
 - **Commands, since 2025.1:** there is no `kolla-ansible rabbitmq-upgrade` command any more (`pyproject.toml:39-65`
   lists none). The playbook `rabbitmq-upgrade.yml` still exists and still builds the image name
   `rabbitmq-<rabbitmq_version_suffix with dots replaced by dashes>`, now from `docker_image_url`
-  (`rabbitmq-upgrade.yml:19-23`). **Since 2026.1:** the kolla image repository has one image, `rabbitmq`, with
-  **RabbitMQ 4.2** and Erlang 27 (kolla `kolla/docker/rabbitmq/Dockerfile.j2:27-30`); 2025.1 had `rabbitmq` with RabbitMQ 4.0
-  (Erlang 26.2, kolla, 2025.1 `kolla/docker/rabbitmq/rabbitmq/rabbitmq_packages_rpm.rocky:1-4`) and `rabbitmq-4-1` with
-  RabbitMQ 4.1 (Erlang 27, kolla, 2025.1 `kolla/docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:1-4`).
+  (`rabbitmq-upgrade.yml:19-23`). **Since 2026.1:** the kolla image repository has one image, `rabbitmq`; 2025.1 had
+  `rabbitmq` with RabbitMQ 4.0 (Erlang 26.2) and `rabbitmq-4-1` with RabbitMQ 4.1 (Erlang 27), and 2026.1 RabbitMQ 4.2.
+  **Since 2026.2:** RabbitMQ 4.3 and Erlang 27 (kolla `kolla/docker/rabbitmq/Dockerfile.j2:27-30`).
   `kolla-ansible rabbitmq-reset-state` runs `rabbitmqctl stop_app`, `force_reset` (**since 2026.1:** or `reset` when
   `force_reset` fails), `start_app` and `await_online_nodes` on **every** rabbitmq host, with no `serial` and no
   `max_fail_percentage` (`kolla_ansible/cli/commands.py:451-462`; `rabbitmq-reset-state.yml:1-9`;
@@ -456,7 +466,7 @@ stable).
 
 | Key | container_name | group | enabled | Notable |
 |---|---|---|---|---|
-| `rabbitmq` | `{{ project_name }}` (`rabbitmq`) | `{{ role_rabbitmq_groups }}` | `true` | `environment`: `KOLLA_CONFIG_STRATEGY`, **`RABBITMQ_CLUSTER_COOKIE: role_rabbitmq_cluster_cookie`**, `RABBITMQ_LOG_DIR`. `bootstrap_environment` adds `KOLLA_BOOTSTRAP` (`:8-16`). Data volume `{{ rabbitmq_datadir_volume }}:/var/lib/rabbitmq/` (`:56`), default `rabbitmq` (`group_vars/all/rabbitmq.yml:13`). Healthcheck `healthcheck_rabbitmq` when healthchecks are enabled (`roles/rabbitmq/defaults/main.yml:40-51`). HAProxy: only `rabbitmq_management` (http, 15672, `host_group: rabbitmq`, internal only); **since 2026.1:** `tls_backend` follows `rabbitmq_enable_tls`, and the backend checks `GET /api/overview` with HTTP basic authentication as `rabbitmq_monitoring_user` (`roles/rabbitmq/defaults/main.yml:20-30`). **AMQP 5672 is not load-balanced**: clients get every broker in `transport_url`. No `/etc/timezone` mount any more (`:53-57`) |
+| `rabbitmq` | `{{ project_name }}` (`rabbitmq`) | `{{ role_rabbitmq_groups }}` | `true` | `environment`: `KOLLA_CONFIG_STRATEGY`, **`RABBITMQ_CLUSTER_COOKIE: role_rabbitmq_cluster_cookie`**, `RABBITMQ_LOG_DIR`. `bootstrap_environment` adds `KOLLA_BOOTSTRAP` (`:8-16`). Data volume `{{ rabbitmq_datadir_volume }}:/var/lib/rabbitmq/` (`:55`), default `rabbitmq` (`group_vars/all/rabbitmq.yml:13`). Healthcheck `healthcheck_rabbitmq` when healthchecks are enabled (`roles/rabbitmq/defaults/main.yml:40-51`). HAProxy: only `rabbitmq_management` (http, 15672, `host_group: rabbitmq`, internal only); **since 2026.1:** `tls_backend` follows `rabbitmq_enable_tls`, and the backend checks `GET /api/overview` with HTTP basic authentication as `rabbitmq_monitoring_user` (`roles/rabbitmq/defaults/main.yml:20-30`). **AMQP 5672 is not load-balanced**: clients get every broker in `transport_url`. No `/etc/timezone` mount any more, and **since 2026.2** no `/etc/localtime` either (`:53-56`) |
 
 Other defaults (`roles/rabbitmq/defaults/main.yml`): `rabbitmq_pid_file: /var/lib/rabbitmq/mnesia/rabbitmq.pid` (`roles/rabbitmq/defaults/main.yml:62`),
 `rabbitmq_server_additional_erl_args: "+S 2:2 +sbwt none ..."` (`:64`),
@@ -494,7 +504,7 @@ volume get the new cookie.
 | **deploy-containers** | `check-containers.yml` only. Handlers at the end of the role play, then the restart play | `roles/rabbitmq/tasks/deploy-containers.yml` |
 | **pull** | `service-images-pull` | `roles/rabbitmq/tasks/pull.yml` |
 | **stop** | `service-stop`: all nodes **at once** | `roles/rabbitmq/tasks/stop.yml` |
-| **precheck** | group check, free ports, and `getent ahostsv4/6 <hostname>` for every rabbit host, failing unless every line resolves to that host's api IP (nodename `rabbit@<hostname>`); TLS files when TLS is on (**since 2026.1:** no longer accepting `kolla_tls_backend_cert`/`_key`, which 2025.1 accepted). When a `rabbitmq` container exists: list the queues and assert that every queue except `reply_` and `_fanout` ones is a quorum queue, that `reply_` (and `_fanout` without stream fanout) queues are quorum, and that `_fanout` queues are streams while stream fanout is on. **Since 2025.1:** these asserts no longer depend on any switch, the `ha-all` policy assert is gone, and the `prechecks` role no longer compares HA and quorum ([F17](../findings.md#f17)). **Since 2026.1:** with stream fanout on, the two retention values are validated | `roles/rabbitmq/tasks/precheck.yml:1-186` (`:63-79`, `:81-107`, `:109-163`, `:165-184`) |
+| **precheck** | group check, free ports, and `getent ahostsv4/6 <hostname>` for every rabbit host, failing unless every line resolves to that host's api IP (nodename `rabbit@<hostname>`); TLS files when TLS is on (2026.1 no longer accepted `kolla_tls_backend_cert`/`_key`, which 2025.1 accepted; **since 2026.2** they are accepted again as the last candidates). When a `rabbitmq` container exists: list the queues and assert that every queue except `reply_` and `_fanout` ones is a quorum queue, that `reply_` (and `_fanout` without stream fanout) queues are quorum, and that `_fanout` queues are streams while stream fanout is on. **Since 2025.1:** these asserts no longer depend on any switch, the `ha-all` policy assert is gone, and the `prechecks` role no longer compares HA and quorum ([F17](../findings.md#f17)). **Since 2026.1:** with stream fanout on, the two retention values are validated | `roles/rabbitmq/tasks/precheck.yml:1-186` (`:63-79`, `:81-109`, `:111-165`, `:167-186`) |
 | **check** | **Since 2025.1:** `check.yml` = `service-check` (container missing or not running fails; the unhealthy test finds nothing in 22.2.0, [F25](../findings.md#f25)), run by `kolla-ansible check` | `roles/rabbitmq/tasks/check.yml:2-4`; `kolla_ansible/cli/commands.py:526` |
 | **config** | `config.yml`. Nothing notifies | `roles/rabbitmq/tasks/config.yml:1-107` |
 
@@ -508,7 +518,7 @@ and notifies `Restart rabbitmq container`.
 
 | File | Template highlights | Lines |
 |---|---|---|
-| `config.json` | `rabbitmq.json.j2`: `/usr/sbin/rabbitmq-server`. Copies the config files, **since 2025.1** the CA bundle to `/var/lib/kolla/share/ca-certificates` when `rabbitmq_copy_certs`, and on every `COPY_ALWAYS` start recursively chowns `/var/lib/rabbitmq` (the data volume, mnesia included) and `/var/log/kolla/{{ project_name }}` (`roles/rabbitmq/templates/rabbitmq.json.j2:2,53-57,71-82`) | `config.yml:12-18` |
+| `config.json` | `rabbitmq.json.j2`: `/usr/sbin/rabbitmq-server`. Copies the config files, **since 2025.1** the CA bundle to `/var/lib/kolla/share/ca-certificates` when `rabbitmq_copy_certs`, and on every `COPY_ALWAYS` start recursively chowns `/var/lib/rabbitmq` (the data volume, mnesia included); **since 2026.2** it creates `/var/log/kolla/rabbitmq` (`rabbitmq:kolla`, `2775`) and sets its `*.log` files to `0664` instead of chowning that directory recursively (`roles/rabbitmq/templates/rabbitmq.json.j2:2,53-57,59-82`) | `config.yml:12-18` |
 | `rabbitmq-env.conf` | `RABBITMQ_NODENAME=rabbit@<hostname>`, `RABBITMQ_DIST_PORT=role_rabbitmq_cluster_port`, `RABBITMQ_PID_FILE`, `ERL_EPMD_ADDRESS=api ip`, `ERL_EPMD_PORT=role_rabbitmq_epmd_port` | `config.yml:20-32`; `roles/rabbitmq/templates/rabbitmq-env.conf.j2:1-10` |
 | `rabbitmq.conf` | `listeners.tcp.1 = api_ip:role_rabbitmq_port` (`listeners.ssl.1` with TLS); **`cluster_partition_handling = pause_minority`**; management listener (**since 2026.1:** TLS with `rabbitmq_enable_tls`, `roles/rabbitmq/templates/rabbitmq.conf.j2:13-17`); `management.load_definitions = /etc/rabbitmq/definitions.json`; `cluster_formation.peer_discovery_backend = rabbit_peer_discovery_classic_config` with every host in `groups[role_rabbitmq_groups]` | `config.yml:34-46`; `roles/rabbitmq/templates/rabbitmq.conf.j2:3-26` |
 | `erl_inetrc` | `{inet6,true}` for IPv6 | `config.yml:48-60` |
@@ -601,12 +611,13 @@ the batches, which follows the order in which `group_by` added the hosts
    same version, or a jump listed in `rabbitmq_allowed_upgrades` (3.13 to 4.0, 4.1 or 4.2; 4.0 to 4.1 or 4.2;
    `roles/rabbitmq/defaults/main.yml:131-138`), and refuses a downgrade
    (`roles/rabbitmq/tasks/version-check.yml:66-102`). The new version is read from a one-shot container of the new image
-   (`roles/rabbitmq/tasks/version-check.yml:28-47`). The 2025.1 default image ran RabbitMQ 4.0 and the 2026.1 image
-   runs 4.2 (kolla `kolla/docker/rabbitmq/Dockerfile.j2:27-30`), so the upgrade is one allowed jump. The 2025.1 failure
+   (`roles/rabbitmq/tasks/version-check.yml:28-47`). The 2026.1 image ran RabbitMQ 4.2 and the 2026.2 image
+   runs 4.3 (kolla `kolla/docker/rabbitmq/Dockerfile.j2:27-30`), so the upgrade is a standard minor step; a cloud still
+   on 4.0 or 4.1 is refused, as the list was not extended. The 2025.1 failure
    message that sent operators to the removed `kolla-ansible rabbitmq-upgrade` command is gone. The check runs only
    when a `rabbitmq` container is listed on the first rabbitmq host, and can be skipped with the tag
    `rabbitmq-version-check` (`roles/rabbitmq/tasks/version-check.yml:2-20`). NOT AVAILABLE: whether clients lose RPC
-   while each node is drained and restarted on the 4.0 to 4.2 step (to be confirmed by the community).
+   while each node is drained and restarted on the 4.2 to 4.3 step (to be confirmed by the community).
 3. **Uncontrolled full stop** (`kolla-ansible stop`, power loss) followed by deploy: the brokers come back through the
    batched restart play, one batch after another, each waiting `rabbitmqctl wait --timeout 60`. Which node starts first
    is NOT AVAILABLE (`group_by` order). NOT AVAILABLE (RabbitMQ semantics): whether a node that was not the last to stop
@@ -639,12 +650,12 @@ the batches, which follows the order in which `group_by` added the hosts
     `rabbitmq` (`group_vars/all/rabbitmq.yml:13`). NOT AVAILABLE: whether the cookie bootstrap runs for the real data volume
     when an operator sets another `rabbitmq_datadir_volume`.
 11. **Since 2026.1: a monitoring user and an authenticated HAProxy check.** `rabbitmq_monitoring_user` defaults to
-    `openstack-monitoring` (`group_vars/all/rabbitmq.yml:8`; 2025.1 `group_vars/all.yml:1044` set it to an empty string), so
+    `openstack-monitoring` (`group_vars/all/rabbitmq.yml:8`; 2025.1 set it to an empty string), so
     `definitions.json` now declares a second user with the `monitoring` tag and read-only permissions on `/`
     (`roles/rabbitmq/templates/definitions.json.j2:6-13`). The HAProxy backend of the management UI checks
     `GET /api/overview` with that user in a Basic `Authorization` header (`roles/rabbitmq/defaults/main.yml:20-30`). The
-    password `rabbitmq_monitoring_password` already exists in a 2025.1 `passwords.yml` (2025.1 `etc/kolla/passwords.yml:199`). Consequence: the first 2026.1 run
-    changes `definitions.json`, which restarts the brokers in batches, and changes the HAProxy config.
+    password `rabbitmq_monitoring_password` already exists in a 2025.1 `passwords.yml`. Consequence (2026.1): the first 2026.1 run
+    changed `definitions.json`, which restarted the brokers in batches, and changed the HAProxy config.
 
 ---
 
@@ -678,7 +689,7 @@ stable).
 
 | Key | container_name | group | enabled | Notable |
 |---|---|---|---|---|
-| `keystone` | `keystone` | `keystone` | `true` | **Since 2026.1:** uWSGI, not Apache: `keystone-startup.sh` ends with `exec uwsgi /etc/keystone/keystone-api-uwsgi.ini` (`roles/keystone/templates/keystone-startup.sh.j2:22`), WSGI module `keystone.wsgi.api:application` (`roles/keystone/defaults/main.yml:11`). Volumes include **`keystone_fernet_tokens:/etc/keystone/fernet-keys`** and `/dev/shm`; `/etc/timezone` is no longer mounted (`roles/keystone/defaults/main.yml:191-196`). HAProxy `keystone_internal` (`keystone_internal_port`, 5000) and `keystone_external` (`keystone_public_port`, 5000 unless the single external frontend is on) (`roles/keystone/defaults/main.yml:12-35`; `group_vars/all/keystone.yml:88,90`). **Since 2026.1:** both backends check `GET /healthcheck` and expect status 200, where 2025.1 had a bare `option httpchk` (`roles/keystone/defaults/main.yml:22-23,34-35`). Container healthcheck `healthcheck_curl` on `<api address>:<keystone_public_listen_port>/healthcheck` (`roles/keystone/defaults/main.yml:135-139`) |
+| `keystone-api` (**since 2026.2**; `keystone` before) | `keystone_api` (2026.1: `keystone`) | `keystone` | `true` | **Since 2026.2:** image `keystone-api`, config directory `/etc/kolla/keystone-api/` (`roles/keystone/defaults/main.yml:3-11`, `:110-112`); `upgrade` removes the old `keystone` container first ([F34](../findings.md#f34)). **Since 2026.1:** uWSGI, not Apache: `keystone-startup.sh` ends with `exec uwsgi /etc/keystone/keystone-api-uwsgi.ini` (`roles/keystone/templates/keystone-startup.sh.j2:22`), WSGI module `keystone.wsgi.api:application` (`roles/keystone/defaults/main.yml:11`). Volumes include **`keystone_fernet_tokens:/etc/keystone/fernet-keys`** and `/dev/shm`; `/etc/timezone` is no longer mounted, and since 2026.2 neither is `/etc/localtime` (`roles/keystone/defaults/main.yml:191-196`). HAProxy `keystone_internal` (`keystone_internal_port`, 5000) and `keystone_external` (`keystone_public_port`, 5000 unless the single external frontend is on) (`roles/keystone/defaults/main.yml:12-35`; `group_vars/all/keystone.yml:88,90`). **Since 2026.1:** both backends check `GET /healthcheck` and expect status 200, where 2025.1 had a bare `option httpchk` (`roles/keystone/defaults/main.yml:22-23,34-35`). Container healthcheck `healthcheck_curl` on `<api address>:<keystone_public_listen_port>/healthcheck` (`roles/keystone/defaults/main.yml:135-139`) |
 | `keystone-fernet` | `keystone_fernet` | `keystone` | `true` | Runs cron with the rotation crontab. Healthcheck `fernet-healthcheck.sh` = `fernet-node-sync.sh --check && fernet-push.sh --check` (`roles/keystone/defaults/main.yml:169`; `roles/keystone/templates/fernet-healthcheck.sh.j2:6`). Shares the `keystone_fernet_tokens` volume (`roles/keystone/defaults/main.yml:44`) |
 | `keystone-httpd` | `keystone_httpd` | `keystone` | `enable_keystone_federation` | **Since 2026.1.** Apache from the `httpd` image (`roles/keystone/defaults/main.yml:47-54`, `:116-118`), `-DFOREGROUND` (`roles/keystone/templates/keystone-httpd.json.j2:5`). It listens on `keystone_public_listen_port` (`roles/keystone/templates/httpd-keystone.conf.j2:19`) and passes requests to uWSGI on `127.0.0.1:keystone_wsgi_socket_port` (5001, `roles/keystone/defaults/main.yml:319`; `roles/keystone/tasks/config.yml:137-142`). No fernet volume (`roles/keystone/defaults/main.yml:198-200`) |
 | `keystone-ssh` | `keystone_ssh` | `keystone` | `true` | `sshd -D` on `api_interface_address`, port `keystone_ssh_port` 8023 (`roles/keystone/templates/sshd_config.j2:1-2`, `group_vars/all/keystone.yml:93`). Shares the `keystone_fernet_tokens` volume (`roles/keystone/defaults/main.yml:63`) |
@@ -709,10 +720,10 @@ Relevant globals (`ansible/group_vars/all/`; in 2025.1 they were in the single `
 |---|---|---|
 | **deploy** | `config.yml` -> `check-containers.yml` -> `clone.yml` (dev mode only) -> `bootstrap.yml` -> `flush_handlers` -> `distribute_fernet.yml` -> `register.yml` -> `register_identity_providers.yml` (federation only) | `roles/keystone/tasks/deploy.yml:1-28` |
 | **reconfigure** | = deploy, so **bootstrap, distribution and registration all re-run** | `roles/keystone/tasks/reconfigure.yml:2-3` |
-| **upgrade** | `config.yml` -> `check-containers.yml` -> set `log_bin_trust_function_creators=1` (`run_once`, on `groups['keystone'][0]`, as the shard root user, through `database_address`) -> notify `Init keystone database upgrade` on `[0]` -> notify `Finish keystone database upgrade` on `[-1]` -> `flush_handlers` -> set `log_bin_trust_function_creators=0` (`run_once`). **No** bootstrap or key distribution, no registration. Unchanged from 2024.1 | `roles/keystone/tasks/upgrade.yml:1-65`; `roles/keystone/defaults/main.yml:84` |
+| **upgrade** | **since 2026.2:** stop and remove the old `keystone` container (`ignore_missing`, every host at once with `kolla_serial=0`, [F34](../findings.md#f34)) -> `config.yml` -> `check-containers.yml` -> set `log_bin_trust_function_creators=1` (`run_once`, on `groups['keystone'][0]`, as the shard root user, through `database_address`) -> notify `Init keystone database upgrade` on `[0]` -> notify `Finish keystone database upgrade` on `[-1]` -> `flush_handlers` -> set `log_bin_trust_function_creators=0` (`run_once`). **No** bootstrap or key distribution, no registration. Unchanged from 2024.1 | `roles/keystone/tasks/upgrade.yml:1-65`; `roles/keystone/defaults/main.yml:84` |
 | **deploy-containers** | `check-containers.yml` | `roles/keystone/tasks/deploy-containers.yml` |
 | **pull / stop** | `service-images-pull` / `service-stop` (all 3 containers, all hosts at once) | `roles/keystone/tasks/pull.yml`, `roles/keystone/tasks/stop.yml` |
-| **precheck** | `service-precheck`; free ports `keystone_public_listen_port` (5000) and 8023, only where the containers are not running; **assert `fernet_token_expiry` is an int between 0 and 604800** | `roles/keystone/tasks/precheck.yml:1-66` |
+| **precheck** | `service-precheck`; free ports `keystone_public_listen_port` (5000) and 8023, only where the containers are not running (**since 2026.2** the 5000 test is skipped when `keystone` or `keystone_api` exists); **assert `fernet_token_expiry` is an int between 0 and 604800** | `roles/keystone/tasks/precheck.yml:1-66` |
 | **check** | **Since 2025.1:** `check.yml` = `service-check` (any of the three containers missing, not running or `unhealthy` fails), run by `kolla-ansible check` | `roles/keystone/tasks/check.yml:2-4`; `kolla_ansible/cli/commands.py:525-537` |
 | **config** | `config.yml`. Nothing notifies, and the restart handlers have no `kolla_action != "config"` guard | `roles/keystone/handlers/main.yml:29-83` |
 
@@ -729,9 +740,9 @@ Relevant globals (`ansible/group_vars/all/`; in 2025.1 they were in the single `
    without --limit or --serial") (`roles/keystone/tasks/bootstrap_service.yml:23-32`).
 4. **`bootstrap_keystone` container** (`KOLLA_BOOTSTRAP`). In the kolla image, `kolla_start` sources
    `kolla_extend_start`, which sees `KOLLA_BOOTSTRAP`, runs `sudo -H -u keystone keystone-manage db_sync` and exits 0
-   without starting httpd (kolla `kolla/docker/base/start.sh:21-24`, `kolla/docker/keystone/keystone/extend_start.sh:41-46`; see
+   without starting httpd (kolla `kolla/docker/base/start.sh:21-24`, `kolla/docker/keystone/keystone-api/extend_start.sh:41-46`; see
    [Kolla images §4](../../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run)).
-   `EXTRA_KEYSTONE_MANAGE_ARGS` is empty by default (kolla `kolla/docker/keystone/keystone/extend_start.sh:21`) and
+   `EXTRA_KEYSTONE_MANAGE_ARGS` is empty by default (kolla `kolla/docker/keystone/keystone-api/extend_start.sh:21`) and
    kolla-ansible does not set it. It is `run_once` without `delegate_to` (first host of the batch) and runs **on every
    deploy/reconfigure** (`roles/keystone/tasks/bootstrap_service.yml:34-51`).
 5. `bootstrap_keystone_fernet`: `keystone-manage fernet_setup`, `run_once`, `delegate_to: groups['keystone'][0]`, **only
@@ -743,7 +754,7 @@ Relevant globals (`ansible/group_vars/all/`; in 2025.1 they were in the single `
   `keystone_fernet_running_True`, or `groups['keystone'][0]` when that group does not exist (`roles/keystone/tasks/distribute_fernet.yml:12-17`).
 
 `register.yml` (every deploy/reconfigure):
-- `<engine> exec keystone kolla_keystone_bootstrap <admin user> <admin pw> <project> admin <internal_url> <public_url> <region>`, once per region (`run_once`) (`roles/keystone/tasks/register.yml:2-14`).
+- `<engine> exec keystone_api kolla_keystone_bootstrap <admin user> <admin pw> <project> admin <internal_url> <public_url> <region>`, once per region (`run_once`) (`roles/keystone/tasks/register.yml:2-14`).
 - `service-ks-register` for the identity service and its endpoints (internal, public) (`roles/keystone/tasks/register.yml:16-22`;
   `roles/keystone/defaults/main.yml:242-250`). **Since 2026.1:** the `openstack.cloud` modules authenticate with
   `cloud: openstack_auth_cloud` from the toolbox `clouds.yaml` plus the password in `auth`
@@ -759,14 +770,14 @@ Relevant globals (`ansible/group_vars/all/`; in 2025.1 they were in the single `
 
 | Destination (`/etc/kolla/...`) | Source / merge order | Seen by the compare of | Lines |
 |---|---|---|---|
-| `<svc>/config.json` | `keystone.json.j2` / `keystone-ssh.json.j2` / `keystone-fernet.json.j2` / `keystone-httpd.json.j2` | the same service (command and entries) | `roles/keystone/tasks/config.yml:43-49` |
-| `keystone/keystone.conf`, `keystone-fernet/keystone.conf` | `merge_configs`: `roles/keystone/templates/keystone.conf.j2` + `/etc/kolla/config/global.conf` + `/etc/kolla/config/keystone.conf` + `/etc/kolla/config/keystone/<svc>.conf` + `/etc/kolla/config/keystone/<host>/keystone.conf` | `keystone` / `keystone-fernet` | `roles/keystone/tasks/config.yml:51-67` |
-| `keystone/keystone-startup.sh` | template. Waits up to 36 x 5 s (**3 min**) for fernet key `0`, then **`exec uwsgi /etc/keystone/keystone-api-uwsgi.ini`** (2025.1: `exec httpd/apache2`) | `keystone` | `roles/keystone/tasks/config.yml:69-77`; `roles/keystone/templates/keystone-startup.sh.j2:7-22` |
-| `keystone/domains/*` | Created only if `/etc/kolla/config/keystone/domains` exists on the controller. Every file in it is **templated** (Jinja) into `/etc/kolla/keystone/domains/`. `keystone.conf` gains `[identity] domain_specific_drivers_enabled = true, domain_config_dir = /etc/keystone/domains`. **Since 2025.1:** a file added once `keystone.conf` already has the domain settings is seen as a change: `kolla_set_configs --check` finds the source file without its destination and exits 1 (kolla `kolla/docker/base/set_configs.py:179-183,234-256`), which the module reads as "changed" (`module_utils/kolla_docker_worker.py:171-176`), so `keystone` restarts | `keystone` | `roles/keystone/tasks/config.yml:31-36,79-112`; `roles/keystone/templates/keystone.conf.j2:23-27`; `roles/keystone/templates/keystone-api.json.j2:23-29` |
-| `<keystone, keystone-fernet>/<policy file>` | First found in `/etc/kolla/config/keystone/` (`supported_policy_format_list`) | the same service | `roles/keystone/tasks/config.yml:12-29,114-123` |
-| `keystone/keystone-uwsgi.ini` | **Since 2026.1.** Rendered by the shared `service-uwsgi-config` role: module `keystone.wsgi.api:application`, `keystone_api_workers` = `openstack_service_workers` = min(vCPU, 5) workers, HTTP on the api address and `keystone_listen_port`, or on `127.0.0.1` plus the socket port 5001 with federation; backend TLS only without federation (`roles/keystone/defaults/main.yml:213`, `group_vars/all/common.yml:325`). Copied to `/etc/keystone/keystone-api-uwsgi.ini` (`roles/keystone/templates/keystone-api.json.j2:31-32`). The 2025.1 file `wsgi-keystone.conf` and its overrides are no longer rendered or read | `keystone` | `roles/keystone/tasks/config.yml:130-150` |
+| `<svc>/config.json` | `keystone-api.json.j2` / `keystone-ssh.json.j2` / `keystone-fernet.json.j2` / `keystone-httpd.json.j2` | the same service (command and entries) | `roles/keystone/tasks/config.yml:43-49` |
+| `keystone-api/keystone.conf`, `keystone-fernet/keystone.conf` | `merge_configs`: `roles/keystone/templates/keystone.conf.j2` + `/etc/kolla/config/global.conf` + `/etc/kolla/config/keystone.conf` + `/etc/kolla/config/keystone/<svc>.conf` + `/etc/kolla/config/keystone/<host>/keystone.conf` | `keystone_api` / `keystone_fernet` | `roles/keystone/tasks/config.yml:51-67` |
+| `keystone-api/keystone-startup.sh` | template. Waits up to 36 x 5 s (**3 min**) for fernet key `0`, then **`exec uwsgi /etc/keystone/keystone-api-uwsgi.ini`** (2025.1: `exec httpd/apache2`) | `keystone_api` | `roles/keystone/tasks/config.yml:69-77`; `roles/keystone/templates/keystone-startup.sh.j2:7-22` |
+| `keystone-api/domains/*` | Created only if `/etc/kolla/config/keystone/domains` exists on the controller. Every file in it is **templated** (Jinja) into `/etc/kolla/keystone-api/domains/`. `keystone.conf` gains `[identity] domain_specific_drivers_enabled = true, domain_config_dir = /etc/keystone/domains`. **Since 2025.1:** a file added once `keystone.conf` already has the domain settings is seen as a change: `kolla_set_configs --check` finds the source file without its destination and exits 1 (kolla `kolla/docker/base/set_configs.py:179-183,234-256`), which the module reads as "changed" (`module_utils/kolla_docker_worker.py:171-176`), so `keystone` restarts | `keystone_api` | `roles/keystone/tasks/config.yml:31-36,79-112`; `roles/keystone/templates/keystone.conf.j2:23-27`; `roles/keystone/templates/keystone-api.json.j2:23-29` |
+| `<keystone-api, keystone-fernet>/<policy file>` | First found in `/etc/kolla/config/keystone/` (`supported_policy_format_list`) | the same service | `roles/keystone/tasks/config.yml:12-29,114-123` |
+| `keystone-api/keystone-api-uwsgi.ini` | **Since 2026.1.** Rendered by the shared `service-uwsgi-config` role: module `keystone.wsgi.api:application`, `keystone_api_workers` = `openstack_service_workers` = min(vCPU, 5) workers, HTTP on the api address and `keystone_listen_port`, or on `127.0.0.1` plus the socket port 5001 with federation; backend TLS only without federation (`roles/keystone/defaults/main.yml:213`, `group_vars/all/common.yml:325`). Copied to `/etc/keystone/keystone-api-uwsgi.ini` (`roles/keystone/templates/keystone-api.json.j2:31-32`). The 2025.1 file `wsgi-keystone.conf` and its overrides are no longer rendered or read | `keystone_api` | `roles/keystone/tasks/config.yml:130-150` |
 | `keystone-httpd/httpd-keystone.conf` | **Since 2026.1**, federation only. `with_first_found`: `/etc/kolla/config/keystone/<host>/httpd-keystone.conf` -> `/etc/kolla/config/keystone/httpd-keystone.conf` -> template. The OIDC files go under `/etc/kolla/keystone-httpd/federation` (`roles/keystone/defaults/main.yml:265-268`) | `keystone-httpd` | `roles/keystone/tasks/config.yml:152-165`, `:124-127` |
-| `keystone/keystone-paste.ini` | Only if `/etc/kolla/config/keystone/keystone-paste.ini` exists | `keystone` | `roles/keystone/tasks/config.yml:167-187` |
+| `keystone-api/keystone-paste.ini` | Only if `/etc/kolla/config/keystone/keystone-paste.ini` exists | `keystone_api` | `roles/keystone/tasks/config.yml:167-187` |
 | (controller) cron generator | `python fernet_rotate_cron_generator.py -t <interval_s//60> -i <index in groups['keystone']> -n <len>`, `delegate_to: localhost`, per host | n/a (`changed_when: false`) | `roles/keystone/tasks/config.yml:189-204` |
 | `keystone-fernet/{crontab, fernet-rotate.sh, fernet-node-sync.sh, fernet-push.sh, fernet-healthcheck.sh, id_rsa, ssh_config}` | templates (`id_rsa` = `{{ keystone_ssh_key.private_key }}`) | `keystone-fernet` | `roles/keystone/tasks/config.yml:206-223` |
 | `keystone-ssh/{sshd_config, id_rsa.pub}` | templates (`id_rsa.pub` becomes `authorized_keys`) | `keystone-ssh` | `roles/keystone/tasks/config.yml:225-236` |
@@ -802,21 +813,21 @@ Relevant globals (`ansible/group_vars/all/`; in 2025.1 they were in the single `
 
 **Since 2025.1:** the restart handlers are notified by `service-check-containers` under the names it builds from the
 keys of `keystone_services` (`roles/service-check-containers/tasks/main.yml:42`), and have no
-`kolla_action != "config"` guard. **Since 2026.1:** the `keystone_httpd` restart sits after the `keystone` restart
-and before the database finish; the order of the other handlers is unchanged (2025.1
-`roles/keystone/handlers/main.yml:5-92`).
+`kolla_action != "config"` guard. **Since 2026.1:** the `keystone_httpd` restart sits after the API restart and
+before the database finish; the order of the other handlers is unchanged (`roles/keystone/handlers/main.yml:5-92`).
 
 ansible-core 2.21.7 runs a `run_once` handler once and then clears it for every other host
 (`lib/ansible/plugins/strategy/linear.py:218-227`).
 
 ### 3.6 Fernet key lifecycle (FACT unless marked)
 
-The fernet templates and the cron generator are unchanged since 2024.1: between 2025.1 and 22.2.0 the `diff` of
+The fernet templates and the cron generator are unchanged since 2024.1: between 22.2.0 and 23.0.0, as between 2025.1
+and 22.2.0, the `diff` of
 `roles/keystone/templates/crontab.j2`, `roles/keystone/templates/ssh_config.j2`, the other `fernet-*.j2` templates and
 `roles/keystone/files/fernet_rotate_cron_generator.py` is empty, and `roles/keystone/templates/fernet-push.sh.j2` only
 changed the indentation of its Jinja tags (commit 51eb7e05a), which does not change the rendered script.
 
-- **Storage:** a per-host volume `keystone_fernet_tokens`, shared by the `keystone`, `keystone_fernet` and
+- **Storage:** a per-host volume `keystone_fernet_tokens`, shared by the `keystone_api`, `keystone_fernet` and
   `keystone_ssh` containers (`roles/keystone/defaults/main.yml:44,63,196`).
 - **Initial setup:** `keystone-manage fernet_setup` on `groups['keystone'][0]` only when no `keystone_fernet` container
   is *listed* anywhere in the play (`roles/keystone/tasks/bootstrap_service.yml:53-76`). The code comment admits the detection is imprecise:
@@ -844,7 +855,11 @@ changed the indentation of its Jinja tags (commit 51eb7e05a), which does not cha
   | 4320 min | 5 | only h0 and h1 have jobs |
   | 1440 min | 3 | h0 Sun/Wed/Sat, h1 Mon/Thu, h2 Tue/Fri |
 
-  Crons run in the container's local time (`/etc/localtime` is mounted, `roles/keystone/defaults/main.yml:43`).
+  Crons run in the container's local time. **Since 2026.2** `/etc/localtime` is no longer mounted
+  (`roles/keystone/defaults/main.yml:41-44`) and `kolla_container` passes the host's zone as `TZ`
+  (`ansible/module_utils/kolla_container_worker.py:726-749`); whether the image's cron daemon applies `TZ` to its
+  schedule is NOT AVAILABLE, so a rotation schedule that relied on the host's local time is to be checked by the
+  community ([F35](../findings.md#f35)).
 - **Distribution on every deploy/reconfigure:** `fernet-push.sh` runs from the first running node
   (`roles/keystone/tasks/distribute_fernet.yml:12-17`), so that node's key set **overwrites** every other node (`--delete`).
 
@@ -856,11 +871,11 @@ Re-runs every time:
 - the fernet-bootstrap check
 - `fernet-push.sh`
 - `kolla_keystone_bootstrap` for each region. The keystone image installs kolla
-  `kolla/docker/keystone/keystone/keystone_bootstrap.sh` under that name (kolla `kolla/docker/keystone/keystone/Dockerfile.j2:35`).
-  Called with seven arguments it runs in its "no ADMIN_URL modern mode" (kolla `kolla/docker/keystone/keystone/keystone_bootstrap.sh:19-30`) and runs
+  `kolla/docker/keystone/keystone-api/keystone_bootstrap.sh` under that name (kolla `kolla/docker/keystone/keystone-api/Dockerfile.j2:35`).
+  Called with seven arguments it runs in its "no ADMIN_URL modern mode" (kolla `kolla/docker/keystone/keystone-api/keystone_bootstrap.sh:19-30`) and runs
   `keystone-manage bootstrap` with the admin user, password, project, role, internal/public URLs, service name
-  `keystone` and the region (kolla `kolla/docker/keystone/keystone/keystone_bootstrap.sh:46`). It counts eight 'already exists'/'exists'/'already has'/'skipping' patterns but
-  reports unchanged only when the count is nine (kolla `kolla/docker/keystone/keystone/keystone_bootstrap.sh:51-63`); the script
+  `keystone` and the region (kolla `kolla/docker/keystone/keystone-api/keystone_bootstrap.sh:46`). It counts eight 'already exists'/'exists'/'already has'/'skipping' patterns but
+  reports unchanged only when the count is nine (kolla `kolla/docker/keystone/keystone-api/keystone_bootstrap.sh:51-63`); the script
   is identical to 2025.1's. NOT AVAILABLE (upstream `keystone-manage bootstrap` is not
   in these sources): whether the task can ever report unchanged, and whether `keystone-manage bootstrap` **resets the
   admin password to `keystone_admin_password`** if it differs.

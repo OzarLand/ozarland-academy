@@ -6,7 +6,7 @@ tags: [keystone, reconfigure, serial, one-shot, risk, dependencies, bugs, unknow
 
 # Keystone
 
-This page is the starting point for Keystone, the `keystone` role: the containers `keystone`, `keystone_fernet`,
+This page is the starting point for Keystone, the `keystone` role: the containers `keystone_api`, `keystone_fernet`,
 `keystone_ssh` and, only with `enable_keystone_federation`, `keystone_httpd` (`roles/keystone/defaults/main.yml:2-65`),
 on the control nodes of the example inventory (`inventory/multinode:83-84`), selected by the tag `keystone`
 (`site.yml:536-547`). Keystone is a hard deploy-time dependency of the 27 roles whose tasks use `service-ks-register`
@@ -17,8 +17,34 @@ and zun): registration runs `run_once`
 `group_vars/all/common.yml:300-301`) [CODE] ([Component
 dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses)).
 
+**Changed in 2026.2** [CODE]:
+- **`keystone` becomes `keystone_api`:** the API service key is `keystone-api`, its container `keystone_api`, its
+  image `keystone-api` and its config directory `/etc/kolla/keystone-api/` (`roles/keystone/defaults/main.yml:3-11`,
+  `:110-112`, `:191-196`); the handler is `Restart keystone-api container` (`roles/keystone/handlers/main.yml:57-69`)
+  and the bootstrap runs `exec keystone_api kolla_keystone_bootstrap` (`roles/keystone/tasks/register.yml:2-14`).
+  Scripts, monitoring and log shipping that name the `keystone` container must follow.
+- **Upgrade outage:** `upgrade` first stops and removes the old `keystone` container (`ignore_missing`), then renders
+  the config and creates `keystone_api` (`roles/keystone/tasks/upgrade.yml:2-15`). `upgrade` always runs with
+  `kolla_serial=0` ([F19](../reference/findings.md#f19)), so every Keystone host removes its API container at the same
+  time, and the Keystone API is down on all nodes until `keystone_api` starts and passes its health check
+  ([R36](../risk/risk-register.md#r36), [F34](../reference/findings.md#f34)). How long that is: [NOT AVAILABLE], to be
+  confirmed by the community.
+- **Only `upgrade` removes the old container.** The precheck skips the port test when `keystone` or `keystone_api`
+  exists (`roles/keystone/tasks/precheck.yml:22-33`); a `deploy` with 2026.2 code on a 2026.1 cloud would create
+  `keystone_api` beside the running `keystone` on the same port, and what happens then is [NOT AVAILABLE].
+- **HAProxy:** the loadbalancer include deletes `services.d/keystone.cfg` and writes `services.d/keystone-api.cfg`
+  with the same frontends (`roles/keystone/tasks/loadbalancer.yml:2-15`, `roles/haproxy-config/tasks/main.yml:14`).
+- **Service user passwords:** `update_keystone_service_user_passwords` is now `false`
+  (`group_vars/all/keystone.yml:19`), so `service-ks-register` creates service users with `update_password: on_create`
+  (`roles/service-ks-register/tasks/main.yml:81-85`): a service password changed in `passwords.yml` reaches the
+  service's config but not its Keystone user ([F36](../reference/findings.md#f36)). Set the variable to `true` for the
+  run that changes a password.
+- **Volumes and logs:** `/etc/localtime` is no longer mounted in any keystone container
+  (`roles/keystone/defaults/main.yml:41-44`, `:60-63`, `:191-200`) and `TZ` is passed instead
+  ([F35](../reference/findings.md#f35)).
+
 **Since 2026.1** [CODE]:
-- **uWSGI instead of Apache:** the `keystone` container now starts `uwsgi` with a `keystone-api-uwsgi.ini` rendered by
+- **uWSGI instead of Apache:** the API container (`keystone` in 2026.1, `keystone_api` in 2026.2) starts `uwsgi` with a `keystone-api-uwsgi.ini` rendered by
   the shared `service-uwsgi-config` role (`roles/keystone/templates/keystone-startup.sh.j2:22`,
   `roles/keystone/templates/keystone-api.json.j2:31-32`, `roles/keystone/tasks/config.yml:130-150`), with
   `keystone_api_workers` workers (`roles/keystone/defaults/main.yml:213`). The 2025.1 Apache file
@@ -43,17 +69,17 @@ dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-se
 - **Restarts:** no config task notifies; `check-containers.yml` imports `service-check-containers`, which notifies
   `Restart <service> container` for each container whose configuration or definition changed (fact sheet B
   [§3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-roleskeystonehandlersmainyml2-3)).
-  `kolla-ansible check` fails when one of the containers is missing or stopped (in 22.2.0 not when it is unhealthy,
+  `kolla-ansible check` fails when one of the containers is missing or stopped (in 23.0.0 not when it is unhealthy,
   [F25](../reference/findings.md#f25)) (`roles/keystone/tasks/check.yml:2-4`).
 - **Other services authenticate users against the public URL:** `www_authenticate_uri` is now `keystone_public_url`
   in 22 template lines of 22 roles in 2026.2 (25 lines of 23 roles in 2025.1; 2024.1 used `keystone_internal_url`)
   ([fact sheet B §3.10][sheet-b-310]). A 2025.1 cloud already renders it.
 - **Messaging:** `keystone.conf` always renders `use_queue_manager = true`, `rabbit_quorum_queue = true` and
-  `rabbit_transient_quorum_queue = true` (`roles/keystone/templates/keystone.conf.j2:62,71,76`), and the `keystone`
+  `rabbit_transient_quorum_queue = true` (`roles/keystone/templates/keystone.conf.j2:62,71,76`), and the API
   container always mounts `/dev/shm` (`roles/keystone/defaults/main.yml:195`)
   ([F17](../reference/findings.md#f17)).
 - **Domain files:** a file added to `/etc/kolla/config/keystone/domains` once `keystone.conf` already has the domain
-  settings now restarts `keystone` instead of failing the 2024.1 "Check keystone containers" task ([fact sheet B
+  settings now restarts the API container instead of failing the 2024.1 "Check keystone containers" task ([fact sheet B
   §3.4](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#34-config-files-ansibleroleskeystonetasksconfigyml)).
 - **Still holds:** no admin port and no admin endpoint (the Keystone ports are `keystone_public_port`,
   `keystone_public_listen_port: "5000"`, `keystone_internal_port: "5000"` and `keystone_internal_listen_port`,
@@ -113,23 +139,20 @@ check around a run and what stays open; the service card follows them.
 - [R19](../risk/risk-register.md#r19), precautions for a Keystone `reconfigure`: verify Fernet key consistency before
   and after; for batches, use `deploy -t keystone -e kolla_serial=N`, since `reconfigure` ignores `kolla_serial`
   ([F19](../reference/findings.md#f19)).
-- A `reconfigure` with a config change restarts `keystone_ssh`, then `keystone_fernet`, then `keystone`, then
+- A `reconfigure` with a config change restarts `keystone_ssh`, then `keystone_fernet`, then `keystone_api`, then
   `keystone_httpd` when federation is on, in the handler definition order (`roles/keystone/handlers/main.yml:29-83`),
   each on all keystone hosts at once [CODE]. Nothing waits
   for the API or the healthcheck before registration runs. The details are in [fact sheet B
   §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities).
-- The first 2026.1 run after an upgrade from 2025.1 changes the `keystone` container's command and files (uWSGI), its
-  health check, the image and, on Debian and Ubuntu, the volume lists, and `keystone.conf` gets the new prefetch value
-  ([RabbitMQ](rabbitmq.md)): expect all keystone containers to be recreated once, on all keystone hosts at once [CODE].
-  With federation, `keystone_httpd` is created and the 2025.1 Apache inside `keystone` is gone. [NOT AVAILABLE] Whether
-  an operator's 2025.1 `wsgi-keystone.conf` override carried settings that uWSGI now needs elsewhere; to be confirmed
-  by the community.
+- The 2026.2 upgrade removes `keystone` and creates `keystone_api` on all keystone hosts at once (above); the other
+  keystone containers are recreated too, as `/etc/localtime` leaves their volumes and `TZ` is added
+  ([F35](../reference/findings.md#f35)) [CODE]. In 2026.1 the first run had moved Keystone from Apache to uWSGI.
 - A batched `deploy` has a limit on a first deployment: when no host of the run so far has a listed `keystone_fernet`
   container and some keystone hosts are outside the current batch, the role fails on purpose rather than bootstrap the
   Fernet keys (`roles/keystone/tasks/bootstrap_service.yml:22-31`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `--skip-tags haproxy` when you don't
   intend to change frontends. The `-t keystone` run renders the keystone frontends through the loadbalancer play
-  (`site.yml:259-264`), and the new `GET /healthcheck` lines change them on the first 2026.1 run, but since 2025.1
+  (`site.yml:259-264`), and in 2026.2 the first run moves them from `keystone.cfg` to `keystone-api.cfg`, but since 2025.1
   it no longer restarts HAProxy: the new frontends apply at the next run with `-t haproxy`, `-t loadbalancer` or no tag
   ([F18](../reference/findings.md#f18)) [CODE].
 - [R24](../risk/risk-register.md#r24), container stop timeout: the stop goes through the container's systemd unit,
@@ -229,7 +252,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 <!-- END GENERATED -->
 
-The card's tool lists `keystone_token_provider` as a key variable for every release; 2026.1 defines no such variable,
+The card's tool lists `keystone_token_provider` as a key variable for every release; 2026.2 defines no such variable,
 and `keystone.conf` sets `provider = fernet` unconditionally (`roles/keystone/templates/keystone.conf.j2:31`) [CODE].
 
 

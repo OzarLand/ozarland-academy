@@ -184,7 +184,7 @@ flowchart TB
 1. `set -o errexit; set -o pipefail; set -o nounset; set -o xtrace` (kolla `kolla/docker/base/start.sh:3-6`). Any failing
    command ends the container, including commands in the sourced `kolla_extend_start`; a failing command inside a
    pipeline, or a reference to an unset variable, also ends it. The start scripts give defaults to the variables
-   Kolla-Ansible does not always set (e.g. kolla `kolla/docker/keystone/keystone/extend_start.sh:21`,
+   Kolla-Ansible does not always set (e.g. kolla `kolla/docker/keystone/keystone-api/extend_start.sh:21`,
    `kolla/docker/neutron/neutron-base/extend_start.sh:22`, `kolla/docker/horizon/extend_start.sh:5`) [CODE]. xtrace is on in that
    script, and in the `kolla_<service>_extend_start` it sources ([§2.5](#25-the-extend_start-chain)), where one-shots
    put a secret on a command line: heat's `--password ${HEAT_DOMAIN_ADMIN_PASSWORD}` (kolla
@@ -223,7 +223,7 @@ flowchart TB
    `exit 0` ends the container before the service starts, which is how every one-shot branch in
    [§4](#4-one-shot-containers-what-the-environment-variables-run) works. The test is `${!KOLLA_SKIP_EXTEND_START[@]}`,
    the idiom that kolla's own comments describe as catching "all cases of the ... variable being set, including empty"
-   (kolla `kolla/docker/keystone/keystone/extend_start.sh:41-42`), so any value, even empty or `false`, skips the script and
+   (kolla `kolla/docker/keystone/keystone-api/extend_start.sh:41-42`), so any value, even empty or `false`, skips the script and
    every one-shot branch with it [CODE]. Kolla-Ansible never sets this variable (grep of `ansible/`).
 7. `echo "Running command: '${CMD}${ARGS:+ $ARGS}'"`, then `exec ${CMD} ${ARGS}`, unquoted (kolla
    `kolla/docker/base/start.sh:26-27`). The service replaces the shell and becomes dumb-init's only child.
@@ -631,7 +631,7 @@ command replaces `kolla_start` altogether (**since 2026.2** without the second o
 
 | Image | `KOLLA_BOOTSTRAP` | `KOLLA_UPGRADE` / other one-shot variables | Set by Kolla-Ansible (task, action) | Day-2 note |
 |---|---|---|---|---|
-| keystone | `keystone-manage db_sync`, as user keystone (kolla `kolla/docker/keystone/keystone/extend_start.sh:43-46`) | `KOLLA_UPGRADE`: `db_sync --expand`, then `--migrate` (`:24-31`). `KOLLA_FINISH_UPGRADE`: `db_sync --contract` (`:36-39`) | `bootstrap_keystone`, deploy/reconfigure, run_once (`roles/keystone/tasks/bootstrap_service.yml:34-51`). Handlers `init_upgrade_database` and `finish_upgrade_database`, upgrade only (`roles/keystone/handlers/main.yml:5-27,85-106`) | Schema sync on every deploy/reconfigure. `EXTRA_KEYSTONE_MANAGE_ARGS` (`:21`) is never set by Kolla-Ansible |
+| keystone | `keystone-manage db_sync`, as user keystone (kolla `kolla/docker/keystone/keystone-api/extend_start.sh:43-46`) | `KOLLA_UPGRADE`: `db_sync --expand`, then `--migrate` (`:24-31`). `KOLLA_FINISH_UPGRADE`: `db_sync --contract` (`:36-39`) | `bootstrap_keystone`, deploy/reconfigure, run_once (`roles/keystone/tasks/bootstrap_service.yml:34-51`). Handlers `init_upgrade_database` and `finish_upgrade_database`, upgrade only (`roles/keystone/handlers/main.yml:5-27,85-106`) | Schema sync on every deploy/reconfigure. `EXTRA_KEYSTONE_MANAGE_ARGS` (`:21`) is never set by Kolla-Ansible |
 | glance-api | `glance-manage db_sync`, then `db_load_metadefs` (kolla `kolla/docker/glance/glance-api/extend_start.sh:5-9`) | `KOLLA_UPGRADE` with `GLANCE_DB_EXPAND`, `GLANCE_DB_MIGRATE` or `GLANCE_DB_CONTRACT`: `glance-manage db expand`, `migrate` or `contract` (`:13-27`) | `bootstrap_glance`, deploy/reconfigure and legacy upgrade (`roles/glance/tasks/bootstrap_service.yml:20-38`, `legacy_upgrade.yml:8-9`). Rolling containers only with `glance_enable_rolling_upgrade` (default `no`, `group_vars/all/glance.yml:14`; `roles/glance/tasks/upgrade.yml:2-8`, `roles/glance/tasks/rolling_upgrade.yml:33-107`) | `glance-manage db_load_metadefs` runs on every deploy/reconfigure; whether, without `--merge`, it only adds namespaces not yet in the DB is [NOT AVAILABLE] |
 | placement-api | `placement-manage db sync`, then `db online_data_migrations` (kolla `kolla/docker/placement/placement-api/extend_start.sh:5-9`) | `KOLLA_UPGRADE`: `db sync` only (`:12-15`), never used. `KOLLA_OSM`: `db online_data_migrations` (`:18-21`) | `bootstrap_placement`, deploy/reconfigure and upgrade (`roles/placement/tasks/bootstrap_service.yml:2-20`, `deploy.yml:15-16`, `reconfigure.yml:2-3`, `upgrade.yml:24-25`). `KOLLA_OSM` after the handlers are flushed, upgrade only (`roles/placement/tasks/upgrade.yml:18-39`) | Online data migrations on every deploy/reconfigure, and twice on upgrade |
 | cinder-api | `cinder-manage db sync` (kolla `kolla/docker/cinder/cinder-api/extend_start.sh:6-9`) | No `KOLLA_UPGRADE`. `KOLLA_OSM`: `db online_data_migrations`, unbounded (`:11-14`) | `bootstrap_cinder`, deploy/reconfigure and upgrade (`roles/cinder/tasks/bootstrap_service.yml:2-20`, `upgrade.yml:17-18`). `KOLLA_OSM`, upgrade only (`roles/cinder/tasks/upgrade.yml:23-41`) | A tag change applied by deploy/reconfigure syncs the schema without the online migrations |
@@ -692,7 +692,7 @@ mode 755.
 | Image | Runs as | What its start script does on every start | Day-2 note |
 |---|---|---|---|
 | base, openstack-base | root | Nothing: empty `kolla_extend_start` (kolla `kolla/docker/base/Dockerfile.j2:324`) | No `USER` in base, openstack-base or nova-base |
-| keystone | root | Log dir and `keystone.log` with owners fixed (kolla `kolla/docker/keystone/keystone/extend_start.sh:3-19`). **Since 2026.1:** no `kolla_httpd_setup` and no `ARGS` any more; the command `keystone-startup.sh` waits up to 36 × 5 s for fernet key 0, then execs `uwsgi` (`roles/keystone/templates/keystone-startup.sh.j2:7-22`). Apache runs only in the new `keystone_httpd` container, for federation (`roles/keystone/templates/keystone-httpd.json.j2:2`) | A restart waits for the fernet keys, as before |
+| keystone | root | Log dir and `keystone.log` with owners fixed (kolla `kolla/docker/keystone/keystone-api/extend_start.sh:3-19`). **Since 2026.1:** no `kolla_httpd_setup` and no `ARGS` any more; the command `keystone-startup.sh` waits up to 36 × 5 s for fernet key 0, then execs `uwsgi` (`roles/keystone/templates/keystone-startup.sh.j2:7-22`). Apache runs only in the new `keystone_httpd` container, for federation (`roles/keystone/templates/keystone-httpd.json.j2:2`) | A restart waits for the fernet keys, as before |
 | keystone-fernet | root | Runs `/usr/bin/fernet-node-sync.sh` if present, then chowns the key directory (kolla `kolla/docker/keystone/keystone-fernet/extend_start.sh:6-12`). Kolla-Ansible installs that script; it waits up to 10 × 60 s for key 0, then exits 1 (`roles/keystone/templates/fernet-node-sync.sh.j2:15-28`) | Without key 0 on the node the start waits up to 10 × 60 s and the script exits 1 before the cron command is exec'd ([§2.2](#22-kolla_start-step-by-step)), so no rotation cron runs there meanwhile [CODE]; what systemd then does is [NOT AVAILABLE] ([§2.3](#23-kolla_set_configs-copy-and-permissions)) |
 | keystone-ssh | root | Generates any missing SSH host key: rsa, ecdsa and ed25519, and, **since 2026.1**, never dsa on any distribution; creates `/var/lib/keystone/.ssh` (kolla `kolla/docker/keystone/keystone-ssh/extend_start.sh:4-17`) | `/etc/ssh` is on no volume (`roles/keystone/defaults/main.yml:60-63`): new host keys on every recreate ([§6](#6-day-2-consequences) item 18) |
 | glance-api | glance | Log dir (kolla `kolla/docker/glance/glance-base/extend_start.sh:3-8`); no httpd step. `kolla_set_configs` recursively chowns `/var/lib/glance`; **since 2026.2** it creates `/var/log/kolla/glance` (`glance:kolla`, `2775`) and sets `0664` on the `*.log` files there instead of a recursive chown (`roles/glance/templates/glance-api.json.j2:65-88`) | With the file backend `/var/lib/glance` is the image store: one chown per file on every start ([§6](#6-day-2-consequences) item 10) |
@@ -1002,7 +1002,7 @@ bootstrap, upgrade and `--wsrep-recover` one-shots also run the recursive `/var/
 - **Upstream semantics of `keystone-manage bootstrap`**: whether it resets the admin password to
   `keystone_admin_password`. The wrapper, which Kolla-Ansible runs with `<engine> exec keystone
   kolla_keystone_bootstrap` (`roles/keystone/tasks/register.yml:5`), counts eight "already exists"/"skipping" patterns
-  but reports unchanged only when the count is nine (kolla `kolla/docker/keystone/keystone/keystone_bootstrap.sh:51-63`);
+  but reports unchanged only when the count is nine (kolla `kolla/docker/keystone/keystone-api/keystone_bootstrap.sh:51-63`);
   whether any output line matches twice, so that it can ever report unchanged, depends on keystone's output.
 - **`ovn-ctl` schema creation and upgrade** with Kolla-Ansible's direct call, and its hard-coded
   `/usr/share/ovn/scripts/` path on distributions that ship `ovn-ctl` elsewhere.

@@ -1,6 +1,6 @@
 ---
 title: Database operations
-description: The 2026.1 mariadb-backup and mariadb-recovery command lines, what their playbooks run, and the risk item and fact-sheet sections behind them.
+description: The 2026.2 mariadb-backup and mariadb-recovery command lines, what their playbooks run, and the risk item and fact-sheet sections behind them.
 tags: [mariadb, mariadb-backup, mariadb-recovery, risk]
 impact: [recovery]
 ---
@@ -8,7 +8,7 @@ impact: [recovery]
 # Database operations
 
 The command lines of the MariaDB backup (`mariadb-backup`) and of the Galera cluster recovery (`mariadb-recovery`) in
-2026.1, with what changed since 2025.1 and what has held since 2025.1. What the two playbooks do in detail is described in the sections listed under
+2026.2, with what changed since 2026.1 and 2025.1 and what has held since then. What the two playbooks do in detail is described in the sections listed under
 [Related](#related).
 
 > [!WARNING]
@@ -71,8 +71,8 @@ backup schema (`mysql`) and the backup user's privileges are the same as in 2025
   identical to 2025.1). [NOT AVAILABLE] The restore steps for the new layout, and the disk
   space the temporary copy of the full backup needs; to be confirmed by the community.
 - **The replica variable is not used.** With ProxySQL `group_vars/all/mariadb.yml:42` sets `mariadb_backup_target` to
-  `replica`, but no task reads it, and the kolla image's `kolla_mariadb_backup_replica.sh` (kolla
-  `kolla/docker/mariadb-server/Dockerfile.j2:56`) is still never called in 2026.1: the backup task runs
+  `replica`, but no task reads it, and the replica backup script that the 2026.1 kolla image shipped was never called; the
+  2026.2 image no longer ships it. The backup task runs
   `kolla_mariadb_backup.sh` ([fact sheet B
   §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities),
   item 13).

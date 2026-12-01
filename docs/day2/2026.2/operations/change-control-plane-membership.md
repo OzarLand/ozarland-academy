@@ -1,6 +1,6 @@
 ---
 title: Change control-plane membership
-description: What adding, removing or replacing a controller changes in 2026.1 through the rabbitmq, memcached, keystone and etcd groups, what restarts, and why to batch it.
+description: What adding, removing or replacing a controller changes in 2026.2 through the rabbitmq, memcached, keystone and etcd groups, what restarts, and why to batch it.
 tags: [rabbitmq, memcached, mariadb, keystone, etcd, nova, neutron, haproxy, reconfigure, inventory, loop-notify]
 impact: [restarts-on-drift, maintenance-window]
 ---
@@ -11,7 +11,7 @@ What adding, removing or replacing a controller triggers on the rest of the plat
 `memcached`, `keystone` and `etcd` groups, which are children of `control` in the default inventory. The page gives no
 command line and no verification steps: it states what restarts, with the risks R3 and R4, lists what restarts when
 `control04` is added and `-t nova,neutron reconfigure` is run, and says that Galera and RabbitMQ membership changes need
-their own procedures (2026.1 still has no automated member removal for them, while the etcd role can remove a deleted
+their own procedures (2026.2 still has no automated member removal for them, while the etcd role can remove a deleted
 member when asked to).
 
 The scenario section is written for the [assumed deployment](index.md#assumed-deployment).
@@ -79,7 +79,7 @@ The scenario section is written for the [assumed deployment](index.md#assumed-de
 - **Why:** `rpc_transport_url` lists every RabbitMQ host (`group_vars/all/common.yml:274-277`,
   `roles/nova-cell/defaults/main.yml:267-274`; used at `roles/nova-cell/templates/nova.conf.j2:53` and
   `roles/neutron/templates/neutron.conf.j2:44`), and the haproxy backends list every API host
-  (`roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:105-114`). Loop-notify is gone in 2026.1 ([Tags
+  (`roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:105-114`). Loop-notify is gone since 2026.1 ([Tags
   §2.4](../risk/tags.md#24-loop-notify-is-gone-since-20251-code)): each container restarts only if its own files changed. The neutron play targets every compute (`site.yml:685-698`).
 - **Plus:** RabbitMQ and Galera cluster joins, which need their own plays (`-t rabbitmq`, `-t mariadb`), in the separate
   playbooks `mariadb.yml` and `rabbitmq.yml` (`site.yml:144-145`, `site.yml:521-522`). Galera membership changes restart all DB
