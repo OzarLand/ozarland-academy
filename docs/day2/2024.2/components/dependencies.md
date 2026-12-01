@@ -7,7 +7,7 @@ remember:
   - "Adding or removing a RabbitMQ node changes the config of every messaging service, including <code>nova-compute</code> and the neutron agents on every compute; in 2024.2 the same configs also carry <code>rabbit_quorum_queue = true</code> by default. <span class=\"ev ev-code\">CODE</span>"
   - "A compute host's configuration depends on global state, not only on the host itself: that is why changes that look small trigger fleet-wide restarts. <span class=\"ev ev-code\">CODE</span>"
   - "HAProxy is restarted, never reloaded: on the backup hosts first, then on the host that holds the VIP. <span class=\"ev ev-code\">CODE</span>"
-  - "Nova is deployed before Open vSwitch, OVN and Neutron, and nothing enforces a dependency when you use tags. <span class=\"ev ev-code\">CODE</span>"
+  - "Nova is deployed after Open vSwitch and OVN (since 2024.2) but before Neutron, and nothing enforces a dependency when you use tags. <span class=\"ev ev-code\">CODE</span>"
 quiz:
   - q: "How do OpenStack services reach RabbitMQ in 2024.2?"
     options: ["Through the internal VIP and HAProxy, like the database", "Every host of <code>groups['rabbitmq']</code> is listed directly in their configs"]
@@ -25,9 +25,9 @@ quiz:
     explain: "HAProxy is restarted, never reloaded: the handlers stop and start it on the backup hosts first, then on the host that holds the VIP."
     see: "1-the-shared-substrate-what-every-openstack-service-uses"
   - q: "Which statement about the deployment order in <code>site.yml</code> is true?"
-    options: ["Neutron is deployed before Nova, so the OVS agent exists when nova-compute starts", "Placement is deployed after Nova", "Nova is deployed before Open vSwitch, OVN and Neutron"]
+    options: ["Neutron is deployed before Nova, so the OVS agent exists when nova-compute starts", "Placement is deployed after Nova", "Nova is deployed after Open vSwitch and OVN but before Neutron"]
     answer: 2
-    explain: "Nova is deployed before Open vSwitch, OVN and Neutron <span class=\"ev ev-code\">CODE</span>: on a first deploy nova-compute starts before the OVS agent exists. Glance, Cinder and Placement are deployed before Nova."
+    explain: "In 2024.2 Nova is deployed after Open vSwitch and OVN but before Neutron <span class=\"ev ev-code\">CODE</span>: on a first deploy nova-compute starts before the Neutron OVS agent exists (2024.1 ran Nova before Open vSwitch too). Glance, Cinder and Placement are deployed before Nova."
     see: "6-deployment-order-vs-runtime-dependency"
 ---
 
@@ -70,8 +70,8 @@ play order in `site.yml`, a variable, a template, or a `delegate_to`.
 >   `neutron-netns-cleanup --force --agent-type l3` before the agent starts, on every restart or recreate of
 >   `neutron_l3_agent` on that host [CODE]; what that command deletes, and the DHCP and router outage per agent
 >   restart, are [NOT AVAILABLE] ([§4](#4-networking-components-ml2ovs-default-ml2ovn-optional)).
-> - **Deployment order mostly respects runtime dependencies, with caveats:** Nova is deployed before Open vSwitch, OVN
->   and Neutron, and nothing enforces a dependency when you use tags [CODE]
+> - **Deployment order mostly respects runtime dependencies, with caveats:** Nova is deployed after Open vSwitch and OVN
+>   (changed in 2024.2) but before Neutron, and nothing enforces a dependency when you use tags [CODE]
 >   ([§6](#6-deployment-order-vs-runtime-dependency)).
 
 A compact card per service (role, play, tags, task flow, templates, handlers, key variables, node types) is in
@@ -323,8 +323,8 @@ respects runtime dependencies, with these caveats [CODE]:
 |---|---|---|
 | HAProxy is configured for **all** services before any of them exists | `site.yml:105-327` (the loadbalancer play, right after `common`), then Let's Encrypt (`:328-340`) | The first deploy puts frontends in place for backends not yet started. Each backend server is health-checked (`check inter 2000 rise 2 fall 5`, `roles/haproxy-config/defaults/main.yml:14`); how HAProxy treats a backend that is not up yet is [NOT AVAILABLE] |
 | Redis, MariaDB, memcached, RabbitMQ and etcd come before Keystone | `site.yml:384` (redis), `:400` (`mariadb.yml`), `:402` (memcached), `:468` (`rabbitmq.yml`), `:470` (etcd), `:483` (keystone) | The substrate exists when the first service registers and syncs its DB |
-| **Placement is deployed before Nova; Glance and Cinder too** | `site.yml:544-606` (glance `:544`, cinder `:576`, placement `:593`; `nova.yml` at `:609`) | Nova bootstrap can use Placement and Glance at once |
-| **Nova is deployed *before* Open vSwitch, OVN and Neutron** | `site.yml:669` (`nova.yml`) vs `:611-694` | On a first deploy nova-compute starts before the OVS agent exists, and Kolla waits for its registration in the nova-cell play, before the OVS and Neutron plays run (`roles/nova-cell/tasks/deploy.yml:19-37`, `wait_discover_computes.yml:7-20`) ([F13](../reference/findings.md#f13)). [NOT AVAILABLE] Whether instances can be scheduled there before those plays finish ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)) |
+| **Placement is deployed before Nova; Glance and Cinder too** | `site.yml:544-606` (glance `:544`, cinder `:576`, placement `:593`; `nova.yml` at `:669`) | Nova bootstrap can use Placement and Glance at once |
+| **Nova is deployed *after* Open vSwitch and OVN but *before* Neutron (changed in 2024.2)** | `site.yml:669` (`nova.yml`) vs `:607-665` (openvswitch, ovs-dpdk, ovn-controller, ovn-db) and `:671-694` (neutron) | On a first deploy nova-compute starts before the Neutron OVS agent exists, and Kolla waits for its registration in the nova-cell play, before the Neutron play runs (`roles/nova-cell/tasks/deploy.yml:19-37`, `wait_discover_computes.yml:7-20`); 2024.1 also ran it before Open vSwitch and OVN ([F13](../reference/findings.md#f13)). [NOT AVAILABLE] Whether instances can be scheduled there before those plays finish ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)) |
 | Heat, Horizon and Octavia come after Nova and Neutron | `site.yml:724-997` (heat `:724`, horizon `:740`, octavia `:981`) | – |
 | Nothing enforces a dependency when you **use tags** | `--tags` filters plays | `-t nova` on a fresh cloud reaches Keystone registration (`service-ks-register`, against `keystone_internal_url`) with no Keystone deployed. On an existing cloud it assumes MariaDB, RabbitMQ and Keystone are healthy. With `-t octavia` and the 2024.2 defaults, the Octavia config lists the Redis hosts whether or not Redis was deployed |
 | Bootstrap and registration tasks target `groups[...][0]` | e.g. `roles/nova-cell/tasks/bootstrap.yml:15, :34`; `roles/keystone/tasks/bootstrap.yml:14, :34` | The first host of a group is a hidden dependency: it must be reachable and have `kolla_toolbox` running |

@@ -16,7 +16,13 @@ then a full Image API outage ([R20](../risk/risk-register.md#r20)). The lists be
 operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open; the service
 card follows them.
 
-## What since 2024.1
+## What changed in 2024.2
+
+- **Mechanical changes only** [CODE]: `memcache_security_strategy` is now a variable (`group_vars/all.yml:585`) whose default is the value 2024.1 wrote, `ENCRYPT`, so the rendered file does not change (`roles/glance/templates/glance-api.conf.j2:53`); image names gain `docker_image_name_prefix` and the
+  per-task conditions became the service filter of 2024.2. With the default settings the rendered files are those of
+  2024.1.
+
+## What changed in 2024.1
 
 - **External Ceph: one sub-directory and one file per cluster** [CODE]. The `rbd` store is no longer an entry of
   `glance_backends`: it is a list of its own, `glance_ceph_backends`, whose default has one entry, name `rbd`, type
@@ -133,7 +139,7 @@ card follows them.
   60 s (`docker_graceful_timeout`, `group_vars/all.yml:142`; [R24](../risk/risk-register.md#r24)).
 - **First run after the upgrade from 2023.1** [CODE]: expect `glance_api` to restart for the quorum-queue option and
   the new `[cors]` section of `glance-api.conf`, and on a Ceph cloud for the new `config.json` and `ceph/` files
-  ([What since 2024.1](#what-changed-in-20241), [F17](../reference/findings.md#f17)). A container that no 2024.2
+  ([What changed in 2024.1](#what-changed-in-20241), [F17](../reference/findings.md#f17)). A container that no 2024.2
   run
   has recreated or restarted yet is also flagged by the changed systemd unit text ([F16](../reference/findings.md#f16)).
 - [R20](../risk/risk-register.md#r20), precautions for a Glance reconfigure or deploy: avoid during image-heavy

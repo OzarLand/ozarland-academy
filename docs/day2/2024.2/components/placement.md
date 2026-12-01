@@ -16,7 +16,13 @@ the DB sync and the online data migrations on every deploy and reconfigure ([Com
 how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open; the
 service card follows them.
 
-## What since 2024.1
+## What changed in 2024.2
+
+- **Mechanical changes only** [CODE]: `memcache_security_strategy` is now a variable (`group_vars/all.yml:585`) whose default is the value 2024.1 wrote, `ENCRYPT`, so the rendered file does not change (`roles/placement/templates/placement.conf.j2:40`); image names gain `docker_image_name_prefix` and the
+  per-task conditions became the service filter of 2024.2. With the default settings the rendered files are those of
+  2024.1.
+
+## What changed in 2024.1
 
 - **Endpoints and the external frontend** [CODE]: `placement_internal_endpoint` and `placement_public_endpoint` are
   built with the `kolla_url` filter (`roles/placement/defaults/main.yml:92-93`), and the public one uses

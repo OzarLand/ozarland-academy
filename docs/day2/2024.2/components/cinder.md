@@ -15,7 +15,21 @@ example inventory (`cinder-api` and `cinder-scheduler` on `cinder`, i.e. `contro
 where the study covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and
 what stays open; the service card follows them.
 
-## What since 2024.1
+## What changed in 2024.2
+
+- **Clustering precheck** [CODE]: with more than one host in `cinder-volume` and the default `cinder_cluster_name: ""`,
+  `prechecks` fails (`roles/cinder/tasks/precheck.yml:71-93`; `roles/cinder/defaults/main.yml:350-351`) unless
+  `cinder_cluster_skip_precheck: true`. A cluster name writes `cluster =` into the `cinder.conf` of `cinder-volume`
+  (`roles/cinder/templates/cinder.conf.j2:22-24`), which restarts it. What Cinder does with existing volumes when a
+  cluster name is set later is [NOT AVAILABLE], to be confirmed by the community.
+- **`cinder_backup` now runs with `ipc_mode: host`** (`roles/cinder/defaults/main.yml:52`; `cinder_volume` already had
+  it, `:41`). The container check compares the IPC mode (`module_utils/kolla_container_worker.py:76,91-99`), so the
+  first 2024.2 run recreates `cinder_backup` where it is enabled (`enable_cinder_backup`, default `yes`,
+  `group_vars/all.yml:870`) [CODE].
+- **Backends** [CODE]: the Hitachi HNAS NFS backend is removed and a Pure Storage NVMe/TCP backend is added
+  (`roles/cinder/defaults/main.yml`, `cinder_backend_pure_nvme_tcp_name`).
+
+## What changed in 2024.1
 
 - **External Ceph: one sub-directory and one file per cluster** [CODE]. The Ceph backend is no longer an entry of
   `cinder_backends`: it is a list of its own, `cinder_ceph_backends`, whose default has one entry, name
@@ -156,7 +170,7 @@ example is keystone ([Reconfigure a single service
 - **First run after the upgrade from 2023.1** [CODE]: on a Ceph cloud, expect `cinder_volume` and `cinder_backup` to
   restart for the new `config.json` and `ceph/` files, every `cinder_volume` for the new `hostnqn` file, and every
   cinder container for the quorum-queue option of `cinder.conf` unless the cloud already had it
-  ([What since 2024.1](#what-changed-in-20241), [F17](../reference/findings.md#f17)). A container that no 2024.2
+  ([What changed in 2024.1](#what-changed-in-20241), [F17](../reference/findings.md#f17)). A container that no 2024.2
   run
   has recreated or restarted yet is also flagged by the changed systemd unit text ([F16](../reference/findings.md#f16)).
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:

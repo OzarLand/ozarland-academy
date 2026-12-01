@@ -53,7 +53,7 @@ batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genc
 >   neutron, heat and others [CODE] ([§6](#6-initial-deployment-vs-reconfiguration-what-actually-differs)).
 > - **What one compute host goes through in a full `deploy`**, in order
 >   ([§2.4](#24-compute-node-deployment-what-one-compute-host-experiences)). On a fresh compute, `nova_compute` is
->   started before `openvswitch` and `neutron_openvswitch_agent` exist on that host.
+>   started after `openvswitch` (since 2024.2) but before `neutron_openvswitch_agent` exists on that host.
 > - **Restart order is handler definition order**, not notification order [CODE], and the handlers of a play run on all
 >   notified hosts in lockstep ([§7](#7-dependencies-introduced-by-handlers)).
 
@@ -195,7 +195,8 @@ Details and Nova runtime dependencies: [Nova deep dive](../components/nova-deep-
 
 Sequence on one compute host during a full `deploy`, with the default enable flags and the `multinode` inventory
 groups (`iscsi` only with `enable_iscsid`) [CODE: facts and `group_by` first (`site.yml:2,7-75`); play order
-`site.yml:88-103,439-452`, `nova.yml:125-147` (imported at `site.yml:669`), `site.yml:607-621,671-693`; task and
+`site.yml:88-103,439-452,607-621`, `nova.yml:125-147` (imported at `site.yml:669`, after the Open vSwitch play since
+2024.2), `site.yml:671-693`; task and
 handler order in each role's `tasks/deploy.yml` and `handlers/main.yml`; `common` in its own play
 (`site.yml:88-103`, `roles/common/tasks/deploy.yml:2-9`); discovery on the first compute of the batch only, delegated
 to the first conductor, `roles/nova-cell/tasks/wait_discover_computes.yml:42-43,87-90` and
@@ -213,15 +214,15 @@ sequenceDiagram
   D->>C: handlers: Restart fluentd → kolla_toolbox (+ toolbox init) → cron
   Note over D,C: Play "iscsi" (only if enable_iscsid)
   D->>C: configfs module, iscsid config/check → Restart iscsid
+  Note over D,C: Play "openvswitch"
+  D->>C: load openvswitch module, config, check → Restart openvswitch_db → wait ovsdb → Restart vswitchd
+  D->>C: post-config: set system-id, hostname and hw-offload through openvswitch_db (notifies vswitchd restart), bridge ensure only if computes need external bridge
   Note over D,C: Play "nova-cell" (after controllers' nova plays have bootstrapped DBs/cell)
   D->>C: br_netfilter, sysctl, udev kvm rule, config dirs, config.json, nova.conf, qemu.conf, libvirtd.conf, SASL, ssh keys, hostnqn
   D->>C: check nova-cell containers
   D->>C: handlers: Restart nova-ssh → nova-libvirt → libvirt ready check → Create libvirt SASL user → nova-compute
   D->>C: (first compute of batch only) wait for nova-compute services, discover_hosts — delegated to conductor[0]
   D->>C: post-config: remove old nova_libvirt_secrets volume
-  Note over D,C: Play "openvswitch"
-  D->>C: load openvswitch module, config, check → Restart openvswitch_db → wait ovsdb → Restart vswitchd
-  D->>C: post-config: set system-id, hostname and hw-offload through openvswitch_db (notifies vswitchd restart), bridge ensure only if computes need external bridge
   Note over D,C: Play "neutron"
   D->>C: ip6_tables module, sysctl (only on l3 hosts), config (neutron.conf, openvswitch_agent.ini), check
   D->>C: handler: Restart neutron-openvswitch-agent
@@ -239,8 +240,8 @@ it notifies runs at the end of the play. The neutron module and sysctl steps are
 `deploy`: that depends on the inventory, the enable flags and the `when:` conditions met at run time. The first
 controller also runs the `run_once` and delegated bootstrap tasks (e.g. `roles/nova/tasks/map_cell0.yml:63-64`).
 
-**Ordering consequence:** on a fresh compute, `nova_compute` is started (and its registration awaited) *before*
-`openvswitch` and `neutron_openvswitch_agent` exist on that host. [NOT AVAILABLE] Whether instances can be scheduled
+**Ordering consequence:** on a fresh compute, `nova_compute` is started (and its registration awaited) after
+`openvswitch` (since 2024.2) but *before* `neutron_openvswitch_agent` exists on that host. [NOT AVAILABLE] Whether instances can be scheduled
 there successfully before the later plays finish ([Nova deep dive
 §3](../components/nova-deep-dive.md#3-what-must-be-available-before-nova-can-operate) item 6). On a running cloud this
 ordering matters when you add computes with `--limit` (see [Add a compute node

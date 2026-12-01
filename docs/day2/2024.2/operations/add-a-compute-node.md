@@ -68,7 +68,7 @@ task files:
   `roles/iscsi/defaults/main.yml:3-6, :62-67`, `group_vars/all.yml:871, :913`, play `site.yml:439-452`;
   `roles/openvswitch/defaults/main.yml:3-35`; `roles/neutron/defaults/main.yml:26-49`;
   `roles/nova-cell/defaults/main.yml:3-21, :53-64`; groups in `inventory/multinode`). The count is the same as in
-  2023.1 ([Compute scaling
+  2024.1 ([Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). The number of
   task results is [NOT AVAILABLE].
 - **Since 2024.1, `hostnqn`:** the nova-cell config step writes `/etc/kolla/nova-compute/hostnqn` on the compute,
@@ -79,11 +79,12 @@ task files:
   [CODE ansible-core 2.17.14 `lib/ansible/plugins/filter/core.py:314-322`], so it depends only on the hostname: a new
   compute that reuses a former host's hostname gets the same NQN. 2023.1 wrote no such file (no `hostnqn` in its
   `ansible/` tree). Whether a storage backend uses it is [NOT AVAILABLE].
-- **Order on the new host:** `nova.yml` is imported before the `openvswitch` and `neutron` plays
-  (`site.yml:609, :611-624, :671-693`). So on compute004 the `nova_compute` container is started, and its registration
-  awaited, before `openvswitch_db`, `openvswitch_vswitchd` and `neutron_openvswitch_agent` exist. The wait only looks
+- **Order on the new host (changed in 2024.2):** the `openvswitch` play now runs before `nova.yml`, and the `neutron`
+  play still after it (`site.yml:607-620, :669, :671-693`). So on compute004 `openvswitch_db` and `openvswitch_vswitchd`
+  exist, but the `nova_compute` container is started, and its registration awaited, before `neutron_openvswitch_agent`
+  exists (2024.1 imported `nova.yml` before the Open vSwitch play too). The wait only looks
   for the compute service in `openstack compute service list` (`roles/nova-cell/tasks/wait_discover_computes.yml:8-43`).
-  Still holds in 2024.2. [NOT AVAILABLE] Whether instances can be scheduled on compute004 successfully before the
+  [NOT AVAILABLE] Whether instances can be scheduled on compute004 successfully before the
   later plays finish ([Execution flow
   §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)).
 - **Elsewhere (via `delegate_to`):**

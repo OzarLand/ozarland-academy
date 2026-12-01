@@ -18,7 +18,16 @@ dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-se
 the study covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what
 stays open; the service card follows them.
 
-## What since 2024.1
+## What changed in 2024.2
+
+- **Database TLS** [CODE]: the `[database] connection` gets `?ssl_ca=` when `keystone_database_enable_tls_internal`
+  is on (`roles/keystone/templates/keystone.conf.j2:19`; `roles/keystone/defaults/main.yml:245`), which follows
+  `database_enable_tls_internal`, on only with `kolla_enable_tls_backend` and ProxySQL (`group_vars/all.yml:89`). With
+  the defaults the line is unchanged.
+- **OIDC claim delimiter** [CODE]: `keystone_federation_oidc_claim_delimiter` (default `";"`, the value 2024.1
+  hard-coded) (`roles/keystone/defaults/main.yml:238`; `templates/wsgi-keystone.conf.j2:62`).
+
+## What changed in 2024.1
 
 - **The admin port and admin endpoint code is gone** [CODE]. 2024.2 defines no `keystone_admin_port`,
   `keystone_admin_listen_port`, `keystone_admin_url` or `admin_protocol` (no match under `ansible/`). The Keystone ports
@@ -143,7 +152,7 @@ stays open; the service card follows them.
   answers through the VIP, the container start times show which hosts restarted, and the haproxy container's start time
   shows whether HAProxy restarted. For Keystone, the endpoint list has an `internal` and a `public` endpoint only
   (`roles/keystone/defaults/main.yml:200-208`); an `admin` endpoint left from an older release is not removed by 2024.2
-  code (see [What since 2024.1](#what-changed-in-20241)).
+  code (see [What changed in 2024.1](#what-changed-in-20241)).
 
 ### Known limits and open points
 

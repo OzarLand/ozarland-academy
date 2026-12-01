@@ -15,7 +15,14 @@ Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `docker/heat/heat-api/ex
 covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays
 open; the service card follows them.
 
-## What since 2024.1
+## What changed in 2024.2
+
+- **`heat.conf` gains `[volumes] backups_enabled`** [CODE], rendered from `enable_cinder_backup` (default `yes`)
+  (`roles/heat/templates/heat.conf.j2:120-121`; `group_vars/all.yml:870`). The file changes for every Heat container,
+  so the first 2024.2 run that renders the Heat configuration restarts them. `memcache_security_strategy` is now a variable (`group_vars/all.yml:585`) whose default is the value 2024.1 wrote, `ENCRYPT`, so the rendered file does not change (`roles/heat/templates/heat.conf.j2:44`). The endpoint
+  variables moved to `group_vars/all.yml` (`:464`) with the same values.
+
+## What changed in 2024.1
 
 - **Container module renamed** [CODE]: the three restart handlers, the check of the containers and the bootstrap
   container now use `kolla_container` instead of `kolla_docker`, with the same actions
@@ -108,7 +115,7 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`. For Heat, `reconfigu
   `heat` and `heat-cfn` for heat, each with an `internal` and a `public` endpoint
   (`roles/heat/defaults/main.yml:217-228`), the API answers through the VIP, the container start times show which hosts
   restarted, and the haproxy container's start time shows whether HAProxy restarted. If the public port changed (see
-  [What since 2024.1](#what-changed-in-20241)), the public endpoints change too.
+  [What changed in 2024.1](#what-changed-in-20241)), the public endpoints change too.
 
 ### Known limits and open points
 

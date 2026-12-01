@@ -20,7 +20,13 @@ and its only handler, `Restart swift-proxy-server container`, is a `debug` no-op
 holds in 2024.2 [CODE]. The lists below say where the study covers how to operate it, its impact, its dependencies and
 the evidence, what to check around a run and what stays open; the service card follows them.
 
-## What since 2024.1
+## What changed in 2024.2
+
+- **Mechanical changes only** [CODE]: `memcache_security_strategy` is now a variable (`group_vars/all.yml:585`) whose default is the value 2024.1 wrote, `ENCRYPT`, so the rendered file does not change (`roles/swift/templates/proxy-server.conf.j2:49`); image names gain `docker_image_name_prefix` and the
+  per-task conditions became the service filter of 2024.2. With the default settings the rendered files are those of
+  2024.1.
+
+## What changed in 2024.1
 
 - **The reconfigure and upgrade tasks now pass `docker_common_options`** [CODE]. In 2023.1, the swift tasks that read
   the container state and environment, remove and restart containers (reconfigure), and stop containers (rolling and

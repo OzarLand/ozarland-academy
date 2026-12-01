@@ -15,7 +15,22 @@ every compute (`nova.yml:103-147`; [Tags §3](../risk/tags.md#3-what-a-tag-reall
 below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to check around
 a run and what stays open; the two service cards follow them.
 
-## What since 2024.1
+## What changed in 2024.2
+
+- **The upgrade renders the configuration before the upgrade check** [CODE]. `roles/nova/tasks/rolling_upgrade.yml` is
+  gone; `roles/nova/tasks/upgrade.yml` imports `config.yml` (`:10`) before "Run Nova upgrade checks" (`:12-33`) and runs
+  `check-containers` and the handler flush itself (`:54`, `:61-62`). A failed check therefore leaves the new files
+  written on the API hosts, not yet applied. The cell role keeps its `rolling_upgrade.yml`
+  ([Nova deep dive §7](nova-deep-dive.md#7-upgrade-path-specifics)).
+- **`reconfigure` and `upgrade` cannot be batched by the CLI** [CODE]: they always pass `kolla_serial=0`
+  ([F18](../reference/findings.md#f18)); `deploy -e kolla_serial=N` and `--limit` still work.
+- **Deploy order** [CODE]: `site.yml` now runs the Open vSwitch and OVN plays before `nova.yml` (`site.yml:607-665`,
+  `:669`); the Neutron play still comes after it (`:671-694`) ([F13](../reference/findings.md#f13)).
+- **No change of the rendered files with the default settings** [CODE]: `memcache_security_strategy` is now a variable (`group_vars/all.yml:585`) whose default is the value 2024.1 wrote, `ENCRYPT`, so the rendered file does not change (`roles/nova/templates/nova.conf.j2:125`);
+  the libvirt TLS keys are copied by one looped task to the same files (`roles/nova-cell/tasks/config-libvirt-tls.yml:2-29`).
+  The first 2024.2 run restarts Nova containers through new images, not through its configuration.
+
+## What changed in 2024.1
 
 - **Every Nova play gets `max_fail_percentage`, and one more play gets `any_errors_fatal`** [CODE]. Seven of the ten
   plays of `nova.yml` now set `max_fail_percentage` from `nova_max_fail_percentage` (API-level plays) or
@@ -106,9 +121,10 @@ a run and what stays open; the two service cards follow them.
   [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows
   `nova-cell`
 - **Risks (`nova-cell`):** [R1](../risk/risk-register.md#r1)
-- **First 2024.1 run after 2023.1:** [F16](../reference/findings.md#f16) (changed systemd unit text) and
-  [F17](../reference/findings.md#f17) (quorum queues on by default), see
-  [What since 2024.1](#what-changed-in-20241)
+- **First 2024.2 run after 2024.1:** no change of the Nova files with the default settings, see
+  [What changed in 2024.2](#what-changed-in-20242); coming from 2023.1, also [F16](../reference/findings.md#f16)
+  (changed systemd unit text) and [F17](../reference/findings.md#f17) (quorum queues on by default), see
+  [What changed in 2024.1](#what-changed-in-20241)
 - **What the tag executes (`nova-bootstrap`, `nova-reload`, `nova-online-data-migrations` (with their `-api-`/`-cell-`
   variants) and `nova-refresh-scheduler-cell-cache`):** [Tags
   §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), one row each; use as narrower play tags: [Tags
@@ -241,8 +257,8 @@ a run and what stays open; the two service cards follow them.
   serial 1 and the three controllers of the `multinode` inventory (`roles/nova/tasks/bootstrap_service.yml:2-21`,
   `nova.yml:39`); a play's restarts follow host-pattern order, computes before conductors in the nova-cell play
   (`nova.yml:127-134`) [CODE].
-- [F13](../reference/findings.md#f13), "The Nova deploy order" puts nova-compute before OVS and the Neutron agents on
-  new computes (`site.yml:669`, `site.yml:607-620`) [CODE]; [NOT AVAILABLE] whether instances can be scheduled on such a
+- [F13](../reference/findings.md#f13), "The Nova deploy order" puts nova-compute before the Neutron agents on new
+  computes (`site.yml:669`, `site.yml:671-694`); since 2024.2 Open vSwitch runs before it (`site.yml:607-620`) [CODE]; [NOT AVAILABLE] whether instances can be scheduled on such a
   compute before the later plays finish.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": Nova's bootstrap
   containers run with `KOLLA_UPGRADE` (schema sync, no online data migrations outside `upgrade`) [CODE], as in Q14

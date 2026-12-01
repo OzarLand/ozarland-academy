@@ -18,7 +18,13 @@ comes from `passwords.yml` (`etc/kolla/passwords.yml:56`, rendered as `kek` in
 covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays
 open; the service card follows them.
 
-## What since 2024.1
+## What changed in 2024.2
+
+- **Mechanical changes only** [CODE]: `memcache_security_strategy` is now a variable (`group_vars/all.yml:585`) whose default is the value 2024.1 wrote, `ENCRYPT`, so the rendered file does not change (`roles/barbican/templates/barbican.conf.j2:73`); image names gain `docker_image_name_prefix` and the
+  per-task conditions became the service filter of 2024.2. With the default settings the rendered files are those of
+  2024.1.
+
+## What changed in 2024.1
 
 - **Database options moved to `[database]`** [CODE]: `barbican.conf` no longer sets `sql_connection` in `[DEFAULT]`;
   it renders `[database] connection`, with `connection_recycle_time`, `max_pool_size` and `max_retries = -1`

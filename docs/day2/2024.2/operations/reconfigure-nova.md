@@ -25,9 +25,10 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 >   `nova_libvirt` and `nova_ssh` restart whenever `nova_compute` restarts because of config or image drift
 >   ([§4](#4-are-all-compute-nodes-affected-does-nova-compute-restart-on-every-compute)). Whether running VMs survive is
 >   [NOT AVAILABLE] ([§5](#5-running-vms-live-migration-scheduling)).
-> - **First 2024.1 run after 2023.1:** expect drift on every Nova container, computes included: the systemd unit text
->   changed ([F16](../reference/findings.md#f16)), quorum queues are on by default ([F17](../reference/findings.md#f17))
->   and `nova_compute` has a new `hostnqn` file ([§3](#3-what-changes-per-type-of-change-code)).
+> - **First 2024.2 run after 2024.1:** with the default settings the Nova files do not change; drift comes from new
+>   images ([§3](#3-what-changes-per-type-of-change-code)). **New in 2024.2:** `reconfigure` always runs with
+>   `kolla_serial=0` ([F18](../reference/findings.md#f18)): for batches use `deploy -e kolla_serial=N` or `--limit`.
+>   Coming from 2023.1, see also [F16](../reference/findings.md#f16) and [F17](../reference/findings.md#f17).
 > - **Nova without touching computes:** `reconfigure -t nova-api`
 >   ([§1.2](#12-reconfigure-only-the-nova-control-plane-no-compute-impact)).
 
@@ -128,7 +129,8 @@ play takes all its hosts in one batch (e.g. `nova.yml:140`).
 | Change | Files rewritten | Restarted on controllers | Restarted on **every compute** | Source |
 |---|---|---|---|---|
 | none | – | none unless a notifying task reports changed | none unless a notifying task reports changed | restart handlers run only when a notifying task reports changed ([Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)), and `check-containers` reports changed only for a missing container, a differing compared parameter, a `kolla_set_configs --check` exit 1/137 or Docker client error, or a missing or different systemd unit file `kolla-<container>-container.service` (`module_utils/kolla_container_worker.py:58-89`, `module_utils/kolla_docker_worker.py:146-181`, `module_utils/kolla_systemd_worker.py:154-167`; [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)); [NOT AVAILABLE] whether every task reports unchanged on an unchanged cloud |
-| first 2024.1 run after 2023.1, no operator change (since 2024.1) | `nova.conf` of every nova service when quorum queues were off in 2023.1; `nova-compute/hostnqn` and `nova-compute/config.json`; `nova-ssh/sshd_config` on Debian and Ubuntu images | every nova container whose systemd unit 2023.1 wrote; every one whose `nova.conf` changed | **nova_compute, nova_libvirt, nova_ssh** | unit text: [F16](../reference/findings.md#f16) (`module_utils/kolla_systemd_worker.py:20-39`, `:154-167`); quorum default: [F17](../reference/findings.md#f17) (`group_vars/all.yml:274`, `roles/nova/templates/nova.conf.j2:156-165`, `roles/nova-cell/templates/nova.conf.j2:207-216`); `hostnqn`: `roles/nova-cell/tasks/config.yml:186-197`, `roles/nova-cell/templates/nova-compute.json.j2:59-64`, config.json loop `roles/nova-cell/tasks/config.yml:53-61`; `sftp` line: `roles/nova-cell/templates/sshd_config.j2:9-13`, `roles/nova-cell/tasks/config.yml:148-153`. When the run is the `upgrade`, it renders the same configs and checks the same containers (`roles/nova-cell/tasks/rolling_upgrade.yml:1-18`) |
+| first 2024.2 run after 2024.1, no operator change | none with the default settings: the Nova templates render the same files (`memcache_security_strategy` became a variable whose default is the old `ENCRYPT`, `roles/nova/templates/nova.conf.j2:125`, `group_vars/all.yml:585`) | none from the configuration; with new 2024.2 images, every Nova container (image drift) | with new images, **nova_compute, nova_libvirt, nova_ssh** | `roles/nova-cell/tasks/config-libvirt-tls.yml:2-29` (same files, one loop). Other roles of the same run restart their own containers ([Kolla images §5](../concepts/kolla-images.md)) |
+| first 2024.1 run after 2023.1, no operator change (the 2023.1 → 2024.1 path) | `nova.conf` of every nova service when quorum queues were off in 2023.1; `nova-compute/hostnqn` and `nova-compute/config.json`; `nova-ssh/sshd_config` on Debian and Ubuntu images | every nova container whose systemd unit 2023.1 wrote; every one whose `nova.conf` changed | **nova_compute, nova_libvirt, nova_ssh** | unit text: [F16](../reference/findings.md#f16) (`module_utils/kolla_systemd_worker.py:20-39`, `:154-167`); quorum default: [F17](../reference/findings.md#f17) (`group_vars/all.yml:274`, `roles/nova/templates/nova.conf.j2:156-165`, `roles/nova-cell/templates/nova.conf.j2:207-216`); `hostnqn`: `roles/nova-cell/tasks/config.yml:186-197`, `roles/nova-cell/templates/nova-compute.json.j2:59-64`, config.json loop `roles/nova-cell/tasks/config.yml:53-61`; `sftp` line: `roles/nova-cell/templates/sshd_config.j2:9-13`, `roles/nova-cell/tasks/config.yml:148-153`. When the run is the `upgrade`, it renders the same configs and checks the same containers (`roles/nova-cell/tasks/rolling_upgrade.yml:1-18`) |
 | `/etc/kolla/config/nova.conf` (global override) | `nova.conf` of every nova service | nova_api, nova_scheduler, nova_conductor, nova_novncproxy | **nova_compute, nova_libvirt, nova_ssh** | both `Copying over nova.conf` loops merge `{{ node_custom_config }}/nova.conf` (`roles/nova/tasks/config.yml:58-73`, `roles/nova-cell/tasks/config.yml:63-81`); [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | `/etc/kolla/config/nova/nova-compute.conf` | `nova-compute/nova.conf` only | – | **nova_compute, nova_libvirt, nova_ssh** (libvirt and ssh by loop-notify) | `roles/nova-cell/tasks/config.yml:63-81`, source at `:72`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | `/etc/kolla/config/nova/<host>/nova-compute.conf` (new source in 2024.2) | `nova-compute/nova.conf` of that host only | – | **nova_compute, nova_libvirt, nova_ssh** on that compute only | `roles/nova-cell/tasks/config.yml:74`; the nova role has no such per-service host source (`roles/nova/tasks/config.yml:63-68`) |
@@ -140,15 +142,16 @@ play takes all its hosts in one batch (e.g. `nova.yml:140`).
 
 - **Tasks:** yes. The nova-cell play targets the whole `compute` group (`nova.yml:125-147`). Read from the 2024.2 task
   files, a no-change run makes 27 remote module invocations per compute and 31 on the first compute (for the default
-  service set with Cinder LVM, `kvm`, Docker and a non-Ubuntu host); 2023.1 made 26 and 30, and the new invocation is
-  the `hostnqn` template (`roles/nova-cell/tasks/config.yml:186-197`; [Compute scaling
+  service set with Cinder LVM, `kvm`, Docker and a non-Ubuntu host); the same as 2024.1 (2023.1 made 26 and 30; the 2024.1
+  addition is the `hostnqn` template (`roles/nova-cell/tasks/config.yml:186-197`; [Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). Its number of
   task results is [NOT AVAILABLE].
 - **Restarts:** only where drift is detected. But most Nova-related changes are global ([Component dependencies
   §5](../components/dependencies.md#5-compute-node-dependency-summary), [Nova deep dive
   §2.3](../components/nova-deep-dive.md#23-configuration-dependencies-inputs-that-change-novas-files)), so in practice
-  either *no* compute restarts or *all* computes restart. They restart in the same handler step unless
-  `ANSIBLE_SERIAL`/`kolla_serial` is set or `--limit` is used (`nova.yml:140`; `kolla_ansible/cli/commands.py:126`).
+  either *no* compute restarts or *all* computes restart. They restart in the same handler step unless `--limit` is
+  used: `reconfigure` always passes `kolla_serial=0` in 2024.2 (`nova.yml:140`; `kolla_ansible/cli/commands.py:118-130`;
+  [F18](../reference/findings.md#f18)). `deploy -e kolla_serial=N` runs the same tasks in batches.
 - **libvirt goes with it.** Whenever nova-compute restarts because of config or image drift, **nova-libvirt and nova-ssh
   restart too** (loop-notify, [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)). Kolla's own handler
@@ -173,8 +176,9 @@ play takes all its hosts in one batch (e.g. `nova.yml:140`).
 ## 6. Operational risks and verification
 
 - **Risks:** [R1](../risk/risk-register.md#r1), [R2](../risk/risk-register.md#r2), [R3](../risk/risk-register.md#r3),
-  [R24](../risk/risk-register.md#r24) in [Risk register](../risk/risk-register.md); after an upgrade from 2023.1,
-  [F16](../reference/findings.md#f16) and [F17](../reference/findings.md#f17).
+  [R24](../risk/risk-register.md#r24) in [Risk register](../risk/risk-register.md); [F18](../reference/findings.md#f18) (no batching
+  with `reconfigure`); after an upgrade from 2023.1, [F16](../reference/findings.md#f16) and
+  [F17](../reference/findings.md#f17).
 - **Before:**
   - `kolla-ansible genconfig -t nova` (restarts nothing: `kolla_action` is `config`, `kolla_ansible/cli/commands.py:103-115`, and
     every Nova restart handler is skipped then, `roles/nova/handlers/main.yml:16-17`,
@@ -188,7 +192,8 @@ play takes all its hosts in one batch (e.g. `nova.yml:140`).
     (`module_utils/kolla_container_worker.py:58-65`).
   - No active live migrations: `openstack server list --all-projects --status MIGRATING`.
 - **Apply in batches:** `deploy-containers --limit` ([Write config first, apply in controlled batches
-  §2](controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern)) or `ANSIBLE_SERIAL`; to stop a
+  §2](controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern)) or `deploy -e kolla_serial=N`
+  (not `reconfigure`, [F18](../reference/findings.md#f18)); to stop a
   rolling run when a batch has failures, set `nova_cell_max_fail_percentage` (cell plays) or `kolla_max_fail_percentage`
   lower than the default 100 (`nova.yml:141-144`; [Write config first, apply in controlled batches
   §1.3](controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
@@ -205,14 +210,14 @@ play takes all its hosts in one batch (e.g. `nova.yml:140`).
   [R3](../risk/risk-register.md#r3) (changing RabbitMQ group membership, password or port) and
   [R24](../risk/risk-register.md#r24) (container stop timeout: `docker_graceful_timeout`, 60 s by default)
 - [Technical findings](../reference/findings.md) — [F16](../reference/findings.md#f16) (the changed systemd unit
-  template) and [F17](../reference/findings.md#f17) (quorum queues by default), both since 2024.1
-- [Nova](../components/nova.md) — service cards of the roles `nova` and `nova-cell`, what since 2024.1, and where
+  template) and [F17](../reference/findings.md#f17) (quorum queues by default), both since 2024.1, and [F18](../reference/findings.md#f18) (no batching with `reconfigure`, new in 2024.2)
+- [Nova](../components/nova.md) — service cards of the roles `nova` and `nova-cell`, what changed in 2024.2 and 2024.1, and where
   to look
 - [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) — nova-libvirt: why
   its restart is special
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Write config first, apply in controlled batches](controlled-batches.md) — `genconfig`, then
-  `deploy-containers --limit` batch by batch, rolling runs with `ANSIBLE_SERIAL`, and `max_fail_percentage`
+  `deploy-containers --limit` batch by batch, rolling runs with `deploy -e kolla_serial=N`, and `max_fail_percentage`
 - [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) — loop-notify:
   one changed item notifies the handlers of all items
 - [Compute scaling

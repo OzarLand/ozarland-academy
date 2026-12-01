@@ -15,6 +15,22 @@ play and tag (`site.yml:607-620`; [Reconfigure Neutron](../operations/reconfigur
 to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open; the
 service card follows them.
 
+## What changed in 2024.2
+
+- **Physical network names come from `neutron_physical_networks`** [CODE] (`group_vars/all.yml:1199`), by default
+  `physnet1`, `physnet2`, … one per bridge of `neutron_bridge_name` (`:1198`), the names 2024.1 generated. It feeds
+  `bridge_mappings` (`roles/neutron/templates/openvswitch_agent.ini.j2:19`), `physical_interface_mappings`
+  (`roles/neutron/templates/linuxbridge_agent.ini.j2:9`), `flat_networks` and `network_vlan_ranges` (`roles/neutron/templates/ml2_conf.ini.j2:18`, `:27`) and the OVN
+  bridge mappings ([OVN](ovn.md)). `network_vlan_ranges` was a hard-coded `physnet1` in 2024.1: with several bridges,
+  `ml2_conf.ini` of neutron-server changes at the first 2024.2 run and lists every physical network for VLANs.
+- **The neutron-server command changes** [CODE]: the spaces around the `--config-file` options of
+  `roles/neutron/templates/neutron-server.json.j2:2` changed, so `config.json` differs and, through the new command check, the first 2024.2
+  run restarts `neutron_server` on every host that runs it ([F19](../reference/findings.md#f19)).
+- **TLS proxy** [CODE]: with TLS enabled, `neutron-tls-proxy.cfg` takes the HAProxy TLS settings of 2024.2
+  (`haproxy_ssl_settings`, TLS 1.3 only by default) and a `ca-base` (`roles/neutron/templates/neutron-tls-proxy.cfg.j2:13-19`;
+  [HAProxy and Keepalived](haproxy-keepalived.md)).
+- `memcache_security_strategy` is a variable whose default is the old `ENCRYPT` (`roles/neutron/templates/neutron.conf.j2:120`): no change.
+
 ## Where to look
 
 ### Operate
@@ -162,7 +178,7 @@ service card follows them.
 - [F8](../reference/findings.md#f8), "`--limit` does not confine actions": with `deploy --limit` set to a compute host,
   `control01` runs the Neutron DB create/grant and the `bootstrap_neutron` container
   (`roles/neutron/tasks/bootstrap.yml:13-14, :33-34`, `bootstrap_service.yml:20-21`) [CODE].
-- [F11](../reference/findings.md#f11), "The `openvswitch_agent.ini` merge": **no longer applies, as in 2023.1**. The
+- [F11](../reference/findings.md#f11), "The `openvswitch_agent.ini` merge": **no longer applies, as in 2024.1**. The
   merge reads only `openvswitch_agent.ini.j2` and the `neutron/openvswitch_agent.ini` overrides, and `ml2_conf.ini` is
   rendered only for neutron-server and neutron-infoblox-ipam-agent, so server-side ML2 changes do not restart the OVS
   agents (`roles/neutron/tasks/config.yml:143-161, :179-193`) [CODE].
@@ -171,8 +187,8 @@ service card follows them.
   `fwaas_driver.ini` when FWaaS is enabled, and the agent reads `neutron_vpnaas.conf` only when VPNaaS is enabled
   (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-20`) [CODE]; [NOT AVAILABLE] whether an L3 agent restart
   interrupts router traffic on that node.
-- [F13](../reference/findings.md#f13), "The Nova deploy order" puts nova-compute before OVS and the Neutron agents on
-  new computes (`site.yml:669` imports `nova.yml` before the openvswitch play at `:607` and the neutron play at `:671`)
+- [F13](../reference/findings.md#f13), "The Nova deploy order" puts nova-compute before the Neutron agents on new
+  computes (`site.yml:669` imports `nova.yml` before the neutron play at `:671`; since 2024.2 after the openvswitch play at `:607`)
   [CODE]; [NOT AVAILABLE] whether instances can be scheduled on such a compute before the later plays finish.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": the bootstrap container
   and the rolling `upgrade` migrate the same enabled subprojects, neutron-dynamic-routing included when

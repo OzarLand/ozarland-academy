@@ -109,7 +109,18 @@ neutron-server is [NOT AVAILABLE].
 | **Since 2024.1:** `/etc/kolla/config/neutron/neutron_vpnaas.conf` | neutron_server and neutron_l3_agent, now only with `enable_neutron_vpnaas`; without it the file is no longer rendered or passed on the command line, and no task removes a copy written earlier | `roles/neutron/tasks/config.yml:112-131`; `roles/neutron/templates/neutron-server.json.j2:2`, `neutron-l3-agent-wrapper.sh.j2:16-20` |
 | RabbitMQ/memcached membership change | every neutron container that renders `neutron.conf` (transport URLs, memcached list) | `group_vars/all.yml:254, :264`; `roles/neutron/templates/neutron.conf.j2:58, :123, :126`; [Change control-plane membership §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller) |
 
-**First run of the 2024.2 code on configs rendered by 2023.1** [CODE]: `neutron.conf` changes for every container
+**First run of the 2024.2 code on configs rendered by 2024.1** [CODE]: with the default settings `neutron.conf` and
+the agent files are unchanged (`memcache_security_strategy` is a variable whose default is the old `ENCRYPT`,
+`roles/neutron/templates/neutron.conf.j2:120`). `neutron_server` restarts on every host that runs it, because the
+spacing of its command changed (`roles/neutron/templates/neutron-server.json.j2:2`; [F19](../reference/findings.md#f19)).
+With several bridges in `neutron_bridge_name`, `network_vlan_ranges` of `ml2_conf.ini` now lists every physical
+network (2024.1: `physnet1` only) (`roles/neutron/templates/ml2_conf.ini.j2:18`; `group_vars/all.yml:1199`), which
+also restarts `neutron_server`; the agents' `bridge_mappings` keep the same names
+(`roles/neutron/templates/openvswitch_agent.ini.j2:19`). With TLS enabled, `neutron_tls_proxy` takes the new HAProxy
+TLS settings (`roles/neutron/templates/neutron-tls-proxy.cfg.j2:13-19`). Open vSwitch, a separate play, restarts on
+every host in the same `deploy` ([Open vSwitch](../components/openvswitch.md)).
+
+**Coming from 2023.1 (the 2024.1 changes, still in 2024.2)** [CODE]: `neutron.conf` changes for every container
 that renders it, because `dns_domain = {{ neutron_dns_domain }}` (default `openstacklocal`) is now written
 unconditionally (2023.1 wrote it only with Designate) and because RabbitMQ quorum queues are on by default
 ([F17](../reference/findings.md#f17)) (`roles/neutron/templates/neutron.conf.j2:64, :146-155`,
@@ -167,7 +178,7 @@ L3 agent and restarts only on its own item, with a pause of `neutron_l3_agent_fa
   tag and is not touched by `-t neutron`
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Write config first, apply in controlled batches](controlled-batches.md) — how to apply in batches (`genconfig`,
-  then `deploy-containers --limit`; `ANSIBLE_SERIAL`); its examples use the nova tags
+  then `deploy-containers --limit`; `deploy -e kolla_serial=N`, not `reconfigure`, [F18](../reference/findings.md#f18)); its examples use the nova tags
 - [Kolla images §5.3](../concepts/kolla-images.md#53-neutron-l3-agent-the-wrapper) — neutron-l3-agent: the wrapper
   that runs the namespace cleanup with `enable_neutron_agent_ha`
 - [What is not known](../troubleshooting/what-is-not-known.md#network-data-plane) — what the sources do not establish

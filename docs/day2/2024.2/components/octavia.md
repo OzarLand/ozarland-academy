@@ -17,11 +17,18 @@ create the amphora flavor, SSH keypair, security groups, lb-mgmt network and sub
 on `octavia-api[0]` (`roles/octavia/tasks/deploy.yml:4-5`, `roles/octavia/tasks/prepare.yml:2-161`) [CODE]. The amphora
 image and the four certificate files are still the operator's ([Component dependencies
 §3](dependencies.md#3-control-plane-services)). **Since 2024.1:** the amphora provider also turns on the Octavia
-jobboard by default, which needs Redis and a second database (see [What since 2024.1](#what-changed-in-20241)).
+jobboard by default, which needs Redis and a second database (see [What changed in 2024.1](#what-changed-in-20241)).
 The lists below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to
 check around a run and what stays open; the service card follows them.
 
-## What since 2024.1
+## What changed in 2024.2
+
+- **The upgrade no longer creates the persistence database** [CODE]: `roles/octavia/tasks/upgrade.yml` now only
+  renders the configuration, checks the containers and runs `bootstrap_service.yml`; the persistence database and its
+  user are created by `bootstrap.yml` (`:18-30`, `:54-67`), which `deploy` runs. A cloud that reached 2024.1 by upgrade
+  already got them from the 2024.1 upgrade ([R30](../risk/risk-register.md#r30)).
+
+## What changed in 2024.1
 
 - **The jobboard is on by default with the amphora provider** [CODE]. `enable_octavia_jobboard` defaults to
   `enable_octavia` and `'amphora' in octavia_provider_drivers` (`group_vars/all.yml:951`), so it is on in a default
@@ -129,7 +136,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
 
 - Before `prechecks`, `deploy` or `upgrade` with the amphora provider, decide on the jobboard: set `enable_redis: yes`
   (Redis is then deployed by its own play) or `enable_octavia_jobboard: no`; and make sure `passwords.yml` has
-  `octavia_persistence_database_password` (see [What since 2024.1](#what-changed-in-20241)) [CODE].
+  `octavia_persistence_database_password` (see [What changed in 2024.1](#what-changed-in-20241)) [CODE].
 - [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": **still not true in 2024.2** with the
   default `octavia_auto_configure`. The role then creates the flavor (`amphora`, 1 vCPU, 1024 MB, 5 GB), the keypair,
   the security groups, `lb-mgmt-net`/`lb-mgmt-subnet` (`10.1.0.0/24` by default) and, for IPv6, `lb-mgmt-router`, and
