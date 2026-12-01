@@ -72,7 +72,8 @@ before running them. Ratings are relative to a production cloud with running VMs
 >   a nova tag or no tag, restarts `nova_compute`, `nova_libvirt` and `nova_ssh` on every affected compute, all at once
 >   with the default serial 0; whether live migrations in flight fail and whether running VMs keep running are
 >   [NOT AVAILABLE].
-> - **Network data plane:** [R5](#r5) (an `ml2_conf.ini` override restarts every OVS agent), [R6](#r6) (with
+> - **Network data plane:** [R5](#r5) no longer holds in Victoria (an `ml2_conf.ini` override no longer reaches the
+>   OVS agents), [R6](#r6) (with
 >   `enable_neutron_agent_ha: yes`, the L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` before
 >   the agent starts) and [R7](#r7); whether VM traffic is interrupted is [NOT AVAILABLE].
 > - **Likelihood × severity at a glance:** the [heat map](#heat-map-likelihood--severity).
@@ -90,7 +91,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 | [R2](#r2) | Enabling or disabling a service with a logrotate or fluentd entry | High | Medium–High |
 | [R3](#r3) | Changing RabbitMQ membership, password or port | Certain | High |
 | [R4](#r4) | Changing memcached membership | Certain | High |
-| [R5](#r5) | `ml2_conf.ini` override meant for neutron-server | Certain | High |
+| [R5](#r5) | `ml2_conf.ini` override meant for neutron-server (no longer holds in Victoria) | – | – |
 | [R6](#r6) | `neutron_l3_agent` restart with `enable_neutron_agent_ha: yes` | Certain (if HA flag) | High |
 | [R7](#r7) | `openvswitch_vswitchd` restart or recreate | Certain on image change | Critical |
 | [R8](#r8) | HAProxy config change | Certain if changed | High |
@@ -169,28 +170,34 @@ before running them. Ratings are relative to a production cloud with running VMs
 | **Operation / trigger** | Changing memcached membership |
 | **What actually happens** | 38 roles embed the memcached host list in their configs (37 template loops plus monasca's `monasca_memcached_servers`; [fact sheet B §3.10](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#310-runtime-dependency-of-other-services-on-keystone-grep-across-ansiblerolestemplates) counts 36, corrected in [Per-role fact sheets](../reference/factsheets/index.md)), so their services restart when their plays run; [NOT AVAILABLE] whether cached tokens are lost. Not only the control plane: `neutron.conf` is shared by every neutron agent, so `neutron_openvswitch_agent` restarts on every compute and network node, and the dhcp, l3 and metadata agents, which get the same file, restart on network nodes; `cinder.conf` reaches cinder-volume/backup and `ceilometer.conf` ceilometer-compute. Compute `nova.conf` has no memcached list |
 | **Blast radius** | controllers + network nodes + all computes (+ storage) |
-| **VM impact** | as R5: OVS agent restart; [NOT AVAILABLE] its effect on flows, and whether router/DHCP traffic is interrupted on network nodes; with `enable_neutron_agent_ha`, the R6 netns cleanup |
+| **VM impact** | OVS agent restart; [NOT AVAILABLE] its effect on flows, and whether router/DHCP traffic is interrupted on network nodes; with `enable_neutron_agent_ha`, the R6 netns cleanup |
 | **API impact** | memcached server list changes; [NOT AVAILABLE] effect on auth latency and Horizon sessions |
 | **Likelihood** | Certain |
 | **Severity** | High |
-| **Precautions** | Plan as a dataplane change, like R3/R5: batch with `--limit` or `ANSIBLE_SERIAL`, network nodes one at a time; low-traffic window |
+| **Precautions** | Plan as a dataplane change, like R3: batch with `--limit` or `ANSIBLE_SERIAL`, network nodes one at a time; low-traffic window |
 | **Evidence** | [fact sheet B §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) item 2, [§3.10](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#310-runtime-dependency-of-other-services-on-keystone-grep-across-ansiblerolestemplates); `roles/neutron/templates/neutron.conf.j2:123`, `roles/neutron/tasks/config.yml:87-113` |
 
 <a id="r5"></a>
 
 ### R5 — `ml2_conf.ini` override meant for neutron-server
 
+**No longer holds in Victoria** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and
+`neutron-infoblox-ipam-agent`, and `openvswitch_agent.ini` and `linuxbridge_agent.ini` no longer merge it
+([F11](../reference/findings.md#f11)). The row is kept for the numbering. The Victoria risk is the reverse one: an
+`ml2_conf.ini` override that relied on reaching the agents (for example agent-side `[ovs]` or `[agent]` options) silently
+stops applying to them after the upgrade; such options belong in `neutron/openvswitch_agent.ini`.
+
 | | |
 |---|---|
 | **Operation / trigger** | `/etc/kolla/config/neutron/ml2_conf.ini` override (meant for neutron-server) |
-| **What actually happens** | also merged into `openvswitch_agent.ini` → **every OVS agent** restarts (computes + network). On network nodes, loop-notify also restarts dhcp, l3 and metadata agents |
-| **Blast radius** | network + all computes |
-| **VM impact** | OVS agent restart; [NOT AVAILABLE] its effect on flows, and whether router/DHCP traffic is interrupted on network nodes |
+| **What actually happens** | In Victoria: rewrites `ml2_conf.ini` of `neutron-server` (and `neutron-infoblox-ipam-agent` where enabled) only; the restart handlers of those containers run, plus, by loop-notify, the other neutron containers on the same hosts |
+| **Blast radius** | the `neutron-server` hosts |
+| **VM impact** | none from the agents on computes; [NOT AVAILABLE] the effect of a neutron-server restart on ports being bound |
 | **API impact** | neutron-server restart |
-| **Likelihood** | Certain |
-| **Severity** | High |
-| **Precautions** | Put server-only options in `neutron/neutron-server.conf`, or check the rendered `openvswitch_agent.ini` diff |
-| **Evidence** | `roles/neutron/tasks/config.yml:184-199`, `roles/neutron/tasks/check-containers.yml:2-19` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
+| **Likelihood** | – |
+| **Severity** | – |
+| **Precautions** | Put agent options in `neutron/openvswitch_agent.ini` (or `linuxbridge_agent.ini`); check the rendered `openvswitch_agent.ini` diff after the upgrade to Victoria |
+| **Evidence** | `roles/neutron/tasks/config.yml:145-165,184-199`, `roles/neutron/tasks/check-containers.yml:2-19` (loop-notify, [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
 
 <a id="r6"></a>
 
@@ -530,7 +537,6 @@ quadrantChart
   quadrant-4 Standardise procedure
   R1 nova compute change: [0.85, 0.75]
   R3 RabbitMQ membership: [0.9, 0.8]
-  R5 ml2 override: [0.8, 0.7]
   R7 OVS restart: [0.6, 0.95]
   R8 HAProxy restart: [0.75, 0.65]
   R12 tag change via deploy: [0.55, 0.93]

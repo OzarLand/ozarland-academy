@@ -59,7 +59,7 @@ stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 | | |
 |---|---|
 | **Question** | Data-plane loss during a `neutron_openvswitch_agent` restart |
-| **Why it matters** | [R5](../risk/risk-register.md#r5) |
+| **Why it matters** | [R4](../risk/risk-register.md#r4) (memcached membership change, which restarts the OVS agents through `neutron.conf`); in Ussuri also R5, which no longer holds in Victoria |
 | **Status** | [NOT AVAILABLE] |
 
 <a id="q3"></a>

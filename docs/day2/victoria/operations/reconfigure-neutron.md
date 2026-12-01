@@ -18,9 +18,9 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 > [!NOTE]
 > **Key answers**
 >
-> - **`-t neutron reconfigure` ([§2 to §5](#2-execution-and-targets))** targets every compute. An `ml2_conf.ini`
->   override meant for the server also restarts `neutron_openvswitch_agent` on all computes and network nodes [CODE]
->   ([§3](#3-what-restarts-code)). What an agent restart does to existing connectivity is [NOT AVAILABLE]
+> - **`-t neutron reconfigure` ([§2 to §5](#2-execution-and-targets))** targets every compute, and runs the
+>   `bootstrap_neutron` DB sync on every run. Unlike Ussuri, an `ml2_conf.ini` override meant for the server no longer
+>   reaches `neutron_openvswitch_agent` [CODE] ([§3](#3-what-restarts-code)). What an agent restart does to existing connectivity is [NOT AVAILABLE]
 >   ([§4](#4-impact-on-networking)).
 
 > [!WARNING]
@@ -50,23 +50,24 @@ kolla-ansible -i multinode -t openvswitch reconfigure --limit compute042  # OVS 
 1. the haproxy play (neutron-server frontend);
 2. the neutron play on `neutron-server`, every agent group, **every compute** and `manila-share` (`site.yml:750-769`).
 
-Per host the steps are: `common` (first play for the host under this tag), register (run_once), config-host
+Per host the steps are (no `common` in Victoria: it is a play of its own, `site.yml:111-122`): register (run_once), config-host
 (`ip6_tables` module; sysctl on L3 hosts), config, check-containers, bootstrap, flush. The bootstrap step always runs
 the Neutron DB and user/grant tasks (`mysql_db`/`mysql_user` via kolla_toolbox, run_once, delegated to
 neutron-server[0], skipped only with `use_preconfigured_databases`, `roles/neutron/tasks/bootstrap.yml:2-34`)
 [CODE], so MariaDB must be reachable.
-The `bootstrap_neutron` DB-sync container is skipped on reconfigure only because `neutron_enable_rolling_upgrade`
-defaults to `yes` (`roles/neutron/defaults/main.yml:615`). With it set to `no`, the DB sync also runs on every
-reconfigure (`roles/neutron/tasks/bootstrap_service.yml:21-22`). With `enable_neutron_sfc`, the SFC bootstrap container
-runs on every reconfigure regardless (`bootstrap_service.yml:24-46`).
+No longer as in Ussuri: the `bootstrap_neutron` DB-sync container has no `when:` in Victoria, so it runs on **every**
+`deploy` and `reconfigure`, `run_once` on `neutron-server[0]`, whatever `neutron_enable_rolling_upgrade` says (that
+variable now only selects the upgrade path, `roles/neutron/tasks/upgrade.yml:3,6`). It passes the enabled subprojects
+in `NEUTRON_BOOTSTRAP_SERVICES` (`roles/neutron/tasks/bootstrap_service.yml:2-21`,
+`roles/neutron/defaults/main.yml:610`), and the separate SFC bootstrap container is gone.
 
 ## 3. What restarts [CODE]
 
 | Change | Restarted | Source |
 |---|---|---|
-| `/etc/kolla/config/neutron/ml2_conf.ini` (meant for the server) | neutron_server (controllers); **neutron_openvswitch_agent on all computes and network nodes** (`openvswitch_agent.ini` merges `ml2_conf.ini`); on network nodes also **dhcp, l3, metadata agents** (loop-notify) | `roles/neutron/tasks/config.yml:130-150, :172-190`; `roles/neutron/tasks/check-containers.yml:2-19`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
-| `/etc/kolla/config/neutron.conf` | every neutron container on every host | `roles/neutron/tasks/config.yml:87-121` |
-| RabbitMQ/memcached membership change | every neutron container (transport URL) | `group_vars/all.yml:215`; `roles/neutron/templates/neutron.conf.j2:57, :119`; [Change control-plane membership §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller) |
+| `/etc/kolla/config/neutron/ml2_conf.ini` (meant for the server) | neutron_server (controllers), and `neutron_infoblox_ipam_agent` where enabled; plus, by loop-notify, the other neutron containers on the hosts where `neutron_server` restarts. Unlike Ussuri ([F11](../reference/findings.md#f11), no longer holds in Victoria), `openvswitch_agent.ini` and `linuxbridge_agent.ini` no longer merge `ml2_conf.ini`, so the agents on computes are not touched; an override that relied on that merge stops reaching the agents | `roles/neutron/tasks/config.yml:145-165, :167-199`; `roles/neutron/tasks/check-containers.yml:2-19`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
+| `/etc/kolla/config/neutron.conf` | every neutron container on every host | `roles/neutron/tasks/config.yml:87-123` |
+| RabbitMQ/memcached membership change | every neutron container (transport URL) | `group_vars/all.yml:215`; `roles/neutron/templates/neutron.conf.j2:61, :123`; [Change control-plane membership §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller) |
 
 ## 4. Impact on networking
 
@@ -82,7 +83,7 @@ runs on every reconfigure regardless (`bootstrap_service.yml:24-46`).
 
 ## 5. Risks and verification
 
-- **Risks:** [R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7).
+- **Risks:** [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7) ([R5](../risk/risk-register.md#r5) no longer holds in Victoria).
 - **Before:**
   - `openstack network agent list` (all alive);
   - identify the network nodes that host HA router masters;
@@ -97,7 +98,7 @@ runs on every reconfigure regardless (`bootstrap_service.yml:24-46`).
 ## Related
 
 - [Risk register](../risk/risk-register.md) — the risks this page names: [R5](../risk/risk-register.md#r5)
-  (`ml2_conf.ini` override meant for neutron-server), [R6](../risk/risk-register.md#r6) (restart of
+  (`ml2_conf.ini` override meant for neutron-server, no longer holds in Victoria), [R6](../risk/risk-register.md#r6) (restart of
   `neutron_l3_agent` with `enable_neutron_agent_ha: yes`) and [R7](../risk/risk-register.md#r7)
   (`openvswitch_vswitchd` restart or recreate)
 - [Neutron](../components/neutron.md) — service card and where to look

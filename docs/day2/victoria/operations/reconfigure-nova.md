@@ -42,8 +42,9 @@ kolla-ansible -i multinode -t nova reconfigure
 
 - **Scope:**
   - haproxy (nova and nova-cell frontends);
-  - the 10 nova plays;
-  - `common` on every nova host **and every compute**.
+  - the 10 nova plays.
+  - Unlike Ussuri, no `common`: in Victoria `common` is a play of its own, tag `common` (`ansible/site.yml:111-122`),
+    so `-t nova` does not run it on the nova hosts or the computes.
 - **One-shot:** 5 container runs (API DB sync, map_cell0, cell DB sync, list_cells ×2) plus RabbitMQ user/vhost,
   Keystone registration, SIGHUP of `nova_scheduler`, `discover_hosts` [CODE, when cell0 is mapped and the cell is
   unchanged: `roles/nova/tasks/bootstrap.yml:52-54`, `roles/nova-cell/tasks/bootstrap.yml:35-41`, `create_cells.yml:2`,
@@ -80,13 +81,13 @@ sequenceDiagram
   participant CP as all computes
   Note over HA: haproxy play — nova + nova-cell includes only
   HA->>HA: render services.d/nova*.cfg, restart haproxy only if changed
-  Note over CT: Play 1 Bootstrap API DBs (+ common on controllers)
+  Note over CT: Play 1 Bootstrap API DBs
   C1->>C1: mysql_db/mysql_user (toolbox) · nova_api_bootstrap (db sync) · map_cell0
   Note over CT: Play 2 Bootstrap cell DBs (any_errors_fatal)
   C1->>C1: cell DB/user · RabbitMQ vhost/user · nova_cell_bootstrap (cell db sync) · list_cells → update_cell if URLs changed
   Note over CT: Play 3 nova role — register (keystone) · config · check · flush
   CT->>CT: restart super-conductor/scheduler/api if drift (all controllers at once)
-  Note over CT,CP: Play 4 nova-cell — common on computes · config-host · config · check · flush
+  Note over CT,CP: Play 4 nova-cell — config-host · config · check · flush
   CT->>CT: restart conductor/novncproxy if drift (all controllers at once)
   CP->>CP: restart nova_ssh → nova_libvirt (→ SASL user) → nova_compute if drift (all computes at once)
   CP->>C1: wait for compute registration · discover_hosts (delegated)
@@ -98,17 +99,17 @@ sequenceDiagram
 
 | Change | Files rewritten | Restarted on controllers | Restarted on **every compute** | Source |
 |---|---|---|---|---|
-| none | – | none unless a notifying task reports changed | none unless a notifying task reports changed | restart handlers run only when a notifying task reports changed ([Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)), and `check-containers` reports changed only for a missing or not-running container, a differing compared parameter, or a `kolla_set_configs --check` exit 1/137 or Docker client error (`kolla_docker.py:326-350, :480-484, :543-578`; [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)); [NOT AVAILABLE] whether every task reports unchanged on an unchanged cloud |
+| none | – | none unless a notifying task reports changed | none unless a notifying task reports changed | restart handlers run only when a notifying task reports changed ([Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)), and `check-containers` reports changed only for a missing or not-running container, a differing compared parameter, or a `kolla_set_configs --check` exit 1/137 or Docker client error (`kolla_docker.py:332-357, :487-491, :574-609`; [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)); [NOT AVAILABLE] whether every task reports unchanged on an unchanged cloud |
 | `/etc/kolla/config/nova.conf` (global override) | `nova.conf` of every nova service | nova_api, nova_scheduler, nova_conductor, nova_novncproxy | **nova_compute, nova_libvirt, nova_ssh** | both `Copying over nova.conf` loops merge `{{ node_custom_config }}/nova.conf` (`roles/nova/tasks/config.yml:51-69`, `roles/nova-cell/tasks/config.yml:56-75`); [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | `/etc/kolla/config/nova/nova-compute.conf` | `nova-compute/nova.conf` only | – | **nova_compute, nova_libvirt, nova_ssh** (libvirt and ssh by loop-notify) | `roles/nova-cell/tasks/config.yml:56-75`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | `/etc/kolla/config/nova/nova-scheduler.conf` | `nova-scheduler/nova.conf` only | nova_scheduler **+ nova_api** (loop-notify) | – | `roles/nova/tasks/config.yml:51-69`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
-| `enable_barbican: yes` (Barbican not even deployed) | `nova.conf` everywhere (adds `[barbican]`); `td-agent.conf`, `logrotate.conf` | all nova + fluentd, cron, kolla_toolbox | all nova incl. libvirt + fluentd, cron, kolla_toolbox | `roles/nova/templates/nova.conf.j2:201-206`, `roles/nova-cell/templates/nova.conf.j2:235-240`; `roles/common/defaults/main.yml:126-130`, `roles/common/tasks/config.yml:163-173`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
+| `enable_barbican: yes` (Barbican not even deployed) | `nova.conf` everywhere (adds `[barbican]`). `td-agent.conf` and `logrotate.conf` change too, but only when the separate `common` play runs (no tag, or `-t common`), not under `-t nova` | all nova | all nova incl. libvirt | `roles/nova/templates/nova.conf.j2:202-207`, `roles/nova-cell/templates/nova.conf.j2:235-240`; `roles/common/defaults/main.yml:126-130`, `roles/common/tasks/config.yml:163-173`; `ansible/site.yml:111-122`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | same as the global `nova.conf` override, with `kolla_serial=1` | same | one controller at a time | **one compute at a time**; API DB sync and map_cell0 repeated per batch (3×) | `nova.yml:39, :111, :132`; [Tags §2.5](../risk/tags.md#25-run_once-with-serial-code) |
 
 ## 4. Are all compute nodes affected? Does nova-compute restart on every compute?
 
 - **Tasks:** yes. The nova-cell play targets the whole `compute` group (`nova.yml:117-135`). Even when nothing changes,
-  every compute makes 46 remote module invocations (53 on compute001), counted from the task files in [Compute scaling
+  every compute makes 27 remote module invocations (30 on compute001), counted from the task files in [Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) [CODE]. Its
   number of task results is [NOT AVAILABLE].
 - **Restarts:** only where drift is detected. But most Nova-related changes are global ([Component dependencies
@@ -127,7 +128,7 @@ sequenceDiagram
 | Effect | Guaranteed by code | Depends on environment |
 |---|---|---|
 | nova-compute stop/start (10 s SIGKILL) | yes, when drift | [NOT AVAILABLE] Whether VMs are unaffected, whether in-flight operations on that host fail or are left mid-task, and whether the service is reported down only if the restart exceeds `service_down_time` ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
-| libvirtd stop/start | yes, whenever nova-compute drifts | [NOT AVAILABLE] Whether VMs survive. [CODE] The container has `pid_mode: host`, the host `/run` bind mount and `/sys/fs/cgroup` mounted rw (`roles/nova-cell/defaults/main.yml:8, :242, :244`), and the image's start scripts do nothing to QEMU, cgroups or `/var/run/libvirt` (kolla `docker/base/start.sh`, `docker/nova/nova-libvirt/extend_start.sh`; [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)). The open questions are therefore libvirt and Docker behaviour: where libvirtd puts QEMU (for example a host `machine.slice` scope), the stop (`kolla_docker` calls the Docker `stop` with a 10 s timeout, `library/kolla_docker.py:873-884, :892-904`, on a container whose entrypoint is dumb-init, kolla `docker/base/Dockerfile.j2:429`; which signals Docker sends, at the stop and after the timeout, is [NOT AVAILABLE]) and libvirtd re-attaching to running domains when it starts. [NOT AVAILABLE] Whether live migrations in progress fail, and whether libvirt API calls fail until libvirtd is back ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
+| libvirtd stop/start | yes, whenever nova-compute drifts | [NOT AVAILABLE] Whether VMs survive. [CODE] The container has `pid_mode: host`, the host `/run` bind mount and `/sys/fs/cgroup` mounted rw (`roles/nova-cell/defaults/main.yml:8, :326, :328`), and the image's start scripts do nothing to QEMU, cgroups or `/var/run/libvirt` (kolla `docker/base/start.sh`, `docker/nova/nova-libvirt/extend_start.sh`; [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)). The open questions are therefore libvirt and Docker behaviour: where libvirtd puts QEMU (for example a host `machine.slice` scope), the stop (`kolla_docker` calls the Docker `stop` with a 10 s timeout, `library/kolla_docker.py:974-987, :995-1007`, on a container whose entrypoint is dumb-init, kolla `docker/base/Dockerfile.j2:429`; which signals Docker sends, at the stop and after the timeout, is [NOT AVAILABLE]) and libvirtd re-attaching to running domains when it starts. [NOT AVAILABLE] Whether live migrations in progress fail, and whether libvirt API calls fail until libvirtd is back ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
 | nova-ssh stop/start | yes, with the above | [NOT AVAILABLE] Whether resize or cold-migration disk copies over port 8022 (`roles/nova-cell/defaults/main.yml:428`) are interrupted |
 | Scheduling | API and scheduler restarts are parallel on all controllers (serial 0) | [NOT AVAILABLE] Whether API calls fail during the restart window. [CODE] The scheduler gets SIGHUP on every run that reaches its hosts (cell-cache refresh, `nova.yml:140-156`); [NOT AVAILABLE] whether that is harmless |
 | Host mapping | `discover_hosts` runs every time | runs `nova-manage cell_v2 discover_hosts --by-service` to map newly registered computes (`roles/nova-cell/tasks/discover_computes.yml:14-18`); [NOT AVAILABLE] whether it affects existing instances |
