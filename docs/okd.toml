@@ -22,6 +22,7 @@ nav = [
     "docs/architecture.md",
     "docs/prerequisites.md",
     "docs/versions.md",
+    "start/conventions.md",
   ] },
   { "Concepts" = [
     "docs/concepts/index.md",
@@ -99,5 +100,9 @@ nav = [
     "docs/knowledge-base/backup-and-restore-drills.md",
     "docs/knowledge-base/dataplane-scale-out-and-migration.md",
     "docs/knowledge-base/open-questions.md",
+  ] },
+  { "Reference" = [
+    "reference/glossary.md",
+    "reference/method-and-limits.md",
   ] },
 ]

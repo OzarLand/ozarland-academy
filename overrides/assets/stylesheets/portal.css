@@ -61,6 +61,9 @@ body {
   --portal-ev-na-fg: #7a4a00;
   --portal-ev-na-bg: #fdf3dc;
   --portal-ev-na-border: #e8cf94;
+  --portal-ev-lab-fg: #1f5e3a;
+  --portal-ev-lab-bg: #e5f4ea;
+  --portal-ev-lab-border: #a9d6b8;
 
   /* Status hues: text, tint, border. Shared by chips, severity, admonitions. */
   --portal-green-fg: #1b6a3b;
@@ -150,6 +153,9 @@ body {
   --portal-ev-na-fg: #f0c674;
   --portal-ev-na-bg: #33290f;
   --portal-ev-na-border: #5e4a17;
+  --portal-ev-lab-fg: #9fd8b2;
+  --portal-ev-lab-bg: #14301f;
+  --portal-ev-lab-border: #2b5a3c;
 
   --portal-green-fg: #8fd3a6;
   --portal-green-bg: #14261b;
@@ -324,6 +330,13 @@ body {
   color: var(--portal-ev-code-fg);
   background-color: var(--portal-ev-code-bg);
   border-color: var(--portal-ev-code-border);
+}
+
+.md-typeset .ev-lab,
+.md-nav .ev-lab {
+  color: var(--portal-ev-lab-fg);
+  background-color: var(--portal-ev-lab-bg);
+  border-color: var(--portal-ev-lab-border);
 }
 
 .md-typeset .ev-na,

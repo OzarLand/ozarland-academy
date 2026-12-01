@@ -91,6 +91,7 @@ def to_html(markdown: str) -> str:
     # The evidence labels, as the chips of the pages (portal_mdx.evidence).
     text = text.replace("[CODE]", '<span class="ev ev-code">CODE</span>')
     text = text.replace("[NOT AVAILABLE]", '<span class="ev ev-na">NOT AVAILABLE</span>')
+    text = text.replace("[LAB]", '<span class="ev ev-lab">LAB</span>')
     return text
 
 

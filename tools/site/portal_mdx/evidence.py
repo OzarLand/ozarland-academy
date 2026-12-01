@@ -1,11 +1,13 @@
 """Evidence chips.
 
 The corpus labels every statement with ``[CODE]`` (shown by the sources) or
-``[NOT AVAILABLE]`` (the sources do not establish it). This extension renders
-exactly those two bracket tokens as chips::
+``[NOT AVAILABLE]`` (the sources do not establish it); the OKD module also uses
+``[LAB]`` (recorded on its lab, with the date of the run). This extension renders
+exactly those three bracket tokens as chips::
 
     [CODE]            ->  <span class="ev ev-code">CODE</span>
     [NOT AVAILABLE]   ->  <span class="ev ev-na">NOT AVAILABLE</span>
+    [LAB]             ->  <span class="ev ev-lab">LAB</span>
 
 Rules:
 
@@ -37,9 +39,9 @@ __all__ = ["EvidenceExtension", "makeExtension", "EVIDENCE_PATTERN"]
 
 # The label may be wrapped by the author's editor: one line break between NOT
 # and AVAILABLE is accepted. `(?![(\[])` leaves Markdown links alone.
-EVIDENCE_PATTERN = r"\[(CODE|NOT(?: |\n[ ]*)AVAILABLE)\](?![(\[])"
+EVIDENCE_PATTERN = r"\[(CODE|LAB|NOT(?: |\n[ ]*)AVAILABLE)\](?![(\[])"
 
-_CLASSES = {"CODE": "ev ev-code", "NOT AVAILABLE": "ev ev-na"}
+_CLASSES = {"CODE": "ev ev-code", "LAB": "ev ev-lab", "NOT AVAILABLE": "ev ev-na"}
 
 # Inline raw HTML is still literal text when this pattern runs.
 _RAW_CODE_TAG = re.compile(r"<(/?)(?:code|kbd|samp|tt|var|pre)\b[^>]*>", re.IGNORECASE)
@@ -69,7 +71,7 @@ class EvidenceInlineProcessor(InlineProcessor):
 
 
 # `[CODE: …]`, `[CODE; …]`, `[CODE, …]`, `[CODE …]`, `[NOT AVAILABLE: …]`.
-EVIDENCE_NOTE_PATTERN = r"\[(CODE|NOT(?: |\n[ ]*)AVAILABLE)(?:[:;,][ \n]*|[ \n]+)(?=\S)"
+EVIDENCE_NOTE_PATTERN = r"\[(CODE|LAB|NOT(?: |\n[ ]*)AVAILABLE)(?:[:;,][ \n]*|[ \n]+)(?=\S)"
 
 
 def _closing_bracket(data: str, start: int) -> int | None:

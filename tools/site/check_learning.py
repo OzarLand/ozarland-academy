@@ -54,7 +54,7 @@ CHOICES = 3
 
 _TAG = re.compile(r"<(/?)([a-zA-Z]+)([^>]*)>")
 _ALLOWED_TAGS = {"code", "strong", "em", "span"}
-_SPAN_CLASSES = {'class="ev ev-code"', 'class="ev ev-na"'}
+_SPAN_CLASSES = {'class="ev ev-code"', 'class="ev ev-lab"', 'class="ev ev-na"'}
 _ANCHOR = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 _PAGE_PATH = re.compile(r"^[a-z0-9][a-z0-9./_-]*/(#[a-z0-9][a-z0-9_-]*)?$")
 
