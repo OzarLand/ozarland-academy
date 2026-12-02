@@ -21,7 +21,8 @@ in `academy.toml`, with `docs/day2/2024.2.toml` and the README table. The defaul
 ## Progress
 
 - Change map written: X1 to X19, impact table of the 69 pages, ten lots, 8 points for the community.
-- Lots 1 to 10 written. The lots added the items of [change-map.md](change-map.md) section 5.
+- Lots 1 to 10 written. The lots added the items of [change-map.md](change-map.md) section 5: findings F18 to F20,
+  risks R31 to R34 and open question Q22.
 
 ## Release steps
 

@@ -378,4 +378,29 @@ cloud installed in 2024.1 and upgraded to 2024.2. Feedback goes through an
 The lots read more of the 2024.2 tree than the change map did. What they added, with the page that now holds the
 evidence; the pages are the reference, this list is the working record.
 
-FOUND_TABLE
+| Item | Change | Where it is now |
+|---|---|---|
+| F18, R31 | `reconfigure` and `upgrade` put `kolla_serial=0` after the user's `-e`, so they cannot be batched; the `ANSIBLE_SERIAL` environment variable is not read | `reference/findings.md`, `risk/risk-register.md`, `operations/controlled-batches.md` §1.2 |
+| F19 | `kolla_set_configs --check` compares the command with `/run_command`; a container started before the 2024.2 image wrote it returns 2 | `concepts/kolla-images.md` §3, `operations/predict-a-run.md` §1 |
+| F20 | The Open vSwitch containers run under kolla's `ovs_wrapper`, whose stop handler builds the control-socket path from an empty `$1`, so the daemons are not asked to exit; the effect on flows and `conf.db` is to be confirmed by the community | `reference/findings.md`, `components/openvswitch.md`, `troubleshooting/known-bugs-and-limitations.md` |
+| R32 | A first `deploy`/`reconfigure` with 2024.2 code before the upgrade restarts both Open vSwitch containers and fluentd on every host, changes HAProxy, `neutron_server`, Heat and `cinder_backup` (`ipc_mode: host`), and moves every service not yet upgraded to its 2024.2 image (Critical) | `risk/risk-register.md`, `operations/predict-a-run.md` §2, `operations/pre-execution-checklist.md` §2 |
+| R33 | `enable_proxysql` now defaults to `yes`: a first run deploys ProxySQL and removes the HAProxy database frontend | `risk/risk-register.md`, `components/haproxy-keepalived.md`, `components/mariadb.md` |
+| R34 | HAProxy TLS settings default to `modern` (TLS 1.3 only) | `risk/risk-register.md`, `components/haproxy-keepalived.md` |
+| Q22 | Open database connections during the switch from HAProxy to ProxySQL | `troubleshooting/open-questions.md` |
+| X2 | Python CLI: no `--forks`, no `EXTRA_OPTS`, no `--list-tags` or `--list-hosts` (run `ansible-playbook` for them); several `--playbook` values are joined into one argument; without `-i` the default inventory is `<configdir>/ansible/inventory/all-in-one` | fact sheet E §11, `operations/predict-a-run.md` §1, `troubleshooting/known-bugs-and-limitations.md` |
+| X2 | `destroy` passes every inventory source to `cleanup-host`, which compares only top-level `/etc/kolla` entries, so the default inventory does not keep `/etc/kolla/ansible` | `operations/stop-and-destroy.md`, fact sheet E §6 |
+| X14 | Nova: the nova role has no `rolling_upgrade.yml`; `upgrade.yml` renders the config before the upgrade check; nova-cell keeps its own. `site.yml` now runs Open vSwitch, ovs-dpdk and OVN before `nova.yml`, and Neutron after it | `components/nova-deep-dive.md` §7, `concepts/deployment-execution-flow.md` |
+| X11 | `network_vlan_ranges` follows `neutron_physical_networks` instead of a fixed `physnet1` | `components/neutron.md`, `operations/reconfigure-neutron.md` |
+| X15 | `mariadb_clustercheck` is not removed by the upgrade; a full backup is needed after the upgrade before an incremental one; the recovery loops are filtered and `lookup_cluster.yml` names `mariadb_recovery` | `components/mariadb.md`, `operations/database-operations.md`, `operations/pre-execution-checklist.md` §2 |
+| X13 | Heat renders `[volumes] backups_enabled`; `cinder_backup` runs with `ipc_mode: host` and is recreated; Cinder cluster precheck; HNAS removed, Pure NVMe/TCP added | `components/heat.md`, `components/cinder.md`, fact sheet C |
+| X18 | The RabbitMQ version check still tells the operator to run `kolla-ansible rabbitmq-upgrade`, a command the Python CLI does not have; the playbook is still shipped | Q21, `components/rabbitmq.md`, `troubleshooting/known-bugs-and-limitations.md` |
+| X18 | Octavia: `upgrade.yml` no longer creates the persistence database; `bootstrap.yml` does | `components/octavia.md` |
+| X12 | Cyborg: the FQDN variables, the HAProxy key and the loadbalancer include are fixed, so the 2024.1 Cyborg bug is gone; the `serial` oddity of its play remains | fact sheet D §5.9, `troubleshooting/known-bugs-and-limitations.md` |
+| X9 | The common config step no longer pulls the fluentd image, so `genconfig` no longer needs the registry | `operations/predict-a-run.md` §1, `components/common.md` |
+
+Corrections to sections 1 to 4: X2, the CLI forces `kolla_serial` only for `reconfigure` and `upgrade`; `deploy`,
+`deploy-containers`, `pull` and `genconfig` honour `-e kolla_serial=N`. The systemd unit template did not change
+between 2024.1 and 2024.2, so the unit drift of F16 does not come back on the first 2024.2 run.
+
+Findings F18 to F20, risks R31 to R34 and open question Q22 come from the lots. The default release of the module is
+unchanged.
