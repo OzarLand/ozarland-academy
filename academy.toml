@@ -92,9 +92,6 @@ openstack = "Victoria"
 kolla_ansible = "11.x"
 tag = "victoria-eol"
 
-# Planned releases: nothing is studied yet. To add or remove one, add or
-# remove its block.
-
 [[module.release]]
 id = "wallaby"
 status = "available"
