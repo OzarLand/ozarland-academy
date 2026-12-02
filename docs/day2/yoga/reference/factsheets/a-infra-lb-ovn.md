@@ -6,19 +6,19 @@ tags: [haproxy, keepalived, memcached, chrony, ovn, handlers, tags, serial]
 
 # Fact sheet A
 
-Scope: roles `haproxy` (in Zed the `loadbalancer` role: haproxy, keepalived, proxysql, and the per-service
-`loadbalancer.yml` fan-out), `haproxy-config`, `memcached`, `chrony` (gone in Zed), `ovn` (in Zed the
+Scope: roles `haproxy` (in Yoga the `loadbalancer` role: haproxy and keepalived, and the per-service
+`loadbalancer.yml` fan-out), `haproxy-config`, `memcached`, `chrony` (gone in Yoga), `ovn` (in Yoga the
 `ovn-controller` and `ovn-db` roles), `ovs-dpdk`, `service-cert-copy`, and the `certificates.yml` playbook/role.
 
-Sources: kolla-ansible tag `zed-eol` (commit `b1527cd`), kolla `zed-eol`. Paths that start with `ansible/`,
+Sources: kolla-ansible tag `yoga-eol` (commit `4349d96`), kolla `yoga-eol`. Paths that start with `ansible/`,
 `tools/`, `kolla_ansible/`, `releasenotes/` or `doc/` are relative to the kolla-ansible repository root; other
-kolla-ansible paths are relative to `ansible/`. Supported Ansible: ansible-core 2.12 to 2.13
-(`tools/kolla-ansible:10-11`); this sheet cites ansible-core 2.13.13.
+kolla-ansible paths are relative to `ansible/`. Supported Ansible: ansible-core 2.11 to 2.12
+(`tools/kolla-ansible:71-72`); this sheet cites ansible-core 2.12.10.
 
 How the evidence was gathered:
 - **Code reading.** Every claim cites `path:line`.
-- **Ansible semantics.** Tag inheritance, handler order and serial batches cite the ansible-core 2.13.13 source as
-  ansible-core 2.13.13 `lib/ansible/<path>:N`. Ansible's own parse of `site.yml` is in
+- **Ansible semantics.** Tag inheritance, handler order and serial batches cite the ansible-core 2.12.10 source as
+  ansible-core 2.12.10 `lib/ansible/<path>:N`. Ansible's own parse of `site.yml` is in
   [list-tags-site.txt](../listings/list-tags-site.txt).
 - **Labels.** A claim with a `path:line` citation is a FACT read from the sources. `NOT AVAILABLE` marks what the
   sources do not establish, for example timings and runtime outcomes.
@@ -33,8 +33,8 @@ Common mechanics that apply to every role below (all verified in code):
   (`module_utils/kolla_docker_worker.py:824-836`); there are no systemd units. `graceful_timeout` now keeps the `common_options` value, `docker_graceful_timeout: 60`
   (`library/kolla_docker.py:349-379`; `ansible/group_vars/all.yml:145,157`). The Ussuri 10 s effective timeout no
   longer applies ([R24](../../risk/risk-register.md#r24)). **There is no "reload" path anywhere in scope.** The haproxy
-  image ships a reload helper, `kolla_ensure_haproxy_latest_config` (kolla `docker/haproxy/haproxy/Dockerfile.j2:17,21`,
-  `docker/haproxy/ensure_latest_config.sh:5-14`), but kolla-ansible Zed never calls it (grep finds no
+  image ships a reload helper, `kolla_ensure_haproxy_latest_config` (kolla `docker/haproxy/Dockerfile.j2:22-23`,
+  `docker/haproxy/ensure_latest_config.sh:5-14`), but kolla-ansible Yoga never calls it (grep finds no
   caller). The helper would not reload haproxy here anyway: it signals `haproxy-systemd-wrapper` (`:11`), which
   `haproxy_run.sh` does not start (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:9`).
 - **`kolla_serial` is only set for two actions.** The CLI passes it only for `upgrade` and `reconfigure`
@@ -43,14 +43,14 @@ Common mechanics that apply to every role below (all verified in code):
 - **Handlers fire in definition order across all hosts of the batch in lockstep** (linear strategy).
   - With the default serial 0, a handler restarts that container on **every host of the play at the same time**
     (unless the handler itself selects hosts, as the loadbalancer handlers do, section 1.5).
-  - At a flush, ansible-core 2.13.13 walks the play's handler list in definition order and queues each handler on
+  - At a flush, ansible-core 2.12.10 walks the play's handler list in definition order and queues each handler on
     every host notified for it, then waits for all of them before the next handler
-    (`lib/ansible/plugins/strategy/__init__.py:1029-1048, :1080-1096`). A notify, including one sent by
+    (`lib/ansible/plugins/strategy/__init__.py:978-994, :1025-1041`). A notify, including one sent by
     a handler or one that matches a `listen` topic, is recorded while results are processed
     (`lib/ansible/plugins/strategy/__init__.py:628-661`), so a handler defined later and notified that way runs in the
     same flush.
-- **Handlers are not tag-filtered in ansible-core 2.13.**
-  - Tags filter only the play's compiled task blocks and dynamically included blocks (ansible-core 2.13.13
+- **Handlers are not tag-filtered in ansible-core 2.12.**
+  - Tags filter only the play's compiled task blocks and dynamically included blocks (ansible-core 2.12.10
     `lib/ansible/executor/play_iterator.py:180-186`, `lib/ansible/plugins/strategy/linear.py:375`). The handler list is
     walked unfiltered, with no tag check (`lib/ansible/plugins/strategy/__init__.py:985-993`). So
     under `-t <service>` the handlers listening to `Restart haproxy container` still run, although they only carry the
@@ -62,20 +62,20 @@ Common mechanics that apply to every role below (all verified in code):
 
 | Role | Play (lines) | Host pattern | Tags | serial |
 |---|---|---|---|---|
-| chrony | **none in Zed**: no chrony play, role, group or image ([Chrony](../../components/chrony.md)) | n/a | n/a | n/a |
-| haproxy (+keepalived) | role `loadbalancer`, `site.yml:105-358` | `loadbalancer`, `&enable_loadbalancer_True` (101-103) | **play-level** `haproxy`, `keepalived`, `loadbalancer` (105-108) | `kolla_serial` (104) |
-| haproxy-config | no play of its own. 44× `include_role <svc> tasks_from: loadbalancer` in a `block`, inside the loadbalancer play (`site.yml:119-358`) | loadbalancer hosts | per include: `<svc>`; nova/nova-cell: `[nova, nova-api]` / `[nova, nova-cell]` (247-260). Plus the inherited play tags | inherited |
-| memcached | `site.yml:425-434` | `memcached`, `&enable_memcached_True` (389-391) | role-level `[memcache, memcached]` (394-395) | `kolla_serial` (392) |
-| ovs-dpdk | `site.yml:703-712` | `openvswitch`, `&enable_openvswitch_True_enable_ovs_dpdk_True` (559-561) | role-level `ovs-dpdk` (564-566) | `kolla_serial` (562) |
-| ovn | two plays: `ovn-controller` `site.yml:714-722`, `ovn-db` `site.yml:724-734` | `ovn-controller` / `ovn-nb-db`, `ovn-northd`, `ovn-sb-db`; each `&enable_ovn_True` | role-level `[ovn, ovn-controller]` (575-576) / `[ovn, ovn-db]` (587-588) | `kolla_serial` (573, 585) |
-| service-cert-copy | no play. Imported from `<role>/tasks/copy-certs.yml` (45 roles, including `loadbalancer`) | caller's | caller's | caller's |
+| chrony | **none in Yoga**: no chrony play, role, group or image ([Chrony](../../components/chrony.md)) | n/a | n/a | n/a |
+| haproxy (+keepalived) | role `loadbalancer`, `site.yml:105-358` | `loadbalancer`, `&enable_loadbalancer_True` (107-109) | **play-level** `haproxy`, `keepalived`, `loadbalancer` (111-114) | `kolla_serial` (110) |
+| haproxy-config | no play of its own. 46× `include_role <svc> tasks_from: loadbalancer` in a `block`, inside the loadbalancer play (`site.yml:119-355`) | loadbalancer hosts | per include: `<svc>`; nova/nova-cell: `[nova, nova-api]` / `[nova, nova-cell]` (`site.yml:269-282`). Plus the inherited play tags | inherited |
+| memcached | `site.yml:425-434` | `memcached`, `&enable_memcached_True` (427-429) | role-level `[memcache, memcached]` (433) | `kolla_serial` (430) |
+| ovs-dpdk | `site.yml:703-712` | `openvswitch`, `&enable_openvswitch_True_enable_ovs_dpdk_True` (705-707) | role-level `ovs-dpdk` (711) | `kolla_serial` (708) |
+| ovn | two plays: `ovn-controller` `site.yml:714-722`, `ovn-db` `site.yml:724-734` | `ovn-controller` / `ovn-nb-db`, `ovn-northd`, `ovn-sb-db`; each `&enable_ovn_True` | role-level `[ovn, ovn-controller]` (722) / `[ovn, ovn-db]` (734) | `kolla_serial` (719, 731) |
+| service-cert-copy | no play. Imported from `<role>/tasks/copy-certs.yml` (47 roles, including `loadbalancer`) | caller's | caller's | caller's |
 | certificates | separate playbook `ansible/certificates.yml:1-11` (`kolla-ansible certificates`, `tools/kolla-ansible:538-541`) | `localhost` | none | none |
 
 - **Pattern groups.** The `enable_*` pattern groups are created by `group_by` in `site.yml:16-83`:
-  - loadbalancer line 44 (`enable_loadbalancer` = haproxy or keepalived or proxysql enabled, `group_vars/all.yml:617`),
-    memcached 49, openvswitch/ovs_dpdk 58, ovn 60. There is no chrony entry.
-- **Play order matters.** It runs common (86) → loadbalancer (99) → … mariadb (383) → memcached (392) → …
-  `nova.yml` (586) → openvswitch (588) → ovs-dpdk (599) → ovn-controller (610) → ovn-db (620) → neutron (632).
+  - loadbalancer line 47 (`enable_loadbalancer` = haproxy or keepalived enabled, `group_vars/all.yml:617`),
+    memcached 52, openvswitch/ovs_dpdk 62, ovn 64. There is no chrony entry.
+- **Play order matters.** It runs common (92) → loadbalancer (105) → … mariadb (415) → memcached (425) → …
+  `nova.yml` (690) → openvswitch (692) → ovs-dpdk (703) → ovn-controller (714) → ovn-db (724) → neutron (736).
 - **Common dependency.** **Changed since Ussuri:** no role in scope has a `meta/` directory, so none has a `common`
   dependency (`roles/{loadbalancer,memcached,ovn-controller,ovn-db,ovs-dpdk}` have no `meta/`). `common` is its own
   play, tagged `common` only (`site.yml:92-103`), and `roles/common/tasks/main.yml:2` no longer has the `common_run`
@@ -85,17 +85,16 @@ Common mechanics that apply to every role below (all verified in code):
 
 ## 1. `haproxy` role (haproxy + keepalived)
 
-**Changed since Ussuri:** this role is `loadbalancer` (`ansible/roles/loadbalancer/`). It runs `haproxy`, `keepalived`
-and, with `enable_proxysql` (default `no`, `group_vars/all.yml:742`), `proxysql`. ProxySQL is described here only
-where it changes the haproxy/keepalived behaviour.
+**Changed since Ussuri:** this role is `loadbalancer` (`ansible/roles/loadbalancer/`). It runs `haproxy` and
+`keepalived`. Yoga has no ProxySQL (no `enable_proxysql`, no `proxysql` service, no `proxysql-config` role).
 
 ### 1.1 Play
 
 - **Play:** `site.yml:105-358`. Hosts `loadbalancer` ∩ `enable_loadbalancer_True`, `serial: kolla_serial`, play-level
   `tags: [haproxy, keepalived, loadbalancer]`.
-- **Role entry:** `- { role: loadbalancer }` (110), with no `when`.
-- **The loadbalancer block.** The play then has a `tasks:` block of 44 `include_role` statements (112-338) guarded by
-  (339-341):
+- **Role entry:** `- { role: loadbalancer, when: enable_loadbalancer | bool }` (115-116).
+- **The loadbalancer block.** The play then has a `tasks:` block of 46 `include_role` statements (119-354) guarded by
+  (355-357):
   ```yaml
   when:
     - enable_haproxy | bool
@@ -108,30 +107,23 @@ where it changes the haproxy/keepalived behaviour.
 
 ### 1.2 `haproxy_services` (Ussuri; now `loadbalancer_services`)
 
-In Zed the dict is `loadbalancer_services` (`roles/loadbalancer/defaults/main.yml:2-28`).
+In Yoga the dict is `loadbalancer_services` (`roles/loadbalancer/defaults/main.yml:2-19`).
 
 | key | container | group | enabled | privileged | notable volumes |
 |---|---|---|---|---|---|
-| haproxy | `haproxy` | loadbalancer | `true` | **True** | `/etc/kolla/haproxy/:/var/lib/kolla/config_files/:ro`, named volume `haproxy_socket:/var/lib/kolla/haproxy/` (89-93) |
-| proxysql | `proxysql` | loadbalancer | `enable_proxysql` | False | `proxysql:/var/lib/proxysql/`, `proxysql_socket:/var/lib/kolla/proxysql/`, `kolla_logs` (94-100) |
-| keepalived | `keepalived` | loadbalancer | `enable_keepalived` | **True** | `/lib/modules:/lib/modules:ro`, `haproxy_socket` when `enable_haproxy`, `proxysql_socket` when `enable_proxysql` (101-107) |
+| haproxy | `haproxy` | loadbalancer | `true` | **True** | `/etc/kolla/haproxy/:/var/lib/kolla/config_files/:ro`, named volume `haproxy_socket:/var/lib/kolla/haproxy/` (64-68) |
+| keepalived | `keepalived` | loadbalancer | `enable_keepalived` | **True** | `/lib/modules:/lib/modules:ro`, `haproxy_socket` (69-74) |
 
 - **Keepalived default.** `enable_keepalived: "{{ enable_haproxy | bool }}"` (`ansible/group_vars/all.yml:616`) and
-  `enable_haproxy: "yes"` (622).
+  `enable_haproxy: "yes"` (615).
 - **Shared socket volume.** The `haproxy_socket` volume is shared between haproxy and keepalived. The haproxy stats
   socket is `stats socket /var/lib/kolla/haproxy/haproxy.sock`
   (`roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:15`).
-  - **Changed since Ussuri:** the keepalived health check is rendered by kolla-ansible. `config.yml` writes one
-    `check_alive_<service>.sh` per enabled haproxy/proxysql service into `/etc/kolla/keepalived/checks/`
-    (`roles/loadbalancer/tasks/config.yml:91-108`) and removes those of disabled services (74-89); keepalived's
-    `config.json` copies that directory to `/checks` (`templates/keepalived/keepalived.json.j2:10-15`). The haproxy
-    check
-    runs `echo "show info" | socat unix-connect:/var/lib/kolla/haproxy/haproxy.sock stdio`
-    (`templates/keepalived/check_alive_haproxy.sh.j2:6`); the proxysql check asks the ProxySQL admin socket
-    (`check_alive_proxysql.sh.j2:6`). The image's `/check_alive.sh` runs every file under `/checks` and fails if one
-    fails (kolla `docker/keepalived/check_alive.sh:9-32`, baked in by kolla `docker/keepalived/Dockerfile.j2:21,25`).
-- Haproxy and proxysql now have a container healthcheck (`roles/loadbalancer/defaults/main.yml:63-87`; haproxy: a
-  `healthcheck_curl` of the monitor port on `api_interface_address`, 67).
+  - The keepalived health check is in the image: `/check_alive.sh` runs
+    `echo "show info" | socat unix-connect:/var/lib/kolla/haproxy/haproxy.sock stdio` (kolla
+    `docker/keepalived/check_alive.sh:6`). Kolla-Ansible renders no check script and has no `checks/` directory.
+- haproxy has a container healthcheck (`roles/loadbalancer/defaults/main.yml:51-62`: a `healthcheck_curl` of the
+  monitor port on `api_interface_address`, 55); keepalived has none.
 - No pid_mode or ipc_mode is set.
 
 ### 1.3 Task flow per `kolla_action`
@@ -143,17 +135,17 @@ In Zed the dict is `loadbalancer_services` (`roles/loadbalancer/defaults/main.ym
 | upgrade | `roles/loadbalancer/tasks/upgrade.yml:2` → `import_tasks: deploy.yml` | **Changed since Ussuri:** identical to deploy. The Ussuri task "Stopping all slave keepalived containers" no longer exists; the staged handlers (1.5) replace it. See 1.8 (F). |
 | deploy-containers | `check-containers.yml` (`roles/loadbalancer/tasks/deploy-containers.yml:2`) | the loadbalancer block is **not** run (`site.yml:358`) |
 | pull | `service-images-pull` (`roles/loadbalancer/tasks/pull.yml:2-3`): pulls the images of `loadbalancer_services` (`project_name: "loadbalancer"`, `roles/loadbalancer/vars/main.yml:2`; `lookup('vars', … + '_services')`, `ansible/roles/service-images-pull/tasks/main.yml:14`) | |
-| stop | `service-stop` with `loadbalancer_services` (`roles/loadbalancer/tasks/stop.yml:2-6`) | stops **haproxy, keepalived (and proxysql) on all loadbalancer hosts**, so no API frontend runs; whether the VIP is then released is NOT AVAILABLE. `skip_stop_containers` can exclude them (`ansible/roles/service-stop/tasks/main.yml:10-11`). |
-| precheck | `precheck.yml` (849 lines, 68 named top-level tasks) | `service-precheck` group validation (2-6). Container facts (8-17) and grouping by running container (19-44). Whole-batch detection for the VIP checks (46-55, which skip when `--limit`/serial does not cover all loadbalancer hosts). Cert existence on localhost (57-95). External VIP iface present/active (97-110). VIPs not pingable (112-124, only when keepalived runs nowhere). Free ports for stats, monitor and ProxySQL admin (126-187). VIP in the same subnet as `api_interface` (189-202). `show stat` through the socket (204-214). Then one "free port" check per service on the VIP (from 216), skipped when that frontend already exists in `haproxy_stat`, and firewalld checks at the end when `enable_external_api_firewalld`. |
+| stop | `service-stop` with `loadbalancer_services` (`roles/loadbalancer/tasks/stop.yml:2-6`) | stops **haproxy and keepalived on all loadbalancer hosts**, so no API frontend runs; whether the VIP is then released is NOT AVAILABLE. `skip_stop_containers` can exclude them (`ansible/roles/service-stop/tasks/main.yml:10-11`). |
+| precheck | `precheck.yml` (885 lines, 71 named top-level tasks) | `service-precheck` group validation (2-6). Container facts (8-15) and grouping by running container (17-33). Whole-batch detection for the VIP checks (35-43, which skip when `--limit`/serial does not cover all loadbalancer hosts). Cert existence on localhost (45-83). External VIP iface present/active (85-95). VIPs not pingable (97-111, only when keepalived runs nowhere). Free ports for stats and monitor (113-149). VIP in the same subnet as `api_interface` (151-164). `show stat` through the socket (166-176). Then one "free port" check per service on the VIP (from 178), skipped when that frontend already exists in `haproxy_stat`. There is no firewalld check in Yoga. |
 | check | `check.yml` is empty | |
 | config (genconfig) | `config.yml` only (no `config-host.yml`). The loadbalancer block **does** run (`'config'` is in the list, `site.yml:358`). | Every restart handler has `when: kolla_action != "config"` (`roles/loadbalancer/handlers/main.yml:16-17,28-29,42-43`, …), so nothing restarts. The next `deploy-containers` will detect drift through `kolla_set_configs --check` and restart. |
 
 **Key tasks:**
 - **`roles/loadbalancer/tasks/config-host.yml:3-33`.** These run on deploy, reconfigure and upgrade:
   - sysctl writes to `kolla_sysctl_conf_path` (`/etc/sysctl.conf`, `group_vars/all.yml:598`), only when
-    `set_sysctl` (602): `net.ipv4.ip_nonlocal_bind=1`, `net.ipv6.ip_nonlocal_bind=1` (skipped when IPv6 is disabled,
+    `set_sysctl` (595): `net.ipv4.ip_nonlocal_bind=1`, `net.ipv6.ip_nonlocal_bind=1` (skipped when IPv6 is disabled,
     3-6, 26), `net.ipv4.tcp_retries2=<haproxy_host_ipv4_tcp_retries2>`, `net.unix.max_dgram_qlen=128` (8-26).
-  - The value `KOLLA_UNSET` (the default, `roles/loadbalancer/defaults/main.yml:91-93`) means `state: absent`
+  - The value `KOLLA_UNSET` (the default, `roles/loadbalancer/defaults/main.yml:93`) means `state: absent`
     (`config-host.yml:10-15`); `KOLLA_SKIP` skips the item (25).
   - Then `module-load` with `ip_vs` (28-33). This is loaded even when `enable_keepalived` is false, because it has no
     `when`.
@@ -162,22 +154,19 @@ In Zed the dict is `loadbalancer_services` (`roles/loadbalancer/defaults/main.ym
 
 ### 1.4 Config files generated (`ansible/roles/haproxy/tasks/config.yml`)
 
-In Zed: `roles/loadbalancer/tasks/config.yml`.
+In Yoga: `roles/loadbalancer/tasks/config.yml`.
 
 | dest (host) | source / override order | notifies |
 |---|---|---|
-| `/etc/kolla/{haproxy,proxysql,keepalived}/` dirs (2-13), `/etc/kolla/haproxy/services.d/` (15-27), `proxysql/{users,rules}` (29-44), `keepalived/checks/` (46-58) | n/a | none |
-| removes `/etc/kolla/haproxy/services.d/mariadb.cfg` when ProxySQL is enabled (60-72) | n/a | Restart haproxy container |
-| `/etc/kolla/keepalived/checks/check_alive_<svc>.sh` (74-108) | removed for disabled services, templated for enabled ones | Restart keepalived container |
-| `/etc/kolla/<svc>/config.json` (110-121) | `templates/<svc>/<svc>.json.j2` | `Restart <svc> container` |
-| `/etc/kolla/haproxy/haproxy.cfg` (123-139) | first_found: `{{node_custom_config}}/haproxy/<inventory_hostname>/haproxy_main.cfg` → `{{node_custom_config}}/haproxy/haproxy_main.cfg` → `haproxy/haproxy_main.cfg.j2` | Restart haproxy container |
-| `/etc/kolla/proxysql/proxysql.yaml` (141-157) | same pattern under `{{node_custom_config}}/proxysql/` | Restart proxysql container |
-| `/etc/kolla/haproxy/services.d/*.cfg` (159-173) | `with_fileglob: {{node_custom_config}}/haproxy/services.d/*.cfg` (operator custom frontends) | Restart haproxy container |
-| `/etc/kolla/keepalived/keepalived.conf` (175-191) | first_found: `…/keepalived/<host>/keepalived.conf` → `…/keepalived/keepalived.conf` → `keepalived/keepalived.conf.j2` | Restart keepalived container |
-| `/etc/kolla/haproxy/haproxy.pem` (193-209) | `copy` from `kolla_external_fqdn_cert` (`/etc/kolla/certificates/haproxy.pem`, `group_vars/all.yml:866`), when `kolla_enable_tls_external` and not `kolla_externally_managed_cert` | Restart haproxy container |
-| `/etc/kolla/haproxy/haproxy-internal.pem` (211-227) | from `kolla_internal_fqdn_cert` (832), when `kolla_enable_tls_internal` and not `kolla_externally_managed_cert` | Restart haproxy container |
-| `/etc/kolla/{haproxy,keepalived,proxysql}/ca-certificates/` (229-231 → `copy-certs.yml` → `service-cert-copy`) | `{{kolla_certificates_dir}}/ca/`, only when `kolla_copy_ca_into_containers` | `Restart haproxy container` **and** `Restart keepalived container` (see section 7) |
-| `/etc/kolla/haproxy/haproxy_run.sh` (233-249), `/etc/kolla/proxysql/proxysql_run.sh` (251-267) | first_found: `…/<svc>/<host>/<svc>_run.sh` → `…/<svc>/<svc>_run.sh` → template | Restart haproxy / proxysql container |
+| `/etc/kolla/{haproxy,keepalived}/` dirs (2-13), `/etc/kolla/haproxy/services.d/` (15-27) | n/a | none |
+| `/etc/kolla/<svc>/config.json` (29-40) | `templates/<svc>/<svc>.json.j2` | `Restart <svc> container` |
+| `/etc/kolla/haproxy/haproxy.cfg` (42-58) | first_found: `{{node_custom_config}}/haproxy/<inventory_hostname>/haproxy_main.cfg` → `{{node_custom_config}}/haproxy/haproxy_main.cfg` → `haproxy/haproxy_main.cfg.j2` | Restart haproxy container |
+| `/etc/kolla/haproxy/services.d/*.cfg` (60-74) | `with_fileglob: {{node_custom_config}}/haproxy/services.d/*.cfg` (operator custom frontends) | Restart haproxy container |
+| `/etc/kolla/keepalived/keepalived.conf` (76-92) | first_found: `…/keepalived/<host>/keepalived.conf` → `…/keepalived/keepalived.conf` → `keepalived/keepalived.conf.j2` | Restart keepalived container |
+| `/etc/kolla/haproxy/haproxy.pem` (94-110) | `copy` from `kolla_external_fqdn_cert` (`/etc/kolla/certificates/haproxy.pem`, `group_vars/all.yml:866`), when `kolla_enable_tls_external` and not `kolla_externally_managed_cert` | Restart haproxy container |
+| `/etc/kolla/haproxy/haproxy-internal.pem` (112-128) | from `kolla_internal_fqdn_cert` (867), when `kolla_enable_tls_internal` and not `kolla_externally_managed_cert` | Restart haproxy container |
+| `/etc/kolla/{haproxy,keepalived}/ca-certificates/` (129-131 → `copy-certs.yml` → `service-cert-copy`) | `{{kolla_certificates_dir}}/ca/`, only when `kolla_copy_ca_into_containers` | `Restart haproxy container` **and** `Restart keepalived container` (see section 7) |
+| `/etc/kolla/haproxy/haproxy_run.sh` (134-150) | first_found: `…/haproxy/<host>/haproxy_run.sh` → `…/haproxy/haproxy_run.sh` → template | Restart haproxy container |
 | `/etc/kolla/haproxy/services.d/<service-key>.cfg` | written by **haproxy-config** (section 2) from each service role's `loadbalancer.yml` | Restart haproxy container |
 
 Inside the container:
@@ -191,43 +180,43 @@ Inside the container:
   - `frontend status` (monitor-uri) is on `api_interface_address:61313` and, when it differs, on `VIP:61313` (47-53).
   - `haproxy_monitor_port: "61313"` (`group_vars/all.yml:350`).
 - **keepalived.conf.j2** (`roles/loadbalancer/templates/keepalived/keepalived.conf.j2`):
-  - `vrrp_script check_alive { script "/check_alive.sh" interval 2 fall 2 rise 10 }` (1-8), only while
-    `keepalived_track_script_enabled` (default True, `defaults/main.yml:152`).
-  - `state BACKUP` + `nopreempt` (11-12).
-  - **`priority {{ groups['loadbalancer'].index(inventory_hostname) + 1 }}`** (15).
-  - Unicast peers are built from `groups['loadbalancer']` only with `keepalived_traffic_mode == 'unicast'` (17-29). The
-    VIP(s) are at 30-35. `track_interface` for the external VIP (36-40). `auth_type PASS` (41-44). `track_script
-    check_alive` (45-49).
+  - `vrrp_script check_alive { script "/check_alive.sh" interval 2 fall 2 rise 10 }` (1-6), always rendered:
+    Yoga has no `keepalived_track_script_enabled` switch.
+  - `state BACKUP` + `nopreempt` (9-10).
+  - **`priority {{ groups['loadbalancer'].index(inventory_hostname) + 1 }}`** (13).
+  - Unicast peers are built from `groups['loadbalancer']` only with `keepalived_traffic_mode == 'unicast'` (15-27). The
+    VIP(s) are at 28-33. `track_interface` for the external VIP (34-38). `auth_type PASS` (39-42). `track_script
+    check_alive` (43-45).
   - `keepalived_virtual_router_id: "51"` (`group_vars/all.yml:194`). `keepalived_traffic_mode: "multicast"`
     (`roles/loadbalancer/defaults/main.yml:39`).
 
 ### 1.5 Handlers (`ansible/roles/haproxy/handlers/main.yml`). Definition order = run order (see common mechanics)
 
 **Changed since Ussuri:** the handlers are in `roles/loadbalancer/handlers/main.yml`, and the names that tasks notify
-(`Restart haproxy container`, `Restart proxysql container`, `Restart keepalived container`) are no longer handlers
-of their own: they are `listen` topics of a staged sequence. The comment at 2-6 states the intent: delay restarting
-the master keepalived and haproxy, which control the VIP, until the backups work, and let the master close its
-connections before dropping the VIP by stopping keepalived. In definition order:
+(`Restart haproxy container`, `Restart keepalived container`) are no longer handlers of their own: they are `listen`
+topics of a staged sequence. The comment at 2-6 states the intent: delay restarting the master keepalived and haproxy,
+which control the VIP, until the backups work, and let the master close its connections before dropping the VIP by
+stopping keepalived. In definition order:
 
-1. **`Check IP addresses on the API interface`** (9-21): `ip -4|-6 -o addr show dev <api_interface>`, on every
-   notified host. Listens to all three topics.
-2. **`Group HA nodes by status`** (23-34): `group_by` into `kolla_ha_is_master_True` (the host's address list contains
-   `kolla_internal_vip_address`) or `kolla_ha_is_master_False`. Listens to all three topics.
-3. **`Stop backup keepalived container`** (36-49): backups only; topic `Restart keepalived container`.
-4. **`Stop backup haproxy container`** (54-68): backups; topics haproxy and keepalived.
-5. **`Stop backup proxysql container`** (70-88): backups; all three topics (`ignore_missing`).
-6. **`Start backup haproxy container`** (90-113): `recreate_or_restart_container`; topics haproxy and keepalived;
-   notifies `Wait for backup haproxy to start` (115-118: `wait_for api_interface_address:haproxy_monitor_port`).
-7. **`Start backup proxysql container`** (120-147), when enabled; notifies `Wait for backup proxysql to start`
-   (149-152).
-8. **`Start backup keepalived container`** (154-175): topic keepalived; notifies `Wait for virtual IP to appear`.
-9. **`Stop master haproxy container`** (179-193), **`Stop master proxysql container`** (195-208), **`Stop master
-   keepalived container`** (210-222, topic keepalived only).
-10. **`Start master haproxy container`** (224-247) → `Wait for master haproxy to start` (249-252);
-    **`Start master proxysql container`** (254-277) → `Wait for master proxysql to start` (279-282);
-    **`Start master keepalived container`** (284-305) → `Wait for virtual IP to appear`.
-11. **`Wait for haproxy to listen on VIP`** (307-317) and **`Wait for proxysql to listen on VIP`** (319-329):
-    `wait_for kolla_internal_vip_address:<port>`, both `listen: Wait for virtual IP to appear`.
+1. **`Check IP addresses on the API interface`** (9-20): `ip -4|-6 -o addr show dev <api_interface>`, on every
+   notified host. Listens to both topics.
+2. **`Group HA nodes by status`** (22-32): `group_by` into `kolla_ha_is_master_True` (the host's address list contains
+   `kolla_internal_vip_address`) or `kolla_ha_is_master_False`. Listens to both topics.
+3. **`Stop backup keepalived container`** (34-47): backups only, `ignore_missing`; topic `Restart keepalived container`.
+4. **`Restart backup haproxy container`** (49-71): backups, `recreate_or_restart_container` (no separate stop);
+   topics haproxy and keepalived; notifies `Wait for backup haproxy to start` (73-76:
+   `wait_for api_interface_address:haproxy_monitor_port`).
+5. **`Start backup keepalived container`** (78-99): topic keepalived; notifies `Wait for virtual IP to appear`.
+6. **`Stop master haproxy container`** (102-113) and **`Stop master keepalived container`** (115-126): VIP holder
+   only, topic keepalived only.
+7. **`Start master haproxy container`** (128-150): VIP holder, `recreate_or_restart_container`, topics haproxy and
+   keepalived → `Wait for master haproxy to start` (152-155).
+8. **`Start master keepalived container`** (157-177): topic keepalived → `Wait for virtual IP to appear` (179-182):
+   `wait_for kolla_internal_vip_address:haproxy_monitor_port`.
+
+So a haproxy-only change restarts haproxy on the backups, waits for their monitor port, then restarts it on the VIP
+holder without stopping keepalived; a keepalived change also stops the master's haproxy and keepalived before starting
+them again.
 
 Every stop/start handler has `when: kolla_action != "config"`. The `wait_for` handlers use the module default timeout
 (300 s) and only prove that a port listens; they say nothing about the backends.
@@ -237,13 +226,12 @@ Other properties:
   ordering: all backups of the batch stop and start in the same handler step, then the master.
 - **If no host of the batch holds the VIP** (e.g. `enable_keepalived: no` with an external load balancer, or the VIP
   is on no loadbalancer host), every host is grouped as a backup and all of them stop and start haproxy at once; the
-  master handlers are skipped (`groups.kolla_ha_is_master_True is defined`, 189, 240).
+  master handlers are skipped (`groups.kolla_ha_is_master_True is defined`, 110, 144).
 - With `kolla_serial=1`, Ansible runs the whole play, handler flushes included, once per one-host batch (ansible-core
-  2.13.13 `lib/ansible/executor/playbook_executor.py:181-190`, `:274-300`; flush points
+  2.12.10 `lib/ansible/executor/playbook_executor.py:181-190`, `:274-300`; flush points
   `lib/ansible/playbook/play.py:302-308`).
 - No other role notifies these topics except through `haproxy-config`
-  (`ansible/roles/haproxy-config/tasks/main.yml:22-23`)
-  and `proxysql-config` (`roles/proxysql-config/tasks/main.yml:10-11,21-22`), both imported by `loadbalancer-config`.
+  (`ansible/roles/haproxy-config/tasks/main.yml:22-23`), which each service's `loadbalancer.yml` imports directly.
 
 ### 1.6 Bootstrap / DB / Keystone / RabbitMQ registration
 
@@ -252,15 +240,15 @@ None.
 ### 1.7 Dependencies
 
 - **VIP-related variables.** `kolla_internal_vip_address`, `kolla_external_vip_address` (`group_vars/all.yml:50-52`),
-  `haproxy_enable_external_vip` (827), `api_interface`, `kolla_external_vip_interface` (238-239).
-- **TLS:** `kolla_enable_tls_{internal,external}` and the cert paths (828-832). These are produced by the
+  `haproxy_enable_external_vip` (862), `api_interface`, `kolla_external_vip_interface` (247-248).
+- **TLS:** `kolla_enable_tls_{internal,external}` and the cert paths (863-867). These are produced by the
   `certificates` playbook (section 8) or supplied by the operator.
 - **Everything behind the VIP.** Every service's `loadbalancer.yml` (section 2) builds backend lists from
   `groups[<svc group>]` and `hostvars[host].ansible_facts.hostname`, so facts are needed for all backend hosts (handled
-  by `ansible/gather-facts.yml`, including the `--limit` path at 30-54).
+  by `ansible/gather-facts.yml`, including the `--limit` path at 29-50).
   - `database_address: "{{ kolla_internal_fqdn }}"` (`group_vars/all.yml:92`) and `kolla_internal_fqdn` = the VIP
-    (49). So **all DB traffic goes through the load balancer** (haproxy, or ProxySQL when enabled).
-- **chrony.** No longer a dependency: Zed has no chrony role (section 4).
+    (51). So **all DB traffic goes through the load balancer** (haproxy).
+- **chrony.** No longer a dependency: Yoga has no chrony role (section 4).
 - **Logging.** `syslog_server: "{{ api_interface_address }}"` (`roles/loadbalancer/defaults/main.yml:35`) and
   `syslog_udp_port` (fluentd) (`group_vars/all.yml:545`). This needs fluentd from the `common` play.
 
@@ -286,45 +274,44 @@ None.
     how long the VIP is then absent. The backups are already restarted at that point (1.5). The "Wait for master
     haproxy" handler checks `api_interface_address`, not the VIP (`roles/loadbalancer/handlers/main.yml:152-155`).
   - `nopreempt` is set (`keepalived.conf.j2:10`). Which node holds the VIP afterwards is NOT AVAILABLE.
-  - The check itself is known: `/check_alive.sh` runs `check_alive_haproxy.sh`, which asks the haproxy stats socket
-    for `show info` (section 1.2), so it fails as soon as haproxy stops answering on the socket. The FAULT and `rise`
+  - The check itself is known: `/check_alive.sh` asks the haproxy stats socket for `show info` (section 1.2), so it fails as soon as haproxy stops answering on the socket. The FAULT and `rise`
     timing is upstream keepalived behaviour. NOT AVAILABLE: the timing and keepalived's initial script state.
   - A keepalived change (`Restart keepalived container`) stops and starts keepalived on the backups, then stops
-    haproxy, proxysql and keepalived on the VIP holder, which the handler comment describes as dropping the VIP
-    (`handlers/main.yml:8-12, :216-228`). Where the VIP goes and for how long is NOT AVAILABLE.
+    haproxy and keepalived on the VIP holder, which the handler comment describes as dropping the VIP
+    (`handlers/main.yml:2-6, :102-126`). Where the VIP goes and for how long is NOT AVAILABLE.
 - **(C) keepalived priority depends on inventory order.**
   - `priority = index in groups['loadbalancer'] + 1` (`roles/loadbalancer/templates/keepalived/keepalived.conf.j2:13`).
   - Inserting, removing or re-ordering a loadbalancer host changes `keepalived.conf` on every host after it in the
-    list. In unicast mode it changes on all hosts (peer list, 20-27). Each changed host goes through the staged
+    list. In unicast mode it changes on all hosts (peer list, 18-25). Each changed host goes through the staged
     keepalived sequence of 1.5. Whether that moves or flaps the VIP is NOT AVAILABLE.
 - **(D) Stale frontends are never removed.**
-  - Nothing in the tree deletes files in `services.d`, except `mariadb.cfg` when ProxySQL is enabled
-    (`roles/loadbalancer/tasks/config.yml:60-72`); `haproxy-config` only templates
+  - Nothing in the tree deletes files in `services.d` (`roles/loadbalancer/tasks/config.yml:2-150`); `haproxy-config`
+    only templates
     (`roles/haproxy-config/tasks/main.yml:2-23`).
   - If a service is disabled (`enable_X: no`), its `include_role` is skipped (`when: enable_X`). The old
     `/etc/kolla/haproxy/services.d/X.cfg` stays and is loaded by `haproxy_run.sh` on the next restart.
   - The same is true for removed custom `node_custom_config/haproxy/services.d/*.cfg` files.
   - BUG/oddity (code fact).
-- **(E) `-t haproxy` also runs `common` on haproxy hosts.** **No longer holds in Zed.** No role has a `common`
+- **(E) `-t haproxy` also runs `common` on haproxy hosts.** **No longer holds in Yoga.** No role has a `common`
   meta dependency and `common` is its own play, tagged `common` only (`site.yml:92-103`). Ansible's own parse lists no
   `common` tag in the loadbalancer play ([list-tags-site.txt](../listings/list-tags-site.txt), play #6). So
   `kolla-ansible -t haproxy reconfigure` no longer touches fluentd, cron or kolla-toolbox.
-- **(F) Upgrade "Stopping all slave keepalived containers".** **No longer exists in Zed.**
+- **(F) Upgrade "Stopping all slave keepalived containers".** **No longer exists in Yoga.**
   `roles/loadbalancer/tasks/upgrade.yml:2` only imports `deploy.yml`, so `upgrade` is the deploy flow. A keepalived
   image or configuration change is applied by the staged handlers (1.5).
   - **Likely BUG 1** (no `when: enable_keepalived`; `stop_container` failing on a missing container) is gone with the
-    task. The stop handlers also pass `ignore_missing: true` (`handlers/main.yml:39,39,39,39,39,39`).
+    task. The backup keepalived stop handler also passes `ignore_missing: true` (`handlers/main.yml:39`).
   - **Likely BUG 2** (`ansible_facts[api_interface]` with the raw interface name) is gone with the task: the handlers
     read the addresses with `ip addr show dev {{ api_interface }}` instead of facts (`handlers/main.yml:9-15`). It
-    survives in the precheck: Zed still reads `ansible_facts[kolla_external_vip_interface]['active']` with the raw
+    survives in the precheck: Yoga still reads `ansible_facts[kolla_external_vip_interface]['active']` with the raw
     name (`roles/loadbalancer/tasks/precheck.yml:91-95`), so an external VIP interface whose name contains `-`
     makes the precheck fail with an undefined key; the `replace('-', '_')` arrives in 2023.1.
 - **(G) Things that run on every deploy, reconfigure and upgrade:**
   - The IPv6 check, sysctl and modprobe (config-host).
-  - The 17 tasks of `config.yml` (directories, checks, templates, copies).
-  - 2× `compare_container` (3 with ProxySQL), each of which does a `docker exec kolla_set_configs --check`.
-  - Plus up to 44 service includes, each importing `loadbalancer-config` → `haproxy-config` (one template task and
-    one firewalld task, `roles/haproxy-config/tasks/main.yml:2-40`) and, with ProxySQL, `proxysql-config`.
+  - The 10 tasks of `config.yml` (directories, templates, copies) and the `copy-certs.yml` include.
+  - 2× `compare_container`, each of which does a `docker exec kolla_set_configs --check`.
+  - Plus up to 46 service includes, each importing `haproxy-config` (one template task,
+    `roles/haproxy-config/tasks/main.yml:2-23`).
   - The cost scales with the number of loadbalancer hosts, not with computes.
   - The `sysctl` task with `KOLLA_UNSET` *removes* any manual `net.ipv4.tcp_retries2` line from `/etc/sysctl.conf` on
     every run (`roles/loadbalancer/tasks/config-host.yml:8-26`).
@@ -342,38 +329,37 @@ None.
 How the tags combine (the mechanics):
 1. **Play tags.** They are inherited by everything statically in the play: the role tasks, the `block`, and each
    `include_role` statement. A loadbalancer role task ends up with tags `{haproxy, keepalived, loadbalancer}`. `tags`
-   is an extending attribute that collects the role, dependency chain and play values (ansible-core 2.13.13
+   is an extending attribute that collects the role, dependency chain and play values (ansible-core 2.12.10
    `lib/ansible/playbook/taggable.py:31`, `lib/ansible/playbook/block.py:326-354`).
 2. **Include tags.** The `include_role` statement for keystone has tags `{keystone, haproxy, keepalived, loadbalancer}`.
-3. **Dynamic include boundary.** `include_role` is *dynamic*. ansible-core 2.13 does not pass the include's own tags
+3. **Dynamic include boundary.** `include_role` is *dynamic*. ansible-core 2.12 does not pass the include's own tags
    to the included tasks: when the parent is not `statically_loaded`, `Task._get_parent_attribute` skips to the
-   grandparent (ansible-core 2.13.13 `lib/ansible/playbook/task.py:462-467`; the same for blocks,
+   grandparent (ansible-core 2.12.10 `lib/ansible/playbook/task.py:462-467`; the same for blocks,
    `lib/ansible/playbook/block.py:306-311`; an include is not statically loaded,
    `lib/ansible/playbook/task_include.py:51`). So the tasks inside `keystone/tasks/loadbalancer.yml` would only carry
    the play tags, and would be filtered out under `-t keystone`.
 4. **The `tags: always` workaround.** Kolla works around this with `tags: always` on the
-   `import_role: loadbalancer-config` in every `loadbalancer.yml`, e.g.
+   `import_role: haproxy-config` in every `loadbalancer.yml`, e.g.
    `ansible/roles/keystone/tasks/loadbalancer.yml:2-7`:
    ```yaml
-   - name: "Configure loadbalancer for {{ project_name }}"
+   - name: "Configure haproxy for {{ project_name }}"
      import_role:
-       name: loadbalancer-config
+       name: haproxy-config
      vars:
        project_services: "{{ keystone_services }}"
      tags: always
    ```
-   `loadbalancer-config` imports `haproxy-config` and, with ProxySQL, `proxysql-config`
-   (`roles/loadbalancer-config/tasks/main.yml:2-8`). The same applies to `nova-cell`
+   Yoga has no `loadbalancer-config` indirection. The same applies to `nova-cell`
    (`ansible/roles/nova-cell/tasks/loadbalancer.yml:55,91,127`, `proxy_loadbalancer.yml:19`,
    `cell_proxy_loadbalancer.yml:12`).
 5. **Handlers ignore tags.** They run whenever they are notified (see common mechanics).
 
-**`kolla-ansible -t keystone reconfigure`.** From the rules above and the tag test in ansible-core 2.13.13
+**`kolla-ansible -t keystone reconfigure`.** From the rules above and the tag test in ansible-core 2.12.10
 `lib/ansible/playbook/taggable.py:66-76` (`always` always matches):
 - loadbalancer role tasks are **skipped**. They are tagged only with the play tags. That covers config-host,
-  config.yml (haproxy.cfg, keepalived.conf, checks, pems, haproxy_run.sh, custom services.d) and check-containers.
+  config.yml (haproxy.cfg, keepalived.conf, pems, haproxy_run.sh, custom services.d) and check-containers.
 - Exactly **one** `include_role` runs: keystone's (`site.yml:210-214`). It is skipped if `enable_keystone` is false.
-  The other 43 `include_role` statements are skipped by tag.
+  The other 45 `include_role` statements are skipped by tag.
 - haproxy-config renders `/etc/kolla/haproxy/services.d/keystone.cfg` only, on every loadbalancer host. Only service
   keys that have a `haproxy:` dict and are enabled are rendered.
 - If and only if that file changed, the `Restart haproxy container` handlers run at the end of the play: haproxy
@@ -387,27 +373,27 @@ How the tags combine (the mechanics):
     controller), it is not updated by `-t keystone`.
 - Cert rotation for the VIP needs `-t haproxy` (or `-t loadbalancer`). The pem copy is a loadbalancer role task.
 - `--skip-tags haproxy` skips the whole play, including all per-service includes: each one carries the inherited
-  play tag, and a task with a skipped tag does not run (ansible-core 2.13.13 `lib/ansible/playbook/taggable.py:78-87`).
+  play tag, and a task with a skipped tag does not run (ansible-core 2.12.10 `lib/ansible/playbook/taggable.py:78-87`).
 - Tag aliases:
-  - `-t nova` hits both nova and nova-cell (247-260).
-  - `-t memcache` (alias tag of the memcached play, `site.yml:399-400`) does **not** hit memcached's include, which is
-    tagged only `memcached` (223-227).
+  - `-t nova` hits both nova and nova-cell (269-282).
+  - `-t memcache` (alias tag of the memcached play, `site.yml:432-434`) does **not** hit memcached's include, which is
+    tagged only `memcached` (240-244).
 
 **`kolla-ansible -t haproxy reconfigure`** (`-t keepalived` and `-t loadbalancer` select the same play and the same
 tasks: they are all play tags, `site.yml:111-114`).
 - **Changed since Ussuri:** `common` does not run. The loadbalancer role runs `reconfigure.yml` → `deploy.yml`:
   config-host, config.yml (all files in 1.4), check-containers.
-- **All 44** `include_role` statements match, through the inherited play tags. Every enabled service's
+- **All 46** `include_role` statements match, through the inherited play tags. Every enabled service's
   `services.d/*.cfg` is re-rendered.
   - `placement`'s include has **no `when`** (`site.yml:265-268`). `placement-api.cfg` is always written, and is empty
     if `enable_placement` is false (`ansible/roles/placement/defaults/main.yml:7,13,20`).
-- End-of-play handlers: the staged sequence of 1.5 for whichever topics were notified (haproxy, keepalived,
-  proxysql), backups first, then the VIP holder, then the waits.
+- End-of-play handlers: the staged sequence of 1.5 for whichever topics were notified (haproxy, keepalived),
+  backups first, then the VIP holder, then the waits.
 - No service containers (keystone etc.) are touched.
 
 **`kolla-ansible reconfigure` (no tags).** Same as `-t haproxy`, plus all the other plays. It is still a single
 staged haproxy restart per run, at the end of the loadbalancer play (the fix for LP#1864810/LP#1875228,
-`releasenotes/notes/bug-1864810-5a5d0f91c0171b19.yaml`; role and `tasks:` share one flush, ansible-core 2.13.13
+`releasenotes/notes/bug-1864810-5a5d0f91c0171b19.yaml`; role and `tasks:` share one flush, ansible-core 2.12.10
 `lib/ansible/playbook/play.py:304-306`). The restart happens only if any rendered file changed.
 
 **`deploy-containers` and `-t <svc> deploy-containers`.** Only loadbalancer `check-containers.yml` runs, and only
@@ -419,9 +405,8 @@ under `-t haproxy`/`keepalived`/`loadbalancer` or no tags. The services.d includ
 
 ### 2.1 How it is applied
 
-- Only through `loadbalancer-config` (`roles/loadbalancer-config/tasks/main.yml:2-4`, when `haproxy_config_install`,
-  true for every project except `mariadb` with ProxySQL, `roles/loadbalancer-config/defaults/main.yml:2`), which is
-  imported (with `tags: always`) from the 44 `ansible/roles/*/tasks/loadbalancer.yml` files, which are
+- Imported directly (with `tags: always`) from the 46 `ansible/roles/*/tasks/loadbalancer.yml` files
+  (e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`; Yoga has no `loadbalancer-config` role), which are
   `include_role`'d by the loadbalancer play (`site.yml:119-355`).
   - Every role that has a `loadbalancer.yml` is included; a diff of the two lists is empty.
   - `nova-cell` loops over cells (`ansible/roles/nova-cell/tasks/proxy_loadbalancer.yml:5-19` →
@@ -430,8 +415,8 @@ under `-t haproxy`/`keepalived`/`loadbalancer` or no tags. The services.d includ
 
 ### 2.2 Task (`ansible/roles/haproxy-config/tasks/main.yml:2-21`), the only task
 
-**Changed since Ussuri:** the template task is `roles/haproxy-config/tasks/main.yml:2-23`, and a second task follows it
-(25-41, below).
+In Yoga the template task is `roles/haproxy-config/tasks/main.yml:2-23`, the only task of the role (there is no
+firewalld task).
 
 ```yaml
 - name: "Copying over {{ project_name }} haproxy config"
@@ -457,8 +442,6 @@ under `-t haproxy`/`keepalived`/`loadbalancer` or no tags. The services.d includ
   split) (`roles/haproxy-config/defaults/main.yml:2`); it is the only template the role ships (the Ussuri
   `haproxy_single_service_listen.cfg.j2` is gone). Operators can override per service key (`<key>.cfg`), per host or
   globally under `/etc/kolla/config/haproxy-config/` (task lines 5-10).
-- **Firewalld.** "Configuring firewall for {{ project_name }}" opens each external service port in
-  `external_api_firewalld_zone` when `enable_external_api_firewalld`, skipped for `kolla_action == "config"` (25-41).
 - **Extras and health checks.**
   - Global extras: `haproxy_frontend_http_extra: [option httplog, option forwardfor]` and
     `haproxy_frontend_tcp_extra: [option tcplog]` (`roles/haproxy-config/defaults/main.yml:5-11`).
@@ -467,23 +450,23 @@ under `-t haproxy`/`keepalived`/`loadbalancer` or no tags. The services.d includ
   `{% for host in groups[host_group] %} … server {{ host_name }} {{ host_ip }}:{{ listen_port }} …`
   with `host_name = hostvars[host].ansible_facts.hostname` and `host_ip = 'api'|kolla_address(host)`
   (`roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:96-105`).
-  - `host_group` defaults to `service.group` (129). `custom_member_list` overrides the list (80-83, 121).
-    `active_passive` marks every server but the first as `backup` (104, 114), as in memcached.
+  - `host_group` defaults to `service.group` (127). `custom_member_list` overrides the list (80-83, 119). Yoga has no
+    `active_passive` option: memcached builds its single active backend through `custom_member_list` instead.
   - New per-host weight: `haproxy_<service>_weight` in hostvars, 1-256 (99-103).
 - **Binding and TLS.**
   - External entries bind `kolla_external_vip_address`; internal entries bind `kolla_internal_vip_address` (33-48).
-  - External entries are dropped when `haproxy_enable_external_vip` is false (116).
+  - External entries are dropped when `haproxy_enable_external_vip` is false (114).
   - `tls_backend` adds `ssl verify required ca-file <haproxy_backend_cacert>` when `kolla_verify_tls_backend`, else
     `ssl verify none` (86-92).
 
 ### 2.3 Handler
 
 It has none of its own. It notifies `Restart haproxy container`, a `listen` topic of the loadbalancer role's handlers
-(`roles/loadbalancer/handlers/main.yml:24-27, :72-74, :115-116, :197-199, :249-251`). The topic is resolvable because
+(`roles/loadbalancer/handlers/main.yml:18-20, :30-32, :67-69, :146-148`). The topic is resolvable because
 the loadbalancer role is in the same play.
 
-`include_role` also *appends the included role's handlers* to the play (ansible-core 2.13.13
-`lib/ansible/playbook/role_include.py:120-125`; in 2.13 the play's handler list is extended there directly).
+`include_role` also *appends the included role's handlers* to the play (ansible-core 2.12.10
+`lib/ansible/playbook/role_include.py:120-125`; the play's handler list is extended there directly).
 They are never notified here, so this is harmless.
 
 ### 2.4 Notable
@@ -508,24 +491,24 @@ They are never notified here, so this is harmless.
 ### 3.1 Play
 
 `site.yml:425-434`: hosts `memcached` ∩ `enable_memcached_True`, `serial: kolla_serial`, role tags
-`[memcache, memcached]`. No meta dependency on `common` (no role has one in Zed). The default inventory is
+`[memcache, memcached]`. No meta dependency on `common` (no role has one in Yoga). The default inventory is
 `[memcached:children] control` (`inventory/multinode:146-147`).
 
 ### 3.2 `memcached_services` (`ansible/roles/memcached/defaults/main.yml:2-21`)
 
-In Zed: `roles/memcached/defaults/main.yml:2-22`.
+In Yoga: `roles/memcached/defaults/main.yml:2-21`.
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
-| memcached | `memcached` | memcached | `true` | not privileged; volumes are only config, localtime and timezone (45-48); a `healthcheck_listen` container healthcheck (32-43) |
+| memcached | `memcached` | memcached | `true` | not privileged; volumes are only config, localtime and timezone (51-54); a `healthcheck_listen` container healthcheck (38-49) |
 
 - **Haproxy entry.** It has a haproxy sub-entry `memcached` (tcp, port `memcached_port` 11211, `group_vars/all.yml:411`)
   with `enabled: enable_memcached and enable_haproxy_memcached` (13).
   - `enable_haproxy_memcached: "no"` by default (`group_vars/all.yml:627-630`). The comment there: clients do
     client-side hashing.
-  - **Changed since Ussuri:** its backend list uses `active_passive: true` (22): the first host is active, the others
-    are `backup` (section 2.2).
-- **Tunables.** `memcached_connection_limit: "5000"` and `memcached_max_memory: "256"` (MB) (54, 57).
+  - **Changed since Ussuri:** its backend list is a `custom_member_list` built from `haproxy_members` (21, 26): the
+    first host is active, the others are `backup` (section 2.2).
+- **Tunables.** `memcached_connection_limit: "5000"` and `memcached_max_memory: "256"` (MB) (60, 63).
 - **Container command:** `memcached -v -l <api_interface_address> -p 11211 -c 5000 -U 0 -m 256`
   (`templates/memcached.json.j2:2`), with `"config_files": []` (3).
 
@@ -591,23 +574,23 @@ None.
 - **Tag aliases differ.** `-t memcache` reconfigures the container but not its haproxy file. Only `-t memcached` does
   both. With defaults the include renders no frontend (`enable_haproxy_memcached: "no"`), so the difference is not
   visible.
-- **memcached has no `common` dependency.** No longer specific to memcached: in Zed no role has one.
+- **memcached has no `common` dependency.** No longer specific to memcached: in Yoga no role has one.
 
 ---
 
 ## 4. `chrony` role
 
-**No longer exists in Zed.** `ansible/roles/` has no `chrony` directory, `site.yml` has no chrony play (the first
+**No longer exists in Yoga.** `ansible/roles/` has no `chrony` directory, `site.yml` has no chrony play (the first
 service play is "Apply role common", `site.yml:92-103`), the `group_by` list has no `enable_chrony` entry
 (`site.yml:20-83`), `group_vars/all.yml` has no `enable_chrony` or `external_ntp_servers`, `inventory/multinode` has
-no `chrony` or `chrony-server` group, and kolla Zed has no `docker/chrony` image. Kolla-Ansible no longer deploys a
+no `chrony` or `chrony-server` group, and kolla Yoga has no `docker/chrony` image. Kolla-Ansible no longer deploys a
 time service; host time sync is only checked by `kolla-ansible prechecks`
 (`roles/prechecks/tasks/timesync_checks.yml:1-47`,
 see [Chrony](../../components/chrony.md)). The subsections below keep their headings so that links still resolve.
 
 ### 4.1 Play
 
-None in Zed (see above). Ussuri ran a chrony play on every host, computes included, before haproxy.
+None in Yoga (see above). Ussuri ran a chrony play on every host, computes included, before haproxy.
 
 ### 4.2 `chrony_services` (Ussuri; removed)
 
@@ -615,11 +598,11 @@ Gone: there is no chrony role, so no `chrony` container, privileged or not, and 
 
 ### 4.3 Task flow
 
-None in Zed. `-t chrony` selects only the `always`-tagged plays (fact gathering and host grouping).
+None in Yoga. `-t chrony` selects only the `always`-tagged plays (fact gathering and host grouping).
 
 ### 4.4 Config files (`ansible/roles/chrony/tasks/config.yml`)
 
-None: no `/etc/kolla/chrony/` files are written. No Zed task stops, removes or checks a `chrony` container or its
+None: no `/etc/kolla/chrony/` files are written. No Yoga task stops, removes or checks a `chrony` container or its
 configuration left on a host by an earlier release (no `chrony` reference in `ansible/` outside the precheck of host
 services). What such a leftover container does is NOT AVAILABLE.
 
@@ -644,7 +627,7 @@ None.
 
 ### 4.8 Operationally notable
 
-- No chrony container restarts, steps the clock or runs on computes in Zed: the Ussuri items (low data-plane risk,
+- No chrony container restarts, steps the clock or runs on computes in Yoga: the Ussuri items (low data-plane risk,
   cost per host, dependence on the haproxy group, the VIP as internal time source) do not apply.
 - NOT AVAILABLE: which time source the hosts use. The precheck only proves that a known daemon is active and that
   `timedatectl` reports a synchronised clock at precheck time; no deploy or reconfigure task checks it again.
@@ -673,7 +656,7 @@ Two plays:
 
 ### 5.2 `ovn_services` (Ussuri; now split)
 
-In Zed: `ovn_controller_services` (`roles/ovn-controller/defaults/main.yml:2-9`) and `ovn_db_services`
+In Yoga: `ovn_controller_services` (`roles/ovn-controller/defaults/main.yml:2-9`) and `ovn_db_services`
 (`roles/ovn-db/defaults/main.yml:2-23`).
 
 | key | container | group | enabled | flags / volumes |
@@ -685,7 +668,8 @@ In Zed: `ovn_controller_services` (`roles/ovn-controller/defaults/main.yml:2-9`)
 
 `ovn_remote_probe_interval: "60000"` (`ovn-controller/defaults/main.yml:37`); new: `ovn_openflow_probe_interval: "60"`
 (38), `ovn_monitor_all: "false"` (40), `ovn_db_inactivity_probe: "60000"` (`ovn-db/defaults/main.yml:76`).
-Zed has no `ovn_leader_election_pause` (it arrives in 2023.1).
+Yoga has no `ovn_leader_election_pause` (it arrives in 2023.1). Yoga image names carry the distro and install type
+(e.g. `<distro>-<install_type>-ovn-controller`, `roles/ovn-controller/defaults/main.yml:17`).
 
 ### 5.3 Task flow
 
@@ -698,9 +682,9 @@ Zed has no `ovn_leader_election_pause` (it arrives in 2023.1).
   `ovn-sb-db`) (`roles/ovn-db/tasks/deploy.yml:2-22`).
 - **deploy-containers** = check-containers only (no setup-ovs, no cluster lookup or bootstrap, no explicit flush).
 - **pull**/**stop** use the generic roles (`stop.yml` uses `ovn_controller_services` / `ovn_db_services`).
-- **precheck**: ovn-db = free-port checks for 6641/6642 only (`roles/ovn-db/tasks/precheck.yml:2-32`);
+- **precheck**: ovn-db = free-port checks for 6641/6642 only (`roles/ovn-db/tasks/precheck.yml:2-31`);
   ovn-controller = empty. There is **no `service-precheck` group validation** in either role.
-- **check** = none. **config** = config.yml.
+- **check** = an empty `check.yml` in both roles. **config** = config.yml.
 
 **`setup-ovs.yml` runs on every deploy, reconfigure and upgrade of `ovn-controller`.** **Changed since Ussuri:** it no
 longer runs `docker exec openvswitch_vswitchd ovs-vsctl …`; each task runs an Ansible module inside the
@@ -709,11 +693,11 @@ longer runs `docker exec openvswitch_vswitchd ovs-vsctl …`; each task runs an 
 
 | task (lines) | hosts | effect |
 |---|---|---|
-| Create br-int bridge (2-11) | ovn-controller | `openvswitch_bridge` `br-int`, `fail_mode: secure` |
-| Configure OVN in OVSDB (13-40), one loop item per key of `Open_vSwitch . external_ids` | ovn-controller | `ovn-encap-ip=<tunnel_interface_address>`, `ovn-encap-type=geneve`, `ovn-remote=<ovn_sb_connection>`, `ovn-remote-probe-interval`, `ovn-openflow-probe-interval`, `ovn-monitor-all` (31-36) |
-| — `ovn-bridge-mappings` (37) | set on `ovn-controller-network`, or everywhere if `computes_need_external_bridge` (`group_vars/all.yml:1036`); **removed** elsewhere | `physnet1:<br>,…` from `neutron_bridge_name` (15) |
-| — `ovn-chassis-mac-mappings` (38) | set on `ovn-controller-compute`, removed elsewhere | `physnetN:<random_mac seeded by host+bridge>` (16) |
-| — `ovn-cms-options` (39) | set on `ovn-controller-network`, **removed** elsewhere | `enable-chassis-as-gw` (17); Zed has no `neutron_ovn_availability_zones`. This **overwrites** the whole value. |
+| Create br-int bridge (2-10) | ovn-controller | `openvswitch_bridge` `br-int`, `fail_mode: secure` |
+| Configure OVN in OVSDB (12-38), one loop item per key of `Open_vSwitch . external_ids` | ovn-controller | `ovn-encap-ip=<tunnel_interface_address>`, `ovn-encap-type=geneve`, `ovn-remote=<ovn_sb_connection>`, `ovn-remote-probe-interval`, `ovn-openflow-probe-interval`, `ovn-monitor-all` (29-34) |
+| — `ovn-bridge-mappings` (35) | set on `ovn-controller-network`, or everywhere if `computes_need_external_bridge` (`group_vars/all.yml:1036`); **removed** elsewhere | `physnet1:<br>,…` from `neutron_bridge_name` (14) |
+| — `ovn-chassis-mac-mappings` (36) | set on `ovn-controller-compute`, removed elsewhere | `physnetN:<random_mac seeded by host+bridge>` (15) |
+| — `ovn-cms-options` (37) | set on `ovn-controller-network`, **removed** elsewhere | `enable-chassis-as-gw` (16); Yoga has no `neutron_ovn_availability_zones`. This **overwrites** the whole value. |
 
 ### 5.4 Config files
 
@@ -777,11 +761,11 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
   (`roles/common/defaults/main.yml:107-113`), and an OVSDB on the host's `/run/openvswitch`. `ovn_controller` itself
   connects to the local OVSDB on TCP 6640 (`ansible/roles/openvswitch/templates/start-ovsdb-server.j2:11`).
 - **neutron.** `ml2_conf.ini.j2:39-40` and `neutron_ovn_metadata_agent.ini.j2:17-18` use `ovn_nb_connection` and
-  `ovn_sb_connection` (Zed has no `neutron-ovn-agent` and no `ovn_agent.ini`).
+  `ovn_sb_connection` (Yoga has no `neutron-ovn-agent` and no `ovn_agent.ini`).
   - Adding or removing a DB host therefore also needs a neutron reconfigure, and it changes the ovn-northd command
     line (restart on all northd hosts) and `ovn-remote` on every chassis.
-- **Shared variables.** `neutron_bridge_name` (`group_vars/all.yml:1027`), `tunnel_interface_address` (275),
-  `computes_need_external_bridge` (998).
+- **Shared variables.** `neutron_bridge_name` (`group_vars/all.yml:1027`), `tunnel_interface_address` (277),
+  `computes_need_external_bridge` (1036).
 
 ### 5.8 Operationally notable
 
@@ -821,11 +805,11 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
   - `ovn-cms-options` is *overwritten* on network nodes with `enable-chassis-as-gw` and *removed* on every other
     ovn-controller host, on every run (`roles/ovn-controller/tasks/setup-ovs.yml:16, :37`).
   - Any manual `ovn-cms-options` value, such as availability-zone hints, is overwritten or removed on every
-    deploy/reconfigure (the code above); Zed offers no variable for zones (`neutron_ovn_availability_zones` arrives in
+    deploy/reconfigure (the code above); Yoga offers no variable for zones (`neutron_ovn_availability_zones` arrives in
     2023.1). The impact of losing a
     manual value is NOT AVAILABLE.
   - **Changed since Ussuri:** bridge mappings are now removed (`state: absent`) on hosts that are neither network nodes
-    nor covered by `computes_need_external_bridge` (37).
+    nor covered by `computes_need_external_bridge` (35).
 - **(F) Security.** NB and SB clients connect over plain TCP (`ovn_nb_connection`/`ovn_sb_connection` use `tcp:`,
   `group_vars/all.yml:460-461`), and the DB listener is `ptcp:<port>:0.0.0.0` (`bootstrap-db.yml:12, :25`).
 - **(G) OVN + DPDK cannot work in this release (inference from code):**
@@ -875,9 +859,11 @@ role tag `ovs-dpdk`.
 - **precheck** = service-precheck (`roles/ovs-dpdk/tasks/precheck.yml:2-6`).
 - **check** = empty.
 - **config (genconfig)** = **config.yml**. This *includes host-mutating NIC binding* (see below).
-- **pull.** **The Ussuri BUG is fixed in Zed.** `roles/ovs-dpdk/vars/main.yml:4` sets `kolla_role_name: "ovsdpdk"`,
-  and `service-images-pull` looks up `(kolla_role_name | default(project_name)) + '_services'`, i.e. `ovsdpdk_services`
-  (`ansible/roles/service-images-pull/tasks/main.yml:2,14`).
+- **pull.** **The Ussuri BUG still holds in Yoga.** `roles/ovs-dpdk/vars/main.yml:2` sets only `project_name: "ovs"`
+  (no `kolla_role_name`), and `service-images-pull` looks up `(kolla_role_name | default(project_name)) + '_services'`
+  (`ansible/roles/service-images-pull/tasks/main.yml:2,14`), i.e. `ovs_services`, which no role or group_vars file
+  defines; the role's dict is `ovsdpdk_services` (`roles/ovs-dpdk/defaults/main.yml:6`). So `kolla-ansible pull` fails
+  on the ovs-dpdk hosts when `enable_ovs_dpdk` is set [CODE]. The `kolla_role_name: "ovsdpdk"` fix is in Zed.
 - **stop** = service-stop with `ovsdpdk_services` (works).
 
 `config.yml` key tasks (all of them run on deploy, reconfigure, upgrade **and genconfig**):
@@ -910,7 +896,7 @@ role tag `ovs-dpdk`.
 1. `Restart ovsdpdk-db container` (2-22). It **notifies 6 handlers** (16-22): wait db, bridges indexed, **Restart
    vswitchd**, bridges named, `wait for dpdk tunnel ip`, `OVS-DPDK gather facts`.
    - **Likely BUG (new in this reading).** The notify name `wait for dpdk tunnel ip` (21) does not match the handler
-     `Wait for dpdk tunnel ip` (88): ansible-core 2.13 compares handler names exactly
+     `Wait for dpdk tunnel ip` (88): ansible-core 2.12 compares handler names exactly
      (`lib/ansible/plugins/strategy/__init__.py:519-526`), and a notify that matches no handler and no `listen` topic
      raises "The requested handler … was not found" while `ERROR_ON_MISSING_HANDLER` is true, its default
      (`strategy/__init__.py:661-667`; `lib/ansible/config/base.yml:1295-1302`; kolla-ansible ships no `ansible.cfg`
@@ -924,7 +910,7 @@ role tag `ovs-dpdk`.
    `defaults/main.yml:54`).
 6. **`Wait for dpdk tunnel ip`** (88-92). `wait_for: host: <dpdk_tunnel_interface_address> timeout: 300 sleep: 5`, with
    **no port and no path**.
-   - `wait_for` then just does `time.sleep(timeout)` (ansible-core 2.13.13
+   - `wait_for` then just does `time.sleep(timeout)` (ansible-core 2.12.10
      `lib/ansible/modules/wait_for.py:531-532`).
    - So, if it runs, **every DB restart costs a fixed 300 s sleep** per batch. Because of the name mismatch above, no
      notify in the tree reaches it.
@@ -979,11 +965,11 @@ The loop is `with_dict: project_services | select_services_enabled_and_mapped_to
 
 ### 7.3 Notable
 
-- **For the loadbalancer role, the loop includes `keepalived`** (and `proxysql` when enabled).
+- **For the loadbalancer role, the loop includes `keepalived`**.
   - A CA bundle change (e.g. a root CA rotation with `kolla_copy_ca_into_containers: yes`) therefore notifies
     `Restart keepalived container` together with `Restart haproxy container`: the staged sequence of 1.5 with
-    keepalived, i.e. backups first, then haproxy, proxysql and keepalived stopped on the VIP holder
-    (`roles/loadbalancer/handlers/main.yml:42-55, :160-181, :216-228, :290-311`).
+    keepalived, i.e. backups first, then haproxy and keepalived stopped on the VIP holder
+    (`roles/loadbalancer/handlers/main.yml:34-47, :78-99, :102-126, :157-177`).
   - Whether that moves or flaps the VIP is NOT AVAILABLE. `keepalived.json.j2` does not reference the CA files.
   - The kolla image does install them: keepalived starts through `kolla_start`, which runs `kolla_copy_cacerts` at every
     start. That script deletes the old `kolla-customca-*` entries and installs every file of
@@ -1008,7 +994,7 @@ The loop is `with_dict: project_services | select_services_enabled_and_mapped_to
 
 ### 8.2 Flow (`ansible/roles/certificates/tasks/main.yml:2-6`)
 
-In Zed `roles/certificates/tasks/main.yml:2-8`: `generate-root.yml` → `generate.yml` → `generate-backend.yml`
+In Yoga `roles/certificates/tasks/main.yml:2-8`: `generate-root.yml` → `generate.yml` → `generate-backend.yml`
 (when `kolla_enable_tls_backend` or `rabbitmq_enable_tls`) → `generate-libvirt.yml` (when
 `certificates_generate_libvirt`).
 - **Root CA** (`generate-root.yml`).
@@ -1020,7 +1006,7 @@ In Zed `roles/certificates/tasks/main.yml:2-8`: `generate-root.yml` → `generat
     extensions of the generated config.
   - They are assembled into `kolla_external_fqdn_cert` and `kolla_internal_fqdn_cert` (14-70, 83-141).
   - The internal cert is a copy of the external one when both TLS flags are on and the VIPs are the same (72-81).
-  - SAN: **changed in Zed**, the VIP address as `IP.1`, plus the FQDN as `DNS.1` when it differs from the VIP
+  - SAN: **changed since Ussuri**, the VIP address as `IP.1`, plus the FQDN as `DNS.1` when it differs from the VIP
     (`templates/openssl-kolla.cnf.j2:15-19`, same in `openssl-kolla-internal.cnf.j2`).
 - **Backend cert** (`generate-backend.yml`).
   - One shared cert (**500 days**) whose SANs are the API IPs of **all `tls-backend` hosts**
@@ -1052,16 +1038,16 @@ In Zed `roles/certificates/tasks/main.yml:2-8`: `generate-root.yml` → `generat
 | Component | Restarted when | Hosts at once (default) | Blast radius |
 |---|---|---|---|
 | haproxy | any `services.d`/haproxy.cfg/run.sh/pem/CA/config.json change, image change, any keepalived restart | all backups, then the VIP holder (all hosts at once if none holds the VIP) | all APIs plus MariaDB and other VIP traffic on the VIP holder while it restarts; VIP failover: NOT AVAILABLE |
-| keepalived | keepalived.conf (inventory order!), config.json, checks, CA copy, image change | all backups, then the VIP holder (stopped last) | VIP move or outage: NOT AVAILABLE |
+| keepalived | keepalived.conf (inventory order!), config.json, CA copy, image change | all backups, then the VIP holder (stopped last) | VIP move or outage: NOT AVAILABLE |
 | memcached | config.json (IP, port, memory, limit), image | all memcached hosts | whether all caches are emptied and Horizon users logged out: NOT AVAILABLE |
-| chrony | no chrony role in Zed | n/a | n/a |
+| chrony | no chrony role in Yoga | n/a | n/a |
 | ovn-nb/sb-db | config.json (IPs, bootstrap args), image | all DB hosts | NB/SB API down; quorum re-election: NOT AVAILABLE |
 | ovn-northd | NB/SB host list, image | all northd hosts | logical-flow processing pause: NOT AVAILABLE |
 | ovn-controller | image, drift | **all computes and network nodes** | data-plane blip per chassis: NOT AVAILABLE |
 | ovsdpdk-db → vswitchd | image, drift (db restart always notifies the vswitchd restart) | **all DPDK hosts** | VM data-plane outage: NOT AVAILABLE; the 300 s sleep handler is not reached (6.5) |
 
 Things that run on **every** reconfigure, regardless of changes:
-- loadbalancer config-host (sysctl/modprobe) and the template set, plus 44 service includes (`-t haproxy` or no tags).
+- loadbalancer config-host (sysctl/modprobe) and the template set, plus 46 service includes (`-t haproxy` or no tags).
 - OVN setup-ovs (10 `kolla_toolbox` module calls per chassis), the OVN DB cluster lookup and the leader
   `set-connection`.
 - ovs-dpdk `install` + `bind_nics` (per DPDK host, **also on genconfig**).

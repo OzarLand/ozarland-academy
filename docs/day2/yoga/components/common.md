@@ -7,7 +7,7 @@ tags: [fluentd, cron, kolla-toolbox, tags, loop-notify, kolla-set-configs, risk,
 # Common: fluentd, cron, kolla_toolbox
 
 This page is the starting point for the `common` role: the containers `fluentd`, `kolla_toolbox` and `cron`, on the
-compute, control, monitoring, network and storage nodes of the example inventory. In Zed the role is no meta
+compute, control, monitoring, network and storage nodes of the example inventory. In Yoga the role is no meta
 dependency of any other role (no `roles/*/meta` directory): it runs only in its own play, "Apply role common", on the
 groups `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`, with the play tag `common` (`site.yml:92-103`). `-t common`
 therefore runs it, and a service tag such as `-t nova` does not [CODE]. The lists below say where the study covers how
@@ -29,7 +29,7 @@ service card follows them.
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `common`; why
   the
   tag now reaches the included tasks: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)
-- **Risks:** [R2](../risk/risk-register.md#r2); [R25](../risk/risk-register.md#r25) does not apply to Zed (the
+- **Risks:** [R2](../risk/risk-register.md#r2); [R25](../risk/risk-register.md#r25) does not apply to Yoga (the
   risk register keeps the entry and says why)
 
 ### Dependencies
@@ -67,19 +67,19 @@ service card follows them.
 
 ### Known limits and open points
 
-- [F2](../reference/findings.md#f2), "`-t common` is a no-op": does not hold in Zed. The tag `common` is on the play
+- [F2](../reference/findings.md#f2), "`-t common` is a no-op": does not hold in Yoga. The tag `common` is on the play
   (`site.yml:100-101`), and the tasks of the dynamic include in `roles/common/tasks/main.yml:2` inherit it through their
-  parent block (ansible-core 2.13.13 `lib/ansible/plugins/strategy/__init__.py:917-918`,
+  parent block (ansible-core 2.12.10 `lib/ansible/plugins/strategy/__init__.py:917-918`,
   `lib/ansible/playbook/block.py:348-356`) [CODE] ([Apply `common` changes
   §2](../operations/apply-common-changes.md#2-the-tag-does-nothing)). The reverse surprise is new: a tagged service run
   no longer applies pending `common` changes, which wait for an untagged run or `-t common`.
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": still holds. `Check common containers` loops over
   `common_services` with `notify: "Restart {{ item.key }} container"` (`roles/common/tasks/check-containers.yml:2-17`),
-  and ansible-core 2.13.13 notifies every handler of a changed looped result
+  and ansible-core 2.12.10 notifies every handler of a changed looped result
   (`lib/ansible/plugins/strategy/__init__.py:625-642`): a change for one container restarts all three on that host
   [CODE].
 - [Q10](../troubleshooting/open-questions.md#q10) compares Ansible 2.8.20 and 2.9.27 and does not cover
-  ansible-core 2.13.13; for Zed, F1 and F2 are settled by the code cited in the two items above.
+  ansible-core 2.12.10; for Yoga, F1 and F2 are settled by the code cited in the two items above.
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": for `common`, the
   `enable_*` flags of the OpenStack services (`fluentd_input_openstack_services`,
   `roles/common/defaults/main.yml:139-205`)
@@ -122,11 +122,11 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 - [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md) — the commands that
   push `common` changes, what restarts and how to verify
-- [Chrony](chrony.md) — `-t chrony`, the Ussuri way to push `common` changes; no chrony role or play in Zed
+- [Chrony](chrony.md) — `-t chrony`, the Ussuri way to push `common` changes; no chrony role or play in Yoga
 - [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) — the tag semantics that make
-  `-t common` work in Zed
+  `-t common` work in Yoga
 - [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard) —
-  the `common_run` guard (gone in Zed) and the global `fluentd` and `cron` configs
+  the `common_run` guard (gone in Yoga) and the global `fluentd` and `cron` configs
 - [Why a small change creates a large workload](../risk/small-change-large-workload.md) — `enable_<new service>: yes`
   changes fluentd/logrotate on every host
 - [Components](index.md) — the other component pages

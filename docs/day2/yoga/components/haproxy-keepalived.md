@@ -1,7 +1,7 @@
 ---
 title: HAProxy + Keepalived
-description: "Where the study covers HAProxy, keepalived and ProxySQL (role loadbalancer): what the tags run, the restart risk, the VIP unknowns and known bugs."
-tags: [haproxy, keepalived, loadbalancer, proxysql, tags, handlers, serial, inventory, risk, dependencies, bugs, unknowns]
+description: "Where the study covers HAProxy and keepalived (role loadbalancer): what the tags run, the restart risk, the VIP unknowns and known bugs."
+tags: [haproxy, keepalived, loadbalancer, tags, handlers, serial, inventory, risk, dependencies, bugs, unknowns]
 ---
 
 # HAProxy + Keepalived
@@ -9,13 +9,13 @@ tags: [haproxy, keepalived, loadbalancer, proxysql, tags, handlers, serial, inve
 This page is the starting point for HAProxy and keepalived. **Changed since Ussuri:** the Ussuri `haproxy` role is the
 `loadbalancer` role, applied by the "Apply role loadbalancer" play to the `loadbalancer` group (the network nodes of
 the example inventory, `inventory/multinode:92-93`) with play tags `haproxy`, `keepalived` and `loadbalancer`
-(`site.yml:105-114`). It runs the containers `haproxy`, `keepalived` (`enable_keepalived`, default: follows
-`enable_haproxy`) and `proxysql` (`enable_proxysql`, default `no`) (`roles/loadbalancer/defaults/main.yml:2-24`,
-`group_vars/all.yml:622-624, :742`). The same play holds the 44 per-service `include_role … tasks_from: loadbalancer`
-tasks, run only for `deploy`, `reconfigure`, `upgrade` and `config` (`site.yml:116-358`); each of them also carries its
-service tag. A service's `loadbalancer.yml` imports `loadbalancer-config`, which renders the HAProxy frontend through
-`haproxy-config` and, with `enable_proxysql`, the ProxySQL users and rules through `proxysql-config`
-(`roles/loadbalancer-config/tasks/main.yml:2-8`). The `hacluster` role is a separate play (`site.yml:768`) and is not
+(`site.yml:105-114`); the role itself runs only when `enable_loadbalancer` is true (`site.yml:115-116`). It runs the
+containers `haproxy` and `keepalived` (`enable_keepalived`, default: follows `enable_haproxy`)
+(`roles/loadbalancer/defaults/main.yml:2-19`, `group_vars/all.yml:615-617`); Yoga has no ProxySQL. The same play holds
+the 46 per-service `include_role … tasks_from: loadbalancer` tasks, run only with `enable_haproxy` and for `deploy`,
+`reconfigure`, `upgrade` and `config` (`site.yml:117-358`); each of them also carries its service tag. A service's
+`loadbalancer.yml` imports `haproxy-config` directly, which renders the HAProxy frontend
+(`roles/placement/tasks/loadbalancer.yml:2-7`). The `hacluster` role is a separate play (`site.yml:768`) and is not
 covered here. The lists below say where the study
 covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open;
 the service card follows them.
@@ -48,7 +48,7 @@ the service card follows them.
 ### Evidence
 
 - **Fact sheet:** [fact sheet A §1](../reference/factsheets/a-infra-lb-ovn.md#1-haproxy-role-haproxy--keepalived)
-  (the `loadbalancer` role in Zed); `haproxy-config`: [fact sheet A
+  (the `loadbalancer` role in Yoga); `haproxy-config`: [fact sheet A
   §2](../reference/factsheets/a-infra-lb-ovn.md#2-haproxy-config-role)
 - **Image side:** [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) (rows `haproxy`,
   `keepalived`)
@@ -65,9 +65,10 @@ the service card follows them.
   prefer a window. Prerequisites: facts of every backend host; certificates if TLS is on.
 - [R8](../risk/risk-register.md#r8), still applies with a staged restart: the handlers find the host that holds
   `kolla_internal_vip_address`, stop and start `haproxy` on every backup host at once and wait for
-  `haproxy_monitor_port`, then stop and start it on the VIP holder (`roles/loadbalancer/handlers/main.yml:9-34, :54-118,
-  :179-253`) [CODE]. A `keepalived` change also stops and starts `haproxy` (and `proxysql`) on each host, backups first,
-  and stops the master's keepalived last, so the VIP moves (`:42-58, :160-183, :216-228, :290-306`) [CODE]. Precautions:
+  `haproxy_monitor_port`, then restart it on the VIP holder (`roles/loadbalancer/handlers/main.yml:9-33, :49-77,
+  :128-156`) [CODE]. A `keepalived` change also stops and starts `haproxy` on each host, backups first; on the VIP
+  holder it stops `haproxy`, then `keepalived`, so the VIP moves, and starts them again
+  (`:34-48, :78-127, :157-182`) [CODE]. Precautions:
   `ANSIBLE_SERIAL=1` for haproxy changes; `--skip-tags haproxy` when you don't intend to change frontends.
 - [R22](../risk/risk-register.md#r22), inventory reordering (loadbalancer, mariadb, glance, nova-conductor, keystone
   groups): keepalived priorities change (priority = position in `loadbalancer` + 1,
@@ -80,11 +81,11 @@ the service card follows them.
 
 ### Known limits and open points
 
-- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against Zed:
+- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against Yoga:
   restart instead of reload still holds (the image's `kolla_ensure_haproxy_latest_config` is never called, [Kolla images
   §5](../concepts/kolla-images.md#5-per-image-start-behaviour)); stale `services.d` files are still never removed
-  (`haproxy-config` only templates, `roles/haproxy-config/tasks/main.yml:2-23`; the only removal is `mariadb.cfg` when
-  ProxySQL is enabled, `roles/loadbalancer/tasks/config.yml:60`); keepalived priority still comes from inventory order;
+  (`haproxy-config` only templates, `roles/haproxy-config/tasks/main.yml:2-23`; the loadbalancer role removes no
+  `services.d` file, `roles/loadbalancer/tasks/config.yml:2-150`); keepalived priority still comes from inventory order;
   the Ussuri upgrade bug is gone: `roles/loadbalancer/tasks/upgrade.yml:2` imports `deploy.yml`, with no "Stopping all
   slave keepalived" task. Status: [CODE].
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), second row `site.yml`: the placement
@@ -95,15 +96,15 @@ the service card follows them.
   "HAProxy restart": the sources do not establish whether keepalived drops or moves the VIP, and for how long; whether
   the node goes to FAULT; whether established connections are cut; whether nova and neutron get DB errors and instance
   metadata requests fail meanwhile; how HAProxy treats backends that are not up yet on a first deploy. The Ussuri
-  haproxy upgrade bugs no longer exist in Zed (above).
+  haproxy upgrade bugs no longer exist in Yoga (above).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
-  holds as written in Zed; containers stop through the Docker API with `docker_graceful_timeout` (60 s)
+  holds as written in Yoga; containers stop through the Docker API with `docker_graceful_timeout` (60 s)
   ([R24](../risk/risk-register.md#r24))
   [CODE]. Still [NOT AVAILABLE]: whether services started by a shell wrapper that does not `exec` them (e.g.
   `neutron-l3-agent`, `haproxy`: `haproxy_run.sh` ends in `xargs /usr/sbin/haproxy`,
   `roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:7-9`) receive SIGTERM at all.
 - [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally
-  notable behaviour", items (A) to (I), read against Zed: any change means a full restart of haproxy, never a
+  notable behaviour", items (A) to (I), read against Yoga: any change means a full restart of haproxy, never a
   reload, now staged backups first and VIP holder last (R8 above); whether a haproxy restart causes VIP failover or a
   VIP outage is [NOT AVAILABLE]; keepalived priority depends on inventory order; stale frontends are never removed;
   `-t haproxy` no longer runs `common` (`common` is its own play, `site.yml:92-103`); the upgrade "Stopping all slave
@@ -117,8 +118,7 @@ the service card follows them.
   stale files are not removed; the file of a service whose `enabled` is false is left as it was; file name; facts are
   required; precedence.
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 15: the VIP follows the HAProxy stats
-  socket, and the ProxySQL admin socket when ProxySQL is enabled (one `check_alive_<service>.sh` per enabled service,
-  `roles/loadbalancer/tasks/config.yml:74-105`) [CODE]; whether an HAProxy restart puts the node in FAULT, and for how
+  socket only (kolla `docker/keepalived/check_alive.sh:6`) [CODE]; whether an HAProxy restart puts the node in FAULT, and for how
   long, is
   [NOT AVAILABLE: keepalived semantics].
 
@@ -154,7 +154,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 - [Component dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses) — every
   internal, admin and public endpoint and the DB address resolve to the VIPs
 - [MariaDB/Galera](mariadb.md) — HAProxy sends DB traffic to one active backend
-- [Chrony](chrony.md) — in Ussuri `chrony-server` was the haproxy group and the VIP the internal time source; Zed
+- [Chrony](chrony.md) — in Ussuri `chrony-server` was the haproxy group and the VIP the internal time source; Yoga
   has no chrony role
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — the eight checks before every production run
 - [Components](index.md) — the other component pages

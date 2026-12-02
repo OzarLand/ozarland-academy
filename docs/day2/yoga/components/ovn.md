@@ -46,9 +46,9 @@ study says about running it is in the rows linked under [Impact and risk](#impac
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `ovn`: safe
   on its own "check manual `ovn-cms-options` first"; prerequisite: Open vSwitch.
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (E): any manual
-  `ovn-cms-options` value is overwritten or removed on every deploy/reconfigure of `ovn-controller`. In Zed the value
+  `ovn-cms-options` value is overwritten or removed on every deploy/reconfigure of `ovn-controller`. In Yoga the value
   is `enable-chassis-as-gw` on `ovn-controller-network` hosts; elsewhere the key is removed
-  (`roles/ovn-controller/tasks/setup-ovs.yml:16, :37`) [CODE]. Zed has no `neutron_ovn_availability_zones` (it
+  (`roles/ovn-controller/tasks/setup-ovs.yml:16, :37`) [CODE]. Yoga has no `neutron_ovn_availability_zones` (it
   arrives in 2023.1), so a manual `availability-zones=` hint in `ovn-cms-options` is lost on gateway and other
   hosts alike. The impact of losing a manual value is [NOT AVAILABLE].
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (A): any change to
@@ -84,7 +84,7 @@ study says about running it is in the rows linked under [Impact and risk](#impac
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: agent, OVS and OVN images have no
   one-shot branch (no `KOLLA_BOOTSTRAP`/`KOLLA_UPGRADE` in kolla `docker/ovn/*`).
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), "Operationally notable",
-  items (A) to (H), read against Zed: the whole DB cluster restarts at once (above); a new cluster is seeded from the
+  items (A) to (H), read against Yoga: the whole DB cluster restarts at once (above); a new cluster is seeded from the
   first `ovn-nb-db`/`ovn-sb-db` host, while a member re-created on an existing cluster joins the current leader
   (`roles/ovn-db/tasks/bootstrap-initial.yml:5-13, :59-67`) [CODE]; ovn-controller restarts; the chassis settings are
   re-applied on every ovn-controller host on each run, through the `openvswitch_bridge`/`openvswitch_db` modules in
