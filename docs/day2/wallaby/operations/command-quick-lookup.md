@@ -8,8 +8,8 @@ impact: [restarts-on-drift, writes-config, pulls-images]
 # Command quick lookup by tag
 
 One row per command: the hosts it touches with the default inventory, the containers that can restart, the one-shot
-containers it runs and what drives its duration. Twelve rows are `-t <tag> reconfigure`; the last four are `reconfigure`
-without a tag, `deploy-containers`, `genconfig` and `pull`.
+containers it runs and what drives its duration. Twelve rows are `-t <tag> reconfigure`, one is the `chrony-cleanup` command new in Wallaby; the last four are
+`reconfigure` without a tag, `deploy-containers`, `genconfig` and `pull`.
 
 The table follows the [conventions of the command sections](index.md#conventions-used-by-the-command-sections), which
 also say what the examples assume: "Can restart" is the **Restarts** convention, containers that can restart, only if
@@ -26,7 +26,8 @@ also say what the examples assume: "Can restart" is the **Restarts** convention,
 | `-t neutron reconfigure` | haproxy, control, network, **all computes** | server, all agents, haproxy | 1 (`bootstrap_neutron` db sync, on every deploy and reconfigure in Wallaby) | number of computes |
 | `-t openvswitch reconfigure` | network, **all computes** | openvswitch_db/vswitchd | – | number of computes |
 | `-t haproxy reconfigure` | haproxy | haproxy, keepalived | – | small |
-| `-t chrony reconfigure` | **all hosts** | chrony only (no `common` in Wallaby) | – | number of hosts |
+| `-t chrony reconfigure` | **none by default**: the play targets `&enable_chrony_True`, and `enable_chrony` is `no` in Wallaby (`site.yml:106-116`, `group_vars/all.yml:611`); with `enable_chrony: yes`, all hosts | chrony only (no `common` in Wallaby) | – | number of hosts |
+| `chrony-cleanup` (new in Wallaby) | `chrony-server` and `chrony` groups (all hosts of the example inventory), when `enable_chrony` is off | stops and removes `chrony`, deletes `/etc/kolla/chrony` (`ansible/chrony-cleanup.yml:1-13`, `roles/chrony/tasks/cleanup.yml:1-11`); install a host NTP daemon first ([F20](../reference/findings.md#f20)) | – | number of hosts |
 | `-t common reconfigure` | **all hosts** (`cron`, `fluentd`, `kolla-logs`, `kolla-toolbox` groups) | fluentd, cron, kolla_toolbox | – | number of hosts |
 | `-t mariadb reconfigure` | haproxy, mariadb | mariadb (4 waves), clustercheck, haproxy | – | Galera sync |
 | `-t rabbitmq reconfigure` | haproxy, rabbitmq (+outward) | rabbitmq one by one, haproxy | – | broker start |

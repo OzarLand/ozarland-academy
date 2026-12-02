@@ -145,8 +145,8 @@ For an API service such as keystone, glance, cinder, heat or placement:
   ([R24](../risk/risk-register.md#r24)). Of the tags in Tags §3.1, the ones that can restart those containers are
   `nova`, `nova-cell`, `neutron`, `openvswitch`, `ovn`, `iscsi` and `baremetal` (run by `bootstrap-servers`, not
   `reconfigure`; Docker restart, [R14](../risk/risk-register.md#r14)) [CODE]; what those restarts do to running VMs is
-  [NOT AVAILABLE]. Running on computes is not the test: `chrony` runs on every compute but restarts none of those
-  containers.
+  [NOT AVAILABLE]. Running on computes is not the test: `chrony` (when `enable_chrony` is set; off by default in Wallaby) runs on
+  every compute but restarts none of those containers.
 - **Risks:** [R8](../risk/risk-register.md#r8) (HAProxy restart), [R19](../risk/risk-register.md#r19) (Keystone),
   [R20](../risk/risk-register.md#r20) (glance file backend), [R23](../risk/risk-register.md#r23) (`--limit` on a large
   inventory), [R24](../risk/risk-register.md#r24) (10 s SIGKILL).

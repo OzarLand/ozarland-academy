@@ -29,7 +29,7 @@ Real `kolla-ansible` (Wallaby) invocations with what they select, their scope an
 >   large workload: [Why a small change creates a large workload](../risk/small-change-large-workload.md).
 > - **Leave HAProxy alone:** `--skip-tags haproxy` ([Reconfigure a single service
 >   §1.2](reconfigure-a-service.md#12-avoid-touching-haproxy-during-a-service-run)). **Push `common` changes:**
->   `-t chrony`, because `-t common` is a no-op ([Apply `common` changes (fluentd, cron, kolla_toolbox)
+>   `-t common` (in Wallaby `common` is its own play; the Ussuri `-t chrony` workaround no longer applies) ([Apply `common` changes (fluentd, cron, kolla_toolbox)
 >   §1.1](apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox)).
 > - **Add a compute:** `bootstrap-servers`, `pull` and `deploy`, each with `--limit` ([Add a compute node
 >   §1.1](add-a-compute-node.md#11-add-a-compute-node)). **Per-tag quick lookup** of hosts touched, possible restarts
@@ -48,7 +48,7 @@ the page cites, in its text or in its "Related" list.
 | [Reconfigure a single service](reconfigure-a-service.md) | `kolla-ansible -i multinode -t keystone reconfigure`<br>`kolla-ansible -i multinode -t nova --skip-tags haproxy reconfigure` | `restarts-on-drift` | [R8](../risk/risk-register.md#r8), [R19](../risk/risk-register.md#r19), [R20](../risk/risk-register.md#r20), [R23](../risk/risk-register.md#r23), [R24](../risk/risk-register.md#r24) |
 | [Reconfigure Nova](reconfigure-nova.md) | `kolla-ansible -i multinode -t nova reconfigure`<br>`kolla-ansible -i multinode -t nova-api reconfigure`<br>`kolla-ansible -i multinode -t nova-cell reconfigure` | `restarts-on-drift` | [R1](../risk/risk-register.md#r1), [R2](../risk/risk-register.md#r2), [R3](../risk/risk-register.md#r3), [R24](../risk/risk-register.md#r24) |
 | [Reconfigure Neutron](reconfigure-neutron.md) | `kolla-ansible -i multinode -t neutron reconfigure`<br>`kolla-ansible -i multinode -t neutron reconfigure --limit network01`<br>`kolla-ansible -i multinode -t openvswitch reconfigure --limit compute042` | `restarts-on-drift`, `critical` | [R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7) |
-| [Apply `common` changes (fluentd, cron, kolla_toolbox)](apply-common-changes.md) | `kolla-ansible -i multinode -t chrony reconfigure`<br>`kolla-ansible -i multinode -t chrony reconfigure --limit 'compute[0:49]'` | `restarts-on-drift` | [R2](../risk/risk-register.md#r2), [R25](../risk/risk-register.md#r25) |
+| [Apply `common` changes (fluentd, cron, kolla_toolbox)](apply-common-changes.md) | `kolla-ansible -i multinode -t common reconfigure`<br>`kolla-ansible -i multinode -t common reconfigure --limit 'compute[0:49]'` | `restarts-on-drift` | [R2](../risk/risk-register.md#r2), [R25](../risk/risk-register.md#r25) |
 | [Write config first, apply in controlled batches](controlled-batches.md) | `kolla-ansible -i multinode -t nova-cell genconfig`<br>`kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[0:9]'`<br>`kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19]'`<br>`ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure` | `writes-config`, `restarts-on-drift` | [R1](../risk/risk-register.md#r1) |
 | [Update container images](update-container-images.md) | `kolla-ansible -i multinode pull`<br>`kolla-ansible -i multinode -t nova pull --limit compute`<br>`kolla-ansible -i multinode upgrade`<br>`ANSIBLE_SERIAL=20 kolla-ansible -i multinode -t nova upgrade` | `pulls-images`, `recreates-containers`, `critical` | [R7](../risk/risk-register.md#r7), [R11](../risk/risk-register.md#r11), [R12](../risk/risk-register.md#r12), [R13](../risk/risk-register.md#r13) |
 | [Add a compute node](add-a-compute-node.md) | `kolla-ansible -i multinode bootstrap-servers --limit compute501`<br>`kolla-ansible -i multinode pull --limit compute501`<br>`kolla-ansible -i multinode deploy --limit compute501` | – | [R14](../risk/risk-register.md#r14), [R23](../risk/risk-register.md#r23) |
@@ -71,7 +71,7 @@ The examples assume:
 
 - the inventory is `/etc/kolla/multinode` (adapt `-i`);
 - `globals.yml` and `passwords.yml` are in `/etc/kolla`;
-- Ansible is 2.9.
+- Ansible is ansible-base 2.10 (this study reads 2.10.17).
 
 Conventions:
 
