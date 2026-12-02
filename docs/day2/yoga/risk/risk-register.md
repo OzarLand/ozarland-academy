@@ -282,7 +282,7 @@ role, and its handlers restart the backups before the node that holds the VIP.
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | Check `wsrep_cluster_size` and `Synced` on all nodes before; take a backup (`mariadb_backup`); watch each wave, and stop the run yourself if a node fails |
-| **Evidence** | `roles/mariadb/handlers/main.yml:51-78`, `roles/mariadb/tasks/restart_services.yml:2-46`, `roles/mariadb/defaults/main.yml:58`, `group_vars/all.yml:402`; ansible-core 2.12.10 `lib/ansible/plugins/strategy/__init__.py:1025-1028,1051-1075` (one included file per loop item, run in turn; a failed host does not stop the next wave); [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
+| **Evidence** | `roles/mariadb/handlers/main.yml:51-78`, `roles/mariadb/tasks/restart_services.yml:2-46`, `roles/mariadb/defaults/main.yml:58`, `group_vars/all.yml:402`; ansible-core 2.12.10 `lib/ansible/plugins/strategy/__init__.py:1025-1028,1051-1075` (one included file per loop item, run in turn; a failed host does not stop the next wave); [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-41), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
 
 <a id="r10"></a>
 
@@ -520,7 +520,7 @@ arrives in 2023.1.
 | **Likelihood** | Medium |
 | **Severity** | High |
 | **Precautions** | Treat inventory order as configuration; never reorder casually |
-| **Evidence** | `roles/loadbalancer/templates/keepalived/keepalived.conf.j2:13`; `roles/mariadb/defaults/main.yml:58`, `group_vars/all.yml:402,952`; `roles/nova-cell/tasks/create_cells.yml:4,28`; `roles/keystone/tasks/distribute_fernet.yml:16-19`; fact sheets [A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), [B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) |
+| **Evidence** | `roles/loadbalancer/templates/keepalived/keepalived.conf.j2:13`; `roles/mariadb/defaults/main.yml:58`, `group_vars/all.yml:402,952`; `roles/nova-cell/tasks/create_cells.yml:4,28`; `roles/keystone/tasks/distribute_fernet.yml:16-19`; fact sheets [A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), [B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-41), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) |
 
 <a id="r23"></a>
 
