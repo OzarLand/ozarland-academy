@@ -300,8 +300,8 @@ What the code shows:
      and a `-t nova` run are [NOT AVAILABLE].
    - The number of `compare_container` calls grows by 10 per compute for a deploy and 3 per compute for `-t nova`.
      A call runs `docker exec kolla_set_configs --check` only when the container exists and no other attribute
-     differs (`module_utils/kolla_docker_worker.py:111-117,
-     :384-419`). On a first-time deploy every container is missing, so no check
+     differs (`module_utils/kolla_docker_worker.py:113-119,
+     :386-421`). On a first-time deploy every container is missing, so no check
      exec runs; a no-change run does one exec per call [CODE].
    - forks changes none of these counts: it only bounds how many hosts run a task at once
      (ansible-core 2.12.10 `lib/ansible/executor/task_queue_manager.py:293-294`) [CODE].

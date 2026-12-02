@@ -635,7 +635,7 @@ also run the recursive `/var/lib/mysql` chown of [§5](#5-per-image-start-behavi
    then safe against running servers ([Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md)).
 9. **The RabbitMQ cookie is fixed at bootstrap.** The image writes `.erlang.cookie` only in the bootstrap container on a
    new volume. A changed `rabbitmq_cluster_cookie` recreates the brokers (env compare,
-   `roles/rabbitmq/defaults/main.yml:13-15`, `module_utils/kolla_docker_worker.py:134`) but their cookie file keeps
+   `roles/rabbitmq/defaults/main.yml:13-15`, `module_utils/kolla_docker_worker.py:135`) but their cookie file keeps
    the old value, while `kolla_toolbox` gets the new one [CODE; consequences NOT AVAILABLE] ([fact sheet B
    §2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#2-rabbitmq-ansiblerolesrabbitmq-used-twice)).
 10. **Recursive chown on data volumes at every start.** `kolla_set_configs` makes one `chown` per file of the glance

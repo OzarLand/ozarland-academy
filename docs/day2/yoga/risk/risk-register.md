@@ -1,13 +1,13 @@
 ---
 title: Risk register
-description: 25 potentially dangerous operations on a running Kolla-Ansible Zed platform, with impact, likelihood, severity, precautions and evidence.
+description: 25 potentially dangerous operations on a running Kolla-Ansible Yoga platform, with impact, likelihood, severity, precautions and evidence.
 tags: [risk, nova, libvirt, neutron, openvswitch, haproxy, mariadb, rabbitmq, memcached, keystone, glance, swift, deploy, reconfigure, upgrade, pull, stop, destroy, bootstrap-servers, mariadb-recovery, loop-notify, limit, images, inventory]
 remember:
   - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16)."
   - "A config change touching nova-compute, then <code>deploy</code>/<code>reconfigure</code>, restarts <code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code> on every affected compute, all at once with the default serial 0. <span class=\"ev ev-code\">CODE</span>"
   - "Whether running VMs keep running, and whether live migrations in flight fail, during that restart is <span class=\"ev ev-na\">NOT AVAILABLE</span>"
   - "Before a nova-compute change: <code>genconfig</code> + <code>diff</code>, then <code>deploy-containers --limit</code> in batches; drain live migrations first; validate libvirt restart behaviour in staging."
-  - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (Zed docs). <span class=\"ev ev-code\">CODE</span>"
+  - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (Yoga docs). <span class=\"ev ev-code\">CODE</span>"
 scenarios:
   - title: "A new image tag on a running cloud"
     situation: "You must move your production cloud to a new <code>openstack_tag</code>. A colleague has already changed the tag in <code>globals.yml</code> and proposes to run <code>kolla-ansible deploy</code>, \"since deploy is idempotent anyway\"."
@@ -21,7 +21,7 @@ scenarios:
         why: "<code>upgrade</code> is the right action, but this skips the precautions the register gives for R12: use <code>pull</code> then <code>upgrade</code>, per-service tags, <code>ANSIBLE_SERIAL</code>."
       - text: "Run <code>kolla-ansible pull</code> first, then <code>upgrade</code> with per-service tags and <code>ANSIBLE_SERIAL</code>."
         verdict: "best"
-        why: "These are exactly the precautions for R12 (Image tag change run with <code>deploy</code> instead of <code>upgrade</code>): use <code>pull</code> then <code>upgrade</code> (Zed docs); per-service tags; <code>ANSIBLE_SERIAL</code>."
+        why: "These are exactly the precautions for R12 (Image tag change run with <code>deploy</code> instead of <code>upgrade</code>): use <code>pull</code> then <code>upgrade</code> (Yoga docs); per-service tags; <code>ANSIBLE_SERIAL</code>."
     see: "r12"
   - title: "Re-running bootstrap-servers for a new compute"
     situation: "You are adding one compute to a cloud with 40 live computes. To prepare the new host, a colleague wants to run <code>kolla-ansible bootstrap-servers</code> against the whole inventory, \"to keep every host consistent\"."
@@ -29,13 +29,13 @@ scenarios:
     choices:
       - text: "Run <code>bootstrap-servers</code> on every host with <code>-e kolla_serial=1</code>."
         verdict: "risky"
-        why: "Serial is one of the R14 precautions, but the live hosts are still re-bootstrapped: the run can restart the Docker daemon if <code>daemon.json</code> or the Docker unit changes, disables firewalld/ufw, sets SELinux permissive and removes host packages <span class=\"ev ev-code\">CODE</span>."
+        why: "Serial is one of the R14 precautions, but the live hosts are still re-bootstrapped: the run can restart the Docker daemon if <code>daemon.json</code> changes, disables firewalld/ufw, sets SELinux permissive and removes host packages <span class=\"ev ev-code\">CODE</span>."
       - text: "Diff <code>daemon.json</code> first, then run <code>bootstrap-servers --limit</code> on the new host only."
         verdict: "best"
         why: "The precautions for R14 are: run only with <code>--limit</code> on new hosts, or <code>-e kolla_serial=1</code>; diff <code>daemon.json</code> first."
       - text: "Run <code>bootstrap-servers</code> on the whole inventory, as suggested."
         verdict: "avoid"
-        why: "This is R14, rated Critical <span class=\"ev ev-code\">CODE</span>: it can restart the Docker daemon (if <code>daemon.json</code> or the Docker unit changes), on all hosts at once by default. Whether every container on the host stops and how the <code>kolla-&lt;name&gt;-container.service</code> units bring them back is <span class=\"ev ev-na\">NOT AVAILABLE</span>."
+        why: "This is R14, rated Critical <span class=\"ev ev-code\">CODE</span>: it can restart the Docker daemon (if <code>daemon.json</code> changes), on all hosts at once by default. Whether every container on the host stops and whether Docker's <code>unless-stopped</code> restart policy brings them back is <span class=\"ev ev-na\">NOT AVAILABLE</span>."
     see: "r14"
 quiz:
   - q: "Which of these operations is rated Critical?"
@@ -57,9 +57,9 @@ quiz:
 
 # Risk register
 
-Potentially dangerous operations on a running Kolla-Ansible Zed platform: their impact and the precautions to take
+Potentially dangerous operations on a running Kolla-Ansible Yoga platform: their impact and the precautions to take
 before running them. Ratings are relative to a production cloud with running VMs. The risk IDs are those of the Ussuri
-study; each entry says whether the risk still applies to Zed, with the code that shows it.
+study; each entry says whether the risk still applies to Yoga, with the code that shows it.
 
 > [!NOTE]
 > **Key answers**
@@ -75,7 +75,7 @@ study; each entry says whether the risk still applies to Zed, with the code that
 >   [NOT AVAILABLE].
 > - **Network data plane:** [R6](#r6) (with `enable_neutron_agent_ha: yes`, the L3 agent wrapper runs
 >   `neutron-netns-cleanup --force --agent-type l3` before the agent starts) and [R7](#r7); whether VM traffic is
->   interrupted is [NOT AVAILABLE]. [R5](#r5) is narrower in Zed: an `ml2_conf.ini` override no longer reaches
+>   interrupted is [NOT AVAILABLE]. [R5](#r5) is narrower in Yoga: an `ml2_conf.ini` override no longer reaches
 >   `openvswitch_agent.ini`.
 > - **Changed since Ussuri:** HAProxy restarts backups first, then the VIP holder ([R8](#r8)); the Docker API stop uses
 >   `docker_graceful_timeout` (60 s), so [R24](#r24) no longer holds as written; `common` is its own play with the
@@ -114,14 +114,14 @@ study; each entry says whether the risk still applies to Zed, with the code that
 | [R21](#r21) | Enabling Swift (or `glance_backend_ceph`) on a running cloud | High | High |
 | [R22](#r22) | Inventory reordering | Medium | High |
 | [R23](#r23) | Any run with `--limit` on a large inventory | Certain | Low (time), Medium (drift) |
-| [R24](#r24) | Effective container stop timeout is 10 s (60 s in Zed) | Certain | Medium |
-| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Does not apply in Zed | – |
+| [R24](#r24) | Effective container stop timeout is 10 s (60 s in Yoga) | Certain | Medium |
+| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Does not apply in Yoga | – |
 
 <a id="r1"></a>
 
 ### R1 — Config change touching nova-compute
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -133,13 +133,13 @@ study; each entry says whether the risk still applies to Zed, with the code that
 | **Likelihood** | High |
 | **Severity** | High |
 | **Precautions** | `genconfig` + `diff`, then `deploy-containers --limit` in batches, or `ANSIBLE_SERIAL`; drain live migrations first; validate libvirt restart behaviour in staging |
-| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-21`, `roles/nova-cell/defaults/main.yml:3-63`, `roles/nova-cell/handlers/main.yml:74-168`, `group_vars/all.yml:724,1062`, `nova.yml:117-136` (`serial: '{{ kolla_serial\|default("0") }}'`); ansible-core 2.13.13 `lib/ansible/executor/playbook_executor.py:300-302` (serial 0 = one batch), `lib/ansible/executor/task_executor.py:129` and `lib/ansible/plugins/strategy/__init__.py:625-632` (one changed item marks the loop changed, then every item's `_ansible_notify` is processed); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
+| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-21`, `roles/nova-cell/defaults/main.yml:3-63`, `roles/nova-cell/handlers/main.yml:74-168`, `group_vars/all.yml:724,1062`, `nova.yml:117-136` (`serial: '{{ kolla_serial\|default("0") }}'`); ansible-core 2.12.10 `lib/ansible/executor/playbook_executor.py:300-302` (serial 0 = one batch), `lib/ansible/executor/task_executor.py:129` and `lib/ansible/plugins/strategy/__init__.py:625-632` (one changed item marks the loop changed, then every item's `_ansible_notify` is processed); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
 
 <a id="r2"></a>
 
 ### R2 — Enabling or disabling a service with a logrotate or fluentd entry
 
-**Still applies to Zed, with a different reach** [CODE]: `common` is no longer pulled in by every service play. It is
+**Still applies to Yoga, with a different reach** [CODE]: `common` is no longer pulled in by every service play. It is
 its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups.
 
 | | |
@@ -152,13 +152,13 @@ its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `
 | **Likelihood** | High |
 | **Severity** | Medium–High |
 | **Precautions** | Treat `enable_*` changes as fleet-wide changes. Roll out with `--limit` batches; apply the `common` side deliberately with `-t common` |
-| **Evidence** | `site.yml:92-103` (`Apply role common`, hosts `cron`/`fluentd`/`kolla-logs`/`kolla-toolbox`, `tags: common`); `inventory/multinode:48-53,245-255`; `roles/common/tasks/config.yml:77-147` (td-agent.conf), `:138-209` (logrotate.conf), `roles/common/defaults/main.yml:139-205` (fluentd service list), `roles/common/tasks/check-containers.yml:2-17`, `roles/common/tasks/deploy.yml`; `module_utils/kolla_docker_worker.py:26,113-119`, `module_utils/kolla_docker_worker.py:386-422` (config check); loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); `roles/nova-cell/templates/nova.conf.j2:238-243`, `nova.yml:117-136` |
+| **Evidence** | `site.yml:92-103` (`Apply role common`, hosts `cron`/`fluentd`/`kolla-logs`/`kolla-toolbox`, `tags: common`); `inventory/multinode:48-53,245-255`; `roles/common/tasks/config.yml:77-147` (td-agent.conf), `:149-224` (logrotate.conf), `roles/common/defaults/main.yml:139-205` (fluentd service list), `roles/common/tasks/check-containers.yml:2-17`, `roles/common/tasks/deploy.yml`; `module_utils/kolla_docker_worker.py:26,113-119`, `module_utils/kolla_docker_worker.py:386-422` (config check); loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); `roles/nova-cell/templates/nova.conf.j2:238-243`, `nova.yml:117-136` |
 
 <a id="r3"></a>
 
 ### R3 — Changing RabbitMQ membership, password or port
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -176,12 +176,12 @@ its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `
 
 ### R4 — Changing memcached membership
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
 | **Operation / trigger** | Changing memcached membership |
-| **What actually happens** | 34 roles loop over `groups['memcached']` in their templates or defaults (grep of `groups['memcached']` in `roles/*/templates` and `roles/*/defaults`; [fact sheet B §3.10](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#310-runtime-dependency-of-other-services-on-keystone-grep-across-ansiblerolestemplates) and [Per-role fact sheets](../reference/factsheets/index.md) give the Ussuri counts), so their services restart when their plays run; [NOT AVAILABLE] whether cached tokens are lost. Not only the control plane: `neutron.conf` is rendered for every neutron agent, so `neutron_openvswitch_agent` restarts on every compute and network node, and the dhcp, l3 and metadata agents, which get the same file, restart on network nodes; `cinder.conf` reaches every cinder service (cinder-volume/backup included) and `ceilometer.conf` every ceilometer service (ceilometer-compute included). Compute `nova.conf` (nova-cell) has no memcached list |
+| **What actually happens** | 35 roles reference `groups['memcached']` in their templates or defaults, 32 of them through a template loop (grep of `groups['memcached']` in `roles/*/templates` and `roles/*/defaults`; [fact sheet B §3.10](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#310-runtime-dependency-of-other-services-on-keystone-grep-across-ansiblerolestemplates) and [Per-role fact sheets](../reference/factsheets/index.md) give the Ussuri counts), so their services restart when their plays run; [NOT AVAILABLE] whether cached tokens are lost. Not only the control plane: `neutron.conf` is rendered for every neutron agent, so `neutron_openvswitch_agent` restarts on every compute and network node, and the dhcp, l3 and metadata agents, which get the same file, restart on network nodes; `cinder.conf` reaches every cinder service (cinder-volume/backup included) and `ceilometer.conf` every ceilometer service (ceilometer-compute included). Compute `nova.conf` (nova-cell) has no memcached list |
 | **Blast radius** | controllers + network nodes + all computes (+ storage) |
 | **VM impact** | OVS agent restart; [NOT AVAILABLE] its effect on flows, and whether router/DHCP traffic is interrupted on network nodes; with `enable_neutron_agent_ha`, the R6 netns cleanup |
 | **API impact** | memcached server list changes; [NOT AVAILABLE] effect on auth latency and Horizon sessions |
@@ -194,7 +194,7 @@ its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `
 
 ### R5 — `ml2_conf.ini` override meant for neutron-server
 
-**Narrower in Zed** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and `neutron-infoblox-ipam-agent`;
+**Narrower in Yoga** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and `neutron-infoblox-ipam-agent`;
 `openvswitch_agent.ini` has its own template and its own override files, so an `ml2_conf.ini` override no longer
 reaches the OVS agents.
 
@@ -214,12 +214,12 @@ reaches the OVS agents.
 
 ### R6 — `neutron_l3_agent` restart with `enable_neutron_agent_ha: yes`
 
-**Still applies to Zed** [CODE]. Zed has no `neutron_l3_agent_failover_delay`, and the L3 agents of all notified network nodes restart at once (`roles/neutron/handlers/main.yml:90-106`).
+**Still applies to Yoga** [CODE]. Yoga has no `neutron_l3_agent_failover_delay`, and the L3 agents of all notified network nodes restart at once (`roles/neutron/handlers/main.yml:90-106`).
 
 | | |
 |---|---|
 | **Operation / trigger** | Any restart of `neutron_l3_agent` with `enable_neutron_agent_ha: yes` (default `no`) |
-| **What actually happens** | the wrapper runs `neutron-netns-cleanup --force --agent-type l3` **before** the agent starts (the wrapper's comment: "Remove all l3 related netns in case of multiple active routers in l3 high available mode"), then `neutron-l3-agent` starts [CODE]. The single handler "Restart neutron-l3-agent container" restarts the agent on every notified network node at once; Zed has no running/stopped split and no `neutron_l3_agent_failover_delay` [CODE]. [NOT AVAILABLE] What the command deletes: it is neutron code, which is not in these sources ([F12](../reference/findings.md#f12)) |
+| **What actually happens** | the wrapper runs `neutron-netns-cleanup --force --agent-type l3` **before** the agent starts (the wrapper's comment: "Remove all l3 related netns in case of multiple active routers in l3 high available mode"), then `neutron-l3-agent` starts [CODE]. The single handler "Restart neutron-l3-agent container" restarts the agent on every notified network node at once; Yoga has no running/stopped split and no `neutron_l3_agent_failover_delay` [CODE]. [NOT AVAILABLE] What the command deletes: it is neutron code, which is not in these sources ([F12](../reference/findings.md#f12)) |
 | **Blast radius** | network nodes (and computes with `enable_neutron_dvr`) |
 | **VM impact** | [NOT AVAILABLE] whether north-south and floating-IP traffic of the routers on that node stops, whether and when `neutron-l3-agent` rebuilds the namespaces, and whether HA routers fail over |
 | **API impact** | none |
@@ -232,7 +232,7 @@ reaches the OVS agents.
 
 ### R7 — `openvswitch_vswitchd` restart or recreate
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -250,26 +250,26 @@ reaches the OVS agents.
 
 ### R8 — HAProxy config change
 
-**Still applies to Zed, with a staged restart** [CODE]: the `loadbalancer` role replaces the Ussuri `haproxy`
+**Still applies to Yoga, with a staged restart** [CODE]: the `loadbalancer` role replaces the Ussuri `haproxy`
 role, and its handlers restart the backups before the node that holds the VIP.
 
 | | |
 |---|---|
 | **Operation / trigger** | HAProxy config change (any service frontend via `haproxy-config`, certs, `haproxy.cfg`) |
-| **What actually happens** | `haproxy` is **stopped and started** (never reloaded). The handlers first find which host holds `kolla_internal_vip_address`; every backup host stops and restarts `haproxy` (all backups at once) and waits for `haproxy_monitor_port`; then the VIP holder stops `haproxy`, starts it and waits for the port. On a haproxy-only change keepalived is not stopped, so the VIP stays on a node whose haproxy is down until it is back; keepalived runs a `check_alive` track script (interval 2, fall 2) by default. [NOT AVAILABLE] whether that script moves the VIP during the master restart, and for how long the APIs are unreachable |
-| **Blast radius** | all APIs + **all DB traffic** (`database_address` is `kolla_internal_fqdn`; `enable_proxysql` defaults to `no`) |
+| **What actually happens** | `haproxy` is **stopped and started** (never reloaded). The handlers first find which host holds `kolla_internal_vip_address`; every backup host restarts `haproxy` (`recreate_or_restart_container`, all backups at once) and waits for `haproxy_monitor_port`; then the VIP holder restarts `haproxy` and waits for the port. On a haproxy-only change keepalived is not stopped, so the VIP stays on a node whose haproxy is down until it is back; keepalived always runs a `check_alive` track script (interval 2, fall 2; Yoga has no switch to turn it off). [NOT AVAILABLE] whether that script moves the VIP during the master restart, and for how long the APIs are unreachable |
+| **Blast radius** | all APIs + **all DB traffic** (`database_address` is `kolla_internal_fqdn`; Yoga has no ProxySQL) |
 | **VM impact** | none directly; [NOT AVAILABLE] whether nova/neutron get DB errors while haproxy restarts |
 | **API impact** | yes |
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | `ANSIBLE_SERIAL=1` for haproxy changes; `--skip-tags haproxy` when you don't intend to change frontends |
-| **Evidence** | `roles/loadbalancer/handlers/main.yml:1-32` (VIP lookup), `:60-74,96-124` (backups), `:185-199,230-258` (master), `:216-228` (master keepalived stopped only on `Restart keepalived container`); `roles/haproxy-config/tasks/main.yml:14-23`; `site.yml:105-117`; `roles/loadbalancer/templates/keepalived/keepalived.conf.j2:1-5,15`, `roles/loadbalancer/defaults/main.yml:152`; `group_vars/all.yml:91,622-624,742`; [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
+| **Evidence** | `roles/loadbalancer/handlers/main.yml:1-32` (VIP lookup), `:49-76` (backups), `:128-155` (master), `:102-126` (master haproxy and keepalived stopped only on `Restart keepalived container`); `roles/haproxy-config/tasks/main.yml:14-23`; `site.yml:105-117`; `roles/loadbalancer/templates/keepalived/keepalived.conf.j2:1-5,43-45`; `group_vars/all.yml:92,615-617`; [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour) |
 
 <a id="r9"></a>
 
 ### R9 — MariaDB config change or image change
 
-**Still applies to Zed** [CODE]: the handlers restart the nodes in four waves, by position modulo 4, as in Ussuri; the
+**Still applies to Yoga** [CODE]: the handlers restart the nodes in four waves, by position modulo 4, as in Ussuri; the
 `group_by` handlers and the `serial: "33%"` restart plays only arrive in 2023.1.
 
 | | |
@@ -282,20 +282,20 @@ role, and its handlers restart the backups before the node that holds the VIP.
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | Check `wsrep_cluster_size` and `Synced` on all nodes before; take a backup (`mariadb_backup`); watch each wave, and stop the run yourself if a node fails |
-| **Evidence** | `roles/mariadb/handlers/main.yml:51-78`, `roles/mariadb/tasks/restart_services.yml:2-46`, `roles/mariadb/defaults/main.yml:58`, `group_vars/all.yml:402`; ansible-core 2.13.13 `lib/ansible/plugins/strategy/__init__.py:1025-1028,1050-1071` (one included file per loop item, run in turn; a failed host does not stop the next wave); [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
+| **Evidence** | `roles/mariadb/handlers/main.yml:51-78`, `roles/mariadb/tasks/restart_services.yml:2-46`, `roles/mariadb/defaults/main.yml:58`, `group_vars/all.yml:402`; ansible-core 2.12.10 `lib/ansible/plugins/strategy/__init__.py:1025-1028,1051-1075` (one included file per loop item, run in turn; a failed host does not stop the next wave); [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
 
 <a id="r10"></a>
 
 ### R10 — RabbitMQ image change (`upgrade`)
 
-**Still applies to Zed, as in Ussuri** [CODE]: when the image changed, `upgrade` stops every broker (all but the
+**Still applies to Yoga, as in Ussuri** [CODE]: when the image changed, `upgrade` stops every broker (all but the
 first, then the first) before the handlers start them again, first host first. The drained, batched restart only
 arrives in 2023.1.
 
 | | |
 |---|---|
 | **Operation / trigger** | RabbitMQ image change (`upgrade`) |
-| **What actually happens** | `upgrade.yml` compares the running image with the new one, removes the `ha-all` policy (without `om_enable_rabbitmq_high_availability`), renders the config and runs `check-containers`; then, if the image differs, it stops every broker but the first and then the first. At the handler flush "Restart first rabbitmq container" recreates the first host's broker and waits with `rabbitmqctl wait --timeout 60`, then "Restart remaining rabbitmq containers" does the others one at a time. **The message bus is down from the first stop until the first broker is back.** [NOT AVAILABLE] how long clients take to reconnect |
+| **What actually happens** | `upgrade.yml` compares the running image with the new one, removes the `ha-all` policy (without `om_enable_rabbitmq_high_availability`), renders the config and runs `check-containers`; then, if the image differs, it stops every broker but the first and then the first. At the handler flush "Restart first rabbitmq container" recreates the first host's broker and waits with `rabbitmqctl wait` on the pid file, with no timeout, then "Restart remaining rabbitmq containers" does the others one at a time. **The message bus is down from the first stop until the first broker is back.** [NOT AVAILABLE] how long clients take to reconnect |
 | **Blast radius** | all RPC |
 | **VM impact** | [NOT AVAILABLE] whether nova-compute heartbeats are lost and services are reported down |
 | **API impact** | [NOT AVAILABLE] whether API calls fail while a broker restarts |
@@ -308,7 +308,7 @@ arrives in 2023.1.
 
 ### R11 — `kolla-ansible pull`
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -326,7 +326,7 @@ arrives in 2023.1.
 
 ### R12 — Image tag change run with `deploy` instead of `upgrade`
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -337,14 +337,14 @@ arrives in 2023.1.
 | **API impact** | yes |
 | **Likelihood** | Certain |
 | **Severity** | Critical |
-| **Precautions** | Use `pull` then `upgrade` (Zed docs); per-service tags; `ANSIBLE_SERIAL` |
+| **Precautions** | Use `pull` then `upgrade` (Yoga docs); per-service tags; `ANSIBLE_SERIAL` |
 | **Evidence** | `module_utils/kolla_docker_worker.py:113-140`, `module_utils/kolla_docker_worker.py:208-224,648-670` (new image → recreate); `doc/source/user/operating-kolla.rst:163-200`; `roles/neutron/tasks/deploy.yml:20-23`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:580-588,629,634`, `roles/neutron/tasks/upgrade.yml`, `roles/neutron/tasks/rolling_upgrade.yml:13-88`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:265`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
 
 <a id="r13"></a>
 
 ### R13 — Rebuilt image under the same tag, then `deploy`/`reconfigure` without `pull`
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -356,33 +356,33 @@ arrives in 2023.1.
 | **Likelihood** | – |
 | **Severity** | Medium (drift) |
 | **Precautions** | Use immutable tags; always `pull` deliberately |
-| **Evidence** | `module_utils/kolla_docker_worker.py:86-95` (local image lookup), `:118-134` (image id compare), `:648-674` (pull only if absent); loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
+| **Evidence** | `module_utils/kolla_docker_worker.py:86-94` (local image lookup), `:208-223` (image id compare), `:648-674` (pull only if absent); loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
 
 <a id="r14"></a>
 
 ### R14 — `bootstrap-servers` re-run on a live host
 
-**Still applies to Zed** [CODE]; the work now comes from ansible-collection-kolla (`openstack.kolla.baremetal`,
-whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docker`, `kolla_user`, `docker_sdk` and
-`apparmor_libvirt`).
+**Still applies to Yoga** [CODE]; the work comes from ansible-collection-kolla (`openstack.kolla.baremetal`, whose
+`pre-install.yml` writes `/etc/hosts` and the Docker repository, `install.yml` installs and removes packages, and
+`post-install.yml` imports `kolla_user` and `docker_sdk`, writes `daemon.json` and restarts Docker).
 
 | | |
 |---|---|
 | **Operation / trigger** | `bootstrap-servers` re-run on a live host |
-| **What actually happens** | can **restart the Docker daemon** (if `daemon.json` or the registry CA changes; the handler always restarts) → [NOT AVAILABLE] whether every container on the host stops and whether Docker's `unless-stopped` restart policy brings them back; **all hosts at once** by default. Also disables firewalld/ufw (`disable_firewall: True`), sets SELinux permissive, and removes host packages: on Debian `lxd`, `lxc`, `open-iscsi` and, with the libvirt container, `libvirt-bin`; on RedHat, with the libvirt container, `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`. `chrony` is no longer removed |
+| **What actually happens** | can **restart the Docker daemon** (when the `daemon.json` write reports changed; a change of the systemd drop-in alone restarts nothing) → [NOT AVAILABLE] whether every container on the host stops and whether Docker's `unless-stopped` restart policy brings them back; **all hosts at once** by default. Also disables firewalld/ufw (`disable_firewall: True`), sets SELinux permissive, and removes host packages: on Debian `lxd`, `lxc`, `open-iscsi` and, with the libvirt container, `libvirt-bin`; on RedHat, with the libvirt container, `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`. `chrony` is not removed |
 | **Blast radius** | per host / fleet |
 | **VM impact** | a Docker restart affects `nova_libvirt` and OVS → see R1/R7 |
 | **API impact** | yes |
 | **Likelihood** | Medium |
 | **Severity** | Critical |
 | **Precautions** | Run only with `--limit` on new hosts, or `-e kolla_serial=1`; diff `daemon.json` first |
-| **Evidence** | `kolla-host.yml:4-10`; `tools/kolla-ansible:477-481`; ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-9`, `roles/baremetal/tasks/install.yml:2-38`, `roles/baremetal/tasks/post-install.yml:203-209`, `roles/baremetal/defaults/main.yml:47-52`, `roles/packages/tasks/main.yml:15-22`, `roles/baremetal/defaults/main.yml:85-94`, `roles/docker/tasks/config.yml:35-46`, `roles/docker/handlers/main.yml:2-15`; `group_vars/all.yml:122`, `module_utils/kolla_docker_worker.py:585-595`; [fact sheet E §1–2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) (Ussuri) |
+| **Evidence** | `kolla-host.yml:4-10`; `tools/kolla-ansible:477-481`; ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-16`, `roles/baremetal/tasks/install.yml:9-38` (firewall), `:159-171` (package removals), `roles/baremetal/tasks/post-install.yml:104-110,188-194` (daemon.json, restart), `:203-210` (SELinux), `roles/baremetal/defaults/main.yml:47-52,85-94`; `group_vars/all.yml:122`, `module_utils/kolla_docker_worker.py:585-595`; [fact sheet E §1–2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) |
 
 <a id="r15"></a>
 
 ### R15 — `kolla-ansible stop`
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -400,7 +400,7 @@ whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docke
 
 ### R16 — `kolla-ansible destroy`
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -418,7 +418,7 @@ whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docke
 
 ### R17 — `prune-images`
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -436,7 +436,7 @@ whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docke
 
 ### R18 — `mariadb_recovery`
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -454,7 +454,7 @@ whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docke
 
 ### R19 — Keystone `reconfigure`
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -466,13 +466,13 @@ whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docke
 | **Likelihood** | Certain if changed |
 | **Severity** | Medium–High |
 | **Precautions** | `ANSIBLE_SERIAL`; verify fernet key consistency before and after |
-| **Evidence** | `site.yml:492-500`; `roles/keystone/tasks/deploy.yml`, `roles/keystone/tasks/bootstrap_service.yml:31-48`, `roles/keystone/tasks/distribute_fernet.yml:12-19`, `roles/keystone/templates/fernet-push.sh.j2:20`, `roles/keystone/handlers/main.yml:2-96`; [fact sheet B §3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-2-3), [§3.6](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#36-fernet-key-lifecycle-fact-unless-marked), [§3.7](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#37-bootstrap-db-and-registration-what-re-runs-on-reconfigure), [§3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) items 1–2 |
+| **Evidence** | `site.yml:543-552`; `roles/keystone/tasks/deploy.yml`, `roles/keystone/tasks/bootstrap_service.yml:31-48`, `roles/keystone/tasks/distribute_fernet.yml:12-19`, `roles/keystone/templates/fernet-push.sh.j2:20`, `roles/keystone/handlers/main.yml:2-96`; [fact sheet B §3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-2-3), [§3.6](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#36-fernet-key-lifecycle-fact-unless-marked), [§3.7](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#37-bootstrap-db-and-registration-what-re-runs-on-reconfigure), [§3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities) items 1–2 |
 
 <a id="r20"></a>
 
 ### R20 — Glance reconfigure / deploy
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -490,7 +490,7 @@ whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docke
 
 ### R21 — Enabling Swift (or `glance_backend_ceph`) on a running cloud
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -508,7 +508,7 @@ whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docke
 
 ### R22 — Inventory reordering
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -526,7 +526,7 @@ whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docke
 
 ### R23 — Any run with `--limit` on a large inventory
 
-**Still applies to Zed** [CODE].
+**Still applies to Yoga** [CODE].
 
 | | |
 |---|---|
@@ -538,15 +538,15 @@ whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docke
 | **Likelihood** | Certain |
 | **Severity** | Low (time), Medium (drift) |
 | **Precautions** | Enable fact caching (`ansible-tuning.rst`); follow up with a full run when cross-host config changed |
-| **Evidence** | `gather-facts.yml:29-50` (each limited host loops over its share of `groups['all']`: one delegated `setup` per host without facts); ansible-core 2.13.13 `lib/ansible/executor/task_executor.py:305-400` (loop items run one after another) |
+| **Evidence** | `gather-facts.yml:29-50` (each limited host loops over its share of `groups['all']`: one delegated `setup` per host without facts); ansible-core 2.12.10 `lib/ansible/executor/task_executor.py:305-400` (loop items run one after another) |
 
 <a id="r24"></a>
 
 ### R24 — Effective container stop timeout is 10 s
 
-**No longer holds as written in Zed** [CODE]: `kolla_docker` stops a container through the Docker API with
+**No longer holds as written in Yoga** [CODE]: `kolla_docker` stops a container through the Docker API with
 `graceful_timeout`, which comes from `docker_common_options`, i.e. `docker_graceful_timeout` (60 s); there are no
-systemd units in Zed. The 10 s value remains only as the module
+systemd units in Yoga. The 10 s value remains only as the module
 default when no `graceful_timeout` is passed, which plays using `docker_common_options` do not hit.
 
 | | |
@@ -565,10 +565,10 @@ default when no `graceful_timeout` is passed, which plays using `docker_common_o
 
 ### R25 — `-t common` believed to reconfigure fluentd/cron
 
-**Does not apply to Zed** [CODE]: `common` is no longer a role dependency reached through a dynamic include; it is
+**Does not apply to Yoga** [CODE]: `common` is no longer a role dependency reached through a dynamic include; it is
 the `Apply role common` play in `site.yml`, with play-level `tags: common`, so `-t common` runs its tasks on the
 `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` hosts. The `chrony` role (the Ussuri workaround `-t chrony`) does
-not exist in Zed.
+not exist in Yoga.
 
 | | |
 |---|---|
@@ -577,7 +577,7 @@ not exist in Zed.
 | **Blast radius** | the `common` hosts |
 | **VM impact** | – |
 | **API impact** | – |
-| **Likelihood** | Does not apply in Zed |
+| **Likelihood** | Does not apply in Yoga |
 | **Severity** | – |
 | **Precautions** | Use `-t common` to apply fluentd/cron changes; verify with `docker exec … kolla_set_configs --check` |
 | **Evidence** | `site.yml:92-103`; `roles/common/tasks/main.yml:1-2`, `roles/common/tasks/deploy.yml`; [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
@@ -605,7 +605,7 @@ quadrantChart
   R24 60s stop timeout: [0.95, 0.45]
 ```
 
-R25 is left out of the heat map: it does not apply to Zed.
+R25 is left out of the heat map: it does not apply to Yoga.
 
 ## Related
 

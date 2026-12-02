@@ -781,7 +781,7 @@ neutron-ovn-metadata-agent ini on compute also lists the NB and SB DBs
 Memcached loops (`groups['memcached']`) appear in: aodh, barbican, blazar, **ceilometer**, cinder, cloudkitty,
 **cyborg**, designate, freezer, glance, gnocchi, heat (×2), horizon, ironic (×2), keystone (×2), magnum, manila (×4),
 masakari (api/engine only), mistral, murano, **neutron**, nova (×2), octavia (×2), placement (×2), sahara, senlin,
-solum, swift (×2), tacker, venus, vitrage (×2), watcher, **zun (×2)** (32 roles in Yoga; the Ussuri congress, karbor,
+solum, swift (×2), tacker, vitrage (×2), watcher, **zun (×2)** (32 roles in Yoga; the Ussuri congress, karbor,
 panko, qinling and searchlight roles no longer exist). Monasca embeds the memcached list through
 `monasca_memcached_servers` instead of a template loop.
 

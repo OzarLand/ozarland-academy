@@ -42,7 +42,7 @@ ANSIBLE_SERIAL=20 kolla-ansible -i multinode -t nova upgrade
   `module_utils/kolla_docker_worker.py:442-476`].
 - `deploy`/`reconfigure` never pull an image that is already present locally, even if the registry has a newer
   build under the same tag: the module looks the `repo:tag` up among the local images and pulls only when it is
-  missing [CODE `module_utils/kolla_docker_worker.py:82-90, :118-133, :380-381, :388-390`].
+  missing [CODE `module_utils/kolla_docker_worker.py:86-94, :208-223, :664-665, :673-674`].
 - After a `pull` that downloaded something, the next `deploy`, `reconfigure` or `upgrade` **recreates** the affected
   containers. Loop-notify restarts their siblings [CODE `module_utils/kolla_docker_worker.py:113-140`,
   `module_utils/kolla_docker_worker.py:208-223, :648-670`; [Tags
@@ -68,7 +68,7 @@ systemd units in Yoga. `graceful_timeout` comes from `docker_graceful_timeout: 6
 
 | Case | Who downloads | What restarts | Source |
 |---|---|---|---|
-| Same tag, rebuilt image, `deploy` without `pull` | nobody (image already present) | nothing | the local tag still resolves to the image the container runs (`module_utils/kolla_docker_worker.py:82-90, :118-133`) |
+| Same tag, rebuilt image, `deploy` without `pull` | nobody (image already present) | nothing | the local tag still resolves to the image the container runs (`module_utils/kolla_docker_worker.py:86-94, :208-223`) |
 | `-t nova pull` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because `common` is a separate play tagged `common` and no role declares it as a dependency (no `roles/*/meta` in Yoga) | nothing | `site.yml:92-103`, `nova.yml:99-114, :117-135`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-16` (no `notify`) |
 | `-t nova deploy` after that pull (only the nova-compute image rebuilt) | – | nova_compute **recreated**, nova_libvirt + nova_ssh **restarted** on every compute | recreate if the container differs, else restart (`module_utils/kolla_docker_worker.py:648-670`); [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | New `openstack_tag`, `pull` | every host: 10 images per compute, 23 per controller, 11 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:38-87`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults (e.g. `roles/mariadb/defaults/main.yml:36-39, :119` for `mariadb_clustercheck`); [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
