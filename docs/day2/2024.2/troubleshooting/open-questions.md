@@ -267,7 +267,9 @@ part. The others are [NOT AVAILABLE].
 
 ### Q20 — What else drifts on the first 2024.1 run of a 2023.1 cloud
 
-**Since 2024.1.**
+**Since 2024.1.** It concerns a cloud still deployed by 2023.1. The unit template did not change between 2024.1 and
+2024.2, so a cloud already on 2024.1 does not meet the unit cause; what its first 2024.2 run changes is in [Predict
+and inspect a run §2](../operations/predict-a-run.md#2-the-first-20242-run-on-a-cloud-deployed-by-20241) [CODE].
 
 | | |
 |---|---|

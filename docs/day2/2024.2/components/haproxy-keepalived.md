@@ -138,7 +138,12 @@ around a run and what stays open; the service card follows them.
   `roles/loadbalancer/tasks/config.yml:124-125`, `roles/loadbalancer/tasks/check-containers.yml:14-15`) [CODE]; with a
   change, prefer a window. Prerequisites: facts of every backend host; certificates if TLS is on and Let's Encrypt is
   off (`roles/loadbalancer/tasks/precheck.yml:58-99`).
-- **First 2024.1 run on a 2023.1 cloud:** expect the restart handlers. The haproxy container definition gained a volume
+- **First 2024.2 run on a 2024.1 cloud:** expect the restart handlers. The run script now ends with `exec`
+  (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:38`), and with the new `enable_proxysql` default the
+  database frontend is removed ([R33](../risk/risk-register.md#r33)); both change the files of the haproxy container
+  ([Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20242-run-on-a-cloud-deployed-by-20241))
+  [CODE].
+- **First 2024.1 run on a 2023.1 cloud (since 2024.1):** expect the restart handlers. The haproxy container definition gained a volume
   (`roles/loadbalancer/defaults/main.yml:121`), and `compare_container` also reports a unit file written by 2023.1
   ([F16](../reference/findings.md#f16)); `check-containers.yml` then notifies `Restart <name> container` for each
   container (`roles/loadbalancer/tasks/check-containers.yml:2-15`), which starts the staged sequence below for
@@ -283,6 +288,6 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 - [Deployment execution flow](../concepts/deployment-execution-flow.md) — where the loadbalancer and letsencrypt plays
   run, and why the loadbalancer role flushes its handlers only at the end of its play
 - [Technical findings](../reference/findings.md) — [F16](../reference/findings.md#f16), the first 2024.1 check of a
-  container whose unit 2023.1 wrote
+  container whose unit 2023.1 wrote; [R33](../risk/risk-register.md#r33), the ProxySQL default of 2024.2
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — the checks before every production run
 - [Components](index.md) — the other component pages

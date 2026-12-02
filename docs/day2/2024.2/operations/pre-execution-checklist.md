@@ -8,7 +8,7 @@ remember:
   - "Loop-notify: if one container of a role changes on a host, every container of that role on that host restarts. <span class=\"ev ev-code\">CODE</span>"
   - "In 2024.2 <code>reconfigure</code>/<code>upgrade</code> always run with <code>kolla_serial=0</code>; <code>deploy -e kolla_serial=N</code> batches; mariadb and rabbitmq restart with a fixed <code>serial: \"33%\"</code>, etcd has no <code>serial</code>, and with the default <code>max_fail_percentage</code> of 100 a failed host only drops out, unless every host of a batch fails: then the playbook stops. <span class=\"ev ev-code\">CODE</span>"
   - "First 2024.2 run after 2024.1: the ProxySQL default, new Open vSwitch and fluentd <code>config.json</code> files, HAProxy's run script and the neutron-server command restart containers; a <code>deploy</code> or <code>reconfigure</code> moves every service that <code>kolla-ansible upgrade</code> has not reached to its 2024.2 image. Decide on ProxySQL, run untagged <code>prechecks</code> and upgrade first. <span class=\"ev ev-code\">CODE</span>"
-impact: [writes-config]
+impact: [writes-config, critical]
 scenarios:
   - title: "Live migrations still running on the target hosts"
     situation: "You are about to run a <code>reconfigure</code> on a batch of 10 computes in a cloud with 40 computes. Just before starting, <code>openstack server list --all-projects --status MIGRATING</code> shows two live migrations in flight on hosts of your batch. Your colleague says the run will not take long and suggests starting anyway."

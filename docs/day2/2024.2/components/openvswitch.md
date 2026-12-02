@@ -101,7 +101,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
   `openvswitch` host of the batch, and the handlers recreate the containers there; with the default `kolla_serial` of
   `0` the batch is the whole group (`check-containers.yml:2-15`, `site.yml:607-620`) [CODE]. **Changed in 2024.2:**
   `upgrade` and `reconfigure` always pass `kolla_serial=0` (`kolla_ansible/cli/commands.py:118-130`, `:257-269`;
-  [F18](../reference/findings.md#f18)), so `ANSIBLE_SERIAL` no longer batches them; bound the recreated hosts with
+  [F18](../reference/findings.md#f18)), so neither `-e kolla_serial` nor the 2024.1 `ANSIBLE_SERIAL` environment variable batches them; bound the recreated hosts with
   `--limit` batches, or pull the image and apply it with `deploy -e kolla_serial=<n> -t openvswitch` [CODE]. Whether VM networking is interrupted on every compute at the same time is [NOT AVAILABLE] ([Update
   container images §4](../operations/update-container-images.md#4-risks), [R7](../risk/risk-register.md#r7)).
 - **First 2024.2 run after an upgrade from 2024.1** [CODE]: the `config.json` of both containers changes (new command,

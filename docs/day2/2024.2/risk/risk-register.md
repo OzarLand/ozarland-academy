@@ -57,7 +57,7 @@ quiz:
   - q: "Which of these operations is rated Critical?"
     options: ["<code>kolla-ansible stop</code> (R15)", "<code>kolla-ansible genconfig</code> (R29)"]
     answer: 0
-    explain: "The risks rated Critical are R7, R12, R14, R15 and R16. <code>genconfig</code> restarts nothing; its risk (R29) is drift."
+    explain: "The risks rated Critical are R7, R12, R14, R15, R16 and, new in 2024.2, R32. <code>genconfig</code> restarts nothing; its risk (R29) is drift."
     see: "r15"
   - q: "A nova-compute config change is applied by <code>reconfigure</code> with the default serial 0. What restarts?"
     options: ["<code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code> on every affected compute, all at once", "One compute at a time"]
@@ -283,15 +283,15 @@ cleanup also reads `fwaas_driver.ini` when FWaaS is enabled ([F12](../reference/
 
 | | |
 |---|---|
-| **Operation / trigger** | `openvswitch_vswitchd` restart or recreate (image change, `start-ovs` change, `-t openvswitch` with a changed image, the first 2024.1 check of a container whose unit 2023.1 wrote ([R26](#r26)); also any `openvswitch_db`-only drift, e.g. a `start-ovsdb-server` change or a db image, volume or dimension change: `check-containers` loops over both OVS services, so loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) also notifies the vswitchd handler, which runs after the db restart and wait) |
-| **What actually happens** | `ovs-vswitchd` (the userspace daemon) restarts. The image only runs `modprobe openvswitch` (the kernel module is loaded, never unloaded or reloaded), and `start-ovs` launches `ovs-vswitchd` with no flow save/restore. Bridges and ports persist in `conf.db` on the `openvswitch_db` volume; the db image creates `conf.db` if absent and runs `ovsdb-tool convert` when a conversion is needed. [NOT AVAILABLE] Whether the OpenFlow tables held by the old daemon are lost, and whether `neutron-openvswitch-agent` (or `ovn-controller` with OVN) reprograms them |
+| **Operation / trigger** | `openvswitch_vswitchd` restart or recreate (image change, a `config.json` command change such as the first 2024.2 run's `ovs_wrapper` ([R32](#r32)), `-t openvswitch` with a changed image; also any `openvswitch_db`-only drift, e.g. a db command, image, volume or dimension change: `check-containers` loops over both OVS services, so loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) also notifies the vswitchd handler, which runs after the db restart and wait) |
+| **What actually happens** | `ovs-vswitchd` (the userspace daemon) restarts. The image only runs `modprobe openvswitch` (the kernel module is loaded, never unloaded or reloaded), and in 2024.2 `ovs_wrapper` launches `ovs-vswitchd` with no flow save/restore ([F20](../reference/findings.md#f20)). Bridges and ports persist in `conf.db` on the `openvswitch_db` volume; the db image creates `conf.db` if absent and runs `ovsdb-tool convert` when a conversion is needed. [NOT AVAILABLE] Whether the OpenFlow tables held by the old daemon are lost, and whether `neutron-openvswitch-agent` (or `ovn-controller` with OVN) reprograms them |
 | **Blast radius** | per host (all OVS hosts at once with serial 0) |
 | **VM impact** | [NOT AVAILABLE] whether **all VM network traffic on the host** is interrupted until flows are restored, and for how long |
 | **API impact** | none |
 | **Likelihood** | Certain on image change |
 | **Severity** | Critical |
 | **Precautions** | Upgrade or recreate OVS host by host with evacuation or acceptance; never fleet-wide with serial 0 |
-| **Evidence** | `roles/openvswitch/handlers/main.yml:2-44`, `roles/openvswitch/tasks/check-containers.yml:2-15`, `roles/openvswitch/templates/start-ovs.j2:2`, `roles/openvswitch/defaults/main.yml:86`; kolla `docker/openvswitch/openvswitch-vswitchd/extend_start.sh:8`, `docker/openvswitch/openvswitch-db-server/extend_start.sh:3-10`; [Open vSwitch](../components/openvswitch.md); [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) |
+| **Evidence** | `roles/openvswitch/handlers/main.yml:2-44`, `roles/openvswitch/tasks/check-containers.yml:2-15`, `roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2`, `roles/openvswitch/defaults/main.yml:86`; kolla `docker/openvswitch/openvswitch-vswitchd/extend_start.sh:8`, `docker/openvswitch/openvswitch-db-server/extend_start.sh:3-10`; [Open vSwitch](../components/openvswitch.md); [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) |
 
 <a id="r8"></a>
 
@@ -369,7 +369,7 @@ RabbitMQ version check first ([R28](#r28)).
 | **API impact** | none |
 | **Likelihood** | – |
 | **Severity** | Low (bandwidth) |
-| **Precautions** | Run ahead of maintenance; rate-limit with `--forks`; local registry mirror |
+| **Precautions** | Run ahead of maintenance; rate-limit with Ansible `forks` (`ansible.cfg` or `ANSIBLE_FORKS`; the 2024.2 CLI has no `--forks`, `kolla_ansible/ansible.py:30-124`); local registry mirror |
 | **Evidence** | `roles/service-images-pull/tasks/main.yml:2-18`, `roles/service-images-pull/defaults/main.yml:6`; `module_utils/kolla_docker_worker.py:189-223`; `module_utils/kolla_podman_worker.py:553-572`; `library/kolla_container.py:410-420` (engine dispatch) |
 
 <a id="r12"></a>
@@ -610,7 +610,7 @@ unit `kolla-<name>-container.service` whose `ExecStop` is `/usr/bin/<engine> sto
 | **Likelihood** | Certain |
 | **Severity** | Medium |
 | **Precautions** | Drain long operations before restarts; raise `docker_graceful_timeout` if needed (it reaches the unit on the next restart, and restarts every container whose unit it changes) |
-| **Evidence** | `module_utils/kolla_systemd_worker.py:20-39`, `:42-87`, `:97-125`, `:149-185`, `:205-216`; `module_utils/kolla_docker_worker.py:341-363`, `:415-459`; `library/kolla_container.py:361-373`; `group_vars/all.yml:108,142,145-156`; [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container); kolla `docker/base/Dockerfile.j2:355`, `docker/base/start.sh:27`; `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:16`, `roles/openvswitch/templates/start-ovs.j2:2` |
+| **Evidence** | `module_utils/kolla_systemd_worker.py:20-39`, `:42-87`, `:97-125`, `:149-185`, `:205-216`; `module_utils/kolla_docker_worker.py:341-363`, `:415-459`; `library/kolla_container.py:361-373`; `group_vars/all.yml:108,142,145-156`; [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container); kolla `docker/base/Dockerfile.j2:355`, `docker/base/start.sh:27`; `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:16`, `roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2` |
 
 <a id="r25"></a>
 

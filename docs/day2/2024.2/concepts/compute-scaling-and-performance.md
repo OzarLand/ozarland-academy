@@ -5,7 +5,7 @@ tags: [scaling, nova, limit, serial, facts, loop-notify, pull, images]
 remember:
   - "With the default linear strategy, a task is queued for every host that has it next, and the next task starts only when all of them have finished: the slowest host sets the pace. <span class=\"ev ev-code\">CODE</span>"
   - "Adding computes adds waves, not tasks: a task on H hosts needs ⌈H/F⌉ waves, F being <code>forks</code> (one worker per fork, at most the batch size). The 2024.2 CLI has no <code>--forks</code> option: set forks in <code>ansible.cfg</code> or <code>ANSIBLE_FORKS</code>."
-  - "In 2024.2 a no-change <code>reconfigure -t nova</code> makes 27 remote invocations per compute (one more than 2023.1: the new <code>hostnqn</code> file) and 3 <code>compare_container</code> calls. <span class=\"ev ev-code\">CODE</span>"
+  - "In 2024.2 a no-change <code>reconfigure -t nova</code> makes 27 remote invocations per compute (as in 2024.1, one more than 2023.1: the <code>hostnqn</code> file) and 3 <code>compare_container</code> calls. <span class=\"ev ev-code\">CODE</span>"
   - "<code>--limit</code> bounds the restarts, but fact gathering stays O(inventory): one limited host gathers the facts of every other host, one after another. <span class=\"ev ev-code\">CODE</span>"
   - "<code>serial</code> bounds simultaneous restarts per play, but adds time; <code>max_fail_percentage</code>, now on every play, stops nothing early at its default of 100. <span class=\"ev ev-code\">CODE</span>"
 quiz:
@@ -159,7 +159,14 @@ compute from its host name (`roles/nova-cell/tasks/config.yml:186-197`, `templat
 that adds no invocation. Discovery now runs `exec -t` (`roles/nova-cell/tasks/discover_computes.yml:17`).
 
 > [!NOTE]
-> "No change" means a cloud already deployed with 2024.2 code. The first 2024.1 run after an upgrade from 2023.1 is
+> **Changed in 2024.2:** the nova-cell config loops now filter the services with `select_services_enabled_and_mapped_to_host`
+> instead of a `when` per item (`roles/nova-cell/tasks/config.yml:10`), so the items that 2024.1 skipped are no longer
+> listed; they ran nothing on the host, so the count is the same [CODE].
+>
+> "No change" means a cloud already deployed with 2024.2 code. The first 2024.2 run on a cloud deployed by 2024.1 is not
+> one either: both Open vSwitch containers get a new command and restart ([R32](../risk/risk-register.md#r32), [Predict
+> and inspect a run §2](../operations/predict-a-run.md#2-the-first-20242-run-on-a-cloud-deployed-by-20241)) [CODE].
+> Since 2024.1, the first 2024.1 run after an upgrade from 2023.1 is
 > not a no-change run, for two reasons read in the code [CODE]: the systemd unit template changed
 > (`module_utils/kolla_systemd_worker.py:20-39`) and `compare_container` compares the whole unit file text
 > (`module_utils/kolla_container_worker.py:58-65`, `module_utils/kolla_systemd_worker.py:154-167`), so a container

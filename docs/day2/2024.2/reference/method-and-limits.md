@@ -130,7 +130,7 @@ about 2024.2 rests on them.
 
 - [Conventions and evidence labels](../start/conventions.md) — the definition of [CODE] and [NOT AVAILABLE]
 - [What is not known](../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic
-- [Open questions](../troubleshooting/open-questions.md) — the open questions Q1–Q21
+- [Open questions](../troubleshooting/open-questions.md) — the open questions Q1–Q22
 - [Technical findings](findings.md) — the headline findings, each with its evidence and its 2024.2 status
 - [Per-role fact sheets](factsheets/index.md) — the five fact sheets A–E and how they were checked
 - [Ansible listings](listings/index.md) — the `--list-tags` and `--list-tasks` listings used in the validation phase

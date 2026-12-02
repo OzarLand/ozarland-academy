@@ -58,18 +58,27 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 Operator situations, from an incident to a failed VM deployment, are mapped to the pages to open first in [Start from a
 situation](start/find-it-fast.md#start-from-a-situation).
 
-## Since 2024.1
+## What changed in 2024.2
 
-What a cloud deployed by 2023.1 meets on its first 2024.1 run, each with the section that gives the evidence:
+What a cloud deployed by 2024.1 meets on its first run with the 2024.2 code, each with the section that gives the
+evidence:
 
-- **Restarts without an operator change.** The systemd unit template changed, so the first 2024.1 check reports drift
-  for a container whose unit 2023.1 wrote ([F16](reference/findings.md#f16)); RabbitMQ quorum queues are on by default
-  and `prechecks` fails while classic queues exist ([F17](reference/findings.md#f17)). How to see both before the run:
-  [Predict and inspect a run §2](operations/predict-a-run.md#2-the-first-20242-run-on-a-cloud-deployed-by-20241).
-- **Docker or Podman.** The container module is now `kolla_container`, which drives Docker (the default) or Podman
-  ([Repository architecture §6](concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)).
-- **Every play sets `max_fail_percentage`**, default 100, which never stops a play early ([Write config first, apply in
-  controlled batches §1.3](operations/controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
+- **Restarts without an operator change.** The 2024.2 templates change the `config.json` of both Open vSwitch
+  containers and of fluentd, so a first `deploy` or `reconfigure` with 2024.2 code restarts them on every host they run
+  on ([R32](risk/risk-register.md#r32)); HAProxy and `neutron-server` change too, and `enable_proxysql` now defaults to
+  `yes` ([R33](risk/risk-register.md#r33)). How to see these before the run: [Predict and inspect a run
+  §2](operations/predict-a-run.md#2-the-first-20242-run-on-a-cloud-deployed-by-20241).
+- **`reconfigure` and `upgrade` cannot be batched.** The Python CLI adds `kolla_serial=0` after your own `-e`
+  ([F18](reference/findings.md#f18), [R31](risk/risk-register.md#r31)); batch with `deploy -e kolla_serial=N` or
+  `--limit`.
+- **The CLI is Python.** `kolla-ansible` is now a cliff application with its own options, and `stop`, `destroy` and
+  `prune-images` need `--yes-i-really-really-mean-it` ([Fact sheet E §11](reference/factsheets/e-host-bootstrap-ops-playbooks.md#11-kolla-ansible-cli)).
+- **`kolla_set_configs --check` also compares the command**, so a changed `config.json` command restarts a container
+  even when no file changed ([F19](reference/findings.md#f19)).
+
+Still true since 2024.1: the container module is `kolla_container` (Docker or Podman), RabbitMQ quorum queues are on by
+default, and every play sets `max_fail_percentage` ([Write config first, apply in controlled batches
+§1.3](operations/controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
 
 ## Frequently used procedures
 
@@ -93,7 +102,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 ## Before any production run
 
 - [Pre-execution checklist](operations/pre-execution-checklist.md) — the eight checks to make before every production
-  run, and what to add on the first 2024.1 run after 2023.1
+  run, and what to add on the first 2024.2 run after 2024.1
 - [Predict and inspect a run](operations/predict-a-run.md) — the commands that show what a run would target, render
   and restart
 - [Ten things to know before a production run](start/ten-things-to-know.md) — ten points, most of them with the

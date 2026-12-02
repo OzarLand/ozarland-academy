@@ -24,10 +24,10 @@ Real `kolla-ansible` (2024.2) invocations with what they select, their scope and
 >   new member itself ([Change control-plane membership
 >   §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller)). What adding a
 >   compute with `deploy --limit` touches: [Add a compute node §2](add-a-compute-node.md#2-add-a-compute-node).
-> - **First 2024.1 run on a cloud deployed by 2023.1:** expect restarts whose operator config did not change: the
->   systemd unit text changed ([F16](../reference/findings.md#f16)), RabbitMQ quorum queues are on by default
->   ([F17](../reference/findings.md#f17)), and `nova_compute` and `cinder_volume` get a new `hostnqn` file. How to see
->   them before the run:
+> - **First 2024.2 run on a cloud deployed by 2024.1:** expect restarts whose operator config did not change: both
+>   Open vSwitch containers and fluentd on every host ([R32](../risk/risk-register.md#r32)), HAProxy, `neutron_server`,
+>   Heat and `cinder_backup`, ProxySQL deployed by the new default ([R33](../risk/risk-register.md#r33)), and every
+>   service `upgrade` has not reached moves to its 2024.2 image. How to see them before the run:
 > [Predict and inspect a run §2](predict-a-run.md#2-the-first-20242-run-on-a-cloud-deployed-by-20241);
 >   what to settle first:
 > [Pre-execution checklist §2](pre-execution-checklist.md#2-first-20242-run-on-a-cloud-deployed-by-20241).
@@ -56,8 +56,8 @@ the page cites, in its text or in its "Related" list.
 
 | Operation | Commands covered | Impact | Risks |
 |---|---|---|---|
-| [Pre-execution checklist](pre-execution-checklist.md) | `kolla-ansible genconfig`<br>`docker exec -u root <c> /usr/local/bin/kolla_set_configs --check`<br>`kolla-ansible pull`<br>`kolla-ansible mariadb-backup`<br>`kolla-ansible prechecks` (first 2024.1 run)<br>and the `openstack` checks of its steps 5 and 6 | `writes-config` | – |
-| [Predict and inspect a run](predict-a-run.md) | `ansible-playbook … --list-tags site.yml`<br>`ansible-playbook … --list-hosts site.yml`<br>`kolla-ansible deploy --list-tasks …`<br>`kolla-ansible genconfig -i multinode [-t <svc>] [--limit <hosts>]`<br>`docker exec -u root <container> /usr/local/bin/kolla_set_configs --check; echo $?` (Podman: `podman exec -u root …`)<br>`EXTRA_OPTS="--check --diff" kolla-ansible … reconfigure`<br>`kolla-ansible prechecks -i multinode [-t <svc>]` | `read-only`, `writes-config` | – |
+| [Pre-execution checklist](pre-execution-checklist.md) | `kolla-ansible genconfig`<br>`docker exec -u root <c> /usr/local/bin/kolla_set_configs --check`<br>`kolla-ansible pull`<br>`kolla-ansible mariadb-backup`<br>`kolla-ansible prechecks` (first 2024.2 run)<br>and the `openstack` checks of its steps 5 and 6 | `writes-config` | – |
+| [Predict and inspect a run](predict-a-run.md) | `ansible-playbook … --list-tags site.yml`<br>`ansible-playbook … --list-hosts site.yml`<br>`kolla-ansible deploy --list-tasks …`<br>`kolla-ansible genconfig -i multinode [-t <svc>] [--limit <hosts>]`<br>`docker exec -u root <container> /usr/local/bin/kolla_set_configs --check; echo $?` (Podman: `podman exec -u root …`)<br>`kolla-ansible reconfigure --check --diff …`<br>`kolla-ansible prechecks -i multinode [-t <svc>]` | `read-only`, `writes-config` | – |
 | [Reconfigure a single service](reconfigure-a-service.md) | `kolla-ansible reconfigure -i multinode -t keystone`<br>`kolla-ansible reconfigure -i multinode -t nova --skip-tags haproxy` | `restarts-on-drift` | [R8](../risk/risk-register.md#r8), [R14](../risk/risk-register.md#r14), [R19](../risk/risk-register.md#r19), [R20](../risk/risk-register.md#r20), [R23](../risk/risk-register.md#r23), [R24](../risk/risk-register.md#r24) |
 | [Reconfigure Nova](reconfigure-nova.md) | `kolla-ansible reconfigure -i multinode -t nova`<br>`kolla-ansible reconfigure -i multinode -t nova-api`<br>`kolla-ansible reconfigure -i multinode -t nova-cell` | `restarts-on-drift` | [R1](../risk/risk-register.md#r1), [R2](../risk/risk-register.md#r2), [R3](../risk/risk-register.md#r3), [R24](../risk/risk-register.md#r24) |
 | [Reconfigure Neutron](reconfigure-neutron.md) | `kolla-ansible reconfigure -i multinode -t neutron`<br>`kolla-ansible reconfigure -i multinode -t neutron --limit network01`<br>`kolla-ansible reconfigure -i multinode -t openvswitch --limit compute042` | `restarts-on-drift`, `critical` | [R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7) |
@@ -142,9 +142,9 @@ that establishes it:
 ## Related
 
 - [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) (what each tag executes)
-- [Risk register](../risk/risk-register.md) (risks [R1–R30](../risk/risk-register.md#r1))
-- [Technical findings](../reference/findings.md) (the 2024.2 findings [F16](../reference/findings.md#f16) and
-  [F17](../reference/findings.md#f17) behind the first 2024.1 run)
+- [Risk register](../risk/risk-register.md) (risks [R1–R34](../risk/risk-register.md#r1))
+- [Technical findings](../reference/findings.md) (the 2024.2 findings [F18](../reference/findings.md#f18),
+  [F19](../reference/findings.md#f19) and [F20](../reference/findings.md#f20) behind batching and the first 2024.2 run)
 - [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) (nova-libvirt restarts)
 - [Tag index](../risk/tag-index.md) and [What is not known](../troubleshooting/what-is-not-known.md) (tag index,
   everything marked [NOT AVAILABLE])

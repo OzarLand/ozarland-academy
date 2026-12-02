@@ -210,7 +210,7 @@ e.g. `:745-746` for `docker_prune`).
   is
   empty). `--tags` can only select `baremetal` plus the `always`-tagged gather-facts plays (`gather-facts.yml:26,62`).
   A subset of bootstrap tasks cannot be chosen with tags.
-- FACT: the default `serial` is `"0"`, meaning one batch of all hosts. Parallelism is limited only by `--forks`.
+- FACT: the default `serial` is `"0"`, meaning one batch of all hosts. Parallelism is limited only by Ansible `forks` (`ansible.cfg` or `ANSIBLE_FORKS`; no CLI option in 2024.2, see §11).
 - CI coverage: `bootstrap-servers` runs **once, on fresh hosts** (`tests/setup_gate.sh:127`). Re-running it against a
   live
   deployment is **not exercised in CI**. Since 2024.1, CI has Podman jobs (`zuul.d/jobs.yaml:21-28,41-47`). The re-run

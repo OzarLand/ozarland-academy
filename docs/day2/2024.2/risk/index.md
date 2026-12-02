@@ -45,7 +45,7 @@ change can create a large workload. Ratings are relative to a production cloud w
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run
 - [Open questions](../troubleshooting/open-questions.md) — the open questions behind the [NOT AVAILABLE] cells of the
   risk register
-- [Technical findings](../reference/findings.md) — the seventeen headline findings (F1–F17), each with its evidence
+- [Technical findings](../reference/findings.md) — the twenty headline findings (F1–F20), each with its evidence
 - [Conventions and evidence labels](../start/conventions.md#operation-impact-classes) — the impact classes shown on
   operation pages, among them `critical`
 - [Compute scaling §5](../concepts/compute-scaling-and-performance.md#5-why-a-small-change-becomes-a-large-workload) —

@@ -34,7 +34,7 @@ quiz:
 # What is not known
 
 What the sources do not establish, grouped by topic. Each line restates the open point and links to the sections that
-mark it [NOT AVAILABLE]; nothing here is an answer. The open questions [Q1–Q21](open-questions.md#q1) are in [Open
+mark it [NOT AVAILABLE]; nothing here is an answer. The open questions [Q1–Q22](open-questions.md#q1) are in [Open
 questions](open-questions.md). Every point was checked against the 2024.2 pages that mark it: points the 2024.2 code
 settles, or that concern 2023.1 code which no longer exists, were removed or narrowed, and the row says so. Points new
 in 2024.2 (the Podman path, quorum queues, the staged etcd restart, the systemd unit change, the removed services) are
@@ -174,7 +174,7 @@ and [fact sheet E](../reference/factsheets/e-host-bootstrap-ops-playbooks.md) a 
 
 ## Related
 
-- [Open questions](open-questions.md) — the open questions Q1 to Q21, one section each, with why each one matters
+- [Open questions](open-questions.md) — the open questions Q1 to Q22, one section each, with why each one matters
 - [Limits of this study](../reference/method-and-limits.md#limits-of-this-study) — why these points are open: source
   code only, no timings, no container or VM behaviour used as evidence, the Podman path read in the code only
 - [Conventions and evidence labels](../start/conventions.md#evidence-labels) — the definition of [NOT AVAILABLE]

@@ -15,7 +15,7 @@ tables, the per-role fact sheets, the Ansible listings, and the method and limit
 
 <div class="grid cards" markdown>
 
-- **[Technical findings](findings.md)** — Seventeen headline findings (F1–F17), each with its evidence, its 2024.2
+- **[Technical findings](findings.md)** — Twenty headline findings (F1–F20), each with its evidence, its 2024.2
   status
   and why it matters. F2, F3 and F11 still no longer hold in 2024.2; F16 (the changed systemd unit template) and F17
   (RabbitMQ quorum queues on by default) are there since 2024.1.
@@ -53,6 +53,6 @@ tables, the per-role fact sheets, the Ansible listings, and the method and limit
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md) — implementation limitations and bugs
   found in `2024.2-eol`
 - [Open questions](../troubleshooting/open-questions.md) — the open questions
-  [Q1–Q21](../troubleshooting/open-questions.md#q1)
+  [Q1–Q22](../troubleshooting/open-questions.md#q1)
 - [What is not known](../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic
 - [Find it fast](../start/find-it-fast.md) — typical operator questions and the section that answers them
