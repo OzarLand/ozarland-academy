@@ -6,18 +6,18 @@ tags: [reconfigure, deploy, upgrade, genconfig, deploy-containers, pull, loop-no
 
 # Operations
 
-What Kolla-Ansible Victoria commands do when they run against a live platform, read from the source of the **unmodified
-`site.yml`**, its roles and Ansible 2.9.27. Nothing was run against a host.
+What Kolla-Ansible Wallaby commands do when they run against a live platform, read from the source of the **unmodified
+`site.yml`**, its roles and ansible-base 2.10.17. Nothing was run against a host.
 
 <img src="../assets/images/S3-predict-a-run.webp" width="1536" height="1024" loading="lazy" alt="LUMO holds a parchment beside a small brass server model on a workbench while Jo, carrying a crate, waits before touching anything.">
 
-Real `kolla-ansible` (Victoria) invocations with what they select, their scope and their impact.
+Real `kolla-ansible` (Wallaby) invocations with what they select, their scope and their impact.
 
 > [!NOTE]
 > **Key answers**
 >
 > - **A service tag also touches** the HAProxy frontends of the service,
->   Keystone registration, DB creation and schema sync (Neutron's too, on every run in Victoria), but no longer
+>   Keystone registration, DB creation and schema sync (Neutron's too, on every run in Wallaby), but no longer
 >   `common`, which is its own play, and hosts outside `--limit` ([Reconfigure a single service
 >   §2](reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects)). A controller membership change is
 >   a fleet-wide restart event for every messaging consumer ([Change control-plane membership

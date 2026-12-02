@@ -7,7 +7,7 @@ tags: [fluentd, cron, kolla-toolbox, tags, loop-notify, kolla-set-configs, risk,
 # Common: fluentd, cron, kolla_toolbox
 
 This page is the starting point for the `common` role: the containers `fluentd`, `kolla_toolbox` and `cron`, on the
-compute, control, monitoring, network and storage nodes of the example inventory. In Victoria the role is no longer a
+compute, control, monitoring, network and storage nodes of the example inventory. In Wallaby the role is no longer a
 meta dependency of the service roles: it runs in a play of its own, tagged `common`, on the hosts of the `cron`,
 `fluentd`, `kolla-logs` and `kolla-toolbox` groups (`site.yml:94-105`). `-t common` runs it, and a service tag such
 as `-t nova` no longer does. The lists below say where the study covers how to operate it,
@@ -50,7 +50,7 @@ them.
 
 - [Pre-execution checklist](../operations/pre-execution-checklist.md), step 7 (scope): `-t common` is the way to push
   `common` changes; a service tag does not push them.
-- [R25](../risk/risk-register.md#r25) no longer holds in Victoria: `-t common` reconfigures fluentd, cron and
+- [R25](../risk/risk-register.md#r25) no longer holds since Victoria: `-t common` reconfigures fluentd, cron and
   kolla_toolbox. Verify with `docker exec … kolla_set_configs --check`.
 - [R2](../risk/risk-register.md#r2), precautions: treat `enable_*` changes as fleet-wide changes; roll out the
   common play with `-t common --limit` batches.
@@ -65,7 +65,7 @@ them.
 
 ### Known limits and open points
 
-- [F2](../reference/findings.md#f2), "`-t common` is a no-op": no longer holds in Victoria [CODE]. `common` is a play of
+- [F2](../reference/findings.md#f2), "`-t common` is a no-op": no longer holds since Victoria [CODE]. `common` is a play of
   its own; its changes are applied by the next untagged run or `-t common` run that reaches the host, and never by a
   service-tagged run.
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": a change for one container restarts every container of

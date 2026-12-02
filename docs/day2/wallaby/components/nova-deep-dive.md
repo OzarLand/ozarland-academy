@@ -73,7 +73,7 @@ Nova is split into two roles and ten plays. It is the component with the most ho
 
 | Component | Container | Role | Inventory group (default) | Placement variable | Notable container flags | Evidence |
 |---|---|---|---|---|---|---|
-| nova-api (+ metadata API) | `nova_api` | `nova` | `nova-api` → `nova` → `control` | `group: nova-api` | **privileged**, `/lib/modules`. New in Victoria: the container runs Apache with mod_wsgi in the foreground, both APIs as WSGI daemons in one `nova-api-wsgi.conf` (`roles/nova/templates/nova-api.json.j2:4`, `roles/nova/templates/nova-api-wsgi.conf.j2:10-11,35,54`) | `roles/nova/defaults/main.yml:3-40` |
+| nova-api (+ metadata API) | `nova_api` | `nova` | `nova-api` → `nova` → `control` | `group: nova-api` | **privileged**, `/lib/modules`. Since Victoria: the container runs Apache with mod_wsgi in the foreground, both APIs as WSGI daemons in one `nova-api-wsgi.conf` (`roles/nova/templates/nova-api.json.j2:4`, `roles/nova/templates/nova-api-wsgi.conf.j2:10-11,35,54`) | `roles/nova/defaults/main.yml:3-40` |
 | nova-scheduler | `nova_scheduler` | `nova` | `nova-scheduler` | `group` | – | `:41-48` |
 | nova-super-conductor | `nova_super_conductor` | `nova` | `nova-super-conductor` | `enabled: enable_cells` (default `no`) | – | `:49-56` |
 | nova-conductor (cell) | `nova_conductor` | `nova-cell` | `nova-conductor` | `group: nova_cell_conductor_group` | – | `roles/nova-cell/defaults/main.yml:45-52` |
@@ -85,7 +85,7 @@ Nova is split into two roles and ten plays. It is the component with the most ho
 | nova-ssh | `nova_ssh` | `nova-cell` | `compute` | `enable_nova_ssh` (default yes) | sshd on `migration_interface_address:8022` | `:13-20`; `templates/sshd_config.j2:1-4` |
 | nova-compute-ironic | `nova_compute_ironic` | `nova-cell` | `nova-compute-ironic` | `enable_ironic` and cell match | – | `:63-70` |
 
-New in Victoria: every container of the table except `nova_spicehtml5proxy` and `nova_serialproxy` carries a Docker
+Since Victoria: every container of the table except `nova_spicehtml5proxy` and `nova_serialproxy` carries a Docker
 healthcheck (`healthcheck:` keys in `roles/nova/defaults/main.yml:11,48,56` and `roles/nova-cell/defaults/main.yml:13,21,29,52,64,72`).
 The tests are `healthcheck_curl` on the nova-api port and on novncproxy's `vnc_auto.html`, `healthcheck_port <process>
 <om_rpc_port>` for scheduler, conductors and both computes, `healthcheck_listen sshd` for `nova_ssh` and
@@ -149,7 +149,7 @@ flowchart LR
 | Nova component | Requires at runtime | Evidence (template) |
 |---|---|---|
 | nova-api | MariaDB (`nova_api` and `nova_cell0`), RabbitMQ, Keystone (authtoken + memcached), Placement, Glance, Neutron, Cinder | `roles/nova/templates/nova.conf.j2:24,54-56,62,75,92-100,105-132,175` |
-| nova-scheduler | MariaDB (`nova_api`), RabbitMQ, Placement. Filters: Kolla leaves `[filter_scheduler] enabled_filters` unset by default, so Nova's upstream Victoria default applies (`AvailabilityZone`, `Compute`, `ComputeCapabilities`, `ImageProperties`, `ServerGroupAntiAffinity`, `ServerGroupAffinity`) | `nova.conf.j2:26-34` overrides `enabled_filters` only when `enable_blazar` (adds `BlazarFilter`) or `enable_nova_fake` is set; both default to `no`. `discover_hosts_in_cells_interval = -1` (`:172`): **the scheduler never discovers hosts by itself** |
+| nova-scheduler | MariaDB (`nova_api`), RabbitMQ, Placement. Filters: Kolla leaves `[filter_scheduler] enabled_filters` unset by default, so Nova's upstream Wallaby default applies (`AvailabilityZone`, `Compute`, `ComputeCapabilities`, `ImageProperties`, `ServerGroupAntiAffinity`, `ServerGroupAffinity`) | `nova.conf.j2:26-34` overrides `enabled_filters` only when `enable_blazar` (adds `BlazarFilter`) or `enable_nova_fake` is set; both default to `no`. `discover_hosts_in_cells_interval = -1` (`:172`): **the scheduler never discovers hosts by itself** |
 | nova-conductor (cell) | MariaDB (cell DB, and the API DB because `nova_cell_conductor_has_api_database: yes`), RabbitMQ | `roles/nova-cell/templates/nova.conf.j2:137-152` |
 | nova-compute | RabbitMQ (**no DB access**: the `[database]` section is excluded for `nova-compute*`), Keystone, Placement, Glance, Neutron, Cinder, local libvirt, local OVS | `nova-cell/templates/nova.conf.j2:37,100-134,137,213-223`; libvirt `connection_uri` in `nova.conf.d/libvirt.conf.j2:1-7` |
 | nova-libvirt | `/dev/kvm` (udev rule `99-kolla-kvm.rules`), the `br_netfilter` module, Ceph (if `nova_backend: rbd`: `ceph.conf`, secret XML/base64 in `nova-libvirt/secrets`) | `nova-cell/tasks/config-host.yml`, `external_ceph.yml` |
@@ -164,7 +164,7 @@ These change `nova.conf` on **every compute**. The result is a restart of `nova_
 |---|---|---|
 | RabbitMQ group membership, user, password, port | `transport_url` (`nova-cell/templates/nova.conf.j2:37,179`) | `nova_cell_rpc_transport_url` / `nova_cell_notify_transport_url` list every host of `nova_cell_rpc_group_name`, default `om_rpc_group` = `rabbitmq` (`roles/nova-cell/defaults/main.yml:164-183`). Within Nova, the global `rpc_transport_url` (`group_vars/all.yml:214`) is used only by the API-level nova role, so overriding it does not change the compute `nova.conf` |
 | `enable_ceilometer`, `enable_searchlight`, `enable_designate`, `enable_neutron_infoblox_ipam_agent` | `[notifications]` / notification driver (`:29-35,216-226`) | global flags |
-| `enable_watcher`, `enable_cinder`, `enable_osprofiler`, `enable_barbican` | `:32,106,227,235` | global flags. `enable_barbican` also changes the `common` role's `td-agent.conf` (fluentd input paths, `roles/common/defaults/main.yml:130-131,201`) and cron `logrotate.conf` (`roles/common/tasks/config.yml:173`). In Victoria `common` is no longer a meta dependency of nova and nova-cell: it is a play of its own, tag `common` (`ansible/site.yml:94-105`). Those files therefore change only when the common play runs, and then its container check restarts `cron`, `fluentd` and `kolla_toolbox` on every host of that play (loop-notify, `roles/common/tasks/check-containers.yml:2-17`) [CODE] |
+| `enable_watcher`, `enable_cinder`, `enable_osprofiler`, `enable_barbican` | `:32,106,227,235` | global flags. `enable_barbican` also changes the `common` role's `td-agent.conf` (fluentd input paths, `roles/common/defaults/main.yml:130-131,201`) and cron `logrotate.conf` (`roles/common/tasks/config.yml:173`). In Wallaby `common` is no longer a meta dependency of nova and nova-cell: it is a play of its own, tag `common` (`ansible/site.yml:94-105`). Those files therefore change only when the common play runs, and then its container check restarts `cron`, `fluentd` and `kolla_toolbox` on every host of that play (loop-notify, `roles/common/tasks/check-containers.yml:2-17`) [CODE] |
 | Glance, Neutron, Placement, Keystone endpoints and service passwords (`placement_keystone_password`, `neutron_keystone_password`, `cinder_keystone_password`, `metadata_secret`) | `[glance]`, `[neutron]`, `[placement]`, `[cinder]` (`:116,121,133,208`) | `passwords.yml` and VIP/FQDN settings |
 | `nova_console`, `enable_nova_serialconsole_proxy`, `kolla_external_fqdn`, `public_protocol` | `[vnc]`/`[spice]`/`[serial_console]` (`:43-81`) | console URLs embed the external FQDN |
 | `libvirt_tls`, `libvirt_enable_sasl`, `migration_interface`, `nova_backend`, Ceph settings | `nova.conf.d/libvirt.conf.j2`, `libvirtd.conf.j2`, `qemu.conf.j2` | change the libvirt **and** compute containers |
@@ -214,8 +214,8 @@ marked [NOT AVAILABLE]:
    discover hosts by itself (`discover_hosts_in_cells_interval = -1`). [NOT AVAILABLE] Whether a compute that was not
    discovered, and so is not in a host mapping, gets no instances.
 6. **Neutron server + an L2 agent on the compute** (neutron-openvswitch-agent + OVS, or ovn-controller).
-   [NOT AVAILABLE] Whether instance boot waits for the `network-vif-plugged` event: no Victoria template sets
-   `vif_plugging_is_fatal` (Ussuri set it only for Hyper-V, and the `nova-hyperv` role is gone in Victoria), and Nova's
+   [NOT AVAILABLE] Whether instance boot waits for the `network-vif-plugged` event: no Wallaby template sets
+   `vif_plugging_is_fatal` (Ussuri set it only for Hyper-V, and the `nova-hyperv` role is gone since Victoria), and Nova's
    default is not in these sources.
 7. **Glance** for image-backed boots. **Cinder** for volume-backed boots.
 8. **libvirt (+ KVM, `br_netfilter`, udev rule)** on the compute. [NOT AVAILABLE] Whether nova-compute fails to start
@@ -366,7 +366,7 @@ nova-compute restart [NOT AVAILABLE: upstream Nova behaviour is not in these sou
 
 ## 6. Live migration, resize and consoles
 
-| Function | Mechanism in Victoria Kolla | Dependency |
+| Function | Mechanism in Wallaby Kolla | Dependency |
 |---|---|---|
 | Live migration | libvirt `qemu+tcp://<migration_interface_address>/system` (or `qemu+tls://<migration_hostname>` with `libvirt_tls`), SASL auth by default (`libvirt_enable_sasl: true`) | `nova_libvirt` on **both** source and destination computes, the `migration_interface` network, matching SASL credentials, and with TLS, hostnames resolvable on every compute (`/etc/hosts` from `bootstrap-servers`, [fact sheet E §3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#3-etchosts-generation)) |
 | Cold migration / resize | `nova_ssh` sshd on port 8022, with keys from `passwords.yml` (`nova_ssh_key`) | `nova_ssh` on both hosts and a shared instance datadir layout |

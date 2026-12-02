@@ -19,8 +19,8 @@ why it matters and its status.
 ## Summary
 
 These questions cannot be settled by reading the sources, except Q14, which is answered from the kolla image sources
-in its section, and Q10, which no longer applies in Victoria (Ansible 2.9 only). For Q6,
-the Ansible 2.9.27 code answers whether later waves proceed; the state of the failed node and the availability risk
+in its section, and Q10, which no longer applies in Wallaby (Ansible 2.9 only). For Q6,
+the ansible-base 2.10.17 code answers whether later waves proceed; the state of the failed node and the availability risk
 stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 
 | # | Question |
@@ -59,7 +59,7 @@ stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 | | |
 |---|---|
 | **Question** | Data-plane loss during a `neutron_openvswitch_agent` restart |
-| **Why it matters** | [R4](../risk/risk-register.md#r4) (memcached membership change, which restarts the OVS agents through `neutron.conf`); in Ussuri also R5, which no longer holds in Victoria |
+| **Why it matters** | [R4](../risk/risk-register.md#r4) (memcached membership change, which restarts the OVS agents through `neutron.conf`); in Ussuri also R5, which no longer holds since Victoria |
 | **Status** | [NOT AVAILABLE] |
 
 <a id="q3"></a>
@@ -100,7 +100,7 @@ stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 |---|---|
 | **Question** | MariaDB rolling restart under load with a failure in wave 1: do later waves proceed? |
 | **Why it matters** | [R9](../risk/risk-register.md#r9) |
-| **Status** | **Control flow answered from the source** [CODE]: a node that fails its WSREP wait marks only its own host failed, and the next wave still restarts its nodes (`roles/mariadb/handlers/main.yml:51-63`, `roles/mariadb/tasks/restart_services.yml:28-39`; ansible 2.9.27 `lib/ansible/plugins/strategy/__init__.py:550-563,1032-1033,1058-1076`; no MariaDB play sets `any_errors_fatal`; [R9](../risk/risk-register.md#r9), [fact sheet B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order)). [NOT AVAILABLE] Whether the failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the quorum and availability risk is |
+| **Status** | **Control flow answered from the source** [CODE]: a node that fails its WSREP wait marks only its own host failed, and the next wave still restarts its nodes (`roles/mariadb/handlers/main.yml:51-63`, `roles/mariadb/tasks/restart_services.yml:28-39`; ansible-base 2.10.17 `lib/ansible/plugins/strategy/__init__.py:550-563,1032-1033,1058-1076`; no MariaDB play sets `any_errors_fatal`; [R9](../risk/risk-register.md#r9), [fact sheet B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order)). [NOT AVAILABLE] Whether the failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the quorum and availability risk is |
 
 <a id="q7"></a>
 
@@ -140,7 +140,7 @@ stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 |---|---|
 | **Question** | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
 | **Why it matters** | Ussuri allowed Ansible 2.8 and 2.9 |
-| **Status** | **No longer applies in Victoria** [CODE]: `kolla-ansible` accepts Ansible 2.9 only (`ANSIBLE_VERSION_MIN=2.9`, `ANSIBLE_VERSION_MAX=2.9`, `tools/kolla-ansible:58-59`), and the prechecks require it too (`roles/prechecks/vars/main.yml:4-5`). The Ussuri study had found the code behind F1 and F2 identical in 2.8.20 and 2.9.27; Victoria is studied with 2.9.27 only ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [§2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
+| **Status** | **No longer applies in Wallaby** [CODE]: `kolla-ansible` accepts Ansible 2.9 only (`ANSIBLE_VERSION_MIN=2.9`, `ANSIBLE_VERSION_MAX=2.9`, `tools/kolla-ansible:58-59`), and the prechecks require it too (`roles/prechecks/vars/main.yml:4-5`). The Ussuri study had found the code behind F1 and F2 identical in 2.8.20 and 2.10.17; Wallaby is studied with 2.10.17 only ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [§2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
 
 <a id="q11"></a>
 

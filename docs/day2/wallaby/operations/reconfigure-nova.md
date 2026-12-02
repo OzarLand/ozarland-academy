@@ -43,7 +43,7 @@ kolla-ansible -i multinode -t nova reconfigure
 - **Scope:**
   - haproxy (nova and nova-cell frontends);
   - the 10 nova plays.
-  - Unlike Ussuri, no `common`: in Victoria `common` is a play of its own, tag `common` (`ansible/site.yml:94-105`),
+  - Unlike Ussuri, no `common`: in Wallaby `common` is a play of its own, tag `common` (`ansible/site.yml:94-105`),
     so `-t nova` does not run it on the nova hosts or the computes.
 - **One-shot:** 5 container runs (API DB sync, map_cell0, cell DB sync, list_cells ×2) plus RabbitMQ user/vhost,
   Keystone registration, SIGHUP of `nova_scheduler`, `discover_hosts` [CODE, when cell0 is mapped and the cell is
@@ -121,7 +121,7 @@ sequenceDiagram
   restart too** (loop-notify, [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)). Kolla's own handler
   ordering restarts libvirt *before* nova-compute [CODE] (`roles/nova-cell/handlers/main.yml:74-148`; handlers run in
-  definition order, ansible 2.9.27 `lib/ansible/plugins/strategy/__init__.py:992-998`).
+  definition order, ansible-base 2.10.17 `lib/ansible/plugins/strategy/__init__.py:992-998`).
 
 ## 5. Running VMs, live migration, scheduling
 

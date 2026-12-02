@@ -36,9 +36,9 @@ says how the pages are built.
 The same two labels are used everywhere, and this is their single definition. The study rests only on reading source
 code; nothing was run against a host, and no run is used as evidence.
 
-- **[CODE]** shown by the sources, with a `path:line` citation nearby: kolla-ansible `victoria-eol` (unprefixed paths),
-  the kolla image repository `victoria-eol` when the path has a `kolla` prefix (e.g. kolla
-  `docker/base/set_configs.py:403-406`), the Ansible source when the path has an `ansible 2.9.27` prefix, and the
+- **[CODE]** shown by the sources, with a `path:line` citation nearby: kolla-ansible `wallaby-eol` (unprefixed paths),
+  the kolla image repository `wallaby-eol` when the path has a `kolla` prefix (e.g. kolla
+  `docker/base/set_configs.py:403-406`), the Ansible source when the path has an `ansible-base 2.10.17` prefix, and the
   `--list-tags` and `--list-tasks` listings in [Ansible
   listings](../reference/listings/index.md) (Ansible's own parse of the playbooks).
 - **[NOT AVAILABLE]** the sources do not establish it.

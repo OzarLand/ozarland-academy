@@ -6,7 +6,7 @@ tags: [deploy, reconfigure, handlers, serial, scaling, images, kolla-set-configs
 
 # Architecture and concepts
 
-How Kolla-Ansible Victoria is built, how it decides what runs when, how its work grows with the number of compute nodes,
+How Kolla-Ansible Wallaby is built, how it decides what runs when, how its work grows with the number of compute nodes,
 and what the kolla images do when a container starts. [Repository architecture](repository-architecture.md) defines the
 vocabulary that the other pages build on.
 
@@ -19,10 +19,10 @@ vocabulary that the other pages build on.
 - **[Repository architecture](repository-architecture.md)** — How the machine is built: which entry points exist, how a
   CLI command becomes an `ansible-playbook` run, how `site.yml` is laid out, what every service role has in common, and
   which custom modules actually touch the hosts.
-- **[Deployment execution flow](deployment-execution-flow.md)** — How Kolla-Ansible Victoria decides what runs when: play
+- **[Deployment execution flow](deployment-execution-flow.md)** — How Kolla-Ansible Wallaby decides what runs when: play
   order, the steps inside each role, handler flush points, batching, and how `deploy`, `reconfigure`, `upgrade`,
   `deploy-containers`, `genconfig`, `pull` and `stop` differ.
-- **[Compute scaling and performance](compute-scaling-and-performance.md)** — Which Kolla-Ansible Victoria operations grow
+- **[Compute scaling and performance](compute-scaling-and-performance.md)** — Which Kolla-Ansible Wallaby operations grow
   with the number of compute nodes, why, and how to bound them. No timings are given: work is counted as operations read
   from the source.
 - **[Kolla images: start path and one-shot containers](kolla-images.md)** — What the kolla images do when a container

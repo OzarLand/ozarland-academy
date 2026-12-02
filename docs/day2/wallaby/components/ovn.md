@@ -66,7 +66,7 @@ study says about running it is in the rows linked under [Impact and risk](#impac
   re-deploys is NOT AVAILABLE; ovn-controller restarts; bootstrap cost scales with computes; gateway options are
   clobbered; security; OVN + DPDK cannot work in this release (inference from code); missing inventory groups are not
   caught.
-- [fact sheet A §5.3](../reference/factsheets/a-infra-lb-ovn.md#53-task-flow): new in Victoria, the bootstrap also sets
+- [fact sheet A §5.3](../reference/factsheets/a-infra-lb-ovn.md#53-task-flow): since Victoria, the bootstrap also sets
   `ovn-chassis-mac-mappings` on every compute, from `ovn_base_mac` with a MAC seeded by host and bridge name
   (`roles/ovn/tasks/bootstrap.yml:39-45`, `roles/ovn/defaults/main.yml:90`) [CODE].
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (C): the OVN manifests

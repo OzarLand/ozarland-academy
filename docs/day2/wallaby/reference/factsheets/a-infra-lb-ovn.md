@@ -9,13 +9,13 @@ tags: [haproxy, keepalived, memcached, chrony, ovn, handlers, tags, serial]
 Scope: roles `haproxy` (incl. keepalived and the per-service `loadbalancer.yml` fan-out), `haproxy-config`,
 `memcached`, `chrony`, `ovn`, `ovs-dpdk`, `service-cert-copy`, and the `certificates.yml` playbook/role.
 
-All paths are relative to the repo root (`$SRC`). Tag `victoria-eol`, HEAD `0ea4146`.
+All paths are relative to the repo root (`$SRC`). Tag `wallaby-eol`, HEAD `9090418`.
 Supported Ansible: 2.9 only (`tools/kolla-ansible:58-59`).
 
 How the evidence was gathered:
 - **Code reading.** Every claim cites `path:line`.
-- **Ansible semantics.** Tag inheritance, handler order and serial batches cite the Ansible 2.9.27 source as ansible
-  2.9.27 `lib/ansible/<path>:N`. Ansible's own parse of `site.yml` is in
+- **Ansible semantics.** Tag inheritance, handler order and serial batches cite the ansible-base 2.10.17 source as ansible
+  2.10.17 `lib/ansible/<path>:N`. Ansible's own parse of `site.yml` is in
   [list-tags-site.txt](../listings/list-tags-site.txt).
 - **Labels.** A claim with a `path:line` citation is a FACT read from the sources. `NOT AVAILABLE` marks what the
   sources do not establish, for example timings and runtime outcomes.
@@ -31,7 +31,7 @@ Common mechanics that apply to every role below (all verified in code):
   `common_options`, which the module default `graceful_timeout: 10` overrides, so the effective timeout is 10 s
   (`kolla_docker.py:1167,1214-1224`; stop-timeout erratum in the [Per-role fact sheets](index.md)). **There is no
   "reload" path anywhere in scope.** The haproxy image ships a reload helper, `kolla_ensure_haproxy_latest_config`
-  (kolla `docker/haproxy/Dockerfile.j2:20-21`, `docker/haproxy/ensure_latest_config.sh:5-14`), but kolla-ansible victoria
+  (kolla `docker/haproxy/Dockerfile.j2:20-21`, `docker/haproxy/ensure_latest_config.sh:5-14`), but kolla-ansible wallaby
   never calls it (grep finds no caller). The helper would not reload haproxy here anyway: it signals
   `haproxy-systemd-wrapper` (`:11`), which `haproxy_run.sh` does not start
   (`ansible/roles/haproxy/templates/haproxy_run.sh.j2:9`).
@@ -41,11 +41,11 @@ Common mechanics that apply to every role below (all verified in code):
 - **Handlers fire in definition order across all hosts of the batch in lockstep** (linear strategy).
   - With the default serial 0, a handler restarts that container on **every host of the play at the same time**.
   - Ansible walks the play's handler list in order. It queues each notified handler on every notified host, then waits
-    for all results before the next handler (ansible 2.9.27 `lib/ansible/plugins/strategy/__init__.py:992-1000`,
+    for all results before the next handler (ansible-base 2.10.17 `lib/ansible/plugins/strategy/__init__.py:992-1000`,
     `:1032-1048`). A notify sent by a handler is recorded while its results are processed (`:619-634`, `:785`;
     `lib/ansible/playbook/handler.py:47-51`), so a handler defined later and notified that way runs in the same flush.
 - **Handlers are not tag-filtered in Ansible 2.9.**
-  - Tags filter only the play's compiled task blocks and dynamically included blocks (ansible 2.9.27
+  - Tags filter only the play's compiled task blocks and dynamically included blocks (ansible-base 2.10.17
     `lib/ansible/executor/play_iterator.py:186-189`, `lib/ansible/plugins/strategy/linear.py:373`). `run_handlers`
     has no tag check (`lib/ansible/plugins/strategy/__init__.py:985-1000`). So under `-t <service>` the handler
     `Restart haproxy container` still runs, although it only carries the inherited play tag `haproxy`.
@@ -70,7 +70,7 @@ Common mechanics that apply to every role below (all verified in code):
 - **Play order matters.** It runs common (111) → chrony (124) → haproxy (136) → … mariadb (471) → memcached (481) → …
   `nova.yml` (712) → openvswitch (714) → ovs-dpdk (725) → ovn (736) → … neutron (750).
 - **No common dependency any more.** In Ussuri haproxy, chrony, ovn and ovs-dpdk carried the meta dependency
-  `- { role: common }`. In Victoria no role has a `meta/` directory: `common` is a play of its own (`site.yml:94-105`),
+  `- { role: common }`. In Wallaby no role has a `meta/` directory: `common` is a play of its own (`site.yml:94-105`),
   its entry point is only `include_tasks: "{{ kolla_action }}.yml"` (`ansible/roles/common/tasks/main.yml:1-2`), and
   `common_run` no longer exists ([Repository architecture
   §5.1](../../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)).
@@ -158,7 +158,7 @@ Inside the container:
   per file found by `find /etc/haproxy/services.d/ -mindepth 1`. That is *every* file, not only `*.cfg`.
   - It is started in master-worker mode (`-W`), which could do a SIGUSR2 reload, but Kolla never uses that.
 - **haproxy_main.cfg.j2.**
-  - New in Victoria: `timeout http-keep-alive {{ haproxy_http_keep_alive_timeout }}` (30), default `10s`
+  - Since Victoria: `timeout http-keep-alive {{ haproxy_http_keep_alive_timeout }}` (30), default `10s`
     (`defaults/main.yml:81`).
   - `listen stats` is on `api_interface_address:haproxy_stats_port` (1984) (39-46).
   - `frontend status` (monitor-uri) is on `api_interface_address:61313` and on `VIP:61313` (48-54).
@@ -174,7 +174,7 @@ Inside the container:
 
 ### 1.5 Handlers (`ansible/roles/haproxy/handlers/main.yml`). Definition order = run order (see common mechanics)
 
-New in Victoria: no handler is named `Restart haproxy container` or `Restart keepalived container` any more. Both
+Since Victoria: no handler is named `Restart haproxy container` or `Restart keepalived container` any more. Both
 names are `listen` topics, and a notify of either runs every handler that listens to it, in definition order. The
 handlers first split the notified hosts into the VIP holder ("master") and the others ("backups"), then restart the
 backups before the master (comment `handlers/main.yml:2-6`):
@@ -207,7 +207,7 @@ they run in the same flush (see common mechanics). Consequences:
   by a host outside the batch) every notified host counts as a backup: all of them restart in the same step, as in
   Ussuri.
 - With `kolla_serial`/`ANSIBLE_SERIAL`, the split is made per batch: in a one-host batch the host is either master or
-  backup, and the play runs once per batch (ansible 2.9.27 `lib/ansible/executor/playbook_executor.py:161-169`,
+  backup, and the play runs once per batch (ansible-base 2.10.17 `lib/ansible/executor/playbook_executor.py:161-169`,
   `:276-285`; flush points `lib/ansible/playbook/play.py:278-283`).
 - No other role notifies these topics except through `haproxy-config` (`ansible/roles/haproxy-config/tasks/main.yml:23`)
   and `service-cert-copy` for the haproxy role's own containers (grep over `ansible/roles`).
@@ -233,12 +233,12 @@ None.
 
 ### 1.8 Operationally notable behaviour
 
-- **(A) Any change means a full restart of haproxy, never a reload; in Victoria the backups go first.**
+- **(A) Any change means a full restart of haproxy, never a reload; in Wallaby the backups go first.**
   - Every haproxy-relevant change notifies the `Restart haproxy container` topic, whose handlers use
     `recreate_or_restart_container` (docker stop with SIGKILL after 10 s at the latest, see the stop-timeout erratum in
     the [Per-role fact sheets](index.md), then docker start). That includes a change in any one service's
     `services.d/<svc>.cfg`, a cert, haproxy.cfg or haproxy_run.sh.
-  - In Ussuri all haproxy hosts restarted in the same handler step. In Victoria the backups restart together, then the
+  - In Ussuri all haproxy hosts restarted in the same handler step. In Wallaby the backups restart together, then the
     master once the backups answer on their monitor port (1.5). With no VIP holder among the notified hosts (external
     load balancer) all hosts still restart together.
   - Every API, MariaDB (through the VIP, `group_vars/all.yml:101`), RabbitMQ management, etc. is served by the master's
@@ -250,7 +250,7 @@ None.
 - **(B) Whether a haproxy restart causes VIP failover or a VIP outage is NOT AVAILABLE.**
   - keepalived tracks `check_alive` with `interval 2 fall 2 rise 10` (`keepalived.conf.j2:1-6`).
   - NOT AVAILABLE: whether keepalived goes to FAULT and drops the VIP while haproxy is down on the VIP holder, and how
-    long the VIP is then absent. In Victoria the backups' haproxy is already back when the master's restarts (1.5),
+    long the VIP is then absent. In Wallaby the backups' haproxy is already back when the master's restarts (1.5),
     so a backup can take the VIP. The "Wait for … haproxy to start" handlers check `api_interface_address`, not the
     VIP (`handlers/main.yml:73-76,152-155`).
   - `nopreempt` is set (line 10). Which node holds the VIP afterwards is NOT AVAILABLE.
@@ -269,14 +269,14 @@ None.
     `/etc/kolla/haproxy/services.d/X.cfg` stays and is loaded by `haproxy_run.sh` on the next restart.
   - The same is true for removed custom `node_custom_config/haproxy/services.d/*.cfg` files.
   - BUG/oddity (code fact).
-- **(E) `-t haproxy` also runs `common` on haproxy hosts.** No longer holds in Victoria: the haproxy role has no
+- **(E) `-t haproxy` also runs `common` on haproxy hosts.** No longer holds since Victoria: the haproxy role has no
   `meta/` dependency, `common` is a play of its own tagged `common` (`site.yml:94-105`), and Ansible's own parse lists
   no `common` task tag in the haproxy play ([list-tags-site.txt](../listings/list-tags-site.txt), play #8).
-- **(F) Upgrade "Stopping all slave keepalived containers".** No longer holds in Victoria: `upgrade.yml:2` only imports
+- **(F) Upgrade "Stopping all slave keepalived containers".** No longer holds since Victoria: `upgrade.yml:2` only imports
   `deploy.yml`, so the task and its two likely bugs (no `enable_keepalived` guard, raw interface name in
   `ansible_facts[api_interface]`) are gone. The backup-before-master ordering is now done by the handlers for every
   action (1.5). The same raw-name pattern is still in the precheck (`precheck.yml:95`,
-  `ansible_facts[kolla_external_vip_interface]['active']`, ansible 2.9.27
+  `ansible_facts[kolla_external_vip_interface]['active']`, ansible-base 2.10.17
   `lib/ansible/module_utils/facts/namespace.py:41`); whether it fails at run time for an interface name with `-` is NOT
   AVAILABLE.
 - **(G) Things that run on every deploy, reconfigure and upgrade:**
@@ -287,7 +287,7 @@ None.
   - The cost scales with the number of haproxy hosts, not with computes.
   - The `sysctl` task with `KOLLA_UNSET` *removes* any manual `net.ipv4.tcp_retries2` line from `/etc/sysctl.conf` on
     every run (`config-host.yml:4-10`).
-  - New in Victoria: the per-service files are rendered with `haproxy_single_service_split.cfg.j2` by default
+  - Since Victoria: the per-service files are rendered with `haproxy_single_service_split.cfg.j2` by default
     (`ansible/roles/haproxy-config/defaults/main.yml:3`; the `listen` template of Ussuri is deprecated), so the first
     Victoria run rewrites every `services.d/*.cfg` file and restarts haproxy (1.5).
 - **(H) Non-local bind is needed.**
@@ -302,13 +302,13 @@ None.
 How the tags combine (the mechanics):
 1. **Play tag.** It is inherited by everything statically in the play: the role tasks, the `block`, and each
    `include_role` statement. A role task ends up with tags `{haproxy}` (in Ussuri, common's tasks also got
-   `{common, haproxy}` through the meta dependency; in Victoria the role has none). `tags` is an extending attribute that collects
-   the role, dependency chain and play values (ansible 2.9.27 `lib/ansible/playbook/taggable.py:31`,
+   `{common, haproxy}` through the meta dependency; in Wallaby the role has none). `tags` is an extending attribute that collects
+   the role, dependency chain and play values (ansible-base 2.10.17 `lib/ansible/playbook/taggable.py:31`,
    `lib/ansible/playbook/block.py:329-358`).
 2. **Include tags.** The `include_role` statement for keystone has tags `{keystone, haproxy}`.
 3. **Dynamic include boundary.** `include_role` is *dynamic*. Ansible 2.9 does not pass the include's own tags to the
    included tasks: when the parent is not `statically_loaded`, `Task._get_parent_attribute` skips to the grandparent
-   (ansible 2.9.27 `lib/ansible/playbook/task.py:482-488`; the same for blocks, `lib/ansible/playbook/block.py:309-314`;
+   (ansible-base 2.10.17 `lib/ansible/playbook/task.py:482-488`; the same for blocks, `lib/ansible/playbook/block.py:309-314`;
    an include is not statically loaded, `lib/ansible/playbook/task_include.py:56`). So the tasks inside
    `keystone/tasks/loadbalancer.yml` would only carry `{haproxy}`, and would be filtered out under `-t keystone`.
 4. **The `tags: always` workaround.** Kolla works around this with `tags: always` on the
@@ -325,7 +325,7 @@ How the tags combine (the mechanics):
    `proxy_loadbalancer.yml:19`, `cell_proxy_loadbalancer.yml:12`).
 5. **Handlers ignore tags.** They run whenever they are notified (see common mechanics).
 
-**`kolla-ansible -t keystone reconfigure`.** From the rules above and the tag test in ansible 2.9.27
+**`kolla-ansible -t keystone reconfigure`.** From the rules above and the tag test in ansible-base 2.10.17
 `lib/ansible/playbook/taggable.py:66-76` (`always` always matches):
 - haproxy role tasks are **skipped**. They are tagged only `haproxy`. That covers config-host, config.yml (haproxy.cfg,
   keepalived.conf, pems, haproxy_run.sh, custom services.d) and check-containers.
@@ -343,7 +343,7 @@ How the tags combine (the mechanics):
     controller), it is not updated by `-t keystone`.
 - Cert rotation for the VIP needs `-t haproxy`. The pem copy is a haproxy role task.
 - `--skip-tags haproxy` skips the whole play, including all per-service includes: each one carries the inherited
-  play tag, and a task with a skipped tag does not run (ansible 2.9.27 `lib/ansible/playbook/taggable.py:78-87`).
+  play tag, and a task with a skipped tag does not run (ansible-base 2.10.17 `lib/ansible/playbook/taggable.py:78-87`).
 - Tag aliases:
   - `-t nova` hits both nova and nova-cell (293-306).
   - `-t memcache` (alias tag of the memcached play, `site.yml:435`) does **not** hit memcached's include, which is
@@ -398,7 +398,7 @@ restart per run, at the end of the haproxy play (the fix for LP#1864810/LP#18752
   with_dict: "{{ project_services }}"
   notify: [ Restart haproxy container ]
 ```
-- **Template choice.** New in Victoria: `haproxy_service_template` defaults to `haproxy_single_service_split.cfg.j2`
+- **Template choice.** Since Victoria: `haproxy_service_template` defaults to `haproxy_single_service_split.cfg.j2`
   (`defaults/main.yml:2-3`; Ussuri used `haproxy_single_service_listen.cfg.j2`, now marked deprecated). The split
   template writes a `frontend <svc>_front` and a `backend <svc>_back` per entry, and an entry can drop either with
   `with_frontend`/`with_backend` (`templates/haproxy_single_service_split.cfg.j2:114-117`). Operators can override per
@@ -422,7 +422,7 @@ restart per run, at the end of the haproxy play (the fix for LP#1864810/LP#18752
 It has none of its own. It notifies `Restart haproxy container`, a `listen` topic of the haproxy role's handlers
 (1.5). The topic is resolvable because the haproxy role is in the same play.
 
-`include_role` also *appends the included role's handlers* to the play (ansible 2.9.27
+`include_role` also *appends the included role's handlers* to the play (ansible-base 2.10.17
 `lib/ansible/playbook/role_include.py:111-115`).
 They are never notified here, so this is harmless.
 
@@ -446,7 +446,7 @@ They are never notified here, so this is harmless.
 ### 3.1 Play
 
 `site.yml:427-436`: hosts `memcached` ∩ `enable_memcached_True`, `serial: kolla_serial`, role tags
-`[memcache, memcached]`. No meta dependency on `common` (in Victoria no role has one). The default inventory is `[memcached:children] control`
+`[memcache, memcached]`. No meta dependency on `common` (in Wallaby no role has one). The default inventory is `[memcached:children] control`
 (`inventory/multinode:156-157`).
 
 ### 3.2 `memcached_services` (`ansible/roles/memcached/defaults/main.yml:2-22`)
@@ -523,7 +523,7 @@ None.
 - **Tag aliases differ.** `-t memcache` reconfigures the container but not its haproxy file. Only `-t memcached` does
   both.
 - **memcached has no `common` dependency.** In Ussuri, unlike most roles, memcached did not pull in `common`; in
-  Victoria no role does.
+  Wallaby no role does.
 
 ---
 
@@ -625,7 +625,7 @@ None.
 | ovn-nb-db | `ovn_nb_db` | ovn-nb-db | true | named volume **`ovn_nb_db:/var/lib/openvswitch/ovn-nb/`** (69-73) |
 | ovn-sb-db | `ovn_sb_db` | ovn-sb-db | true | named volume **`ovn_sb_db:/var/lib/openvswitch/ovn-sb/`** (74-78) |
 
-`ovn_remote_probe_interval: "60000"` (92). New in Victoria: `ovn_base_mac: "52:54:00"` (90).
+`ovn_remote_probe_interval: "60000"` (92). Since Victoria: `ovn_base_mac: "52:54:00"` (90).
 
 ### 5.3 Task flow
 
@@ -649,7 +649,7 @@ with no `changed_when`, so each reports *changed* on every run:
 | Bridge mappings (18-25) | ovn-controller-network, or computes if `computes_need_external_bridge` (`group_vars/all.yml:1001`) | `ovn-bridge-mappings=physnet1:<br>,…` from `neutron_bridge_name` |
 | Enable chassis as gateway (27-30) | ovn-controller-network | `external-ids:ovn-cms-options="enable-chassis-as-gw"`. This **overwrites** the whole `ovn-cms-options` value. |
 | Disable gateway (32-37) | hosts in `openvswitch` but not in `ovn-controller-network` | `ovs-vsctl remove … external-ids ovn-cms-options` |
-| Chassis MAC mappings (39-45), new in Victoria | ovn-controller-compute | `ovn-chassis-mac-mappings=physnet1:<mac>,…`, one MAC per bridge of `neutron_bridge_name`, from `ovn_base_mac` with `random_mac(seed=inventory_hostname+bridge)`, so the same value on every run for a given host and bridge (ansible 2.9.27 `lib/ansible/plugins/filter/core.py:541`) |
+| Chassis MAC mappings (39-45), since Victoria | ovn-controller-compute | `ovn-chassis-mac-mappings=physnet1:<mac>,…`, one MAC per bridge of `neutron_bridge_name`, from `ovn_base_mac` with `random_mac(seed=inventory_hostname+bridge)`, so the same value on every run for a given host and bridge (ansible-base 2.10.17 `lib/ansible/plugins/filter/core.py:541`) |
 | Remote probe interval (47-53) | ovn-controller | `ovn-remote-probe-interval=60000` |
 
 ### 5.4 Config files
@@ -719,7 +719,7 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
   command-line change written by `genconfig` is applied neither by `deploy-containers` nor by a later run, until the
   container restarts for another reason ([Kolla images
   §3](../../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
-  - NOT AVAILABLE: whether Victoria-era OVN clears and re-installs OpenFlow flows on restart, and so whether there is a
+  - NOT AVAILABLE: whether Wallaby-era OVN clears and re-installs OpenFlow flows on restart, and so whether there is a
     short data-plane interruption per chassis, plus north-south traffic loss when all gateway chassis (network nodes)
     restart together.
   - NOT AVAILABLE: whether there is also an SB DB reconnect storm whose size scales with the number of computes.
@@ -767,7 +767,7 @@ role tag `ovs-dpdk`.
 - Container commands: `start-ovsdb-server 127.0.0.1` and `ovs-vswitchd unix:/run/openvswitch/db.sock … --mlockall`
   (`templates/*.json.j2`).
 - `neutron_bridge_name: "br_dpdk"` (56) is a role default.
-  - Ansible merges role defaults first and group variables after them (ansible 2.9.27
+  - Ansible merges role defaults first and group variables after them (ansible-base 2.10.17
     `lib/ansible/vars/manager.py:186-190,205-206,290-293`), so it is **shadowed** by playbook
     `group_vars/all.yml:992` (`br-ex`). The role default is dead unless set in globals.
 - **Templating bug in `ovs_cidr_mappings`** (44). For multiple bridges it emits the literal text
@@ -785,10 +785,10 @@ role tag `ovs-dpdk`.
   - The `vars/main.yml:2` value `project_name: "ovs"` makes `service-images-pull` look up `ovs_services`
     (`ansible/roles/service-images-pull/tasks/main.yml:14`), which does not exist anywhere (grep).
   - For an undefined name and no `default`, the `vars` lookup raises `No variable found with this name: ovs_services`
-    (ansible 2.9.27 `lib/ansible/plugins/lookup/vars.py:90-104`).
+    (ansible-base 2.10.17 `lib/ansible/plugins/lookup/vars.py:90-104`).
   - The lookup runs while Ansible builds the `with_dict` loop. The `Pull images` task has no `when` of its own, and
     the role's `when` is true on DPDK hosts (`site.yml:687-689`), so Ansible re-raises that error and the task fails
-    on DPDK hosts (ansible 2.9.27 `lib/ansible/executor/task_executor.py:116-120,190-191,559-561`). The end-to-end
+    on DPDK hosts (ansible-base 2.10.17 `lib/ansible/executor/task_executor.py:116-120,190-191,559-561`). The end-to-end
     outcome of `kolla-ansible pull` is NOT AVAILABLE.
 - **stop** = service-stop with `ovsdpdk_services` (works).
 
@@ -831,7 +831,7 @@ role tag `ovs-dpdk`.
    54).
 6. **`wait for dpdk tunnel ip`** (88-92). `wait_for: host: <dpdk_tunnel_interface_address> timeout: 300 sleep: 5`, with
    **no port and no path**.
-   - `wait_for` then just does `time.sleep(timeout)` (ansible 2.9.27
+   - `wait_for` then just does `time.sleep(timeout)` (ansible-base 2.10.17
      `lib/ansible/modules/utilities/logic/wait_for.py:538-539`).
    - So **every DB restart costs a fixed 300 s sleep** per batch.
 7. `ovs-dpdk gather facts` (94-102). `setup` re-gathers facts.
@@ -885,7 +885,7 @@ The loop is `with_dict: project_services | select_services_enabled_and_mapped_to
 
 - **For haproxy, the loop includes `keepalived`.**
   - A CA bundle change (e.g. a root CA rotation with `kolla_copy_ca_into_containers: yes`) therefore triggers
-    the `Restart keepalived container` topic on all haproxy hosts, together with the haproxy restart: in Victoria the
+    the `Restart keepalived container` topic on all haproxy hosts, together with the haproxy restart: in Wallaby the
     backups' keepalived and haproxy first, then the master's (1.5).
   - Whether that flaps the VIP is NOT AVAILABLE. `keepalived.json.j2` does not reference the CA files.
   - The kolla image does install them: keepalived starts through `kolla_start`, which runs `kolla_copy_cacerts` at every
@@ -903,7 +903,7 @@ The loop is `with_dict: project_services | select_services_enabled_and_mapped_to
 ### 8.1 Play
 
 `ansible/certificates.yml:1-10`:
-- `import_playbook: gather-facts.yml` with `when: kolla_enable_tls_backend or rabbitmq_enable_tls` (new in Victoria:
+- `import_playbook: gather-facts.yml` with `when: kolla_enable_tls_backend or rabbitmq_enable_tls` (since Victoria:
   RabbitMQ TLS also needs the backend certificate) (to obtain the API IPs of `tls-backend` hosts).
 - Then `hosts: localhost`, `roles: [certificates]`.
 - No serial, no tags, no `become`. It runs from `kolla-ansible certificates` (`tools/kolla-ansible:478-481`).
@@ -922,7 +922,7 @@ The loop is `with_dict: project_services | select_services_enabled_and_mapped_to
   - They are assembled into `kolla_external_fqdn_cert` and `kolla_internal_fqdn_cert` (14-80, 82-137).
   - The internal cert is a copy of the external one when the VIPs are the same (70-80).
   - SAN: a DNS entry for `kolla_{external,internal}_fqdn` when it differs from the VIP, plus an IP entry for the VIP
-    (`ansible/roles/certificates/templates/openssl-kolla.cnf.j2:15-19`). New in Victoria, the signing step passes
+    (`ansible/roles/certificates/templates/openssl-kolla.cnf.j2:15-19`). Since Victoria, the signing step passes
     `-extensions v3_req -extfile …openssl-kolla.cnf` (`ansible/roles/certificates/tasks/generate.yml:49-50,119-120`);
     in Ussuri the signing command did not pass the extensions. Certificates generated by Ussuri are not re-issued
     (8.3).
@@ -954,7 +954,7 @@ The loop is `with_dict: project_services | select_services_enabled_and_mapped_to
 
 | Component | Restarted when | Hosts at once (default) | Blast radius |
 |---|---|---|---|
-| haproxy | any `services.d`/haproxy.cfg/run.sh/pem/CA/config.json change, image change | backups together, then the master (Victoria handlers, 1.5) | all APIs plus MariaDB and other VIP traffic; VIP failover: NOT AVAILABLE |
+| haproxy | any `services.d`/haproxy.cfg/run.sh/pem/CA/config.json change, image change | backups together, then the master (Wallaby handlers, 1.5) | all APIs plus MariaDB and other VIP traffic; VIP failover: NOT AVAILABLE |
 | keepalived | keepalived.conf (inventory order!), config.json, CA copy, image change | backups together, then the master, which hands over the VIP (1.5) | VIP move or outage: NOT AVAILABLE |
 | memcached | config.json (IP, port, memory, limit), image | all memcached hosts | whether all caches are emptied and Horizon users logged out: NOT AVAILABLE |
 | chrony | chrony.conf (VIP, NTP servers, chrony-server membership), image | all hosts incl. computes | low |

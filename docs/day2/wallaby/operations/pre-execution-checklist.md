@@ -48,7 +48,7 @@ quiz:
   - q: "What does <code>-t common</code> do?"
     options: ["Nothing: it is a no-op", "It runs the common role (fluentd, kolla-toolbox, cron) in its own play"]
     answer: 1
-    explain: "In Victoria <code>common</code> is its own play tagged <code>common</code>, so <code>-t common</code> renders and restarts fluentd, cron and kolla_toolbox on the hosts of its groups, and a service tag no longer does <span class=\"ev ev-code\">CODE</span> (step 7)."
+    explain: "In Wallaby <code>common</code> is its own play tagged <code>common</code>, so <code>-t common</code> renders and restarts fluentd, cron and kolla_toolbox on the hosts of its groups, and a service tag no longer does <span class=\"ev ev-code\">CODE</span> (step 7)."
 ---
 
 # Pre-execution checklist
@@ -66,7 +66,7 @@ What to check before running `kolla-ansible` against a production cloud. The che
      Docker container: every container restart handler has `when: kolla_action != "config"`, and the handlers
      without that guard are no-ops, steps chained to guarded handlers, or bootstrap, check-containers or upgrade
      steps that genconfig never notifies. The Ussuri exception, the nova-hyperv role's unguarded handlers, is gone
-     with the role in Victoria.
+     with the role in Wallaby.
    - Then diff `/etc/kolla/<service>/` against the previous version. Keep `/etc/kolla` under version control on
      every host, or snapshot it before the run.
    - On each container, `docker exec -u root <c> /usr/local/bin/kolla_set_configs --check` tells you whether it *will*
@@ -98,7 +98,7 @@ What to check before running `kolla-ansible` against a production cloud. The che
 7. **Scope.**
    - Prefer `--limit` and the narrowest tag.
    - Add `--skip-tags haproxy` when the frontends are not meant to change.
-   - Use `-t common` (with `ANSIBLE_SERIAL` for batches) to push a fluentd, cron or kolla_toolbox change: in Victoria
+   - Use `-t common` (with `ANSIBLE_SERIAL` for batches) to push a fluentd, cron or kolla_toolbox change: in Wallaby
      no service tag runs `common` any more (`site.yml:94-105`).
 8. **Rollback material.**
    - Previous `/etc/kolla/config`, `globals.yml`, `passwords.yml` and inventory under git.

@@ -31,8 +31,8 @@ quiz:
 This page answers open question [Q14](../troubleshooting/open-questions.md#q14) of the [Open
 questions](../troubleshooting/open-questions.md): what the kolla images do when a container starts, and what the
 one-shot containers that Kolla-Ansible starts with `KOLLA_BOOTSTRAP`, `KOLLA_UPGRADE`, `KOLLA_OSM` and similar variables
-actually run. It was read from the kolla image repository (`openstack/kolla`, tag `victoria-eol`, commit `346ac3e`) and
-matched against Kolla-Ansible `victoria-eol` (`0ea4146`). The images were read, not built or run.
+actually run. It was read from the kolla image repository (`openstack/kolla`, tag `wallaby-eol`, commit `6c6adfc`) and
+matched against Kolla-Ansible `wallaby-eol` (`9090418`). The images were read, not built or run.
 
 > [!NOTE]
 > **Key answers**
@@ -56,7 +56,7 @@ matched against Kolla-Ansible `victoria-eol` (`0ea4146`). The images were read, 
 
 Citation convention: kolla image paths carry a `kolla` prefix (kolla `docker/base/start.sh:11`). Kolla-Ansible paths have
 no prefix and are relative to its `ansible/` directory (`roles/nova/tasks/bootstrap_service.yml:13`,
-`library/kolla_docker.py:627-662`, `nova.yml:45-61`), except `tools/...`. Ansible source paths carry an `ansible 2.9.27`
+`library/kolla_docker.py:627-662`, `nova.yml:45-61`), except `tools/...`. Ansible source paths carry an `ansible-base 2.10.17`
 prefix. Evidence labels are those of [Conventions and evidence labels](../start/conventions.md#evidence-labels):
 [CODE] (a kolla or Ansible path counts as [CODE]) and [NOT AVAILABLE] (the sources do not establish it).
 
@@ -133,7 +133,7 @@ flowchart TB
 ```
 
 1. `set -o errexit; set -o pipefail; set -o nounset; set -o xtrace` (kolla `docker/base/start.sh:3-6`). Any failing
-   command ends the container, including commands in the sourced `kolla_extend_start`. New in Victoria, `pipefail` and
+   command ends the container, including commands in the sourced `kolla_extend_start`. Since Victoria, `pipefail` and
    `nounset` also make a failing command inside a pipeline, or a reference to an unset variable, end the start;
    `kolla_httpd_setup` sets `APACHE_CONFDIR=` before sourcing the Apache environment for that reason (kolla
    `docker/base/httpd_setup.sh:11-13`). xtrace is on in that script, and in the `kolla_<service>_extend_start`
@@ -145,9 +145,9 @@ flowchart TB
 
    `kolla_docker` returns the container's stderr in the task result (`library/kolla_docker.py:940-944,948-953,1247`).
    Ansible's default callback prints a failed result, `stderr` included, and an ok or changed one only with `-v`
-   (ansible 2.9.27 `lib/ansible/plugins/callback/default.py:78-98,136-137`,
+   (ansible-base 2.10.17 `lib/ansible/plugins/callback/default.py:78-98,136-137`,
    `lib/ansible/plugins/callback/__init__.py:101-123`); a task with `no_log` reaches the callback with its result
-   replaced by a `censored` message (ansible 2.9.27 `lib/ansible/executor/task_queue_manager.py:381`,
+   replaced by a `censored` message (ansible-base 2.10.17 `lib/ansible/executor/task_queue_manager.py:381`,
    `lib/ansible/executor/task_result.py:131-139`). `bootstrap_heat` and `bootstrap_mariadb` set no `no_log`
    (`roles/heat/tasks/bootstrap_service.yml:2-29`, `roles/mariadb/tasks/bootstrap_cluster.yml:2-23`), `upgrade_mariadb`
    does (`roles/mariadb/tasks/upgrade.yml:26`) [CODE].
@@ -196,7 +196,7 @@ Permissions, per `permissions` entry (`handle_permissions`, `:329-381`):
 - `owner` is `user[:group]`, the group defaulting to the user (`:319-326`). An unknown user or group raises
   `KeyError`: exit 2 (`:336-338,426-428`).
 - `chown` always, `chmod` only if `perm` is given. A failing chown or chmod is only logged (`:346-372`).
-- New in Victoria: on a directory, every read bit of `perm` also sets the matching execute bit (`:359-366`), so a
+- Since Victoria: on a directory, every read bit of `perm` also sets the matching execute bit (`:359-366`), so a
   `permissions` entry with `perm: 0600` and `recurse` leaves its directories traversable (0700). This applies to
   `permissions` entries only, not to the `config_files` copy above.
 - With `recurse`, the same is applied to every directory and file below, one unconditional `os.chown` per entry
@@ -255,7 +255,7 @@ The base image installs `healthcheck_curl` (`curl --fail`, 10 s maximum), `healt
 `docker/base/Dockerfile.j2:433-440`; default True, kolla `kolla/common/config.py:241`). No kolla Dockerfile has a
 `HEALTHCHECK` instruction (grep of kolla `docker/`) [CODE].
 
-New in Victoria, Kolla-Ansible configures Docker healthchecks itself [CODE]:
+Since Victoria, Kolla-Ansible configures Docker healthchecks itself [CODE]:
 
 - `kolla_docker` takes a `healthcheck` parameter (`library/kolla_docker.py:227-232`) with the keys `test`,
   `interval`, `timeout`, `start_period` and `retries`, all required (`:979-1000`); durations are given in seconds and
@@ -272,8 +272,8 @@ New in Victoria, Kolla-Ansible configures Docker healthchecks itself [CODE]:
   exists without a healthcheck while one is now configured counts as drift. See [§6](#6-day-2-consequences) item 20.
 
 The mariadb image's own `healthcheck_mariadb` exits 0 whether the node is synced or not (kolla
-`docker/mariadb/mariadb-server/healthcheck_mariadb:10-17`), and the mariadb role configures no healthcheck in Victoria.
-Whether the Docker health status that the healthchecks produce is used by anything in Kolla-Ansible `victoria-eol`
+`docker/mariadb/mariadb-server/healthcheck_mariadb:10-17`), and the mariadb role configures no healthcheck in Wallaby.
+Whether the Docker health status that the healthchecks produce is used by anything in Kolla-Ansible `wallaby-eol`
 beyond `docker ps`: grep of `ansible/` finds no task that reads it [CODE].
 
 ---
@@ -358,7 +358,7 @@ check cannot work anyway: it execs into `bifrost-deploy`, while the container is
 - CA certificates are purged and re-added on every start ([§2.4](#24-kolla_copy_cacerts-and-kolla_httpd_setup)), from
   `/etc/kolla/<svc>/ca-certificates/`. A CA deleted from `kolla_certificates_dir/ca/`, or left there after
   `kolla_copy_ca_into_containers` is turned off, stays in that directory, because the `copy` task never deletes files
-  (`roles/service-cert-copy/tasks/main.yml:2-12`; the copy action only walks the source tree, ansible 2.9.27
+  (`roles/service-cert-copy/tasks/main.yml:2-12`; the copy action only walks the source tree, ansible-base 2.10.17
   `lib/ansible/plugins/action/copy.py:482-584`) [CODE], so it is re-added at every start until it is deleted there by
   hand. [NOT AVAILABLE] Whether, once the last custom CA is removed there, the generated trust bundle keeps it
   ([§2.4](#24-kolla_copy_cacerts-and-kolla_httpd_setup)).
@@ -455,7 +455,7 @@ mode 755.
 | nova-conductor, nova-scheduler | nova | nova-base step only | Also `nova_super_conductor`. The scheduler `SIGHUP` comes from Kolla-Ansible (`nova.yml:140-156`) |
 | nova-compute | nova | `kolla_set_configs` recursively chowns `/var/log/kolla/nova` and `/var/lib/nova` (`roles/nova-cell/templates/nova-compute.json.j2:66-77`); nova-base step; `mkdir -p /var/lib/nova/instances` (kolla `docker/nova/nova-compute/extend_start.sh:3-5`) | `/var/lib/nova` is the instance datadir: one chown per file on every start ([§6](#6-day-2-consequences) item 10) |
 | nova-compute-ironic | nova | nova-base step; permissions only on `/var/log/kolla/nova` (`roles/nova-cell/templates/nova-compute-ironic.json.j2:19-21`) | – |
-| nova-libvirt | root | xenfs mounted if loaded, log file and directory created (kolla `docker/nova/nova-libvirt/extend_start.sh:3-16`); exec `libvirtd --listen`. New in Victoria, the image no longer changes `/dev/kvm`: Kolla-Ansible installs a udev rule on the compute host instead (`roles/nova-cell/tasks/config-host.yml:35-43`, `roles/nova-cell/templates/99-kolla-kvm.rules.j2:4`) | Passive towards running guests ([§5.1](#51-nova-libvirt-the-start-path-is-passive)) |
+| nova-libvirt | root | xenfs mounted if loaded, log file and directory created (kolla `docker/nova/nova-libvirt/extend_start.sh:3-16`); exec `libvirtd --listen`. Since Victoria, the image no longer changes `/dev/kvm`: Kolla-Ansible installs a udev rule on the compute host instead (`roles/nova-cell/tasks/config-host.yml:35-43`, `roles/nova-cell/templates/99-kolla-kvm.rules.j2:4`) | Passive towards running guests ([§5.1](#51-nova-libvirt-the-start-path-is-passive)) |
 | nova-ssh | root | Replaces the nova-base script: generates missing SSH host keys, creates and chowns `/var/lib/nova/.ssh` (kolla `docker/nova/nova-ssh/extend_start.sh:3-16`); exec `sshd -D` | New host keys on every recreate ([§6](#6-day-2-consequences) item 18) |
 | nova-novncproxy, nova-serialproxy, nova-spicehtml5proxy | nova | nova-base step only | – |
 | neutron-base | – | Log dir; iptables backend: `update-alternatives --set` to the `-legacy` binaries when `KOLLA_LEGACY_IPTABLES` is `"true"`, otherwise `--auto` (kolla `docker/neutron/neutron-base/extend_start.sh:3-30`) | Only the OVS, linuxbridge and L3 agents get `KOLLA_LEGACY_IPTABLES` (`roles/neutron/defaults/main.yml:31,56,84`). Changing `neutron_legacy_iptables` recreates them; whether rules in the old backend are migrated is [NOT AVAILABLE] |
@@ -472,7 +472,7 @@ mode 755.
 | ovn-controller | root | ovn-base step; exec `ovn-controller` (`roles/ovn/templates/ovn-controller.json.j2:2`) | Chassis settings are set by Kolla-Ansible with `ovs-vsctl` (`roles/ovn/tasks/bootstrap.yml:2-53`), not by the image |
 | ovn-northd | root | ovn-base step; exec `ovn-northd` | Stateless |
 | ovn-nb-db-server, ovn-sb-db-server | root | ovn-base step. Kolla-Ansible calls `/usr/share/ovn/scripts/ovn-ctl run_nb_ovsdb` (or `run_sb_ovsdb`) directly, not the image's `start-nb-db-server` wrapper (`roles/ovn/templates/ovn-nb-db.json.j2:2`, `ovn-sb-db.json.j2:2`) | The wrapper's comment says `ovn-ctl` creates the DB file when absent and updates it when the schema changes (kolla `docker/ovn/ovn-nb-db-server/start_nb_db_server.sh:9-12`); whether the direct call does so is [NOT AVAILABLE] |
-| mariadb | mysql | Kolla-Ansible `victoria-eol` runs the new `mariadb-server` image, built on `mariadb-base` (`roles/mariadb/defaults/main.yml:65`; kolla `docker/mariadb/mariadb-server/Dockerfile.j2:1`); its scripts are those of the old `mariadb` image. `kolla_set_configs` recursively chowns `/var/lib/mysql` and `/var/log/kolla/mariadb` (`roles/mariadb/templates/mariadb.json.j2:18-29`); log dir; exec `mysqld_safe` plus `BOOTSTRAP_ARGS` if set (kolla `docker/mariadb/mariadb-server/extend_start.sh:28-34,56-58`) | No Galera recovery in the image ([§5.4](#54-mariadb-what-the-image-does-not-do)) |
+| mariadb | mysql | Kolla-Ansible `wallaby-eol` runs the new `mariadb-server` image, built on `mariadb-base` (`roles/mariadb/defaults/main.yml:65`; kolla `docker/mariadb/mariadb-server/Dockerfile.j2:1`); its scripts are those of the old `mariadb` image. `kolla_set_configs` recursively chowns `/var/lib/mysql` and `/var/log/kolla/mariadb` (`roles/mariadb/templates/mariadb.json.j2:18-29`); log dir; exec `mysqld_safe` plus `BOOTSTRAP_ARGS` if set (kolla `docker/mariadb/mariadb-server/extend_start.sh:28-34,56-58`) | No Galera recovery in the image ([§5.4](#54-mariadb-what-the-image-does-not-do)) |
 | mariadb (backup) | mysql | [§4.1](#41-one-shots-that-bypass-kolla_start). `backup.sh`: `mariabackup --backup --stream=xbstream`, gzipped into `/backup`, full or incremental from `BACKUP_TYPE` (kolla `docker/mariadb/mariadb-server/backup.sh:7-51`) | No retention or rotation in the image |
 | mariadb-clustercheck | root | No start script. `xinetd` runs `/usr/bin/clustercheck` as `mysql` per connection (`roles/mariadb/templates/mariadb-clustercheck.json.j2:2`, `xinetd-clustercheck.j2:9-12`) | Stateless. The clustercheck script is not in the kolla source |
 | rabbitmq | rabbitmq | Recursive chown of `/var/lib/rabbitmq` and `/var/log/kolla/<project_name>` (`roles/rabbitmq/templates/rabbitmq.json.j2:55-62`); log dir (kolla `docker/rabbitmq/extend_start.sh:20-26`); cookie untouched | Clustering is `classic_config` peer discovery (`roles/rabbitmq/templates/rabbitmq.conf.j2:15-18`), not the image |
@@ -582,7 +582,7 @@ they use the same manifest.
    stack-domain operations then fail authentication ([Known bugs and
    limitations](../troubleshooting/known-bugs-and-limitations.md)).
 8. **Neutron upgrade gaps.** In Ussuri the default rolling `upgrade` never migrated neutron-dynamic-routing. No longer
-   holds in Victoria: the expand and contract containers migrate every enabled subproject, the same list as the
+   holds in Wallaby: the expand and contract containers migrate every enabled subproject, the same list as the
    bootstrap (`roles/neutron/defaults/main.yml:610,616`) [CODE]. Still, if `has_offline_migrations` returns non-zero for any subproject, or its `docker exec`
    fails (`ignore_errors`), every `neutron_server` is stopped until the final flush: a Neutron API outage
    (`roles/neutron/tasks/rolling_upgrade.yml:38-88`) [CODE] ([Known bugs and
@@ -628,7 +628,7 @@ they use the same manifest.
     (split-brain risk) is [NOT AVAILABLE] ([fact sheet B
     §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb), [Risk register
     R18](../risk/risk-register.md#r18)).
-17. **Docker healthchecks cover eight roles only** ([§2.7](#27-healthcheck-scripts)). No longer holds in Victoria as
+17. **Docker healthchecks cover eight roles only** ([§2.7](#27-healthcheck-scripts)). No longer holds since Victoria as
     written for Ussuri (no healthcheck at all): glance, heat, horizon, keystone, neutron, nova, nova-cell and placement
     containers now have a Docker health status, the infrastructure containers (MariaDB, RabbitMQ, HAProxy, memcached,
     OVS, OVN, ...) still have none, and no Kolla-Ansible task reads the status [CODE]. Service health must still be

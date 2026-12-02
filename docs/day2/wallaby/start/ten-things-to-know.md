@@ -1,6 +1,6 @@
 ---
 title: Ten things to know before a production run
-description: Ten things to know before running Kolla-Ansible Victoria on production, most of them with the section that gives the evidence.
+description: Ten things to know before running Kolla-Ansible Wallaby on production, most of them with the section that gives the evidence.
 tags: [reconfigure, deploy, loop-notify, serial, tags, limit, images, kolla-set-configs, genconfig, handlers, risk]
 remember:
   - "<code>reconfigure</code> is <code>deploy</code> for 70 of the 72 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code>."
@@ -17,7 +17,7 @@ quiz:
     options: ["10 s: <code>docker_graceful_timeout</code> is silently ignored", "60 s, set by <code>docker_graceful_timeout</code>"]
     answer: 0
     explain: "Config is applied by a full stop/start, never a reload, and the effective SIGKILL timeout is 10 s. <code>docker_graceful_timeout</code> is silently ignored."
-  - q: "What does <code>-t common</code> do in Victoria?"
+  - q: "What does <code>-t common</code> do in Wallaby?"
     options: ["It pushes fluentd and cron changes", "Nothing: use <code>-t chrony</code> or a service tag"]
     answer: 1
     explain: "<code>-t common</code> does nothing. Use <code>-t chrony</code> or a service tag to push fluentd/cron changes."
@@ -25,7 +25,7 @@ quiz:
 
 # Ten things to know before a production run
 
-Ten things to know before running Kolla-Ansible Victoria on production. Most items link to the section that gives the
+Ten things to know before running Kolla-Ansible Wallaby on production. Most items link to the section that gives the
 evidence.
 
 1. **`reconfigure` is `deploy`** for 70 of the 72 roles that have a `reconfigure.yml`. It re-runs Keystone registration,

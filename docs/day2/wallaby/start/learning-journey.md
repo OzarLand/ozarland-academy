@@ -67,20 +67,20 @@ challenges:
       answer: 1
       explain: "A <code>run_once</code> task runs once per batch of its own play; compute discovery runs on the first compute of each nova-cell batch, so it repeats once per batch that contains computes <span class=\"ev ev-code\">CODE</span>."
       see: "operations/controlled-batches/#12-rolling-reconfigure-with-ansible_serial"
-    - q: "In Victoria, does <code>kolla-ansible -t keystone reconfigure</code> also check and possibly restart the <code>common</code> containers (fluentd, cron, toolbox) on the keystone hosts?"
+    - q: "In Wallaby, does <code>kolla-ansible -t keystone reconfigure</code> also check and possibly restart the <code>common</code> containers (fluentd, cron, toolbox) on the keystone hosts?"
       options: ["No: <code>common</code> runs only under <code>-t common</code>", "No: a service tag touches only its own containers and its frontend file", "Yes: <code>common</code> is a meta dependency, so it inherits the tag and runs on every host of the service play, with restarts if drift"]
       answer: 0
-      explain: "In Victoria <code>common</code> is a play of its own tagged <code>common</code>, and no role has a meta dependency on it any more: <code>-t keystone</code> does not touch fluentd, cron or kolla_toolbox <span class=\"ev ev-code\">CODE</span>. In Ussuri the third answer was right."
+      explain: "In Wallaby <code>common</code> is a play of its own tagged <code>common</code>, and no role has a meta dependency on it any more: <code>-t keystone</code> does not touch fluentd, cron or kolla_toolbox <span class=\"ev ev-code\">CODE</span>. In Ussuri the third answer was right."
       see: "operations/reconfigure-a-service/#2-execute-a-service-specific-tag-implicit-effects"
-    - q: "In Victoria, with the default settings, does <code>-t neutron reconfigure</code> run a one-shot neutron DB sync container?"
+    - q: "In Wallaby, with the default settings, does <code>-t neutron reconfigure</code> run a one-shot neutron DB sync container?"
       options: ["Yes, on every reconfigure", "No: none by default, because the neutron db sync is deploy-only while <code>neutron_enable_rolling_upgrade</code> is <code>yes</code>", "Yes, once per batch when <code>ANSIBLE_SERIAL</code> is set"]
       answer: 0
-      explain: "In Victoria <code>bootstrap_neutron</code> runs on every deploy and reconfigure, with no condition left (it was deploy-only in Ussuri); it is <code>run_once</code> on the first neutron-server host <span class=\"ev ev-code\">CODE</span>."
+      explain: "In Wallaby <code>bootstrap_neutron</code> runs on every deploy and reconfigure, with no condition left (it was deploy-only in Ussuri); it is <code>run_once</code> on the first neutron-server host <span class=\"ev ev-code\">CODE</span>."
       see: "operations/command-quick-lookup/"
-    - q: "Step 1 of the checklist runs <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code> before the real run. Can it restart anything in Victoria?"
+    - q: "Step 1 of the checklist runs <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code> before the real run. Can it restart anything in Wallaby?"
       options: ["No: it writes the config but every container restart handler is guarded by <code>kolla_action != \"config\"</code>", "No, never: genconfig only prints the config it would render", "Yes: it restarts every drifted container, like <code>reconfigure</code>"]
       answer: 0
-      explain: "genconfig writes config but does not restart any Docker container, because every container restart handler has <code>when: kolla_action != \"config\"</code>. The Ussuri exception, the unguarded nova-hyperv handlers, is gone with the role in Victoria."
+      explain: "genconfig writes config but does not restart any Docker container, because every container restart handler has <code>when: kolla_action != \"config\"</code>. The Ussuri exception, the unguarded nova-hyperv handlers, is gone with the role in Wallaby."
       see: "operations/pre-execution-checklist/"
   judge:
     - q: "You add one extra controller to the inventory. Why is this small change a large workload?"
@@ -112,12 +112,12 @@ challenges:
     - q: "On a fresh cloud where Keystone was never deployed, you run <code>kolla-ansible deploy -t nova</code>. What happens?"
       options: ["Kolla deploys Keystone first, because the nova role declares a dependency on it", "The run fails at Keystone registration: nothing enforces a dependency when you use tags", "Nova deploys fine and registers itself in Keystone later, once Keystone is deployed"]
       answer: 1
-      explain: "Nothing enforces a dependency when you use tags: <code>--tags</code> filters plays, and <code>-t nova</code> on a fresh cloud fails at Keystone registration if Keystone was never deployed <span class=\"ev ev-code\">CODE</span>. Kolla-Ansible never declares inter-service dependencies explicitly: in Victoria no role has a <code>meta/</code> directory at all."
+      explain: "Nothing enforces a dependency when you use tags: <code>--tags</code> filters plays, and <code>-t nova</code> on a fresh cloud fails at Keystone registration if Keystone was never deployed <span class=\"ev ev-code\">CODE</span>. Kolla-Ansible never declares inter-service dependencies explicitly: in Wallaby no role has a <code>meta/</code> directory at all."
       see: "components/dependencies/#6-deployment-order-vs-runtime-dependency"
     - q: "You set <code>enable_barbican: yes</code>. The flag changes <code>nova.conf</code> and also <code>common</code>'s fluentd and cron files. Does a nova run restart <code>cron</code>, <code>fluentd</code> and <code>kolla_toolbox</code> on the nova hosts?"
       options: ["Yes: <code>common</code> is a meta dependency of nova and nova-cell, so its container check restarts them on every nova host", "No: a nova run never touches the <code>common</code> containers, which restart only when a separate <code>common</code> play runs", "Only <code>kolla_toolbox</code> restarts, because it is a deploy-time dependency of nova"]
       answer: 1
-      explain: "<code>enable_barbican</code> also changes the <code>common</code> role's <code>td-agent.conf</code> and cron <code>logrotate.conf</code>, but in Victoria <code>common</code> is a play of its own, not a dependency of nova: those files change, and <code>cron</code>, <code>fluentd</code> and <code>kolla_toolbox</code> restart, only when the common play runs (<code>-t common</code> or untagged) <span class=\"ev ev-code\">CODE</span>."
+      explain: "<code>enable_barbican</code> also changes the <code>common</code> role's <code>td-agent.conf</code> and cron <code>logrotate.conf</code>, but in Wallaby <code>common</code> is a play of its own, not a dependency of nova: those files change, and <code>cron</code>, <code>fluentd</code> and <code>kolla_toolbox</code> restart, only when the common play runs (<code>-t common</code> or untagged) <span class=\"ev ev-code\">CODE</span>."
       see: "components/nova-deep-dive/#23-configuration-dependencies-inputs-that-change-novas-files"
     - q: "You run <code>kolla-ansible deploy</code> with <code>--limit</code> set to one new compute host. Why does work still run on <code>control01</code>?"
       options: ["Because <code>--limit</code> is ignored by every play that includes the <code>compute</code> group", "It does not: <code>--limit</code> confines every action to the hosts you name", "Because <code>delegate_to: groups[x][0]</code> runs work on hosts outside the limit: the Neutron DB create/grant, the <code>bootstrap_neutron</code> container and cell discovery"]

@@ -1,6 +1,6 @@
 ---
 title: Repository architecture
-description: "How Kolla-Ansible Victoria is built: entry points, from CLI command to ansible-playbook run, site.yml layout, service role anatomy, custom modules."
+description: "How Kolla-Ansible Wallaby is built: entry points, from CLI command to ansible-playbook run, site.yml layout, service role anatomy, custom modules."
 tags: [deploy, reconfigure, genconfig, handlers, kolla-set-configs, serial, images, inventory, docker]
 remember:
   - "<code>reconfigure</code> is <code>deploy</code>: it re-runs Keystone registration, DB creation and the bootstrap (DB sync) container of most services. <span class=\"ev ev-code\">CODE</span>"
@@ -53,8 +53,8 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 >   tag skips it, and `-t common reconfigure` renders the common configs and restarts what changed [CODE]
 >   ([§5.1](#51-the-common-role-and-the-common_run-guard)).
 
-> Scope: the `victoria-eol` tag of `openstack/kolla-ansible` (HEAD `0ea4146`). Every path below is relative to the root of
-> that checkout; paths prefixed `kolla` or `ansible 2.9.27` point into the kolla image repository or the Ansible source.
+> Scope: the `wallaby-eol` tag of `openstack/kolla-ansible` (HEAD `9090418`). Every path below is relative to the root of
+> that checkout; paths prefixed `kolla` or `ansible-base 2.10.17` point into the kolla image repository or the Ansible source.
 > The evidence labels **[CODE]** and **[NOT AVAILABLE]** are defined once, in [Evidence
 > labels](../start/conventions.md#evidence-labels).
 
@@ -65,14 +65,14 @@ actually touch the hosts. The other pages build on the vocabulary defined here.
 | Path | What it is | Why it matters for Day 2 |
 |---|---|---|
 | `tools/kolla-ansible` | Bash wrapper. Maps sub-commands to a playbook plus `-e kolla_action=<action>` | Decides which playbook runs and whether `kolla_serial` is passed ([§2](#2-from-cli-to-ansible-playbook)) |
-| `ansible/site.yml` | The main playbook (82 plays once `nova.yml` and `gather-facts.yml` are expanded) | Every `deploy`, `reconfigure`, `upgrade`, `pull`, `stop`, `prechecks`, `genconfig`, `deploy-containers` run goes through it |
+| `ansible/site.yml` | The main playbook (79 plays once `nova.yml` and `gather-facts.yml` are expanded) | Every `deploy`, `reconfigure`, `upgrade`, `pull`, `stop`, `prechecks`, `genconfig`, `deploy-containers` run goes through it |
 | `ansible/gather-facts.yml` | Imported first by `site.yml` | Fact gathering, including the special `--limit` path (see [Compute scaling](compute-scaling-and-performance.md)) |
 | `ansible/nova.yml` | Imported by `site.yml:667` | Nova is split into 10 plays (see [Nova deep dive](../components/nova-deep-dive.md)) |
 | `ansible/kolla-host.yml` + `roles/baremetal` | `bootstrap-servers` | Installs Docker and changes the host OS. Can restart the Docker daemon |
 | `ansible/destroy.yml`, `prune-images.yml`, `mariadb_backup.yml`, `mariadb_recovery.yml`, `post-deploy.yml`, `certificates.yml`, `bifrost.yml` | Single-purpose playbooks | See [Operations](../operations/index.md) |
-| `ansible/roles/` | 83 roles, none with a `meta/` directory: `common` is a play of its own, not a dependency (in Ussuri, 68 of 85 roles had a `common` meta-dependency) | [§4](#4-anatomy-of-a-service-role) and [§5](#5-shared-helper-roles) |
-| `ansible/group_vars/all.yml` | 1,198 lines of defaults (every `enable_*`, ports, transport URLs, Docker options) | Lowest-priority defaults. `globals.yml` overrides them |
-| `ansible/inventory/{all-in-one,multinode}` | Example inventories that define 234 groups each, among them the new `common` group and its children `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` | Group membership drives where every container runs |
+| `ansible/roles/` | 81 roles, none with a `meta/` directory: `common` is a play of its own, not a dependency (in Ussuri, 68 of 85 roles had a `common` meta-dependency). Wallaby removes `karbor`, `qinling` and `searchlight` and adds `hacluster` | [§4](#4-anatomy-of-a-service-role) and [§5](#5-shared-helper-roles) |
+| `ansible/group_vars/all.yml` | 1,274 lines of defaults (every `enable_*`, ports, transport URLs, Docker options) | Lowest-priority defaults. `globals.yml` overrides them |
+| `ansible/inventory/{all-in-one,multinode}` | Example inventories that define 227 groups each, among them the `common` group and its children `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` | Group membership drives where every container runs |
 | `ansible/library/` | Custom modules: `kolla_docker`, `kolla_toolbox`, `kolla_container_facts`, `bslurp` | Main Docker interface: the service roles' container lifecycle goes through `kolla_docker`. Many role tasks also run `docker exec`/`docker inspect` directly ([§6](#6-custom-modules--container-lifecycle-via-kolla_docker)) |
 | `ansible/action_plugins/` | `merge_configs` (INI merge) and `merge_yaml` | How `/etc/kolla/config` overrides are merged ([§7](#7-configuration-generation-and-overrides)) |
 | `ansible/filter_plugins/`, `kolla_ansible/*.py` | Jinja filters: `service_enabled_and_mapped_to_host`, `kolla_address`, `extract_cell`, `customise_fluentd`, … | Decide placement of a service on a host ([§4.4](#44-containers-and-placement)) |
@@ -88,7 +88,7 @@ pipelining, fact caching and SSH settings come from whatever `ansible.cfg` or en
 
 ## 2. From CLI to `ansible-playbook`
 
-`tools/kolla-ansible` builds a single command line (`tools/kolla-ansible:515-520`). New in Victoria, every `*.yml` file
+`tools/kolla-ansible` builds a single command line (`tools/kolla-ansible:515-519`). Since Victoria, every `*.yml` file
 of `/etc/kolla/globals.d` is passed as extra-vars after `globals.yml` and before `passwords.yml`:
 
 ```bash
@@ -115,6 +115,7 @@ CMD="ansible-playbook -i $INVENTORY $CONFIG_OPTS $EXTRA_OPTS $PLAYBOOK $VERBOSIT
 | `mariadb_backup` | `mariadb_backup.yml` | `kolla_action=backup` | no | `:392-396` |
 | `certificates`, `octavia-certificates` | `certificates.yml`, `octavia-certificates.yml` | – | no | `:478-485` |
 | `post-deploy` | `post-deploy.yml` | – | no | `:444-447` |
+| `chrony-cleanup` (new in Wallaby) | `chrony-cleanup.yml` | – (removes the chrony container where `enable_chrony` is false) | no | `:502-504` |
 | `prune-images` | `prune-images.yml` | (needs `--yes-i-really-really-mean-it`) | no | `:490-501` |
 
 Consequences [CODE]:
@@ -127,17 +128,19 @@ Consequences [CODE]:
   sheet E §11](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#11-toolskolla-ansible-cli)).
 - **Other commands default to 0.** For `deploy` and the rest, `kolla_serial` is not passed, and the plays fall back
   to `kolla_serial|default("0")`.
-- **`--tags`, `--skip-tags`, `--limit` and `--forks` pass straight through** (`:253-261`, `:324-332`). `EXTRA_OPTS` from
-  the environment is passed through as well, which is the only way to reach `--check`, `--diff`, `--list-tasks` or
-  `--list-hosts` through the wrapper.
+- **`--tags`, `--skip-tags`, `--limit` and `--forks` pass straight through** (`:260-268`, `:324-332`). New in Wallaby:
+  `--check`/`-C` and `--diff`/`-D` are options of the wrapper and become `ansible-playbook --check` and `--diff`
+  (`:270-278`). `EXTRA_OPTS` from the environment is passed through as well, which is the only way to reach
+  `--list-tasks` or `--list-hosts` through the wrapper. `kolla_docker` declares no check-mode support, so a `--check`
+  run skips every container task ([Tags §2.1](../risk/tags.md)).
 - **Bug: `--ask-vault-pass`.** The branch sets `VERBOSITY="$EXTRA_OPTS --ask-vault-pass"` (`:339-342`), which
   duplicates all options seen so far and drops earlier `-v` flags.
 
 ### 2.1 Variable precedence that matters
 
 `globals.yml` and `passwords.yml` are passed with `-e @file`. That is **extra-vars, the highest precedence in Ansible**:
-Ansible merges role defaults first, group vars and host vars later, and extra-vars last (ansible 2.9.27
-`lib/ansible/vars/manager.py:187-206,288-300,411-412`). Consequences [CODE]:
+Ansible merges role defaults first, group vars and host vars later, and extra-vars last (ansible-base 2.10.17
+`lib/ansible/vars/manager.py:204-224,294-306,417-418`). Consequences [CODE]:
 
 - A value in `globals.yml` cannot be overridden per host or per group in the inventory. Per-host variation
   must come from variables that are *not* set in `globals.yml`. Inventory `host_vars` override role defaults and
@@ -154,16 +157,15 @@ Ansible merges role defaults first, group vars and host vars later, and extra-va
 flowchart TB
   subgraph pre["Always-run plays (tag: always)"]
     GF1["gather-facts.yml play 1<br/>setup on all hosts<br/>(skipped if facts cached)"] --> GF2["gather-facts.yml play 2<br/>delegated setup when --limit is used"]
-    GF2 --> GB["Group hosts based on configuration<br/>group_by: kolla_distribution_*, kolla_action_*,<br/>enable_&lt;svc&gt;_True/False"]
+    GF2 --> GB["Group hosts based on configuration<br/>group_by: kolla_action_*,<br/>enable_&lt;svc&gt;_True/False"]
   end
-  GB --> CEN["Check CentOS variant (slurp /etc/centos-release)"]
-  CEN --> PRE["Apply role prechecks<br/>(hosts: kolla_action_precheck)"]
+  GB --> PRE["Apply role prechecks<br/>(hosts: kolla_action_precheck)"]
   PRE --> COM["Apply role common<br/>(hosts: cron, fluentd, kolla-logs, kolla-toolbox; tag: common)"]
-  COM --> INFRA["chrony → haproxy(+47 loadbalancer includes) → collectd → zookeeper → elasticsearch → influxdb<br/>→ telegraf → redis → kibana → mariadb → memcached → prometheus → iscsi → multipathd<br/>→ rabbitmq → outward rabbitmq → qdrouterd → etcd"]
-  INFRA --> CP1["keystone → kafka → storm → karbor → swift → glance → ironic → cinder → placement"]
+  COM --> INFRA["chrony (off by default) → haproxy(+44 loadbalancer includes) → collectd → zookeeper → influxdb<br/>→ telegraf → redis → mariadb → memcached → prometheus → iscsi → multipathd<br/>→ rabbitmq → outward rabbitmq → qdrouterd → etcd"]
+  INFRA --> CP1["keystone → elasticsearch → kibana → kafka → storm → swift → glance → ironic → cinder → placement"]
   CP1 --> NOVA["nova.yml (10 plays)"]
   NOVA --> NET["openvswitch | ovs-dpdk → ovn → neutron → kuryr"]
-  NET --> CP2["heat → horizon → murano → solum → magnum → mistral → qinling → sahara → panko → manila<br/>→ gnocchi → ceilometer → monasca → aodh → barbican → cyborg → tempest → designate → rally<br/>→ vmtp → trove → watcher → grafana → cloudkitty → freezer → senlin → searchlight → tacker → octavia<br/>→ zun → skydive → vitrage → blazar → masakari"]
+  NET --> CP2["hacluster → heat → horizon → murano → solum → magnum → mistral → sahara → panko → manila<br/>→ gnocchi → ceilometer → monasca → aodh → barbican → cyborg → tempest → designate → rally<br/>→ vmtp → trove → watcher → grafana → cloudkitty → freezer → senlin → tacker → octavia<br/>→ zun → skydive → vitrage → blazar → masakari"]
 ```
 
 Facts about the structure [CODE, `ansible/site.yml`]:
@@ -177,8 +179,8 @@ Facts about the structure [CODE, `ansible/site.yml`]:
    it entirely, which avoids evaluating hundreds of `when:` clauses per host. The NOTE at `site.yml:4-6` says this
    exists because "in large environments, even tasks that are skipped can take a significant amount of time".
 3. **Serial and tags differ between plays.** Almost every play has `serial: '{{ kolla_serial|default("0") }}'`.
-   - **Exceptions with no `serial` key:** the setup plays `Group hosts based on configuration`, `Check CentOS variant`
-     and `Apply role prechecks` (`site.yml:7-92`), plus `mariadb` (`site.yml:417-425`), `rabbitmq` and
+   - **Exceptions with no `serial` key:** the setup plays `Group hosts based on configuration` and `Apply role
+     prechecks` (`site.yml:7-92`; the Victoria `Check CentOS variant` play is gone), plus `mariadb` (`site.yml:417-425`), `rabbitmq` and
      `outward rabbitmq` (`:481-518`). The clustering logic of the last three needs all members in one batch. Rolling
      behaviour is implemented *inside* their handlers instead ([fact sheet B
      §1–2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb)).
@@ -189,12 +191,12 @@ Facts about the structure [CODE, `ansible/site.yml`]:
      - The common and haproxy plays and all `nova.yml` plays put tags at *play* level.
      - `memcached` has two tags, `[memcache, memcached]` (`site.yml:435`).
      - The `prechecks` play has no tag at all.
-4. **`common` is a play of its own.** No role has a `meta/` directory in Victoria, so no role pulls `common` in;
+4. **`common` is a play of its own.** No role has a `meta/` directory in Wallaby, so no role pulls `common` in;
    the `Apply role common` play (`site.yml:94-105`) runs it once, before the infrastructure plays, on the `cron`,
    `fluentd`, `kolla-logs` and `kolla-toolbox` hosts ([§5.1](#51-the-common-role-and-the-common_run-guard)). In
    Ussuri, 68 roles declared `dependencies: - { role: common }`.
 
-The complete table of 82 plays (hosts, tags, serial) is generated from the source in [Generated inventory
+The complete table of 79 plays (hosts, tags, serial) is generated from the source in [Generated inventory
 §1](../reference/generated-inventory.md#1-plays-executed-by-siteyml-in-order).
 
 ---
@@ -228,13 +230,13 @@ roles/<svc>/
 
 - **`--list-tasks` is blind to role internals.** It shows only the `include_tasks` placeholder of every role
   ([list-tasks-nova.txt](../reference/listings/list-tasks-nova.txt), e.g. lines 219-225): the listing walks the compiled
-  play and does not load dynamically included files (ansible 2.9.27 `lib/ansible/cli/playbook.py:160-183`). You cannot
+  play and does not load dynamically included files (ansible-base 2.10.17 `lib/ansible/cli/playbook.py:160-183`). You cannot
   use `--list-tasks` to see what a tag will do in Kolla-Ansible.
 - **Tags reach the role's tasks only through inheritance.** The included tasks inherit the *role and play* tags (e.g.
   `nova`), not tags written on the `include_tasks` statement itself (see [Tags
   §2](../risk/tags.md#2-ansible-29-semantics-that-kolla-relies-on)). An include is not statically loaded, so the block
   of included tasks skips the include's tags and inherits those of the role and the play (ansible
-  2.9.27 `lib/ansible/playbook/task_include.py:56`, `lib/ansible/playbook/block.py:311-314,329-360`).
+  2.10.17 `lib/ansible/playbook/task_include.py:56`, `lib/ansible/playbook/block.py:311-314,329-360`).
 
 ### 4.2 `reconfigure` is `deploy`
 
@@ -255,7 +257,7 @@ differences between `deploy` and `reconfigure` are:
 
 - **`kolla_serial`** is passed from `ANSIBLE_SERIAL` ([§2](#2-from-cli-to-ansible-playbook)).
 - **A few `when: kolla_action == ...` conditions.** Neutron is no longer one of them: in Ussuri its DB-sync container
-  ran only on `deploy`, but in Victoria `bootstrap_neutron` has no `when:` (`roles/neutron/tasks/bootstrap_service.yml:1-21`,
+  ran only on `deploy`, but in Wallaby `bootstrap_neutron` has no `when:` (`roles/neutron/tasks/bootstrap_service.yml:1-21`,
   imported by `roles/neutron/tasks/bootstrap.yml:36`), so `reconfigure` runs it too, with the enabled subprojects in
   `NEUTRON_BOOTSTRAP_SERVICES` (`roles/neutron/defaults/main.yml:610`). Nova's bootstrap plays run on both `deploy` and
   `reconfigure` (`ansible/nova.yml:49-51,85-87`).
@@ -296,7 +298,8 @@ sequenceDiagram
 - **Two independent triggers lead to the same handler.** A changed file notifies directly. The `compare_container`
   task (`ansible/library/kolla_docker.py:354-381`) also notifies when:
   - the container's definition differs (image ID or tag, volumes, environment, privileged, pid/ipc, dimensions,
-    labels, command, state, and, new in Victoria, the healthcheck: `kolla_docker.py:380,603-625`); or
+    labels, command, state, since Victoria the healthcheck, and, new in Wallaby, the cgroup namespace mode and the
+    tmpfs mounts: `kolla_docker.py:372-373,380,603-625`); or
   - **`kolla_set_configs --check`** inside the running container reports drift (`kolla_docker.py:267,627-662`).
 
   The second path means a config file changed by an earlier `genconfig`, or by hand, will still restart the container
@@ -314,15 +317,17 @@ sequenceDiagram
   ([§6](#6-custom-modules--container-lifecycle-via-kolla_docker)).
 - **Handlers run in definition order, on every notified host of the batch at once.** Unless `kolla_serial` is set,
   "Restart nova-compute container" restarts nova_compute on all notified computes in the same step [CODE: ansible
-  2.9.27 `lib/ansible/plugins/strategy/__init__.py:992-999` walks the play's handlers in order; `:1032-1048` queues
+  2.10.17 `lib/ansible/plugins/strategy/__init__.py:992-999` walks the play's handlers in order; `:1032-1048` queues
   one handler on every notified host, then waits for all of them].
 
 ### 4.4 Containers and placement
 
 Each role's `defaults/main.yml` defines a `<role>_services` dict with an entry per container. The fields are
 `container_name`, `group` *or* `host_in_groups`, `enabled`, `image`, `volumes`, `dimensions`, `privileged`,
-`pid_mode`/`ipc_mode`, `haproxy` and, new in Victoria for the glance, heat, horizon, keystone, neutron, nova,
-nova-cell and placement roles, `healthcheck`. The filter `service_enabled_and_mapped_to_host`
+`pid_mode`/`ipc_mode`, `haproxy`, `healthcheck` (since Victoria for glance, heat, horizon, keystone, neutron, nova,
+nova-cell and placement; in Wallaby also for haproxy, memcached, openvswitch, rabbitmq, cinder, barbican, octavia,
+manila and most other OpenStack roles: 31 roles in all) and, new in Wallaby, `cgroupns_mode` and `tmpfs` where a role
+sets them (`nova_libvirt`, `cinder_volume`). The filter `service_enabled_and_mapped_to_host`
 (`kolla_ansible/filters.py:42-79`) decides placement:
 
 - `host_in_groups` (a per-host boolean expression) wins over `group`.
@@ -338,18 +343,18 @@ All 194 container definitions are listed in [Generated inventory
 | Role | Used by | What it does | Scope |
 |---|---|---|---|
 | `common` | its own play, `site.yml:94-105` (no role depends on it) | Deploys `fluentd`, `kolla_toolbox`, `cron` on the hosts of the `fluentd`, `kolla-toolbox` and `cron` groups. Renders `td-agent.conf` and `logrotate.conf` | Once per host per run, in the common play; only runs with no tag or with `-t common` |
-| `service-ks-register` | 39 roles | Creates the Keystone service, endpoints, project, user, role and grants through `kolla_toolbox` | `run_once`: once per play, or once per batch when `kolla_serial` is set (`roles/service-ks-register/tasks/main.yml:125-126`) |
+| `service-ks-register` | 36 roles | Creates the Keystone service, endpoints, project, user, role and grants through `kolla_toolbox` | `run_once`: once per play, or once per batch when `kolla_serial` is set (`roles/service-ks-register/tasks/main.yml:125-126`) |
 | `service-rabbitmq` | nova-cell only (`roles/nova-cell/tasks/rabbitmq.yml`, imported from `bootstrap.yml`) | Creates RabbitMQ vhost and user through `kolla_toolbox`, delegated to the first host of the cell's RPC (or notify) RabbitMQ group | once per cell, on the cell's first nova-conductor host (the notify pass only when its group or users differ from RPC) |
 | `service-images-pull` | every role's `pull.yml` | `kolla_docker pull_image` for every enabled container mapped to the host | per host × per container |
 | `service-stop` | every role's `stop.yml` | `kolla_docker stop_container`, honouring `skip_stop_containers` | per host × per container |
-| `service-precheck` | every role's `precheck.yml` | Validates that the inventory groups exist | per host |
-| `service-cert-copy` | `copy-certs.yml` of 52 roles | Copies the CA (and backend certs) into each service config dir when `kolla_copy_ca_into_containers` is set | per host × per service |
+| `service-precheck` | every role's `precheck.yml` | Validates that the inventory groups exist; in Wallaby for every service of the role, enabled or not (the `service.enabled` filter is gone) | per host |
+| `service-cert-copy` | `copy-certs.yml` of 47 roles | Copies the CA (and backend certs) into each service config dir when `kolla_copy_ca_into_containers` is set; new in Wallaby, skipped when `kolla_externally_managed_cert` is true | per host × per service |
 | `haproxy-config` | every role's `loadbalancer.yml` | Renders `/etc/kolla/haproxy/services.d/<svc>*.cfg` | per haproxy host |
 | `module-load` | nova-cell, neutron, openvswitch, haproxy, ironic (`iscsi_tcp`), iscsi (`configfs`), multipathd (`dm-multipath`) | `modprobe` and persistence in `/etc/modules-load.d` | per host |
 
 ### 5.1 The `common` role and the `common_run` guard
 
-The guard no longer exists in Victoria. `roles/common/tasks/main.yml:1-2` is only:
+The guard no longer exists in Wallaby. `roles/common/tasks/main.yml:1-2` is only:
 
 ```yaml
 - include_tasks: "{{ kolla_action }}.yml"
@@ -361,13 +366,13 @@ No file in `ansible/` or `tools/` mentions `common_run`, `roles/common/defaults/
 - **`common` runs in one play of its own** (`site.yml:94-105`: hosts `cron`, `fluentd`, `kolla-logs`,
   `kolla-toolbox`; `serial: kolla_serial`; play tag `common`). It runs after the prechecks play and before the
   `chrony` and `haproxy` plays and every service play, on every host of those groups, once per run
-  ([list-tags-site.txt](../reference/listings/list-tags-site.txt): play #6).
+  ([list-tags-site.txt](../reference/listings/list-tags-site.txt): play #5).
 - **The common containers have their own groups.** `fluentd`, `kolla_toolbox` and `cron` are placed by the groups
   `fluentd`, `kolla-toolbox` and `cron` (`roles/common/defaults/main.yml:2-31`), which the example inventories make
   children of a new `common` group (`ansible/inventory/multinode:48-53,268-279`). A host that is in none of these groups
   gets no common container. An inventory carried over from Ussuri has none of these groups; what a run does with it is
   [NOT AVAILABLE] (to be confirmed by the community).
-- **`-t common` selects that play and nothing else.** The included tasks inherit the play tag `common` (ansible 2.9.27
+- **`-t common` selects that play and nothing else.** The included tasks inherit the play tag `common` (ansible-base 2.10.17
   `lib/ansible/playbook/block.py:329-360`, `lib/ansible/plugins/strategy/linear.py:373`), so `-t common reconfigure`
   renders the common configs and restarts what changed [CODE]. The Ussuri behaviour, where it rendered and restarted
   nothing ([F2](../reference/findings.md#f2)), is gone.
@@ -389,7 +394,7 @@ No file in `ansible/` or `tools/` mentions `common_run`, `roles/common/defaults/
   `Check common containers` task (`roles/common/tasks/check-containers.yml:2-17`) it also restarts the other common
   containers (`kolla_toolbox`, plus `fluentd` or `cron` when only one of the two files changed), although their config
   did not change [CODE: when any item of a looped task changes, Ansible notifies the handlers of every item that was not
-  skipped, ansible 2.9.27 `lib/ansible/executor/task_executor.py:129-132,547-549,793-794`,
+  skipped, ansible-base 2.10.17 `lib/ansible/executor/task_executor.py:129-132,547-549,793-794`,
   `lib/ansible/plugins/strategy/__init__.py:615-625`].
 
 ---
@@ -398,19 +403,23 @@ No file in `ansible/` or `tools/` mentions `common_run`, `roles/common/defaults/
 
 | Module | Purpose | Key behaviour (evidence) |
 |---|---|---|
-| `kolla_docker` (`ansible/library/kolla_docker.py`, 1,181 lines) | Every container lifecycle operation of the service roles | Actions: `compare_container`, `compare_image`, `create_volume`, `ensure_image`, `get_container_env`, `get_container_state`, `pull_image`, `recreate_or_restart_container`, `remove_container`, `remove_image`, `remove_volume`, `restart_container`, `start_container`, `stop_container`, `stop_and_remove_container`. Uses host networking (`build_host_config`). `restart_policy` defaults from `docker_restart_policy: unless-stopped`, and is **not compared** (FIXME at `:21`). |
+| `kolla_docker` (`ansible/library/kolla_docker.py`, 1,254 lines) | Every container lifecycle operation of the service roles | Actions: `compare_container`, `compare_image`, `create_volume`, `ensure_image`, `get_container_env`, `get_container_state`, `pull_image`, `recreate_or_restart_container`, `remove_container`, `remove_image`, `remove_volume`, `restart_container`, `start_container`, `stop_container`, `stop_and_remove_container`. Uses host networking (`build_host_config`). `restart_policy` defaults from `docker_restart_policy: unless-stopped`, and is **not compared** (FIXME at `:21`). |
 | `kolla_toolbox` (`library/kolla_toolbox.py`) | Runs an Ansible module *inside* the `kolla_toolbox` container (`docker exec … ansible localhost -m <module>`) | Used for MySQL, Keystone (`os_*`) and RabbitMQ (`rabbitmq_user/vhost`) operations. Needs a running `kolla_toolbox` on the target |
 | `kolla_container_facts` | Returns the running containers by name | Used by prechecks and upgrade logic |
-| `bslurp` | Single-shot file transfer between hosts: reads a whole file (zlib + base64) and writes it out on other hosts with sha1/sha256 checks | Ships in `ansible/library/` but no Victoria playbook or role calls it. Swift rings are copied with `copy` from `{{ node_custom_config }}/swift` (`roles/swift/tasks/config.yml:183-197`). Fernet keys are distributed by `fernet-push.sh`, run with `docker exec` in the keystone_fernet container (`roles/keystone/tasks/distribute_fernet.yml:14`) |
+| `bslurp` | Single-shot file transfer between hosts: reads a whole file (zlib + base64) and writes it out on other hosts with sha1/sha256 checks | Ships in `ansible/library/` but no Wallaby playbook or role calls it. Swift rings are copied with `copy` from `{{ node_custom_config }}/swift` (`roles/swift/tasks/config.yml:183-197`). Fernet keys are distributed by `fernet-push.sh`, run with `docker exec` in the keystone_fernet container (`roles/keystone/tasks/distribute_fernet.yml:14`) |
 
 These modules are not the only Docker interface. Many role tasks call the docker CLI directly through
-`command`/`shell`: `docker exec` for `fernet-push.sh`, `ovs-vsctl`, `kolla_set_configs --check` (swift, bifrost) and
+`command`/`shell`: `docker exec` for `fernet-push.sh`, `ovs-vsctl` (Open vSwitch `system-id`; the OVN chassis settings
+moved to `kolla_toolbox` in Wallaby), `kolla_set_configs --check` (swift, bifrost) and
 the `mysql`/`rabbitmqctl` calls of the MariaDB and RabbitMQ roles, and `docker inspect` plus `kill -HUP` for
 `nova_scheduler`. The `common` role also uses Ansible's upstream `docker_image_info` module
 (`roles/common/tasks/config.yml:44`). Outside the service roles, `destroy` stops and removes containers with the
 `tools/cleanup-containers` script (`roles/destroy/tasks/cleanup_containers.yml:3`), `prune-images` uses the upstream
 `docker_prune` module, and `bootstrap-servers` runs `docker start` on the previously running containers after a
-Docker engine upgrade (`roles/baremetal/tasks/install.yml:138-139`) [CODE].
+Docker engine upgrade (`roles/baremetal/tasks/install.yml:138-139`) [CODE]. With Ansible 2.10, `docker_image_info` and
+`docker_prune` are no longer in ansible-base: they come from the `community.docker` collection, which the full
+`ansible` 2.10 package bundles and ansible-base 2.10.17 does not contain, so their source is not part of this study
+[NOT AVAILABLE]. Kolla-Ansible's `requirements.txt` does not pin Ansible.
 
 How `kolla_docker` decides [CODE]:
 
@@ -429,7 +438,7 @@ How `kolla_docker` decides [CODE]:
   - Handlers pass `common_options` but no `graceful_timeout` (e.g. `roles/nova-cell/handlers/main.yml:131-148`), and
     no file under `ansible/roles/` sets `graceful_timeout`. The effective value is therefore the module default of
     10, which `stop_container` and `restart_container` pass to `dc.stop` (`kolla_docker.py:1044-1057,1065-1077`).
-  - Practical effect: **every `docker stop` issued through `kolla_docker` in Victoria SIGKILLs a container still
+  - Practical effect: **every `docker stop` issued through `kolla_docker` in Wallaby SIGKILLs a container still
     running 10 s after SIGTERM**. This holds for handler restarts, recreates and `stop`. The release note
     `docker-stop-timeout-c8089f6bf92d6c28.yaml` claims the default was raised to 60 s; it has no effect. A service
     needing a longer graceful shutdown (in-flight image uploads, cinder copies, heat-engine) is killed after 10 s.
@@ -455,12 +464,12 @@ How `kolla_docker` decides [CODE]:
    changed file makes `kolla_set_configs --check` report drift in `nova_compute` (`kolla_docker.py:627-662`). libvirt
    and ssh restart through loop-notify in the looped "Check nova-cell containers" task
    (`roles/nova-cell/tasks/check-containers.yml:2-22`, handlers `roles/nova-cell/handlers/main.yml:74-148`; Ansible
-   lines in [§5.1](#51-the-common-role-and-the-common_run-guard)), not because their config changed. In Victoria every
+   lines in [§5.1](#51-the-common-role-and-the-common_run-guard)), not because their config changed. In Wallaby every
    one of them also carries a healthcheck, which is part of the comparison
    (`roles/nova-cell/tasks/check-containers.yml:16`).
 3. **The Ussuri `ml2_conf.ini` leak is gone.** In Ussuri, Neutron's `openvswitch_agent.ini` and
    `linuxbridge_agent.ini` also merged `/etc/kolla/config/neutron/ml2_conf.ini` ("TODO(mnasiadka): Remove in V"). In
-   Victoria they merge only the agent template and the agent's own override files
+   Wallaby they merge only the agent template and the agent's own override files
    (`roles/neutron/tasks/config.yml:184-199`), so a change meant for `neutron-server` no longer restarts
    `neutron_openvswitch_agent`, and an agent setting that an operator kept in `ml2_conf.ini` no longer reaches the
    agents [CODE].
@@ -491,15 +500,15 @@ How `kolla_docker` decides [CODE]:
   `storage`, `monitoring` and `deployment` (`ansible/inventory/multinode`). Service groups are defined as children.
   Examples:
   - `[nova-api:children] nova`, `[nova:children] control`.
-  - `[haproxy:children] network`. In the Victoria example inventory, HAProxy and keepalived sit on the **network**
+  - `[haproxy:children] network`. In the Wallaby example inventory, HAProxy and keepalived sit on the **network**
     nodes.
   - `[openvswitch:children] network, compute, manila-share`.
-- **Groups that include `compute` in the example inventory** (32 in total):
+- **Groups that include `compute` in the example inventory** (33 in total):
   - `compute` itself and the groups that list it directly as a child: `baremetal`, `openvswitch`, `cyborg`,
     `neutron-ovn-metadata-agent`, `iscsid`, `multipathd`, `chrony`, `collectd`, `telegraf`, `monasca-agent`,
     `ceilometer-compute`, `ceilometer-ipmi`, `cyborg-agent`, `zun-compute`, `zun-cni-daemon`, `skydive-agent`,
-    `prometheus-node-exporter`, `prometheus-cadvisor`, `masakari-monitors`, `ovn-controller-compute`, and the new
-    `common` group.
+    `prometheus-node-exporter`, `prometheus-cadvisor`, `masakari-instancemonitor` (the Victoria `masakari-monitors`
+    group is split in Wallaby), `hacluster-remote` (new in Wallaby), `ovn-controller-compute`, and the `common` group.
   - Through nesting: `cyborg-api` and `cyborg-conductor` (children of `cyborg`, which is control + compute, so they
     also land on compute hosts), `monasca-agent-collector`, `monasca-agent-forwarder` and `monasca-agent-statsd` (via
     `monasca-agent`), `ovn-controller` (via `ovn-controller-compute`), and `cron`, `fluentd`, `kolla-logs` and

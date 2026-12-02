@@ -31,10 +31,10 @@ kolla-ansible -i multinode deploy --limit compute501
 Details in [§2](#2-add-a-compute-node).
 
 - Facts for **all** hosts are still gathered, sequentially from `compute501` (`gather-facts.yml:29-50`; loop items
-  run one after another, ansible 2.9.27 `lib/ansible/executor/task_executor.py:307-357`). Enable fact caching for
+  run one after another, ansible-base 2.10.17 `lib/ansible/executor/task_executor.py:307-357`). Enable fact caching for
   large inventories.
 - Discovery runs from the first compute of the batch, delegated to `nova-conductor[0]`. That host is outside the
-  limit, but `delegate_to` works: Ansible looks the delegated host up in the whole inventory [CODE ansible 2.9.27
+  limit, but `delegate_to` works: Ansible looks the delegated host up in the whole inventory [CODE ansible-base 2.10.17
   `lib/ansible/vars/manager.py:581-606`, `lib/ansible/inventory/manager.py:193-194`].
 - `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited). Live
   migration with `libvirt_tls` (hostname-based) and RabbitMQ name resolution may need a full `bootstrap-servers` run

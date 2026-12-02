@@ -33,7 +33,7 @@ deployment](index.md#assumed-deployment).
 
 ```bash
 kolla-ansible -i multinode pull                         # all enabled images on all hosts
-kolla-ansible -i multinode -t nova pull --limit compute # nova-cell images on computes (no common in Victoria)
+kolla-ansible -i multinode -t nova pull --limit compute # nova-cell images on computes (no common in Wallaby)
 kolla-ansible -i multinode upgrade                      # recreate from new images (after pull)
 ANSIBLE_SERIAL=20 kolla-ansible -i multinode -t nova upgrade
 ```
@@ -60,7 +60,7 @@ flowchart LR
 | Case | Who downloads | What restarts | Source |
 |---|---|---|---|
 | Same tag, rebuilt image, `deploy` without `pull` | nobody (image already present) | nothing | the local tag still resolves to the image the container runs (`library/kolla_docker.py:299-307, :403-418`) |
-| `-t nova pull` | every host in the nova plays, for the nova images only: in Victoria the common images (fluentd, cron, kolla-toolbox) are pulled only by the common play, under `-t common` or an untagged run | nothing | `site.yml:94-105`, `roles/common/tasks/pull.yml:1-3`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-16` (no `notify`) |
+| `-t nova pull` | every host in the nova plays, for the nova images only: in Wallaby the common images (fluentd, cron, kolla-toolbox) are pulled only by the common play, under `-t common` or an untagged run | nothing | `site.yml:94-105`, `roles/common/tasks/pull.yml:1-3`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-16` (no `notify`) |
 | `-t nova deploy` after that pull (only the nova-compute image rebuilt) | – | nova_compute **recreated**, nova_libvirt + nova_ssh **restarted** on every compute | recreate if the container differs, else restart (`library/kolla_docker.py:889-911`); [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | New `openstack_tag`, `pull` | every host: 11 images per compute, 24 per controller, 12 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:82-91`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults (e.g. `roles/mariadb/defaults/main.yml:36-39, :118` for `mariadb_clustercheck`); [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
 | New `openstack_tag`, `deploy` | – | **every container on every host recreated**: fluentd, cron, toolbox, chrony, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, MariaDB (rolling), RabbitMQ… | every `<svc>_tag` defaults to `openstack_tag` (e.g. `roles/nova/defaults/main.yml:79`); `library/kolla_docker.py:449-464`; `roles/mariadb/handlers/main.yml:51-63`, `roles/rabbitmq/handlers/main.yml:6-26` |
@@ -74,7 +74,7 @@ Every host that runs at least one container whose image reference changed:
 - **network nodes:** agents, OVS, haproxy, keepalived;
 - **controllers:** everything else.
 
-`pull` itself never restarts anything. It is safe to run in advance; the Victoria docs recommend `pull` before
+`pull` itself never restarts anything. It is safe to run in advance; the Wallaby docs recommend `pull` before
 `upgrade`.
 
 ## 4. Risks
@@ -93,7 +93,7 @@ Every host that runs at least one container whose image reference changed:
   - Neutron (default `neutron_enable_rolling_upgrade: yes`): instead of expand → restart → contract
     (`roles/neutron/tasks/rolling_upgrade.yml:13-88`), `bootstrap_neutron` runs `neutron-db-manage … upgrade head` for
     neutron and the enabled subprojects (networking-sfc, neutron-dynamic-routing, neutron-vpnaas; fwaas is gone in
-    Victoria) with the new image **before** the handlers restart the old `neutron_server` containers (kolla
+    Wallaby) with the new image **before** the handlers restart the old `neutron_server` containers (kolla
     `docker/neutron/neutron-server/extend_start.sh:5-13`; `roles/neutron/defaults/main.yml:563-569,610`;
     `roles/neutron/tasks/deploy.yml:18-21`, `bootstrap_service.yml:2-21`) [CODE]. [NOT AVAILABLE] Whether
     `upgrade head` then applies contract migrations under live old-version servers, and what that does to them.

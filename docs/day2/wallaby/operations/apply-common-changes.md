@@ -1,13 +1,13 @@
 ---
 title: Apply common changes (fluentd, cron, kolla_toolbox)
-description: How -t common reconfigure pushes common changes in Victoria, where the common play runs, what restarts and how to verify.
+description: How -t common reconfigure pushes common changes in Wallaby, where the common play runs, what restarts and how to verify.
 tags: [fluentd, cron, kolla-toolbox, reconfigure, tags, loop-notify, kolla-set-configs]
 impact: [restarts-on-drift]
 ---
 
 # Apply `common` changes (fluentd, cron, kolla_toolbox)
 
-How to push changes of the `common` role (fluentd, cron, kolla_toolbox) to hosts. In Victoria `common` is a play of
+How to push changes of the `common` role (fluentd, cron, kolla_toolbox) to hosts. In Wallaby `common` is a play of
 its own, tagged `common`, so `-t common reconfigure` is the command. The Ussuri workaround (`-t chrony`) no longer
 reaches `common`.
 
@@ -29,7 +29,7 @@ The page uses the definition of [drift](index.md#drift) of the Operations hub.
 ### 1.1 Apply `common` changes (fluentd, cron, kolla_toolbox)
 
 ```bash
-# Victoria: common is its own play (site.yml:111-122), selected by its tag
+# Wallaby: common is its own play (site.yml:111-122), selected by its tag
 kolla-ansible -i multinode -t common reconfigure
 kolla-ansible -i multinode -t common reconfigure --limit 'compute[0:49]'
 ```
@@ -40,9 +40,9 @@ kolla-ansible -i multinode -t common reconfigure --limit 'compute[0:49]'
 ## 2. The tag does nothing
 
 The heading is kept from the Ussuri study, where `-t common` was a no-op ([F2](../reference/findings.md#f2)). **No
-longer holds in Victoria** [CODE]. `roles/common/tasks/main.yml:1-2` is a dynamic `include_tasks` of
+longer holds in Wallaby** [CODE]. `roles/common/tasks/main.yml:1-2` is a dynamic `include_tasks` of
 `{{ kolla_action }}.yml`, as before, but the role now runs in the play `Apply role common` (`site.yml:94-105`), which
-carries the tag `common`. The included tasks inherit the tags of their parent blocks up to the play (ansible 2.9.27
+carries the tag `common`. The included tasks inherit the tags of their parent blocks up to the play (ansible-base 2.10.17
 `lib/ansible/playbook/block.py:329-360`), so `-t common reconfigure` selects them and reconfigures the hosts of the
 play: the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups, all children of `common` in the example
 inventories (`inventory/multinode:48-53,268-279`) [CODE]. Tag semantics: [Tags
@@ -87,7 +87,7 @@ inventories (`inventory/multinode:48-53,268-279`) [CODE]. Tag semantics: [Tags
 - **Hidden coupling:** enabling a service that appears in either list (most OpenStack services, e.g. barbican) changes
   `td-agent.conf` and/or `logrotate.conf` on *every* host ([Repository architecture
   §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)). The common containers
-  In Victoria they change only when the common play runs: enabling a service with `-t <service> deploy` leaves
+  In Wallaby they change only when the common play runs: enabling a service with `-t <service> deploy` leaves
   `td-agent.conf` and `logrotate.conf` stale on every host until the next untagged run or `-t common` run, which then
   restarts the common containers fleet-wide [CODE]. Run `-t common reconfigure` (in batches) right after an
   `enable_*` change, so the restart happens when you choose.
@@ -107,7 +107,7 @@ inventories (`inventory/multinode:48-53,268-279`) [CODE]. Tag semantics: [Tags
   pauses, cron rotation is delayed, and Kolla's own `kolla_toolbox` tasks wait. [NOT AVAILABLE] Whether VMs, APIs,
   networking or storage are affected ([§3](#3-how-common-actually-reaches-hosts)).
 - **Risks:** [R2](../risk/risk-register.md#r2) (fleet-wide restarts after an `enable_*` change),
-  [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a reconfigure; no longer holds in Victoria).
+  [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a reconfigure; no longer holds since Victoria).
 - **Verification:**
   - before: `genconfig`, then `docker exec -u root <c> /usr/local/bin/kolla_set_configs --check; echo $?` in each of
     `fluentd`, `cron` and `kolla_toolbox` (1 in any of them = all three will restart, by loop-notify; a
@@ -120,7 +120,7 @@ inventories (`inventory/multinode:48-53,268-279`) [CODE]. Tag semantics: [Tags
 
 - [Risk register](../risk/risk-register.md) — the risks this page names: [R2](../risk/risk-register.md#r2) (fleet-wide
   restarts after an `enable_*` change) and [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a
-  reconfigure; no longer holds in Victoria)
+  reconfigure; no longer holds since Victoria)
 - [Common: fluentd, cron, kolla_toolbox](../components/common.md) — service card and where to look
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) — dynamic `include_tasks` and tag

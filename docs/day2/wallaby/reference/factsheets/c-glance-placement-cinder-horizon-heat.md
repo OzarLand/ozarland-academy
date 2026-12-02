@@ -7,16 +7,16 @@ tags: [glance, placement, cinder, horizon, heat, reconfigure, one-shot]
 # Fact sheet C
 
 All paths are relative to the repo root (`$SRC`). Every claim comes from reading source code only: kolla-ansible at the
-tag `victoria-eol`, the kolla images repo, and, for Ansible semantics, the Ansible source (cited as ansible 2.9.27
-`lib/ansible/...:N`; the kolla-toolbox image of Victoria installs Ansible 2.9 too, so modules run inside it are cited
-from the same 2.9.27 source).
+tag `wallaby-eol`, the kolla images repo, and, for Ansible semantics, the Ansible source (cited as ansible-base 2.10.17
+`lib/ansible/...:N`; the kolla-toolbox image of Wallaby installs Ansible 2.9 too, so modules run inside it are cited
+from the same 2.10.17 source).
 - **FACT** (the default, not written out): shown by the cited source lines.
 - **NOT AVAILABLE**: the sources do not establish it, for example upstream OpenStack runtime behaviour, durations, or
   what a restart does to work in progress.
 
 Behaviour inside the images (what `KOLLA_BOOTSTRAP`, `KOLLA_UPGRADE`, `KOLLA_OSM`, `GLANCE_DB_EXPAND` and similar
 variables actually run) is defined in the separate `kolla` images repo. That repo is **not** in this checkout, but its
-`victoria-eol` tag was read separately (see [Kolla images](../../concepts/kolla-images.md)). A statement that cites a
+`wallaby-eol` tag was read separately (see [Kolla images](../../concepts/kolla-images.md)). A statement that cites a
 kolla path, written as kolla `docker/...` (for example kolla `docker/glance/glance-api/extend_start.sh` or kolla
 `docker/base/set_configs.py`), is read from that source like any other code claim. Image-side behaviour without such a
 citation is NOT AVAILABLE.
@@ -29,9 +29,9 @@ citation is NOT AVAILABLE.
 |---|---|---|
 | Task dispatch | Every role's `tasks/main.yml` is `- include_tasks: "{{ kolla_action }}.yml"`. | e.g. `ansible/roles/glance/tasks/main.yml:2` (identical in placement/cinder/horizon/heat) |
 | `reconfigure` | `reconfigure.yml` is just `- import_tasks: deploy.yml` in **all five** roles, so reconfigure performs keystone registration, DB create/grant and **the bootstrap (db sync) container**, exactly as deploy does. | `ansible/roles/{glance,placement,cinder,horizon,heat}/tasks/reconfigure.yml:2` |
-| `common` | No longer holds in Victoria: none of the five roles has a `meta/` directory. `common` is a play of its own tagged `common`, so `-t glance` (and the others) no longer runs it. | `ansible/site.yml:94-105` |
+| `common` | No longer holds since Victoria: none of the five roles has a `meta/` directory. `common` is a play of its own tagged `common`, so `-t glance` (and the others) no longer runs it. | `ansible/site.yml:94-105` |
 | Serial | Every play uses `serial: '{{ kolla_serial|default("0") }}'`. The CLI passes `kolla_serial=${ANSIBLE_SERIAL}` (default `0`) only for `upgrade` and `reconfigure`. | `ansible/site.yml:619,648,659,756,767`; `tools/kolla-ansible:245,454,463` |
-| run_once + serial | Bootstrap, DB and keystone tasks are `run_once: True`. When `kolla_serial` > 0, Ansible runs the whole play once per batch and sends a `run_once` task only to the first host of the current batch, so `run_once` tasks run **once per batch**. So db sync and keystone registration repeat for each batch. This matters for glance rolling upgrade ([§1.8](#18-operational-notes)). | e.g. `ansible/roles/cinder/tasks/bootstrap_service.yml:19-20`; ansible 2.9.27 `lib/ansible/executor/playbook_executor.py:161-169`, `lib/ansible/plugins/strategy/linear.py:290,317-318` |
+| run_once + serial | Bootstrap, DB and keystone tasks are `run_once: True`. When `kolla_serial` > 0, Ansible runs the whole play once per batch and sends a `run_once` task only to the first host of the current batch, so `run_once` tasks run **once per batch**. So db sync and keystone registration repeat for each batch. This matters for glance rolling upgrade ([§1.8](#18-operational-notes)). | e.g. `ansible/roles/cinder/tasks/bootstrap_service.yml:19-20`; ansible-base 2.10.17 `lib/ansible/executor/playbook_executor.py:161-169`, `lib/ansible/plugins/strategy/linear.py:290,317-318` |
 | Bootstrap container | `kolla_docker action=start_container, detach: False`. The module waits for exit and then removes the container (`remove_on_exit` defaults to True). Nothing guards it with "already bootstrapped", so it **runs on every deploy/reconfigure**. | `ansible/library/kolla_docker.py:913-953,945-947,1168` |
 | Restart semantics | Handlers use `recreate_or_restart_container`. The stop timeout is `graceful_timeout`, default **10 s**, and no role here overrides it. Docker sends SIGTERM, then SIGKILL if the container is still running after 10 s. | `ansible/library/kolla_docker.py:889-911,1046-1048,1067-1077,1167`; `ansible/group_vars/all.yml:149` (comment: SIGTERM, then SIGKILL after the timeout) |
 | Handler skip | All handlers have `when: kolla_action != "config"`, so `genconfig` never restarts anything. | e.g. `ansible/roles/cinder/handlers/main.yml:15-16` |
@@ -44,7 +44,7 @@ citation is NOT AVAILABLE.
 | HAProxy | Each role's `loadbalancer.yml` is applied from the **haproxy play** (`site.yml:119-360`), which only runs for `kolla_action in ['deploy','reconfigure','upgrade','config']`. | `ansible/site.yml:358-360` |
 | TLS backend certs | `service-cert-copy` copies `<project>-cert.pem`/`-key.pem` into a service's config dir only when one of its haproxy entries has `tls_backend` true. It notifies the container restart. | `ansible/roles/service-cert-copy/tasks/main.yml:14-56` |
 | Service-to-host mapping | `host_in_groups` (used only by glance) takes precedence over `group` in the filter `select_services_enabled_and_mapped_to_host`. That filter drives pull/stop/cert-copy. | `kolla_ansible/filters.py:42-66,82-91` |
-| Ansible forks | No `ansible.cfg` ships in the repo, so "all hosts restart together" really means up to `forks` hosts at once (Ansible default 5): Ansible starts at most `min(forks, batch size)` workers and queues each host's task on a free one. The `forks` value in use depends on the operator's config (`ansible.cfg`, `ANSIBLE_FORKS` or `kolla-ansible --forks`) and is NOT AVAILABLE here. | `find . -name ansible.cfg` → none; `tools/kolla-ansible:329-330`; ansible 2.9.27 `lib/ansible/config/base.yml:644-650`, `lib/ansible/executor/task_queue_manager.py:256-257`, `lib/ansible/plugins/strategy/__init__.py:365,381-404` |
+| Ansible forks | No `ansible.cfg` ships in the repo, so "all hosts restart together" really means up to `forks` hosts at once (Ansible default 5): Ansible starts at most `min(forks, batch size)` workers and queues each host's task on a free one. The `forks` value in use depends on the operator's config (`ansible.cfg`, `ANSIBLE_FORKS` or `kolla-ansible --forks`) and is NOT AVAILABLE here. | `find . -name ansible.cfg` → none; `tools/kolla-ansible:329-330`; ansible-base 2.10.17 `lib/ansible/config/base.yml:644-650`, `lib/ansible/executor/task_queue_manager.py:256-257`, `lib/ansible/plugins/strategy/__init__.py:365,381-404` |
 
 ### site.yml order (relevant slice)
 
@@ -76,8 +76,8 @@ nova, and glance before cinder.
 
 | key | container | group / mapping | enabled | flags |
 |---|---|---|---|---|
-| glance-api | `glance_api` | `group: glance-api`, **`host_in_groups: inventory_hostname in glance_api_hosts`** (:6) | `true` | `privileged: enable_cinder and enable_cinder_backend_iscsi` (:10); `environment: glance_api_container_proxy`, which defaults to `container_proxy` (:9, :179). This is the only service in scope that receives http(s)_proxy. Volumes (:159-168): `glance_file_datadir_volume:/var/lib/glance/` (default named volume `glance`), and **`iscsi_info:/etc/iscsi` plus `/dev:/dev` when cinder iSCSI is enabled** (:167-168). New in Victoria: a healthcheck, `healthcheck_curl` on the API port (:13, :133-144). |
-| glance-tls-proxy | `glance_tls_proxy` | same `host_in_groups` (:38) | `glance_enable_tls_backend` (= `kolla_enable_tls_backend`, `all.yml:919`) | HAProxy image (`...-haproxy`, :125-127). It listens on the API port of `api_interface_address` with TLS and forwards to glance-api on the loopback address, same port (`templates/glance-tls-proxy.cfg.j2:42-47`; glance-api `bind_host = 127.0.0.1` when TLS, `templates/glance-api.conf.j2:8-12`). New in Victoria: a `stats` listener on port 9293 (`templates/glance-tls-proxy.cfg.j2:33-40`, `group_vars/all.yml:323`), used by its healthcheck (:43, :145-156), and `timeout http-keep-alive 10s` (`templates/glance-tls-proxy.cfg.j2:24`). |
+| glance-api | `glance_api` | `group: glance-api`, **`host_in_groups: inventory_hostname in glance_api_hosts`** (:6) | `true` | `privileged: enable_cinder and enable_cinder_backend_iscsi` (:10); `environment: glance_api_container_proxy`, which defaults to `container_proxy` (:9, :179). This is the only service in scope that receives http(s)_proxy. Volumes (:159-168): `glance_file_datadir_volume:/var/lib/glance/` (default named volume `glance`), and **`iscsi_info:/etc/iscsi` plus `/dev:/dev` when cinder iSCSI is enabled** (:167-168). Since Victoria: a healthcheck, `healthcheck_curl` on the API port (:13, :133-144). |
+| glance-tls-proxy | `glance_tls_proxy` | same `host_in_groups` (:38) | `glance_enable_tls_backend` (= `kolla_enable_tls_backend`, `all.yml:919`) | HAProxy image (`...-haproxy`, :125-127). It listens on the API port of `api_interface_address` with TLS and forwards to glance-api on the loopback address, same port (`templates/glance-tls-proxy.cfg.j2:42-47`; glance-api `bind_host = 127.0.0.1` when TLS, `templates/glance-api.conf.j2:8-12`). Since Victoria: a `stats` listener on port 9293 (`templates/glance-tls-proxy.cfg.j2:33-40`, `group_vars/all.yml:323`), used by its healthcheck (:43, :145-156), and `timeout http-keep-alive 10s` (`templates/glance-tls-proxy.cfg.j2:24`). |
 
 **Critical mapping rule:**
 ```yaml
@@ -125,8 +125,8 @@ honour it in `haproxy-config/templates/haproxy_single_service_split.cfg.j2:83-89
 | `glance-api/glance-api.conf` | merge: `templates/glance-api.conf.j2` → `global.conf` → `glance.conf` → `glance/glance-api.conf` → `glance/<host>/glance-api.conf` (:69-86) | – | Restart glance-api |
 | `glance-api/glance-cache.conf` | merge: template → `glance-cache.conf` → `glance/glance-cache.conf` → `glance/<host>/glance-cache.conf` (:88-105). Note that **no `global.conf`** is in this merge. | `enable_glance_image_cache` | Restart glance-api |
 | `glance-api/glance-swift.conf` | merge: template → `glance-swift.conf` → `glance/glance-swift.conf` → `glance/<host>/...` (:107-124) | `glance_backend_swift` | Restart glance-api |
-| `glance-api/glance-image-import.conf` | New in Victoria: `copy` of `{{node_custom_config}}/glance/glance-image-import.conf`, no merge, no template (:126-139) | `glance_enable_interoperable_image_import` (default `no`, `all.yml:916`) | Restart glance-api |
-| `glance-api/property-protections-rules.conf` | New in Victoria: `copy` of `{{node_custom_config}}/glance/property-protections-rules.conf` (:141-154); `glance-api.conf` then sets `property_protection_file` (`templates/glance-api.conf.j2:24-26`) | `glance_enable_property_protection` (default `no`, `all.yml:915`) | Restart glance-api |
+| `glance-api/glance-image-import.conf` | Since Victoria: `copy` of `{{node_custom_config}}/glance/glance-image-import.conf`, no merge, no template (:126-139) | `glance_enable_interoperable_image_import` (default `no`, `all.yml:916`) | Restart glance-api |
+| `glance-api/property-protections-rules.conf` | Since Victoria: `copy` of `{{node_custom_config}}/glance/property-protections-rules.conf` (:141-154); `glance-api.conf` then sets `property_protection_file` (`templates/glance-api.conf.j2:24-26`) | `glance_enable_property_protection` (default `no`, `all.yml:915`) | Restart glance-api |
 | `glance-tls-proxy/glance-tls-proxy.cfg` | first_found: `glance/<host>/glance-tls-proxy.cfg` → `glance/glance-tls-proxy.cfg` → role template (:171-187) | TLS proxy | Restart glance-tls-proxy |
 
 `glance-api.json.j2:53-64` has
@@ -143,7 +143,7 @@ recursive chown takes at container start with a big NFS-backed `glance_file_data
 ### 1.5 Handlers (`ansible/roles/glance/handlers/main.yml`)
 
 - `Restart glance-api container` (:2-18): recreate_or_restart. It passes `privileged`, `environment` (the proxy),
-  volumes, dimensions and, new in Victoria, `healthcheck`.
+  volumes, dimensions and, since Victoria, `healthcheck`.
 - `Restart glance-tls-proxy container` (:20-34): recreate_or_restart.
 - Neither has special logic beyond `kolla_action != "config"`. There is no rolling restart and no wait for the API to
   come back.
@@ -153,7 +153,7 @@ recursive chown takes at container start with a big NFS-backed `glance_file_data
 | step | where | re-runs on reconfigure? |
 |---|---|---|
 | `mysql_db glance` | `tasks/bootstrap.yml:2-15`, run_once, delegate `groups['glance-api'][0]`, unless `use_preconfigured_databases` | yes (idempotent) |
-| `mysql_user glance` with password and `ALL` on `glance.*` | `bootstrap.yml:17-34` | yes. The task runs `mysql_user` through `kolla_toolbox` (`ansible/library/kolla_toolbox.py:107-109`), whose image installs `ansible==2.9.*` in Victoria (kolla `docker/kolla-toolbox/Dockerfile.j2:79`). With the default `update_password: always`, each run compares the stored hash with the hash of the given password and resets the password when they differ (ansible 2.9.27 `lib/ansible/modules/database/mysql/mysql_user.py:633,698-699,374-403`). |
+| `mysql_user glance` with password and `ALL` on `glance.*` | `bootstrap.yml:17-34` | yes. The task runs `mysql_user` through `kolla_toolbox` (`ansible/library/kolla_toolbox.py:107-109`), whose image installs `ansible==2.9.*` in Wallaby (kolla `docker/kolla-toolbox/Dockerfile.j2:79`). With the default `update_password: always`, each run compares the stored hash with the hash of the given password and resets the password when they differ (ansible-base 2.10.17 `lib/ansible/modules/database/mysql/mysql_user.py:633,698-699,374-403`). |
 | **Set GLOBAL `log_bin_trust_function_creators=1`** | `bootstrap_service.yml:2-16`, uses DB root creds | **yes, on every deploy/reconfigure** |
 | `bootstrap_glance` container, `KOLLA_BOOTSTRAP`: `glance-manage db_sync` then `glance-manage db_load_metadefs` (kolla `docker/glance/glance-api/extend_start.sh:5-9`) | `bootstrap_service.yml:18-36`, delegate `glance_api_hosts[0]` | **yes, so a schema sync runs on every reconfigure** |
 | Set `log_bin_trust_function_creators=0` | `bootstrap_service.yml:38-52` | yes |
@@ -174,7 +174,7 @@ DB/user creation, the dev-mode clone and the sanity check, off by default (`depl
 ### 1.7 Dependencies (from `templates/glance-api.conf.j2`)
 
 - **MariaDB** via the VIP (:37-41); **RabbitMQ**: `transport_url = rpc_transport_url` (:30) and notifications (:118-125;
-  topics only if ceilometer or searchlight, `defaults/main.yml:95-97`); new in Victoria, `[oslo_messaging_rabbit]` TLS
+  topics only if ceilometer or searchlight, `defaults/main.yml:95-97`); since Victoria, `[oslo_messaging_rabbit]` TLS
   when `om_enable_rabbitmq_tls` (:127-131).
 - **Keystone**: `www_authenticate_uri = keystone_internal_url`, `auth_url = keystone_admin_url` (:43-53). **memcached**:
   all hosts (:55-57).
@@ -210,7 +210,7 @@ DB/user creation, the dev-mode clone and the sanity check, off by default (`depl
    `glance_backend_ceph: "no"` (`all.yml:909`).
 2. **Inventory order matters:** with the file backend, glance runs on `groups['glance-api']|first`. The INI parser reads
    the file line by line and adds each host in that order, and Ansible lists a group's hosts in the order they were
-   added (ansible 2.9.27 `lib/ansible/plugins/inventory/ini.py:160,217`,
+   added (ansible-base 2.10.17 `lib/ansible/plugins/inventory/ini.py:160,217`,
    `lib/ansible/plugins/inventory/__init__.py:201-202`, `lib/ansible/inventory/group.py:225-228,267-279`,
    `lib/ansible/inventory/data.py:272-280`), so reordering the inventory moves glance-api to another host, and the
    HAProxy members follow it (`all.yml:917`; `defaults/main.yml:71-72`). NOT AVAILABLE: what the `glance` volume on the
@@ -266,7 +266,7 @@ DB/user creation, the dev-mode clone and the sanity check, off by default (`depl
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
-| placement-api | `placement_api` | `placement-api` | `True` | Plain Apache/mod_wsgi. No privileged, no host paths beyond config, localtime and logs (:59-63). HAProxy internal and external on 8780, `tls_backend: placement_enable_tls_backend` (:11-25). New in Victoria: healthcheck `healthcheck_curl` on the API port (:10, :45-57), and `KeepAliveTimeout {{ kolla_httpd_keep_alive }}` in `placement-api-wsgi.conf` (`templates/placement-api-wsgi.conf.j2:16`). |
+| placement-api | `placement_api` | `placement-api` | `True` | Plain Apache/mod_wsgi. No privileged, no host paths beyond config, localtime and logs (:59-63). HAProxy internal and external on 8780, `tls_backend: placement_enable_tls_backend` (:11-25). Since Victoria: healthcheck `healthcheck_curl` on the API port (:10, :45-57), and `KeepAliveTimeout {{ kolla_httpd_keep_alive }}` in `placement-api-wsgi.conf` (`templates/placement-api-wsgi.conf.j2:16`). |
 
 ### 2.3 Task flow
 
@@ -375,7 +375,7 @@ are served by a **separate `tgtd` container** from the `iscsi` role, which also 
 | action | flow |
 |---|---|
 | deploy / reconfigure | `register.yml` → `config.yml` → `check-containers.yml` → (clone) → `bootstrap.yml` → flush → `check.yml` (`tasks/deploy.yml:1-16`) |
-| upgrade | `config.yml` **only on `groups['cinder-api'][0]`** (:4-5) → `bootstrap_service.yml` (db sync, new image, old services still running) (:7) → `config.yml` on all (:9) → `check-containers.yml` (:11) → flush, so **every cinder container on every host restarts in this flush (serial 0)**, cinder-volume and cinder-backup included (:13-14); new in Victoria, the flush also runs `Wait for cinder services to update service versions`, a 30 s pause, once (`handlers/main.yml:78-88`, `defaults/main.yml:211`) → new in Victoria, `reload.yml` restarts **every cinder container a second time** to lift the RPC version pin (:16; `tasks/reload.yml:1-10`) → `KOLLA_OSM` online migrations (:18-36). No `register.yml`. |
+| upgrade | `config.yml` **only on `groups['cinder-api'][0]`** (:4-5) → `bootstrap_service.yml` (db sync, new image, old services still running) (:7) → `config.yml` on all (:9) → `check-containers.yml` (:11) → flush, so **every cinder container on every host restarts in this flush (serial 0)**, cinder-volume and cinder-backup included (:13-14); since Victoria, the flush also runs `Wait for cinder services to update service versions`, a 30 s pause, once (`handlers/main.yml:78-88`, `defaults/main.yml:211`) → since Victoria, `reload.yml` restarts **every cinder container a second time** to lift the RPC version pin (:16; `tasks/reload.yml:1-10`) → `KOLLA_OSM` online migrations (:18-36). No `register.yml`. |
 | deploy-containers | check-containers |
 | pull / stop | helpers |
 | precheck | groups; API port free; **at least one backend enabled** unless `skip_cinder_backend_check` (:26-38); **`vgs cinder-volumes`** on cinder-volume hosts if LVM (`tasks/precheck.yml:41-51`) |
@@ -399,9 +399,9 @@ are served by a **separate `tgtd` container** from the `iscsi` role, which also 
 ### 3.5 Handlers (`ansible/roles/cinder/handlers/main.yml`)
 
 Four handlers (api :2-15, scheduler :17-30, volume :32-47, backup :49-63), all recreate_or_restart. The volume handler
-passes `privileged` and `ipc_mode`; the backup handler passes `privileged`. There is no drain logic. New in Victoria, a
+passes `privileged` and `ipc_mode`; the backup handler passes `privileged`. There is no drain logic. Since Victoria, a
 fifth handler listens to the four restarts and, on `upgrade` only, pauses `cinder_rpc_version_startup_delay` (30 s)
-once (`run_once`) (:73-83). Cinder has no container healthcheck in Victoria.
+once (`run_once`) (:73-83). Cinder has no container healthcheck in Wallaby.
 
 ### 3.6 Bootstrap
 
@@ -423,7 +423,7 @@ once (`run_once`) (:73-83). Cinder has no container healthcheck in Victoria.
   `roles/nova/templates/nova.conf.j2:61-73`), so rotating the cinder password needs a reconfigure of all computes.
   Manila also uses the cinder creds (`roles/manila/templates/manila-share.conf.j2:29-30`).
 - MariaDB (:101-105); RabbitMQ RPC and notify (:64-73; topics for ceilometer/vitrage, `defaults/main.yml:179-185`;
-  new in Victoria, `[oslo_messaging_rabbit]` TLS, :74-78); Keystone and memcached (:107-121); Barbican (:204-209);
+  since Victoria, `[oslo_messaging_rabbit]` TLS, :74-78); Keystone and memcached (:107-121); Barbican (:204-209);
   osprofiler (:196-202).
 - **Ceph**: `[rbd-1]` with `rbd_secret_uuid = cinder_rbd_secret_uuid` (:137-151). The same UUID is installed into
   libvirt on computes by `roles/nova-cell/tasks/external_ceph.yml:92,134`, so the two must stay in sync.
@@ -460,7 +460,7 @@ once (`run_once`) (:73-83). Cinder has no container healthcheck in Victoria.
    the next start. Because of the `cinder_backup_driver` default, see oddity 5.
 4. **Upgrade restarts every cinder-volume and cinder-backup at once, twice** (flush at `upgrade.yml:13-14`, then
    `reload.yml` at `upgrade.yml:16`; serial 0 unless `ANSIBLE_SERIAL` is set). There is no `[upgrade_levels]` pinning in
-   the template. In Ussuri the role restarted the services only in the flush; Victoria adds the 30 s wait and the second
+   the template. In Ussuri the role restarted the services only in the flush; Wallaby adds the 30 s wait and the second
    restart "to remove RPC version pin", as the code comment says (`handlers/main.yml:64-83`, `tasks/reload.yml:2`). The
    second restart uses `restart_container`, so it applies to every enabled cinder container of the host whether or not
    it changed (`tasks/reload.yml:6-10`). NOT AVAILABLE: whether 30 s is enough for every service to report its version.
@@ -500,7 +500,7 @@ once (`run_once`) (:73-83). Cinder has no container healthcheck in Victoria.
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
-| horizon | `horizon` | horizon | true | **`environment`: 25 `ENABLE_<PLUGIN>` flags plus `FORCE_GENERATE`** (:8-34; Victoria dropped `ENABLE_CONGRESS` and `ENABLE_FWAAS`). **Host `/tmp:/tmp` bind** (:119). Settings use `LOCAL_PATH = '/tmp'` (`templates/local_settings.j2:154`). HAProxy uses `balance source` (:47-48, :64-65) and adds http→https redirect frontends when TLS is on (:50-55, :67-72). New in Victoria: both frontends send `/.well-known/acme-challenge/` to an `acme_client` backend built from `acme_client_servers` (:45-46, :62-63, :73-76), the TLS port is `horizon_tls_port` (`group_vars/all.yml:345`), and a healthcheck `healthcheck_curl` on `horizon_listen_port` (:37, :97-109). |
+| horizon | `horizon` | horizon | true | **`environment`: 25 `ENABLE_<PLUGIN>` flags plus `FORCE_GENERATE`** (:8-34; Victoria dropped `ENABLE_CONGRESS` and `ENABLE_FWAAS`). **Host `/tmp:/tmp` bind** (:119). Settings use `LOCAL_PATH = '/tmp'` (`templates/local_settings.j2:154`). HAProxy uses `balance source` (:47-48, :64-65) and adds http→https redirect frontends when TLS is on (:50-55, :67-72). Since Victoria: both frontends send `/.well-known/acme-challenge/` to an `acme_client` backend built from `acme_client_servers` (:45-46, :62-63, :73-76), the TLS port is `horizon_tls_port` (`group_vars/all.yml:345`), and a healthcheck `healthcheck_curl` on `horizon_listen_port` (:37, :97-109). |
 
 Because the plugin flags live in the container environment, and `check-containers` compares `environment`
 (`tasks/check-containers.yml:11`), **enabling or disabling any service that has a horizon plugin** (designate, octavia,
@@ -521,7 +521,7 @@ horizon config changed.
 
 | dest | source | notifies |
 |---|---|---|
-| per-service policy files (`<svc>_policy.json/yaml`) | for each enabled service in the list (:19-50; `congress` is gone in Victoria), `policy_item.yml` looks for `{{node_custom_config}}/horizon/<svc>_<policy file>` (`tasks/policy_item.yml:1-25`) and copies the matches (:120-133) | Restart horizon |
+| per-service policy files (`<svc>_policy.json/yaml`) | for each enabled service in the list (:19-50; `congress` is gone since Victoria), `policy_item.yml` looks for `{{node_custom_config}}/horizon/<svc>_<policy file>` (`tasks/policy_item.yml:1-25`) and copies the matches (:120-133) | Restart horizon |
 | `horizon/config.json` | `horizon.json.j2` (:52-64) | Restart horizon |
 | `horizon/horizon.conf` (Apache) | first_found: `horizon/<host>/horizon.conf` → `horizon/horizon.conf` → template (:66-82). This is a **whole-file override**, not a merge. | Restart horizon |
 | `horizon/local_settings` | first_found: `horizon/<host>/local_settings` → `horizon/local_settings` → `local_settings.j2` (:84-100). Whole-file override. | Restart horizon |
@@ -531,7 +531,7 @@ horizon config changed.
 ### 4.5 Handlers
 
 `Restart horizon container` (`handlers/main.yml:2-17`): recreate_or_restart. It passes `environment` and, since
-Victoria, `healthcheck`; there is no other logic.
+Wallaby, `healthcheck`; there is no other logic.
 
 ### 4.6 Bootstrap
 
@@ -554,7 +554,7 @@ Victoria, `healthcheck`; there is no other logic.
 - Multi-region `AVAILABLE_REGIONS` (:198-205).
 - TLS: `SECURE_PROXY_SSL_HEADER` and secure cookies when either internal or external TLS is on (:58-62). The Ussuri
   `Header edit Location` rule and its FIXME ("enabling of either tls will break the other if not enabled too") are gone
-  from the Victoria `horizon.conf.j2`, whose VirtualHost now binds to `api_interface_address`
+  from the Wallaby `horizon.conf.j2`, whose VirtualHost now binds to `api_interface_address`
   (`templates/horizon.conf.j2:16`).
 
 ### 4.8 Operational notes
@@ -599,9 +599,9 @@ Victoria, `healthcheck`; there is no other logic.
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
-| heat-api | `heat_api` | heat-api | true | Apache/mod_wsgi on 8004, HAProxy internal and external (:11-25). New in Victoria: healthcheck `healthcheck_curl` on the API port (:10, :92) |
-| heat-api-cfn | `heat_api_cfn` | heat-api-cfn | true | Apache/mod_wsgi on 8000, HAProxy internal and external (:34-48). New in Victoria: healthcheck `healthcheck_curl` (:33, :105) |
-| heat-engine | `heat_engine` | heat-engine | true | No haproxy, not privileged. Volumes are config, localtime and logs only (:139-144). New in Victoria: healthcheck `healthcheck_port heat-engine <om_rpc_port>` (:56, :118) |
+| heat-api | `heat_api` | heat-api | true | Apache/mod_wsgi on 8004, HAProxy internal and external (:11-25). Since Victoria: healthcheck `healthcheck_curl` on the API port (:10, :92) |
+| heat-api-cfn | `heat_api_cfn` | heat-api-cfn | true | Apache/mod_wsgi on 8000, HAProxy internal and external (:34-48). Since Victoria: healthcheck `healthcheck_curl` (:33, :105) |
+| heat-engine | `heat_engine` | heat-engine | true | No haproxy, not privileged. Volumes are config, localtime and logs only (:139-144). Since Victoria: healthcheck `healthcheck_port heat-engine <om_rpc_port>` (:56, :118) |
 
 ### 5.3 Task flow
 
@@ -623,8 +623,8 @@ Victoria, `healthcheck`; there is no other logic.
 | `heat-api/wsgi-heat-api.conf`, `heat-api-cfn/wsgi-heat-api-cfn.conf` | `src: "{{ role_path }}/templates/..."` (:85-111). **No override path exists**, unlike cinder/placement wsgi. | Restart heat-api / heat-api-cfn |
 | certs | service-cert-copy (:34-36) | |
 
-**Ussuri oddity, no longer holds in Victoria:** the Ussuri `wsgi-heat-api.conf.j2` set a `python-path` that was not the
-venv path. In Victoria none of the heat, placement, cinder or keystone WSGI templates sets `python-path` any more
+**Ussuri oddity, no longer holds since Victoria:** the Ussuri `wsgi-heat-api.conf.j2` set a `python-path` that was not the
+venv path. In Wallaby none of the heat, placement, cinder or keystone WSGI templates sets `python-path` any more
 (`templates/wsgi-heat-api.conf.j2:31`, `roles/placement/templates/placement-api-wsgi.conf.j2:22`), and they all gain
 `KeepAliveTimeout {{ kolla_httpd_keep_alive }}` (`templates/wsgi-heat-api.conf.j2:16`), which changes the file and so
 restarts the API containers on the first Victoria run.
@@ -650,7 +650,7 @@ Three handlers: heat-api (:2-16), heat-api-cfn (:18-32), heat-engine (:34-48). A
   not linger in `docker inspect`. But `kolla_start` runs with xtrace: when the bootstrap creates the domain, the
   `openstack user create … --password` line goes to stderr with `HEAT_DOMAIN_ADMIN_PASSWORD` expanded. `kolla_docker`
   returns that stderr in the task result (`kolla_docker.py:940-944`), which Ansible prints on failure or with `-v`
-  (ansible 2.9.27 `lib/ansible/plugins/callback/default.py:78-97,136-137`,
+  (ansible-base 2.10.17 `lib/ansible/plugins/callback/default.py:78-97,136-137`,
   `lib/ansible/plugins/callback/__init__.py:101-103`), and the task sets no `no_log` (kolla `docker/base/start.sh:6`,
   `docker/heat/heat-api/extend_start.sh:12`;
   [Kolla images §2.2](../../concepts/kolla-images.md#22-kolla_start-step-by-step)).
@@ -670,7 +670,7 @@ Three handlers: heat-api (:2-16), heat-api-cfn (:18-32), heat-engine (:34-48). A
   use.
 - Keystone: `keystone_authtoken`, plus `[trustee]` with the heat service user (:68-74), plus `[ec2authtoken]` (:76-77).
   `stack_domain_admin` = `heat_domain_admin` / `heat_domain_admin_password` (:11-13).
-- MariaDB (:39-43); RabbitMQ RPC (:19) and notifications (ceilometer only, `defaults/main.yml:184-188`); new in Victoria,
+- MariaDB (:39-43); RabbitMQ RPC (:19) and notifications (ceilometer only, `defaults/main.yml:184-188`); since Victoria,
   `[oslo_messaging_rabbit]` TLS (:88-92); memcached for authtoken and `[cache]` (:57-65).
 - `num_engine_workers = openstack_service_workers` (≤5) per engine host (:15-17).
 
@@ -696,7 +696,7 @@ Three handlers: heat-api (:2-16), heat-api-cfn (:18-32), heat-engine (:34-48). A
 |---|---|---|---|---|---|
 | glance | yes | yes | **yes** (`KOLLA_BOOTSTRAP` on `glance_api_hosts[0]`) | **toggles GLOBAL `log_bin_trust_function_creators` 1→0**; optional sanity image | glance-api (and tls-proxy) on `glance_api_hosts` only (1 host with the file backend) |
 | placement | yes | yes | **yes** (also runs online data migrations) | – | all placement-api |
-| cinder | yes | yes | **yes** | optional sanity volume | api, scheduler, **volume, backup on all storage hosts** at once if their config changed (on `upgrade`, Victoria restarts them all a second time, [§3.3](#33-task-flow)) |
+| cinder | yes | yes | **yes** | optional sanity volume | api, scheduler, **volume, backup on all storage hosts** at once if their config changed (on `upgrade`, Wallaby restarts them all a second time, [§3.3](#33-task-flow)) |
 | horizon | **no** | only if `horizon_backend_database` | only if `horizon_backend_database` | env-driven recreate when plugin flags change | all horizon |
 | heat | yes (also roles and a grant to admin) | yes | **yes** (with admin creds in env) | – | api, api-cfn, **all engines** |
 
@@ -735,7 +735,7 @@ a partially upgraded state is NOT AVAILABLE. See
    (kolla-ansible gives it no ceph config, [§3.8](#38-operational-notes) oddity 5).
 6. NOT AVAILABLE: whether the volumes owned by one of several RBD cinder-volume nodes (`host`) can still be managed
    while that node is down, and what state an in-flight create-from-image is in after a cinder-volume restart.
-7. Answered from code for Victoria: after `kolla-ansible upgrade`, the role waits 30 s and restarts every cinder
+7. Answered from code for Wallaby: after `kolla-ansible upgrade`, the role waits 30 s and restarts every cinder
    container a second time to remove the RPC version pin ([§3.3](#33-task-flow)). NOT AVAILABLE: whether 30 s is always
    enough.
 8. NOT AVAILABLE: Heat-engine restart with `CREATE_IN_PROGRESS` stacks: final state and recovery steps.

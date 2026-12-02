@@ -1,6 +1,6 @@
 ---
 title: Why a small change creates a large workload
-description: Six small changes that become a large workload in Kolla-Ansible Victoria, each with the reason and the source.
+description: Six small changes that become a large workload in Kolla-Ansible Wallaby, each with the reason and the source.
 tags: [risk, scaling, loop-notify, nova, neutron, rabbitmq, images, reconfigure]
 remember:
   - "One option for nova-compute is not small: it targets every compute, and loop-notify adds the libvirt and ssh restarts."
@@ -49,9 +49,9 @@ sections that show it. The per-host work that every run pays, independently of r
 | One option for nova-compute | targets every compute; loop-notify adds libvirt + ssh restarts | `nova.yml:117-135`; [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code) |
 | `enable_<new service>: yes` | changes fluentd/logrotate on every host and `nova.conf` sections on every compute | `roles/common/defaults/main.yml:127-131`, `roles/common/tasks/config.yml:163-173`; [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code) |
 | One extra controller | changes the transport URL in every messaging service everywhere | `group_vars/all.yml:214`; [Change control-plane membership §2](../operations/change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller) |
-| A server-side ML2 option | Ussuri merged it into every OVS agent config; **no longer in Victoria**: `ml2_conf.ini` goes to neutron-server only, and `openvswitch_agent.ini` has its own sources | `roles/neutron/tasks/config.yml:184-199`; [R5](risk-register.md#r5); [Reconfigure Neutron §3](../operations/reconfigure-neutron.md#3-what-restarts-code) |
+| A server-side ML2 option | Ussuri merged it into every OVS agent config; **no longer since Victoria**: `ml2_conf.ini` goes to neutron-server only, and `openvswitch_agent.ini` has its own sources | `roles/neutron/tasks/config.yml:184-199`; [R5](risk-register.md#r5); [Reconfigure Neutron §3](../operations/reconfigure-neutron.md#3-what-restarts-code) |
 | Rebuilt image of one service | its siblings on the same host restart too | `library/kolla_docker.py:449-464`; [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Update container images §2](../operations/update-container-images.md#2-how-image-pulling-and-recreation-work-code) |
-| Any OpenStack API service `-t <svc>` | runs the service's haproxy include and Keystone registration even with no change (no longer `common`, its own play in Victoria); the DB sync runs on every `deploy` and, for most services, on every reconfigure (Neutron too in Victoria). Infrastructure tags such as `-t haproxy` run no Keystone registration or DB sync | [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets), [Reconfigure a single service §2](../operations/reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects); `site.yml:119-360` |
+| Any OpenStack API service `-t <svc>` | runs the service's haproxy include and Keystone registration even with no change (no longer `common`, its own play in Wallaby); the DB sync runs on every `deploy` and, for most services, on every reconfigure (Neutron too in Wallaby). Infrastructure tags such as `-t haproxy` run no Keystone registration or DB sync | [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets), [Reconfigure a single service §2](../operations/reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects); `site.yml:119-360` |
 
 And independently of restarts, **every run pays the per-host work** [CODE]. Per compute, a no-change `-t nova` run makes
 46 remote module invocations (53 on compute001), and every full `deploy` or `reconfigure` makes 11 `compare_container`

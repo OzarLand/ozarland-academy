@@ -23,10 +23,10 @@ also say what the examples assume: "Can restart" is the **Restarts** convention,
 | `-t nova reconfigure` | haproxy, control, **all computes** | all nova incl. **libvirt**, haproxy | 5 runs (those of `nova-api` and `nova-cell` below) | number of computes |
 | `-t nova-api reconfigure` | haproxy, control | nova-api, scheduler, haproxy | 2 (API DB sync, `map_cell0`) | small |
 | `-t nova-cell reconfigure` | haproxy (console-proxy frontends), control (conductor, consoles), **all computes** | conductor, consoles, compute, libvirt, ssh; haproxy if a console-proxy frontend changed | 3 (cell DB sync, `list_cells` ×2: cell lookup and discovery; `discover_hosts` itself is a `docker exec` into `nova_conductor`) | number of computes |
-| `-t neutron reconfigure` | haproxy, control, network, **all computes** | server, all agents, haproxy | 1 (`bootstrap_neutron` db sync, on every deploy and reconfigure in Victoria) | number of computes |
+| `-t neutron reconfigure` | haproxy, control, network, **all computes** | server, all agents, haproxy | 1 (`bootstrap_neutron` db sync, on every deploy and reconfigure in Wallaby) | number of computes |
 | `-t openvswitch reconfigure` | network, **all computes** | openvswitch_db/vswitchd | – | number of computes |
 | `-t haproxy reconfigure` | haproxy | haproxy, keepalived | – | small |
-| `-t chrony reconfigure` | **all hosts** | chrony only (no `common` in Victoria) | – | number of hosts |
+| `-t chrony reconfigure` | **all hosts** | chrony only (no `common` in Wallaby) | – | number of hosts |
 | `-t common reconfigure` | **all hosts** (`cron`, `fluentd`, `kolla-logs`, `kolla-toolbox` groups) | fluentd, cron, kolla_toolbox | – | number of hosts |
 | `-t mariadb reconfigure` | haproxy, mariadb | mariadb (4 waves), clustercheck, haproxy | – | Galera sync |
 | `-t rabbitmq reconfigure` | haproxy, rabbitmq (+outward) | rabbitmq one by one, haproxy | – | broker start |

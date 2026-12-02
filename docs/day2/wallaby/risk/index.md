@@ -6,7 +6,7 @@ tags: [risk, tags, loop-notify, limit, scaling]
 
 # Risk and impact
 
-Potentially dangerous operations on a running Kolla-Ansible Victoria platform, what a tag really executes, and why a small
+Potentially dangerous operations on a running Kolla-Ansible Wallaby platform, what a tag really executes, and why a small
 change can create a large workload. Ratings are relative to a production cloud with running VMs.
 
 <img src="../assets/images/S3-small-change-large-effect.webp" width="1536" height="1024" loading="lazy" alt="Jo, holding a crate, and LUMO, reading, stand by a large brass gear mechanism on a bench where a small brass key lies on a parchment.">
@@ -28,7 +28,7 @@ change can create a large workload. Ratings are relative to a production cloud w
 
 - **[Risk register](risk-register.md)** — 25 risks (R1–R25), each with what actually happens, its blast radius, VM and
   API impact, likelihood, severity, precautions and evidence.
-- **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible Victoria, and what each
+- **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible Wallaby, and what each
   important tag executes: on which hosts, and which containers can restart.
 - **[Tag index](tag-index.md)** — One row per tag: the component page of the tag, or the full row for the three rows
   without a component page.

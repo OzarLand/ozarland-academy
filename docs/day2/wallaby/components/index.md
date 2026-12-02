@@ -13,7 +13,7 @@ dependencies](dependencies.md) and [Nova deep dive](nova-deep-dive.md).
 <img src="../assets/images/S3-components.webp" width="1536" height="1024" loading="lazy" alt="LUMO, Ilyan and Noor, in a wheelchair and holding a brass inventory frame, look at two workbenches set with distinct models and brass instruments.">
 
 One row per service card. The columns "Role and tag", "Containers" and "Runs on" restate the card; "Runs on" is the
-card row "Node types running its containers", read with the Victoria example `multinode` inventory ([How to read a
+card row "Node types running its containers", read with the Wallaby example `multinode` inventory ([How to read a
 service card](#how-to-read-a-service-card)).
 
 ## OpenStack services
@@ -84,7 +84,7 @@ traced instead.
 ## How to read a service card
 
 For each core service: Kolla role, play in `site.yml`, tags, task flow for `deploy`/`reconfigure`, templates, handlers,
-key variables, and the node types its play touches with the Victoria example `multinode` inventory. "Play hosts" = every
+key variables, and the node types its play touches with the Wallaby example `multinode` inventory. "Play hosts" = every
 host matched by the play's host patterns (before `enable_*` filtering). "Container hosts" = hosts where at least one
 container of the role is placed (group-based placement; `host_in_groups` expressions are summarised by their groups).
 

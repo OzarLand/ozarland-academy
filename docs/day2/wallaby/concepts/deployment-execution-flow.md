@@ -1,6 +1,6 @@
 ---
 title: Deployment execution flow
-description: "How Kolla-Ansible Victoria decides what runs when: play order, steps inside a role, handler flush points, batching, and how the actions differ."
+description: "How Kolla-Ansible Wallaby decides what runs when: play order, steps inside a role, handler flush points, batching, and how the actions differ."
 tags: [deploy, reconfigure, upgrade, deploy-containers, genconfig, pull, stop, handlers, serial, one-shot, nova]
 remember:
   - "There is no dependency resolution: order comes from play order, task order inside a role, handler flush points and <code>serial</code>; <code>common</code> is a play of its own, early in that order. <span class=\"ev ev-code\">CODE</span>"
@@ -28,7 +28,7 @@ quiz:
 
 # Deployment execution flow
 
-How Kolla-Ansible Victoria decides *what runs when*: play order, the steps inside each role, handler flush points,
+How Kolla-Ansible Wallaby decides *what runs when*: play order, the steps inside each role, handler flush points,
 batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genconfig`, `pull` and `stop` differ.
 
 > [!NOTE]
@@ -45,7 +45,7 @@ batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genc
 >   is still traversed batch by batch for the whole fleet before the next play starts. mariadb and rabbitmq always run
 >   all hosts in one batch ([§5](#5-batching-serial-and-its-interaction-with-order)).
 > - **`reconfigure` on a running cloud still runs the DB sync containers** of keystone, glance, cinder, placement, nova,
->   heat and others, Neutron included in Victoria [CODE]
+>   heat and others, Neutron included in Wallaby [CODE]
 >   ([§6](#6-initial-deployment-vs-reconfiguration-what-actually-differs)).
 > - **What one compute host goes through in a full `deploy`**, in order
 >   ([§2.4](#24-compute-node-deployment-what-one-compute-host-experiences)). On a fresh compute, `nova_compute` is
@@ -61,7 +61,7 @@ batching, and how `deploy`, `reconfigure`, `upgrade`, `deploy-containers`, `genc
 
 ## 1. How the order is decided
 
-There is **no dependency resolution** in Kolla-Ansible Victoria. Order comes from four mechanisms only [CODE]:
+There is **no dependency resolution** in Kolla-Ansible Wallaby. Order comes from four mechanisms only [CODE]:
 
 | Mechanism | Effect | Evidence |
 |---|---|---|
@@ -125,7 +125,7 @@ Notable order facts [CODE]:
   with a `[barbican]` section before Barbican exists. [NOT AVAILABLE] Whether this has any effect before encrypted
   volumes are used.
 - **Octavia is near the end.** Its amphora resources (image, flavor, network, security group, keypair, certificates) are
-  not created by Kolla in Victoria; they are manual ([fact sheet
+  not created by Kolla in Wallaby; they are manual ([fact sheet
   D](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md)).
 
 ### 2.3 Nova deployment (`ansible/nova.yml`)
@@ -240,7 +240,7 @@ reconfigure):
 | 2. Host configuration | `config-host.yml` (sysctl, modules, udev) | per host | yes |
 | 3. Config generation | `config.yml` (dirs, `config.json`, INI merges, policy, certs) | per host × per service × per file | yes |
 | 4. Container check | `check-containers.yml` (`compare_container` + `kolla_set_configs --check`) | per host × per container | yes |
-| 5. Bootstrap | `bootstrap.yml` (DB, user, grants) + `bootstrap_service.yml` (one-shot container: DB sync) | `run_once` / first host of the group | **yes** for most roles, Neutron included in Victoria (`bootstrap_neutron` has no condition, `roles/neutron/tasks/bootstrap_service.yml:1-21`; in Ussuri it ran on `deploy` only) |
+| 5. Bootstrap | `bootstrap.yml` (DB, user, grants) + `bootstrap_service.yml` (one-shot container: DB sync) | `run_once` / first host of the group | **yes** for most roles, Neutron included in Wallaby (`bootstrap_neutron` has no condition, `roles/neutron/tasks/bootstrap_service.yml:1-21`; in Ussuri it ran on `deploy` only) |
 | 6. Flush handlers | `meta: flush_handlers` | notified hosts, in handler definition order | yes |
 | 7. Post steps | e.g. openvswitch `post-config.yml`, nova-cell discovery | varies | yes |
 
@@ -328,7 +328,7 @@ gantt
 | Containers | All `create+start`: the container check finds no container, and the restart handler then starts a new one [CODE `kolla_docker.py:354-360,889-899`]. Exception: on the bootstrap host (`groups['mariadb'][0]`), mariadb runs first as the one-shot `bootstrap_mariadb`, then its handlers start it with `--wsrep-new-cluster` and run `recreate_or_restart_container` on it (`roles/mariadb/tasks/bootstrap.yml:4-7`, `bootstrap_cluster.yml:2-23`, `roles/mariadb/handlers/main.yml:2-20,80-82`, `tasks/restart_services.yml:2-13`). [NOT AVAILABLE] Container counts, which depend on the inventory and the enable flags | Restart (config) or recreate (image or params) **only if** drift is detected; otherwise none [CODE `kolla_docker.py:354-360,889-911`] |
 | One-shot containers | DB bootstrap for every service, MariaDB and RabbitMQ bootstrap, fernet key generation, cell creation | DB sync containers **still run** for keystone, glance, cinder, placement, nova (API and cell DB sync, plus map_cell0 and list_cells ×2), heat, plus barbican, octavia and others [CODE: in these roles `reconfigure.yml` imports `deploy.yml` and the bootstrap containers have no `kolla_action` guard, e.g. `roles/keystone/tasks/bootstrap_service.yml:32-49`; nova: `nova.yml:45-51,81-87`, `roles/nova/tasks/map_cell0.yml:2-23`, `list_cells` from `roles/nova-cell/tasks/create_cells.yml:2` and `discover_computes.yml:5`]. MariaDB/RabbitMQ bootstrap are not re-run |
 | Handler order effects | Every handler fires | Only notified handlers fire, but loop-notify widens them to all containers of the role on that host ([Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
-| Neutron DB sync (`bootstrap_neutron`) | runs | **runs** in Victoria (no condition, `roles/neutron/tasks/bootstrap_service.yml:1-21`); in Ussuri it was skipped by default. The DB/user/grant tasks run too |
+| Neutron DB sync (`bootstrap_neutron`) | runs | **runs** in Wallaby (no condition, `roles/neutron/tasks/bootstrap_service.yml:1-21`); in Ussuri it was skipped by default. The DB/user/grant tasks run too |
 | Nova cell | `create_cell` | `update_cell` only if the transport URL or DB URL changed (`roles/nova-cell/tasks/create_cells.yml:31-55`) |
 | Fernet keys | generated | **re-distributed** from the first running keystone_fernet node to the others ([fact sheet B §3.6](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#36-fernet-key-lifecycle-fact-unless-marked), task flow in [§3.3](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#33-task-flow-per-kolla_action)) |
 | MariaDB | Galera bootstrap on the first host | cluster lookup; rolling restart waves if config changed |
@@ -344,9 +344,9 @@ Handlers create ordering that is not visible in task files:
    - nova-cell restarts `nova_ssh` → `nova_libvirt` (→ SASL user) → `nova_compute`
      (`roles/nova-cell/handlers/main.yml`).
    - openvswitch restarts `openvswitch_db` → waits → `openvswitch_vswitchd`.
-   - [CODE] Ansible 2.9.27 runs the notified handlers in the order of the play's handler list
+   - [CODE] ansible-base 2.10.17 runs the notified handlers in the order of the play's handler list
      (`lib/ansible/plugins/strategy/__init__.py:992-998`).
-2. **Handlers of a play run on all notified hosts in parallel** (ansible 2.9.27
+2. **Handlers of a play run on all notified hosts in parallel** (ansible-base 2.10.17
    `lib/ansible/plugins/strategy/__init__.py:1032-1048`). With `serial: 0`, every compute restarts `nova_compute`
    (and, through loop-notify, `nova_libvirt`) in the same step.
 3. **Handler chains:**

@@ -7,8 +7,8 @@ tags: [octavia, upgrade, one-shot, dependencies, bugs, unknowns]
 # Octavia
 
 This page is the starting point for Octavia, the `octavia` role: the containers `octavia_api`, `octavia_health_manager`,
-`octavia_housekeeping` and `octavia_worker` (and `octavia_driver_agent`, new in Victoria, for the OVN provider), on the
-control nodes of the example inventory, selected by the tag `octavia`. New in Victoria: with `octavia_auto_configure`
+`octavia_housekeeping` and `octavia_worker` (and `octavia_driver_agent`, since Victoria, for the OVN provider), on the
+control nodes of the example inventory, selected by the tag `octavia`. Since Victoria: with `octavia_auto_configure`
 (default `yes`) the role creates the amphora flavor, keypair, security groups and management network itself; the
 amphora image and the certificates stay manual, the latter helped by `kolla-ansible octavia-certificates`
 ([F17](../reference/findings.md#f17)). The lists below say where the study
@@ -56,7 +56,7 @@ study says about running it is in fact sheet D: the plays the tag selects
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `octavia`. The Ussuri upgrade
-  bug (removal of the octavia admin role on `admin`) no longer holds in Victoria: the task is gone
+  bug (removal of the octavia admin role on `admin`) no longer holds since Victoria: the task is gone
   ([fact sheet D §2.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#23-task-flow)).
 - [F17](../reference/findings.md#f17): auto-configuration on by default; NOT AVAILABLE: what an upgrade from Ussuri
   does when it is left on and no resource carries the default names.

@@ -9,9 +9,9 @@ tags: [chrony, tags, prechecks, risk, dependencies, unknowns]
 This page is the starting point for chrony, the `chrony` role: one container, `chrony`, on the compute, control,
 monitoring, network and storage nodes of the example inventory, selected by the tag `chrony`. Its play is the first
 service play after the common play (`site.yml:94-119`; [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table),
-row `chrony`). In Ussuri `-t chrony` also ran `common` and was the way to push `common` changes; in Victoria it runs
+row `chrony`). In Ussuri `-t chrony` also ran `common` and was the way to push `common` changes; in Wallaby it runs
 chrony only, and `-t common` pushes `common` changes ([Apply `common` changes (fluentd, cron, kolla_toolbox)
-§3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts)). New in Victoria, when `enable_chrony` is
+§3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts)). Since Victoria, when `enable_chrony` is
 `no` the prechecks require every host outside the `deployment` group to report a synchronised clock with
 `timedatectl status` (`roles/prechecks/tasks/main.yml:5-8`, `roles/prechecks/tasks/timesync_checks.yml:56-72`) [CODE].
 The lists below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to
@@ -28,7 +28,7 @@ check around a run and what stays open; the service card follows them.
 
 - **What the tag executes (`chrony`):** [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) and [Tags
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `chrony`
-- **Risks:** none of its own in the [Risk register](../risk/risk-register.md); in Ussuri it carried [R2](../risk/risk-register.md#r2) through `common`, which no longer holds in Victoria
+- **Risks:** none of its own in the [Risk register](../risk/risk-register.md); in Ussuri it carried [R2](../risk/risk-register.md#r2) through `common`, which no longer holds since Victoria
 
 ### Dependencies
 
@@ -95,7 +95,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 ## Related
 
 - [Apply `common` changes (fluentd, cron, kolla_toolbox)](../operations/apply-common-changes.md) — why `-t chrony` no
-  longer pushes `common` changes in Victoria
+  longer pushes `common` changes in Wallaby
 - [HAProxy + Keepalived](haproxy-keepalived.md) — in the example inventory `chrony-server` is the haproxy group, and the
   VIP is the internal time source
 - [Component dependencies §5](dependencies.md#5-compute-node-dependency-summary) — the global inputs of a compute's

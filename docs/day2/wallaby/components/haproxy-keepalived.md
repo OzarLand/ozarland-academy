@@ -67,7 +67,7 @@ the service card follows them.
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`: restart instead of
   reload; stale `services.d` files never removed; keepalived priority from inventory order. The Ussuri upgrade task
-  "Stopping all slave keepalived" and its two likely bugs are gone in Victoria. Status: [CODE].
+  "Stopping all slave keepalived" and its two likely bugs are gone since Victoria. Status: [CODE].
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), second row `site.yml`: placement
   haproxy include lacks `when: enable_placement`. Status: [CODE].
 - [Q5](../troubleshooting/open-questions.md#q5): "HAProxy restart: VIP behaviour". Status: [NOT AVAILABLE].
@@ -80,7 +80,7 @@ the service card follows them.
   [NOT AVAILABLE] whether services started by a shell wrapper that does not `exec` them (e.g. `neutron-l3-agent`,
   `haproxy`) receive SIGTERM at all.
 - [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally
-  notable behaviour", items (A) to (I): any change means a full restart of haproxy, never a reload, in Victoria on the
+  notable behaviour", items (A) to (I): any change means a full restart of haproxy, never a reload, in Wallaby on the
   backups first and then on the VIP holder ([fact sheet A](../reference/factsheets/a-infra-lb-ovn.md) §1.5);
   whether a haproxy restart causes VIP failover or a VIP outage is NOT AVAILABLE; keepalived priority depends on
   inventory order; stale frontends are never removed; (E) and (F) of Ussuri no longer hold; things that run on every

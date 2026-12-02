@@ -24,7 +24,7 @@ them.
 
 - **What the tag executes (`neutron`):** [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) and [Tags
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `neutron`
-- **Risks:** [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7) ([R5](../risk/risk-register.md#r5) no longer holds in Victoria);
+- **Risks:** [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7) ([R5](../risk/risk-register.md#r5) no longer holds since Victoria);
   membership changes: [R3](../risk/risk-register.md#r3), [R4](../risk/risk-register.md#r4)
 
 ### Dependencies
@@ -49,7 +49,7 @@ them.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `neutron`:
   safe on its own "risky without batching" ([R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6));
   prerequisites: Open vSwitch or OVN running, MariaDB, RabbitMQ, Keystone.
-- [R5](../risk/risk-register.md#r5), no longer holds in Victoria: an `ml2_conf.ini` override no longer reaches the OVS
+- [R5](../risk/risk-register.md#r5), no longer holds since Victoria: an `ml2_conf.ini` override no longer reaches the OVS
   and linuxbridge agents. Precaution after the upgrade: move agent options to `neutron/openvswitch_agent.ini` and check
   the rendered `openvswitch_agent.ini` diff.
 - [R6](../risk/risk-register.md#r6), precautions for any restart of `neutron_l3_agent` with
@@ -59,7 +59,7 @@ them.
 - [R4](../risk/risk-register.md#r4), precautions for a change of memcached membership: plan as a dataplane change, like
   R3/R5: batch with `--limit` or `ANSIBLE_SERIAL`, network nodes one at a time; low-traffic window.
 - [R12](../risk/risk-register.md#r12), precautions for changing `openstack_tag` / `*_tag` and running `deploy` instead
-  of `upgrade`: use `pull` then `upgrade` (Victoria docs); per-service tags; `ANSIBLE_SERIAL`.
+  of `upgrade`: use `pull` then `upgrade` (Wallaby docs); per-service tags; `ANSIBLE_SERIAL`.
 - [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets): the bootstrap step always runs
   the Neutron DB and user/grant tasks (skipped only with `use_preconfigured_databases`) [CODE], so MariaDB must be
   reachable.
@@ -73,7 +73,7 @@ them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `neutron`: the Ussuri gap
-  (`neutron-dynamic-routing` never migrated by `upgrade`) no longer holds in Victoria, where deploy and upgrade migrate
+  (`neutron-dynamic-routing` never migrated by `upgrade`) no longer holds since Victoria, where deploy and upgrade migrate
   the same subprojects; any non-zero rc of `has_offline_migrations` (now checked for the enabled subprojects only)
   stops `neutron_server` on every neutron-server host in the play until the handler flush after
   the contract container. Status: [CODE]; impact on the Neutron API [NOT AVAILABLE].
@@ -83,7 +83,7 @@ them.
   [NOT AVAILABLE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: neutron-server's `KOLLA_BOOTSTRAP`
   migrates neutron and the enabled subprojects (-sfc, -dynamic-routing, -vpnaas), the same list as the rolling
-  upgrade in Victoria. Agent, OVS
+  upgrade in Wallaby. Agent, OVS
   and OVN images have no one-shot branch.
 - [What is not known](../troubleshooting/what-is-not-known.md#network-data-plane), group "Network data plane": what the
   sources do not establish about a restart of `neutron_openvswitch_agent`, `neutron_l3_agent`, `neutron_dhcp_agent`,
@@ -100,7 +100,7 @@ them.
   handlers restart the old `neutron_server` containers [CODE].
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": a change on a network node restarts all neutron agents
   there [CODE].
-- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": the Ussuri Neutron exception is gone in Victoria:
+- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": the Ussuri Neutron exception is gone since Victoria:
   `bootstrap_neutron` runs on every `deploy` and `reconfigure`, so a reconfigure re-runs Neutron's DB create/grant tasks
   and its DB sync [CODE].
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,
@@ -108,14 +108,14 @@ them.
 - [F8](../reference/findings.md#f8), "`--limit` does not confine actions": with `deploy --limit` set to a compute host,
   `control01` runs the Neutron DB create/grant and the `bootstrap_neutron` container [CODE].
 - [F11](../reference/findings.md#f11), "The `openvswitch_agent.ini` merge" includes the operator's `ml2_conf.ini`
-  overrides: no longer holds in Victoria [CODE]; server-side ML2 changes no longer restart the OVS agents.
+  overrides: no longer holds since Victoria [CODE]; server-side ML2 changes no longer restart the OVS agents.
 - [F12](../reference/findings.md#f12), "The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at
   start" when `enable_neutron_agent_ha: yes` [CODE]; [NOT AVAILABLE] whether an L3 agent restart interrupts router
   traffic on that node.
 - [F13](../reference/findings.md#f13), "The Nova deploy order" puts nova-compute before OVS and the Neutron agents on
   new computes [CODE]; [NOT AVAILABLE] whether instances can be scheduled on such a compute before the later plays
   finish.
-- [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": in Victoria
+- [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": in Wallaby
   neutron-server's bootstrap and the rolling `upgrade` migrate the same enabled subprojects [CODE].
 - [Component dependencies §4](dependencies.md#4-networking-components-ml2ovs-default-ml2ovn-optional), "Runtime
   facts" [CODE]: the L3 agent wrapper runs a namespace cleanup on start; agent containers do not share the host PID

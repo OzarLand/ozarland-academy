@@ -1,13 +1,13 @@
 ---
 title: Risk register
-description: 25 potentially dangerous operations on a running Kolla-Ansible Victoria platform, with impact, likelihood, severity, precautions and evidence.
+description: 25 potentially dangerous operations on a running Kolla-Ansible Wallaby platform, with impact, likelihood, severity, precautions and evidence.
 tags: [risk, nova, libvirt, neutron, openvswitch, haproxy, mariadb, rabbitmq, memcached, keystone, glance, swift, deploy, reconfigure, upgrade, pull, stop, destroy, bootstrap-servers, mariadb-recovery, loop-notify, limit, images, inventory]
 remember:
   - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16)."
   - "A config change touching nova-compute, then <code>deploy</code>/<code>reconfigure</code>, restarts <code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code> on every affected compute, all at once with the default serial 0."
   - "Whether running VMs keep running, and whether live migrations in flight fail, during that restart is <span class=\"ev ev-na\">NOT AVAILABLE</span>"
   - "Before a nova-compute change: <code>genconfig</code> + <code>diff</code>, then <code>deploy-containers --limit</code> in batches; drain live migrations first; validate libvirt restart behaviour in staging."
-  - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (Victoria docs)."
+  - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (Wallaby docs)."
 scenarios:
   - title: "A new image tag on a running cloud"
     situation: "You must move your production cloud to a new <code>openstack_tag</code>. A colleague has already changed the tag in <code>globals.yml</code> and proposes to run <code>kolla-ansible deploy</code>, \"since deploy is idempotent anyway\"."
@@ -15,7 +15,7 @@ scenarios:
     choices:
       - text: "Run <code>kolla-ansible pull</code> first, then <code>upgrade</code> with per-service tags and <code>ANSIBLE_SERIAL</code>."
         verdict: "best"
-        why: "These are exactly the precautions for R12 (Image tag change run with <code>deploy</code> instead of <code>upgrade</code>): use <code>pull</code> then <code>upgrade</code> (Victoria docs); per-service tags; <code>ANSIBLE_SERIAL</code>."
+        why: "These are exactly the precautions for R12 (Image tag change run with <code>deploy</code> instead of <code>upgrade</code>): use <code>pull</code> then <code>upgrade</code> (Wallaby docs); per-service tags; <code>ANSIBLE_SERIAL</code>."
       - text: "Run <code>kolla-ansible deploy</code> with the new tag, as proposed."
         verdict: "avoid"
         why: "This is R12, rated Critical: every container is recreated (fleet-wide), and upgrade-specific steps (RPC pin removal, nova-status check, online migrations, except Placement's) do not run. For Neutron, <code>bootstrap_neutron</code> runs <code>neutron-db-manage … upgrade head</code> with the new image before the old <code>neutron_server</code> containers restart."
@@ -57,13 +57,13 @@ quiz:
 
 # Risk register
 
-Potentially dangerous operations on a running Kolla-Ansible Victoria platform: their impact and the precautions to take
+Potentially dangerous operations on a running Kolla-Ansible Wallaby platform: their impact and the precautions to take
 before running them. Ratings are relative to a production cloud with running VMs.
 
 > [!NOTE]
 > **Key answers**
 >
-> - **25 risks (R1–R25)**, [R25](#r25) no longer holding in Victoria, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
+> - **25 risks (R1–R25)**, [R25](#r25) no longer holding in Wallaby, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
 >   precautions and evidence ([Matrix](#matrix)).
 > - **Rated Critical:** [R7](#r7) (`openvswitch_vswitchd` restart or recreate), [R12](#r12) (changing the image tag and
 >   running `deploy` instead of `upgrade`), [R14](#r14) (`bootstrap-servers` re-run on a live host), [R15](#r15)
@@ -72,7 +72,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 >   a nova tag or no tag, restarts `nova_compute`, `nova_libvirt` and `nova_ssh` on every affected compute, all at once
 >   with the default serial 0; whether live migrations in flight fail and whether running VMs keep running are
 >   [NOT AVAILABLE].
-> - **Network data plane:** [R5](#r5) no longer holds in Victoria (an `ml2_conf.ini` override no longer reaches the
+> - **Network data plane:** [R5](#r5) no longer holds since Victoria (an `ml2_conf.ini` override no longer reaches the
 >   OVS agents), [R6](#r6) (with
 >   `enable_neutron_agent_ha: yes`, the L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` before
 >   the agent starts) and [R7](#r7); whether VM traffic is interrupted is [NOT AVAILABLE].
@@ -91,7 +91,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 | [R2](#r2) | Enabling or disabling a service with a logrotate or fluentd entry | High | Medium–High |
 | [R3](#r3) | Changing RabbitMQ membership, password or port | Certain | High |
 | [R4](#r4) | Changing memcached membership | Certain | High |
-| [R5](#r5) | `ml2_conf.ini` override meant for neutron-server (no longer holds in Victoria) | – | – |
+| [R5](#r5) | `ml2_conf.ini` override meant for neutron-server (no longer holds since Victoria) | – | – |
 | [R6](#r6) | `neutron_l3_agent` restart with `enable_neutron_agent_ha: yes` | Certain (if HA flag) | High |
 | [R7](#r7) | `openvswitch_vswitchd` restart or recreate | Certain on image change | Critical |
 | [R8](#r8) | HAProxy config change | Certain if changed | High |
@@ -111,7 +111,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 | [R22](#r22) | Inventory reordering | Medium | High |
 | [R23](#r23) | Any run with `--limit` on a large inventory | Certain | Low (time), Medium (drift) |
 | [R24](#r24) | Effective container stop timeout is 10 s | Certain | Medium |
-| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron (no longer holds in Victoria) | – | – |
+| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron (no longer holds since Victoria) | – | – |
 
 <a id="r1"></a>
 
@@ -127,7 +127,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 | **Likelihood** | High |
 | **Severity** | High |
 | **Precautions** | `genconfig` + `diff`, then `deploy-containers --limit` in batches, or `ANSIBLE_SERIAL`; drain live migrations first; validate libvirt restart behaviour in staging |
-| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-22`, `roles/nova-cell/defaults/main.yml:3-60`, `nova.yml:132`; ansible 2.9.27 `lib/ansible/executor/playbook_executor.py:276-278` (serial 0 = one batch); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
+| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-22`, `roles/nova-cell/defaults/main.yml:3-60`, `nova.yml:132`; ansible-base 2.10.17 `lib/ansible/executor/playbook_executor.py:276-278` (serial 0 = one batch); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
 
 <a id="r2"></a>
 
@@ -136,7 +136,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 | | |
 |---|---|
 | **Operation / trigger** | Enabling or disabling a service that has a logrotate or fluentd input entry (`enable_X` for most OpenStack services, e.g. barbican) in `globals.yml`, then running the common play (an untagged run or `-t common`) |
-| **What actually happens** | `td-agent.conf` and `logrotate.conf` render differently on **every host** → `fluentd`, `cron` **and `kolla_toolbox`** restart (loop-notify) on every host of the common play, the whole fleet unless `--limit`. In Victoria a service-tagged run (`-t barbican deploy`, `-t nova`) no longer runs `common`, so the files stay stale on every host until the next untagged or `-t common` run, which then restarts the common containers everywhere at once. Nova/Cinder/Glance configs gain sections (e.g. `[barbican]`) → those services restart too. Flags in neither list (e.g. `enable_prometheus`, `enable_ovn`, `enable_openvswitch`, `enable_memcached`, `enable_placement`, `enable_redis`) leave both files unchanged |
+| **What actually happens** | `td-agent.conf` and `logrotate.conf` render differently on **every host** → `fluentd`, `cron` **and `kolla_toolbox`** restart (loop-notify) on every host of the common play, the whole fleet unless `--limit`. In Wallaby a service-tagged run (`-t barbican deploy`, `-t nova`) no longer runs `common`, so the files stay stale on every host until the next untagged or `-t common` run, which then restarts the common containers everywhere at once. Nova/Cinder/Glance configs gain sections (e.g. `[barbican]`) → those services restart too. Flags in neither list (e.g. `enable_prometheus`, `enable_ovn`, `enable_openvswitch`, `enable_memcached`, `enable_placement`, `enable_redis`) leave both files unchanged |
 | **Blast radius** | fleet-wide (the common play covers every node type of the example inventory) |
 | **VM impact** | fluentd, cron and kolla_toolbox are none of the containers that [Tags §3.1](tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) traces to running VMs [CODE]; [NOT AVAILABLE] whether their restart affects VMs another way ([Apply `common` changes (fluentd, cron, kolla_toolbox) §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts)); Nova restarts as R1 |
 | **API impact** | the services whose configs changed restart (stop up to 10 s, then start; [R24](#r24)); [NOT AVAILABLE] how long their APIs are unavailable, and whether the fluentd, cron and kolla_toolbox restarts affect APIs ([Apply `common` changes (fluentd, cron, kolla_toolbox) §3](../operations/apply-common-changes.md#3-how-common-actually-reaches-hosts)) |
@@ -181,16 +181,16 @@ before running them. Ratings are relative to a production cloud with running VMs
 
 ### R5 — `ml2_conf.ini` override meant for neutron-server
 
-**No longer holds in Victoria** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and
+**No longer holds since Victoria** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and
 `neutron-infoblox-ipam-agent`, and `openvswitch_agent.ini` and `linuxbridge_agent.ini` no longer merge it
-([F11](../reference/findings.md#f11)). The row is kept for the numbering. The Victoria risk is the reverse one: an
+([F11](../reference/findings.md#f11)). The row is kept for the numbering. The Wallaby risk is the reverse one: an
 `ml2_conf.ini` override that relied on reaching the agents (for example agent-side `[ovs]` or `[agent]` options) silently
 stops applying to them after the upgrade; such options belong in `neutron/openvswitch_agent.ini`.
 
 | | |
 |---|---|
 | **Operation / trigger** | `/etc/kolla/config/neutron/ml2_conf.ini` override (meant for neutron-server) |
-| **What actually happens** | In Victoria: rewrites `ml2_conf.ini` of `neutron-server` (and `neutron-infoblox-ipam-agent` where enabled) only; the restart handlers of those containers run, plus, by loop-notify, the other neutron containers on the same hosts |
+| **What actually happens** | In Wallaby: rewrites `ml2_conf.ini` of `neutron-server` (and `neutron-infoblox-ipam-agent` where enabled) only; the restart handlers of those containers run, plus, by loop-notify, the other neutron containers on the same hosts |
 | **Blast radius** | the `neutron-server` hosts |
 | **VM impact** | none from the agents on computes; [NOT AVAILABLE] the effect of a neutron-server restart on ports being bound |
 | **API impact** | neutron-server restart |
@@ -238,7 +238,7 @@ stops applying to them after the upgrade; such options belong in `neutron/openvs
 | | |
 |---|---|
 | **Operation / trigger** | HAProxy config change (any service frontend, certs, `haproxy.cfg`) |
-| **What actually happens** | `haproxy` **restarted** (never reloaded). In Ussuri on all haproxy hosts at once; in Victoria the handlers restart the hosts that do not hold the VIP first, wait until their haproxy answers on the monitor port, then restart the VIP holder's (`roles/haproxy/handlers/main.yml:9-155`). With no VIP holder among the notified hosts (external load balancer, or the VIP holder outside the batch) all restart at once. [NOT AVAILABLE] whether keepalived drops or moves the VIP while the holder's haproxy restarts, and for how long |
+| **What actually happens** | `haproxy` **restarted** (never reloaded). In Ussuri on all haproxy hosts at once; in Wallaby the handlers restart the hosts that do not hold the VIP first, wait until their haproxy answers on the monitor port, then restart the VIP holder's (`roles/haproxy/handlers/main.yml:9-155`). With no VIP holder among the notified hosts (external load balancer, or the VIP holder outside the batch) all restart at once. [NOT AVAILABLE] whether keepalived drops or moves the VIP while the holder's haproxy restarts, and for how long |
 | **Blast radius** | all APIs + **all DB traffic** (DB address is the VIP) |
 | **VM impact** | none directly; [NOT AVAILABLE] whether nova/neutron get DB errors while haproxy restarts |
 | **API impact** | yes |
@@ -261,7 +261,7 @@ stops applying to them after the upgrade; such options belong in `neutron/openvs
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | Check `wsrep_cluster_size` and `Synced` on all nodes before; take a backup (`mariadb_backup`); watch between waves |
-| **Evidence** | [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) items 1 and 3; `roles/mariadb/handlers/main.yml:51-63`, `roles/mariadb/tasks/restart_services.yml:28-39`; ansible 2.9.27 `lib/ansible/playbook/included_file.py:51-56,92-95` (one included file per loop item), `lib/ansible/plugins/strategy/__init__.py:1058-1076` (included files run one after another); `:550-563` (a failure marks only that host failed), `:1032-1033` (each notified host is checked on its own); no MariaDB play sets `any_errors_fatal` (only `nova.yml:75,265`) |
+| **Evidence** | [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) items 1 and 3; `roles/mariadb/handlers/main.yml:51-63`, `roles/mariadb/tasks/restart_services.yml:28-39`; ansible-base 2.10.17 `lib/ansible/playbook/included_file.py:51-56,92-95` (one included file per loop item), `lib/ansible/plugins/strategy/__init__.py:1058-1076` (included files run one after another); `:550-563` (a failure marks only that host failed), `:1032-1033` (each notified host is checked on its own); no MariaDB play sets `any_errors_fatal` (only `nova.yml:75,265`) |
 
 <a id="r10"></a>
 
@@ -308,7 +308,7 @@ stops applying to them after the upgrade; such options belong in `neutron/openvs
 | **API impact** | yes |
 | **Likelihood** | Certain |
 | **Severity** | Critical |
-| **Precautions** | Use `pull` then `upgrade` (Victoria docs); per-service tags; `ANSIBLE_SERIAL` |
+| **Precautions** | Use `pull` then `upgrade` (Wallaby docs); per-service tags; `ANSIBLE_SERIAL` |
 | **Evidence** | `kolla_docker.py:449-464,889-911` (new image → recreate); `doc/source/user/operating-kolla.rst:135-159`; `roles/neutron/tasks/deploy.yml:18-21`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/tasks/rolling_upgrade.yml:13-88`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:262`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
 
 <a id="r13"></a>
@@ -485,7 +485,7 @@ stops applying to them after the upgrade; such options belong in `neutron/openvs
 | **Likelihood** | Certain |
 | **Severity** | Low (time), Medium (drift) |
 | **Precautions** | Enable fact caching (`ansible-tuning.rst`); follow up with a full run when cross-host config changed |
-| **Evidence** | `gather-facts.yml:29-50` (each limited host loops over its share of `groups['all']`: one delegated `setup` per host without facts); ansible 2.9.27 `lib/ansible/executor/task_executor.py:307-357` (loop items run one after another) |
+| **Evidence** | `gather-facts.yml:29-50` (each limited host loops over its share of `groups['all']`: one delegated `setup` per host without facts); ansible-base 2.10.17 `lib/ansible/executor/task_executor.py:307-357` (loop items run one after another) |
 
 <a id="r24"></a>
 
@@ -507,15 +507,15 @@ stops applying to them after the upgrade; such options belong in `neutron/openvs
 
 ### R25 — `-t common` believed to reconfigure fluentd/cron
 
-**No longer holds in Victoria** [CODE]: `common` is a play of its own tagged `common` (`site.yml:94-105`), so
+**No longer holds since Victoria** [CODE]: `common` is a play of its own tagged `common` (`site.yml:94-105`), so
 `-t common reconfigure` does reconfigure fluentd, cron and kolla_toolbox ([Apply `common`
-changes](../operations/apply-common-changes.md)). The row is kept for the numbering; the Victoria risk is the reverse
+changes](../operations/apply-common-changes.md)). The row is kept for the numbering; the Wallaby risk is the reverse
 one, a service-tagged run that no longer pushes `common` changes ([R2](#r2)).
 
 | | |
 |---|---|
 | **Operation / trigger** | `-t common` believed to reconfigure fluentd/cron |
-| **What actually happens** | In Victoria, what the operator expects: the common play runs on every host of its groups and restarts the common containers whose files changed (loop-notify: all three on such a host) |
+| **What actually happens** | In Wallaby, what the operator expects: the common play runs on every host of its groups and restarts the common containers whose files changed (loop-notify: all three on such a host) |
 | **Blast radius** | every host of the common play, unless `--limit` |
 | **VM impact** | as [R2](#r2) |
 | **API impact** | as [R2](#r2) |

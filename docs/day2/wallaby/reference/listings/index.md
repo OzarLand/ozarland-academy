@@ -1,12 +1,12 @@
 ---
 title: Ansible listings
-description: "Ansible 2.9.27's own parse of the unmodified Kolla-Ansible victoria-eol playbooks: the --list-tags and --list-tasks listings and their limits."
+description: "ansible-base 2.10.17's own parse of the unmodified Kolla-Ansible wallaby-eol playbooks: the --list-tags and --list-tasks listings and their limits."
 tags: [tags, evidence]
 ---
 
 # Ansible listings
 
-These two files are Ansible 2.9.27's own parse of the unmodified Kolla-Ansible `victoria-eol` playbooks. They list
+These two files are ansible-base 2.10.17's own parse of the unmodified Kolla-Ansible `wallaby-eol` playbooks. They list
 what the playbooks contain; nothing was executed against a host.
 
 | File | Command (from the kolla-ansible checkout, multinode inventory) |
@@ -14,7 +14,7 @@ what the playbooks contain; nothing was executed against a host.
 | [list-tags-site.txt](list-tags-site.txt) | `ansible-playbook -i <inventory> ansible/site.yml --list-tags` |
 | [list-tasks-nova.txt](list-tasks-nova.txt) | `ansible-playbook -i <inventory> ansible/site.yml --list-tasks -t nova` |
 
-They were regenerated for this study with Ansible 2.9.27 from the `victoria-eol` tree. Compared with the Ussuri
+They were regenerated for this study with ansible-base 2.10.17 from the `wallaby-eol` tree. Compared with the Ussuri
 listings, the `Apply role common` play appears (play #6, tag `common`), and the `include_tasks` / `Registering common
 role has run` lines that the `common` meta dependency added to every nova play are gone.
 

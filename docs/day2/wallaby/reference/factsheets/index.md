@@ -1,14 +1,14 @@
 ---
 title: Per-role fact sheets
-description: Five per-role fact sheets read from the victoria-eol sources, how they were checked, and the eleven corrections that apply to them.
+description: Five per-role fact sheets read from the wallaby-eol sources, how they were checked, and the eleven corrections that apply to them.
 tags: [evidence, haproxy, keepalived, memcached, chrony, ovn, mariadb, rabbitmq, keystone, glance, placement, cinder, horizon, heat, barbican, octavia, swift, manila, bootstrap-servers, prechecks, destroy]
 ---
 
 # Per-role fact sheets
 
-Five fact sheets produced by systematic source reading of `victoria-eol`. Every **FACT** carries a `path:line`
+Five fact sheets produced by systematic source reading of `wallaby-eol`. Every **FACT** carries a `path:line`
 reference relative to the kolla-ansible repository root, the kolla image repository (kolla `docker/...`) or the
-Ansible source (ansible 2.9.27 `lib/ansible/...`). Anything these sources do not establish is labelled
+Ansible source (ansible-base 2.10.17 `lib/ansible/...`). Anything these sources do not establish is labelled
 **NOT AVAILABLE**.
 
 | Sheet | Scope |
@@ -38,7 +38,7 @@ How the sheets were checked:
   - Docker restart gate in `bootstrap-servers` (`roles/baremetal/tasks/post-install.yml:251-257`);
   - keepalived priority from inventory index (`roles/haproxy/templates/keepalived.conf.j2:13`);
   - compute-side memcached lists (`roles/ceilometer/templates/ceilometer.conf.j2:56`).
-- **Ansible behaviours** that the sheets rely on are cited to the Ansible 2.9.27 source where it shows them, and
+- **Ansible behaviours** that the sheets rely on are cited to the ansible-base 2.10.17 source where it shows them, and
   are marked NOT AVAILABLE where it does not.
 
 **Erratum (sheets A, B and E, and any statement that `docker stop` honours `docker_graceful_timeout: 60`).** The
@@ -61,8 +61,8 @@ nova-scheduler hosts. It does so on `deploy` and `reconfigure` runs that select 
 `nova-refresh-scheduler-cell-cache` tag, or no tag (`ansible/nova.yml:140-156`,
 `roles/nova/tasks/refresh_scheduler_cell_cache.yml:10`).
 
-**Erratum (sheet B [§3.10][sheet-b-310], memcached counts).** The Ussuri sheet undercounted by one role. The Victoria
-sheet carries the corrected counts: in `victoria-eol`, **34** roles have `memcache_secret_key` in their templates and
+**Erratum (sheet B [§3.10][sheet-b-310], memcached counts).** The Ussuri sheet undercounted by one role. The Wallaby
+sheet carries the corrected counts: in `wallaby-eol`, **34** roles have `memcache_secret_key` in their templates and
 **36** have `memcache_servers`/`memcached_servers` (one fewer than in Ussuri, because the `congress` role is gone). The
 memcached *host list* is embedded by **38** roles:
 - 37 loop over `groups['memcached']` in their templates (this includes horizon, whose `CACHES.LOCATION` uses the
@@ -78,10 +78,10 @@ itself. It reaches it through a chain: `import_tasks: proxy_loadbalancer.yml`, t
 cell_proxy_loadbalancer.yml`, then `import_role: haproxy-config`, with `tags: always` at every level. The effect is the
 same.
 
-**Erratum (image-side statements, kolla `victoria-eol` read later).** The kolla image sources were read after the
+**Erratum (image-side statements, kolla `wallaby-eol` read later).** The kolla image sources were read after the
 sheets were written. The main changes, now made in the sheets, are:
 - sheet A: keepalived's `/check_alive.sh` does query the haproxy stats socket (kolla
-  `docker/keepalived/check_alive.sh:6`). The haproxy image ships a reload helper that kolla-ansible victoria never calls either
+  `docker/keepalived/check_alive.sh:6`). The haproxy image ships a reload helper that kolla-ansible wallaby never calls either
   (kolla `docker/haproxy/ensure_latest_config.sh:5-14`);
 - sheet B: the broker's `.erlang.cookie` file is written only by the RabbitMQ bootstrap container, never on a
   normal broker start (kolla `docker/rabbitmq/extend_start.sh:7-18`);
@@ -99,13 +99,13 @@ In the same pass, sheet E [§11](e-host-bootstrap-ops-playbooks.md#11-toolskolla
 `reconfigure`, `upgrade` overrides a user `-e kolla_serial` (`tools/kolla-ansible:454`). Sheets B and C also now cite
 the kolla source for several image-side statements that were earlier only inferred and that it confirms, for example the
 keystone, cinder and horizon bootstrap commands and glance's recursive chown of `/var/lib/glance`. Statements that cite
-a kolla path (kolla `docker/...`, relative to the root of the kolla image repository at `victoria-eol`) are [CODE]. Other
+a kolla path (kolla `docker/...`, relative to the root of the kolla image repository at `wallaby-eol`) are [CODE]. Other
 image-side statements in the sheets are **NOT AVAILABLE**. See [Kolla images](../../concepts/kolla-images.md).
 
 **Context the sheets do not repeat.** The sheets were written before the Ansible 2.9 source was read for looped tasks:
 when any item changes, Ansible notifies the handlers of *every* executed loop item. Every executed item carries the
 task's `notify`, skipped items return before it is set, the task counts as changed when any item changed, and the
-strategy then notifies the handlers named by each item (ansible 2.9.27
+strategy then notifies the handlers named by each item (ansible-base 2.10.17
 `lib/ansible/executor/task_executor.py:129-132,549,793-794`, `lib/ansible/plugins/strategy/__init__.py:611-625`).
 Wherever a sheet says "restarts container X if its config changed", read it as "restarts **all containers of that role
 on that host** if any of them changed" (see [Tags §2.4][docs-03-loop-notify]).
@@ -127,7 +127,7 @@ bullets (eight corrections) were also made in the sheets themselves:
   `SIGHUP` on every `deploy`/`reconfigure` that runs the `nova`, `nova-api` or `nova-refresh-scheduler-cell-cache` tag
   (or no tag) and whose `--limit` includes the `nova-scheduler` hosts (`ansible/nova.yml:139-156`).
 - **[Fact sheet B §3.10][sheet-b-310]**, memcached counts: 34 roles use `memcache_secret_key`, and 38 embed the
-  memcached host list (corrected in the Victoria sheet).
+  memcached host list (corrected in the Wallaby sheet).
 - **[Fact sheet A](a-infra-lb-ovn.md)**, `tags: always` on `import_role: haproxy-config` "in every `loadbalancer.yml`":
   48 of 49 files do it directly; nova-cell reaches it through a chain of includes.
 - **[Fact sheet B](b-mariadb-rabbitmq-keystone.md)**, "Graceful stop" row: it also stated 60 s; the sheet now states 10
@@ -137,7 +137,7 @@ bullets (eight corrections) were also made in the sheets themselves:
   partition during the rolling recreate rested on that wrong premise; the corrected behaviour is in the second rabbitmq
   row of [Known bugs and limitations](../../troubleshooting/known-bugs-and-limitations.md).
 - **[Fact sheet C](c-glance-placement-cinder-horizon-heat.md)**, four image-side statements, checked against the kolla
-  `victoria-eol` sources ([F15](../findings.md#f15), [Q14](../../troubleshooting/open-questions.md#q14) and [Kolla images
+  `wallaby-eol` sources ([F15](../findings.md#f15), [Q14](../../troubleshooting/open-questions.md#q14) and [Kolla images
   §4](../../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run),
   [§5.2](../../concepts/kolla-images.md#52-horizon-static-assets)):
   - Placement online data migrations also run on every deploy/reconfigure, inside `bootstrap_placement`, not only on
@@ -156,7 +156,7 @@ bullets (eight corrections) were also made in the sheets themselves:
   [F15](../findings.md#f15), what the bootstrap containers run per image
 - [Kolla images](../../concepts/kolla-images.md) — the kolla image sources behind the image-side errata
 - [Known bugs and limitations](../../troubleshooting/known-bugs-and-limitations.md) — implementation limitations and
-  bugs found in `victoria-eol`, among them the corrected RabbitMQ behaviour
+  bugs found in `wallaby-eol`, among them the corrected RabbitMQ behaviour
 - [Tags §2.4](../../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) — loop-notify,
   the context the sheets do not repeat
 - [What is not known](../../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic

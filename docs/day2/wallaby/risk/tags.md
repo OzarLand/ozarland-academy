@@ -1,6 +1,6 @@
 ---
 title: What a tag really executes
-description: "How tags select work in Kolla-Ansible Victoria and what each important tag executes: target hosts, containers that can restart, per-tag answers."
+description: "How tags select work in Kolla-Ansible Wallaby and what each important tag executes: target hosts, containers that can restart, per-tag answers."
 tags: [tags, handlers, loop-notify, serial, limit, nova, neutron, openvswitch, ovn, haproxy, keystone, chrony, iscsi, reconfigure]
 remember:
   - "A tag name does not describe the work a run performs: handlers are never filtered by tags, which is why <code>-t keystone</code> can restart HAProxy. <span class=\"ev ev-code\">CODE</span>"
@@ -29,10 +29,10 @@ scenarios:
     choices:
       - text: "Run <code>kolla-ansible reconfigure -t common</code>, with <code>ANSIBLE_SERIAL</code> set if you want batches."
         verdict: "best"
-        why: "In Victoria <code>common</code> is its own play, tagged <code>common</code>, and no service play runs it <span class=\"ev ev-code\">CODE</span>. <code>-t common</code> renders the common configs on every host of the <code>cron</code>, <code>fluentd</code>, <code>kolla-logs</code> and <code>kolla-toolbox</code> groups and restarts what changed; its containers are the only ones it can restart."
+        why: "In Wallaby <code>common</code> is its own play, tagged <code>common</code>, and no service play runs it <span class=\"ev ev-code\">CODE</span>. <code>-t common</code> renders the common configs on every host of the <code>cron</code>, <code>fluentd</code>, <code>kolla-logs</code> and <code>kolla-toolbox</code> groups and restarts what changed; its containers are the only ones it can restart."
       - text: "Run <code>kolla-ansible reconfigure -t chrony</code>, as your colleague suggests."
         verdict: "avoid"
-        why: "In Victoria the chrony play no longer runs <code>common</code>: no role has a <code>common</code> meta dependency any more <span class=\"ev ev-code\">CODE</span>. <code>-t chrony</code> reconfigures chrony only; the common config is not pushed."
+        why: "In Wallaby the chrony play no longer runs <code>common</code>: no role has a <code>common</code> meta dependency any more <span class=\"ev ev-code\">CODE</span>. <code>-t chrony</code> reconfigures chrony only; the common config is not pushed."
       - text: "Run an untagged <code>reconfigure</code> of the whole cloud."
         verdict: "risky"
         why: "An untagged run also reaches the common config, but it runs all plays on all hosts: every container can restart, with all bootstrap/DB-sync containers and the Keystone registration of all services. The page calls it the full blast radius."
@@ -57,7 +57,7 @@ quiz:
 
 # What a tag really executes
 
-How tags actually select work in Kolla-Ansible Victoria, and what each important tag executes. Read [Repository
+How tags actually select work in Kolla-Ansible Wallaby, and what each important tag executes. Read [Repository
 architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteyml) first for the play and role skeleton.
 
 > [!NOTE]
@@ -73,7 +73,7 @@ architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteym
 > - **Loop-notify:** a change that concerns one container restarts every container of that role on that host. With the
 >   default Nova settings, a nova-compute-only override restarts `nova_compute`, `nova_libvirt` and `nova_ssh` on every
 >   compute host [CODE] ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)).
-> - **`-t common` now does the work** [CODE]: `common` is its own play in Victoria, tagged `common`, on the `cron`,
+> - **`-t common` now does the work** [CODE]: `common` is its own play in Wallaby, tagged `common`, on the `cron`,
 >   `fluentd`, `kolla-logs` and `kolla-toolbox` hosts. A service tag no longer runs `common` at all, so fluentd, cron and
 >   kolla_toolbox changes need `-t common` or an untagged run ([§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code),
 >   [§4](#4-practical-consequences)).
@@ -99,11 +99,11 @@ architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteym
 | Source | Example (evidence) | Inherited by |
 |---|---|---|
 | **Play-level tags** | `common` play: `tags: [common]` (`site.yml:102-103`); `haproxy` play: `tags: [haproxy]` (`site.yml:125-126`). All 10 plays of `nova.yml`, e.g. `tags: [nova, nova-cell, nova-cell-deploy, nova-cell-upgrade]` (`nova.yml:127-131`) | every task of the play, including statically imported roles |
-| **Role-level tags** in `roles:` | `- { role: neutron, tags: neutron, when: … }` (`site.yml:721-724`). memcached has `tags: [memcache, memcached]` (`:435`) | every task of the role (no role has a meta dependency in Victoria) |
+| **Role-level tags** in `roles:` | `- { role: neutron, tags: neutron, when: … }` (`site.yml:721-724`). memcached has `tags: [memcache, memcached]` (`:435`) | every task of the role (no role has a meta dependency in Wallaby) |
 | **Task-level tags on `include_role`** | haproxy block: `include_role: {name: nova, tasks_from: loadbalancer}` with `tags: [nova, nova-api]` (`site.yml:271-277`) | the include statement only; see [§2.3](#23-include_role--tags-always-inside-the-haproxy-play-code) |
 | **`tags: always`** | gather-facts and group_by plays (`gather-facts.yml:21,50`, `site.yml:85`). `import_role: haproxy-config` in 46 of the 47 `loadbalancer.yml` files. nova-cell's `loadbalancer.yml` reaches it through `import_tasks: proxy_loadbalancer.yml` → looped `include_tasks: cell_proxy_loadbalancer.yml` → `import_role`, with `tags: always` at every level (`roles/nova-cell/tasks/loadbalancer.yml:55,91,127`). | runs regardless of `--tags`, unless the enclosing dynamic include is skipped |
 | **Tags inside roles** | `nova/tasks/stop.yml:7` (`tags: nova`). `service-rabbitmq/tasks/main.yml:43` (`tags: [service-rabbitmq]`) | – |
-| **No longer there** | The Ussuri `tags: common` on the `include_tasks` and `set_fact` of `roles/common/tasks/main.yml`: Victoria's file is a bare `include_tasks` (`roles/common/tasks/main.yml:1-2`) | – |
+| **No longer there** | The Ussuri `tags: common` on the `include_tasks` and `set_fact` of `roles/common/tasks/main.yml`: Wallaby's file is a bare `include_tasks` (`roles/common/tasks/main.yml:1-2`) | – |
 | **Other playbooks** | `kolla-host.yml:10` (`baremetal`), `mariadb_backup.yml:6`, `mariadb_recovery.yml:6` (`mariadb`), `bifrost.yml:6` (`bifrost`) | – |
 
 The full per-play tag list is generated in [Generated inventory
@@ -126,12 +126,12 @@ dynamically included file:
 - **do not inherit** tags written on the `include_tasks` statement itself (they apply to the include only, unless
   `apply:` is used — Kolla never uses `apply:`).
 
-In the source (ansible 2.9.27): without `apply:`, the include itself becomes the parent of the included blocks
+In the source (ansible-base 2.10.17): without `apply:`, the include itself becomes the parent of the included blocks
 (`lib/ansible/playbook/task_include.py:137-156`, used at `lib/ansible/plugins/strategy/__init__.py:949-957`). An
 include is not statically loaded (`task_include.py:56`), so `Block._get_parent_attribute` skips it and takes the tags
 of the include's own parent, of the role, and of the play (`lib/ansible/playbook/block.py:311-326, :329-360`). The
 included tasks are then filtered on those tags (`lib/ansible/plugins/strategy/linear.py:373`, `block.py:378-380`).
-Applied to Kolla Victoria, where `common` is a play of its own with `tags: [common]` (`site.yml:94-105`) and its role's
+Applied to Kolla Wallaby, where `common` is a play of its own with `tags: [common]` (`site.yml:94-105`) and its role's
 `include_tasks` carries no tag (`roles/common/tasks/main.yml:1-2`):
 
 ```text
@@ -141,21 +141,21 @@ Applied to Kolla Victoria, where `common` is a play of its own with `tags: [comm
 ```
 
 The Ussuri behaviour (`-t common` a no-op, `common` dragged in by every service tag through meta dependencies) is gone:
-no role in Victoria has a `meta/` directory, and `role: common` appears only in the common play (`site.yml:105`).
+no role in Wallaby has a `meta/` directory, and `role: common` appears only in the common play (`site.yml:105`).
 
 ### 2.2 Handlers ignore tags [CODE]
 
 A notified handler runs even if its own tags do not match `--tags`. Only the play's task blocks are filtered on tags
-(ansible 2.9.27 `lib/ansible/playbook/play.py:258-285`, `lib/ansible/executor/play_iterator.py:186-189`); handlers run
+(ansible-base 2.10.17 `lib/ansible/playbook/play.py:258-285`, `lib/ansible/executor/play_iterator.py:186-189`); handlers run
 for every notified host with no tag check (`lib/ansible/plugins/strategy/__init__.py:985-1001`). This is why
 `-t keystone` can restart HAProxy: the `haproxy-config` task under `tags: always` notifies `Restart haproxy container`
-(`roles/haproxy-config/tasks/main.yml:22-23`; in Victoria `Restart haproxy container` is a topic that the handlers of
+(`roles/haproxy-config/tasks/main.yml:22-23`; in Wallaby `Restart haproxy container` is a topic that the handlers of
 `roles/haproxy/handlers/main.yml:9-182` listen to; [fact sheet A §1.9][sheet-a-19]).
 
 ### 2.3 `include_role` + `tags: always` inside (the haproxy play) [CODE]
 
 The haproxy play's per-service `include_role` statements are dynamic too. Their own tags (`keystone`, `nova`, …)
-only select the include statement: the included role's blocks get the `include_role` as parent (ansible 2.9.27
+only select the include statement: the included role's blocks get the `include_role` as parent (ansible-base 2.10.17
 `lib/ansible/playbook/role_include.py:99, :104-106`), which is skipped as in
 [§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code), while `tags: always` matches any `--tags`
 (`lib/ansible/playbook/taggable.py:66-68`). For the work inside to run, 46 of the 47 `loadbalancer.yml` files wrap a
@@ -166,7 +166,7 @@ level, so the effect is the same. Net effect: `-t <svc>` runs that service's hap
 
 ### 2.4 Loop notify: one changed item notifies the handlers of all items [CODE]
 
-Ansible 2.9.27 `lib/ansible/plugins/strategy/__init__.py:618-625`:
+ansible-base 2.10.17 `lib/ansible/plugins/strategy/__init__.py:618-625`:
 
 ```python
 for result_item in result_items:
@@ -176,7 +176,7 @@ for result_item in result_items:
                 ... notify handler_name
 ```
 
-`_ansible_notify` is attached to every executed (non-skipped) loop item (ansible 2.9.27
+`_ansible_notify` is attached to every executed (non-skipped) loop item (ansible-base 2.10.17
 `lib/ansible/executor/task_executor.py:794`). The loop result is changed if any item changed
 (`task_executor.py:127-132`, `lib/ansible/executor/task_result.py:96-106`). If *any* item changed, the templated
 handler name of *every* executed item is notified. Kolla's `config.yml` and `check-containers.yml` loop over
@@ -199,13 +199,13 @@ controller are `nova-api` and `nova-scheduler` (`roles/nova/tasks/config.yml:51-
 
 Impact analysis in [Operations](../operations/index.md).
 
-Victoria supports only Ansible 2.9 (`tools/kolla-ansible:58-59`), so 2.9.27 is the only version read. Newer Ansible
+Wallaby supports only Ansible 2.9 (`tools/kolla-ansible:58-59`), so 2.10.17 is the only version read. Newer Ansible
 is irrelevant to Victoria and is not covered.
 
 ### 2.5 `run_once` with `serial` [CODE]
 
 With `kolla_serial` > 0, a `run_once` task runs once **per batch**, not once per play: each batch is a separate run of
-the play (ansible 2.9.27 `lib/ansible/executor/playbook_executor.py:161-169`), and `run_once` only ends the host loop
+the play (ansible-base 2.10.17 `lib/ansible/executor/playbook_executor.py:161-169`), and `run_once` only ends the host loop
 inside that run (`lib/ansible/plugins/strategy/linear.py:288, :315-316`). This applies to bootstrap containers, Keystone
 registration and DB creation. It is not harmful for idempotent steps, but it multiplies the number of DB-sync containers
 and Keystone API calls ([fact sheet C, cross-cutting table][sheet-c-0]).
@@ -226,13 +226,13 @@ With `kolla_serial=1` and the three controllers of the `multinode` inventory (`i
 
 Because of [§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code), `ansible-playbook site.yml --list-tasks -t nova`
 lists only `include_tasks` placeholders for each role: the listing walks only the statically compiled play (ansible
-2.9.27 `lib/ansible/cli/playbook.py:181-186`), while dynamic includes are loaded at run time
+2.10.17 `lib/ansible/cli/playbook.py:181-186`), while dynamic includes are loaded at run time
 (`lib/ansible/plugins/strategy/linear.py:362`). The roles' `config.yml` and `check-containers.yml` are invisible ([list-tasks-nova.txt](../reference/listings/list-tasks-nova.txt)). Plays whose host pattern depends on the
 `group_by` groups (`&enable_nova_True`) also resolve to **0 hosts** at list time. Those groups are created at run time
 (`[WARNING]: Could not match supplied host pattern, ignoring: enable_nova_True`, listing line 5), and an `&` pattern
 keeps only the hosts that match it (`lib/ansible/inventory/manager.py:437-439`). `--check` is no substitute:
 `kolla_docker` does not declare check-mode support, so Ansible skips it under `--check` [CODE]
-(`kolla_docker.py:1208-1212`; ansible 2.9.27 `lib/ansible/module_utils/basic.py:1585-1586`), and whether such a run is
+(`kolla_docker.py:1208-1212`; ansible-base 2.10.17 `lib/ansible/module_utils/basic.py:1585-1586`), and whether such a run is
 usable is [NOT AVAILABLE] ([Predict and inspect a run](../operations/predict-a-run.md), [Open questions
 Q9](../troubleshooting/open-questions.md#q9)). To predict restarts, use `genconfig` plus `kolla_set_configs --check`
 (end of [§3.1](#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites)).
@@ -241,7 +241,7 @@ Q9](../troubleshooting/open-questions.md#q9)). To predict restarts, use `genconf
 
 ## 3. What a tag really executes (master table)
 
-"Target hosts" assumes the Victoria `multinode` example inventory. "Containers" lists those that *can* be restarted or
+"Target hosts" assumes the Wallaby `multinode` example inventory. "Containers" lists those that *can* be restarted or
 recreated, **only if** a config, parameter or image change is detected: a restart handler runs only when a task that
 notifies it reports *changed* ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) [CODE].
 The notifying tasks are the config tasks and `check-containers`, whose `compare_container` reports *changed* only when
@@ -261,7 +261,7 @@ is not restarted (`roles/prometheus/tasks/deploy.yml:4-9`; [Predict and inspect 
 Later runs fail the same way, because the file is still not in the container, until `prometheus_server` restarts for
 another reason.
 
-"common" means the `common` role (fluentd/cron/kolla_toolbox config, container check, `kolla_logs` volume). In Victoria
+"common" means the `common` role (fluentd/cron/kolla_toolbox config, container check, `kolla_logs` volume). In Wallaby
 it runs only in the common play (`site.yml:94-105`), on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`
 groups, which are all children of `common` (`inventory/multinode:48-53,268-279`). No other row runs it: a tag that
 selects a service play no longer reaches the common containers. A tag that selects a haproxy include can also restart `haproxy` if that frontend
@@ -276,17 +276,17 @@ changed ([§2.2](#22-handlers-ignore-tags-code)).
 | `nova` | haproxy (nova + nova-cell includes), all 10 `nova.yml` plays | API/cell0/cell DB bootstrap, cell create/update, nova + nova-cell config/check, discovery, scheduler SIGHUP; reload/online-migration plays are no-ops except on `upgrade` | haproxy, `nova-api`, `nova-scheduler`, `nova-conductor`, consoles, **every `compute`** | nova API/scheduler/conductor/console proxies, **nova_compute, nova_libvirt, nova_ssh on all computes** | 5 one-shot container runs on `control01` when cell0 is mapped and the cell is unchanged (API DB sync, map_cell0, cell DB sync, list_cells ×2) [CODE] (`roles/nova/tasks/bootstrap.yml:52-54`, `roles/nova-cell/tasks/bootstrap.yml:39-41`, `create_cells.yml:2`, `discover_computes.yml:5`); RabbitMQ vhost/user for the cell; `kill -HUP` of nova_scheduler on every scheduler | See [Nova deep dive](../components/nova-deep-dive.md), [Reconfigure Nova](../operations/reconfigure-nova.md) |
 | `nova-api` | haproxy nova include, API DB bootstrap play, nova play, scheduler cell-cache refresh, API reload/migrations | haproxy-config for the nova API/metadata frontends; nova_api + nova_cell0 DB/user creation, API DB sync and `map_cell0` on `nova-api[0]`; nova role: Keystone registration, config, check-containers, flush; scheduler SIGHUP | controllers + haproxy | nova_api, nova_scheduler, nova_super_conductor | API DB sync, map_cell0 | Does **not** touch computes |
 | `nova-cell` | haproxy nova-cell include, cell DB bootstrap, nova-cell play, cell reload/migrations | haproxy-config for the console-proxy frontends; on the first conductor: cell DB/user, RabbitMQ vhost/user (gated on the first conductor but run via `delegate_to` on the first host of the cell RPC/notify group, `rabbitmq[0]` by default), cell DB sync, cell create/update; nova-cell role: config-host (`br_netfilter`, sysctl), config, check-containers, flush, then compute discovery delegated to the first conductor | conductors, consoles, **all computes** | nova_conductor, consoles, nova_compute, nova_libvirt, nova_ssh, fluentd/cron/kolla_toolbox (via common, on conductors, consoles and every compute) | cell DB sync, cell create/update, RabbitMQ vhost/user for the cell, discovery | Touches every compute |
-| `nova-bootstrap`, `nova-api-bootstrap`, `nova-cell-bootstrap` | the two bootstrap plays (`nova.yml:29-96`); their `include_role` of nova / nova-cell pulls in no `common` in Victoria (no meta dependency) | DB creation, DB sync containers, cell mapping | `nova-api[0]`, `nova-conductor[0]` | no nova service; one-shot bootstrap containers [CODE] | RabbitMQ vhost/user for the cell | Schema changes only if images are newer |
+| `nova-bootstrap`, `nova-api-bootstrap`, `nova-cell-bootstrap` | the two bootstrap plays (`nova.yml:29-96`); their `include_role` of nova / nova-cell pulls in no `common` in Wallaby (no meta dependency) | DB creation, DB sync containers, cell mapping | `nova-api[0]`, `nova-conductor[0]` | no nova service; one-shot bootstrap containers [CODE] | RabbitMQ vhost/user for the cell | Schema changes only if images are newer |
 | `nova-reload`, `nova-api-reload`, `nova-cell-reload` | reload plays (`nova.yml:164-225`) | `recreate_or_restart` of nova services **only when `kolla_action == upgrade`** | as named | on upgrade: all nova services | – | No-op outside upgrade |
 | `nova-online-data-migrations` (+ `-api-`, `-cell-`) | `nova.yml:230-272` | `nova-manage db online_data_migrations` | `nova-api[0]`, `nova-conductor[0]` | – | upgrade only | – |
 | `nova-refresh-scheduler-cell-cache` | `nova.yml:140-156` (`import_role: nova`) | `kill -HUP` of `nova_scheduler` (`roles/nova/tasks/refresh_scheduler_cell_cache.yml:10`) | nova-scheduler hosts | `nova_scheduler` only gets SIGHUP (no restart) | – | Runs on **every** deploy/reconfigure with `nova` or `nova-api` ([list-tasks-nova.txt](../reference/listings/list-tasks-nova.txt) play #38) |
-| `neutron` | haproxy neutron include, neutron play (hosts include **`compute`** and `manila-share`) | register, config-host (sysctl, modules), config, check-containers, DB and DB-user creation (every deploy and reconfigure), `bootstrap_neutron` DB-sync container (every deploy and reconfigure in Victoria, `bootstrap_service.yml:1-21`) | haproxy, neutron-server, network agent hosts, **every compute** | neutron_server, all agents on a host if any changed ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) | – | OVS agent restarts on computes, L3/DHCP agent restarts on network nodes; [NOT AVAILABLE] whether flows are resynced and traffic is interrupted ([Reconfigure Neutron](../operations/reconfigure-neutron.md)) |
+| `neutron` | haproxy neutron include, neutron play (hosts include **`compute`** and `manila-share`) | register, config-host (sysctl, modules), config, check-containers, DB and DB-user creation (every deploy and reconfigure), `bootstrap_neutron` DB-sync container (every deploy and reconfigure in Wallaby, `bootstrap_service.yml:1-21`) | haproxy, neutron-server, network agent hosts, **every compute** | neutron_server, all agents on a host if any changed ([§2.4](#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) | – | OVS agent restarts on computes, L3/DHCP agent restarts on network nodes; [NOT AVAILABLE] whether flows are resynced and traffic is interrupted ([Reconfigure Neutron](../operations/reconfigure-neutron.md)) |
 | `openvswitch` | openvswitch play | module load, config, check-containers, **post-config** (`ovs-vsctl set … system-id`, bridge ensure) | `openvswitch` group (network + **compute**) | `openvswitch_db`, `openvswitch_vswitchd` | `Set system-id` reports *changed* on every run | [NOT AVAILABLE] whether a vswitchd restart interrupts **all VM traffic** on that host ([Risk register R7](risk-register.md#r7)) |
 | `ovn` | ovn play | config, check-containers, chassis bootstrap (`ovs-vsctl` × ~5 per host) | OVN DB hosts, **every compute and network** | ovn NB/SB DB, northd, ovn-controller | overwrites `ovn-cms-options` | [A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable) |
 | `mariadb` | haproxy mariadb include, mariadb play (no serial) | cluster lookup, config, check, rolling restart handlers | mariadb hosts | mariadb (modulo-4 waves), clustercheck | – | [B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb) |
 | `rabbitmq` | haproxy include, **both** rabbitmq plays (`rabbitmq` and `outward-rabbitmq` share the tag) | haproxy-config for the `rabbitmq_management` frontend; config (`config.json`, `rabbitmq-env.conf`, `rabbitmq.conf`, `erl_inetrc`, `advanced.config`, `definitions.json`, `enabled_plugins`; TLS certificates when `rabbitmq_enable_tls`), check-containers, volume creation and, only for a new volume, the `rabbitmq_bootstrap` container; flush | rabbitmq hosts | rabbitmq (one by one) | – | [B §2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#2-rabbitmq-ansiblerolesrabbitmq-used-twice) |
 | `memcached` / `memcache` | memcached play (`memcache` does **not** select the haproxy include) | config dir + `config.json`, check-containers. No flush: the restart handler runs at the end of the play. `memcached` also selects the haproxy include, which renders a frontend only with `enable_haproxy_memcached` (default `no`) | memcached hosts | memcached (all at once) | – | [NOT AVAILABLE] whether the restart empties the token cache and the Horizon sessions kept there ([Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) item 14) |
-| `chrony` | chrony play (`enable_chrony: "yes"` by default, `group_vars/all.yml:608`) | chrony config, check-containers on all hosts; no `common` in Victoria | **all hosts** | chrony | – | No longer a way to push common config; use `-t common` ([§4](#4-practical-consequences)) |
+| `chrony` | chrony play (`enable_chrony: "yes"` by default, `group_vars/all.yml:608`) | chrony config, check-containers on all hosts; no `common` in Wallaby | **all hosts** | chrony | – | No longer a way to push common config; use `-t common` ([§4](#4-practical-consequences)) |
 | `iscsi` | iscsi play | config-host (load and persist `configfs`), config dirs + `config.json`, check-containers, flush | iscsid (compute + storage), tgtd | iscsid, tgtd | – | Volume attach path on computes ([D §5.2](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#52-iscsi-iscsid-tgtd)) |
 | `service-rabbitmq` | the RabbitMQ user/vhost blocks inside roles | **nothing** on its own (inside dynamic includes) | – | – | – | Not usable as a selector |
 | `baremetal` | `kolla-host.yml` only | host preparation | all | **Docker daemon restart if `daemon.json` changed** | packages, users, `/etc/hosts` | [E §1–3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) |
@@ -316,7 +316,7 @@ study](../reference/method-and-limits.md#limits-of-this-study)).
 | `nova` | API and cell `nova.conf`, `config.json`, policy, libvirt (`libvirtd.conf`, `qemu.conf`, SASL), nova-ssh files, Ceph keyrings when enabled, nova frontends | [CODE] `nova_libvirt` restarts with any nova-cell drift on a compute (loop-notify, [R1](risk-register.md#r1)); [NOT AVAILABLE] whether live migrations in progress fail and whether running VMs survive ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special), [Reconfigure Nova §5](../operations/reconfigure-nova.md#5-running-vms-live-migration-scheduling)) | nova API, scheduler and conductors restart at once; [NOT AVAILABLE] whether instance actions fail meanwhile | [NOT AVAILABLE] whether attach/detach and port binding in flight fail; no OVS change | only with batching and a window; prefer `genconfig` + `deploy-containers --limit` ([Write config first, apply in controlled batches §2](../operations/controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern)) | MariaDB, RabbitMQ, memcached, Keystone, Placement, Glance, Neutron registered |
 | `nova-api` | API-side `nova.conf`, `config.json`, policy, nova frontends | none | nova API, scheduler, super-conductor | none | yes; does not touch computes | as `nova` |
 | `nova-cell` | cell `nova.conf`, libvirt, nova-ssh and Ceph files on computes and conductors, console frontends | **yes**, as `nova` | conductors and console proxies | as `nova` | as `nova` | the API DB and cell0 mapping (`nova-api`/`nova`), RabbitMQ |
-| `neutron` | `neutron.conf`, `ml2_conf.ini`, `openvswitch_agent.ini`, `l3_agent.ini`, `dhcp_agent.ini`, `metadata_agent.ini` (+ enabled features), neutron frontend | **yes**: OVS agent restart on every compute ([NOT AVAILABLE] whether and how it resyncs flows, and whether traffic is lost), L3/DHCP/metadata agent restarts on network nodes; with `enable_neutron_agent_ha`, the L3 agent wrapper runs `neutron-netns-cleanup` before the agent starts, and what that command deletes is [NOT AVAILABLE] ([R6](risk-register.md#r6)) | neutron-server restarts on all controllers at once | **networking: yes** ([Reconfigure Neutron §4](../operations/reconfigure-neutron.md#4-impact-on-networking)); storage: no | risky without batching ([R6](risk-register.md#r6); [R5](risk-register.md#r5) no longer holds in Victoria) | Open vSwitch or OVN running, MariaDB, RabbitMQ, Keystone |
+| `neutron` | `neutron.conf`, `ml2_conf.ini`, `openvswitch_agent.ini`, `l3_agent.ini`, `dhcp_agent.ini`, `metadata_agent.ini` (+ enabled features), neutron frontend | **yes**: OVS agent restart on every compute ([NOT AVAILABLE] whether and how it resyncs flows, and whether traffic is lost), L3/DHCP/metadata agent restarts on network nodes; with `enable_neutron_agent_ha`, the L3 agent wrapper runs `neutron-netns-cleanup` before the agent starts, and what that command deletes is [NOT AVAILABLE] ([R6](risk-register.md#r6)) | neutron-server restarts on all controllers at once | **networking: yes** ([Reconfigure Neutron §4](../operations/reconfigure-neutron.md#4-impact-on-networking)); storage: no | risky without batching ([R6](risk-register.md#r6); [R5](risk-register.md#r5) no longer holds since Victoria) | Open vSwitch or OVN running, MariaDB, RabbitMQ, Keystone |
 | `openvswitch` | `config.json` of `openvswitch_db`/`openvswitch_vswitchd`, `start-ovs`, `start-ovsdb-server`; `system-id`, and bridges on network nodes (and on computes when `computes_need_external_bridge`), via `ovs-vsctl` | [NOT AVAILABLE] whether running VMs are affected if `openvswitch_vswitchd` restarts or is recreated, e.g. whether all VM traffic on the host stops until flows are reinstalled ([R7](risk-register.md#r7)). The kernel module stays loaded and `conf.db` keeps bridges and ports, but nothing saves or restores flows ([Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) item 13) | none | **networking: yes** | yes if unchanged (`Set system-id` reports *changed* without restarting); image changes per host batch | `openvswitch` kernel module |
 | `ovn` | `config.json` of the OVN containers; chassis `external_ids` (`ovn-cms-options` overwritten) | [NOT AVAILABLE] whether an ovn-controller restart re-programs flows on the host | NB/SB DB restarts interrupt neutron-server's OVN driver | **networking: yes** | check manual `ovn-cms-options` first ([A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable)) | Open vSwitch |
 | `mariadb` | `galera.cnf` (lists all nodes), `config.json`, clustercheck files, `wsrep-notify.sh` | none directly | rolling restart in 4 waves; HAProxy's single active backend (node 0) restarts in one of them, [NOT AVAILABLE] whether in the first ([R9](risk-register.md#r9)) | DB only | only on a healthy, fully synced cluster | every node `Synced` |
@@ -340,7 +340,7 @@ run](../operations/predict-a-run.md); [Kolla images
 
 ## 4. Practical consequences
 
-1. **Reconfiguring `common` is `-t common` in Victoria.** `common` is its own play (`site.yml:94-105`) and no service
+1. **Reconfiguring `common` is `-t common` in Wallaby.** `common` is its own play (`site.yml:94-105`) and no service
    play runs it, so changes to fluentd, cron or kolla_toolbox config reach a host only through:
    - `-t common`, on every host of the `common` group;
    - a run with no tag.
@@ -350,7 +350,7 @@ run](../operations/predict-a-run.md); [Kolla images
 2. **A service tag drags in shared infrastructure.**
    - `-t nova` also runs the haproxy play (nova frontends), Keystone registration and the DB bootstrap containers
      [CODE] (`site.yml:271-284`, `nova.yml:117-135`, `roles/nova/tasks/deploy.yml:2`, `nova.yml:29-96`). It no longer
-     runs `common`: the Ussuri `meta/main.yml` dependency of nova and nova-cell does not exist in Victoria.
+     runs `common`: the Ussuri `meta/main.yml` dependency of nova and nova-cell does not exist in Wallaby.
    - A tag never restricts *which hosts* a play targets; use `--limit` for that.
 3. **Handlers make the impact data-dependent.** The same command can be a no-op or a fleet-wide restart, depending
    on whether a rendered file changed. That in turn depends on *global* variables (`enable_*`, group membership,
@@ -370,7 +370,7 @@ run](../operations/predict-a-run.md); [Kolla images
 5. **Tags do not change `kolla_action` logic.** For a given tag, `deploy` and `reconfigure` execute the same tasks (e.g.
    `-t nova deploy` and `-t nova reconfigure`; [Repository architecture
    §4.2](../concepts/repository-architecture.md#42-reconfigure-is-deploy)). Apart from swift and bifrost, whose
-   `reconfigure.yml` has its own logic, there is no role-level exception left in Victoria: Neutron's
+   `reconfigure.yml` has its own logic, there is no role-level exception left in Wallaby: Neutron's
    `bootstrap_neutron` DB-sync container, which Ussuri ran on deploy only, runs on both. The other difference is the `kolla_serial` pass-through ([Repository architecture
    §2](../concepts/repository-architecture.md#2-from-cli-to-ansible-playbook)).
 

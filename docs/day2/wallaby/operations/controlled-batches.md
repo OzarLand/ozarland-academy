@@ -16,7 +16,7 @@ scenarios:
     choices:
       - text: "Let the colleague run <code>-t nova reconfigure</code> now: it only applies the nova fix."
         verdict: "avoid"
-        why: "Between <code>genconfig</code> and the last batch, any other Kolla run that reaches those hosts applies the pending drift in files listed in <code>config_files</code> <span class=\"ev ev-code\">CODE</span>. That includes an unrelated <code>-t common</code> run (it checks the common containers, not the nova ones; in Victoria <code>-t chrony</code> no longer reaches common); <code>-t nova</code> reaches the computes. The remaining computes would restart outside your batches."
+        why: "Between <code>genconfig</code> and the last batch, any other Kolla run that reaches those hosts applies the pending drift in files listed in <code>config_files</code> <span class=\"ev ev-code\">CODE</span>. That includes an unrelated <code>-t common</code> run (it checks the common containers, not the nova ones; in Wallaby <code>-t chrony</code> no longer reaches common); <code>-t nova</code> reaches the computes. The remaining computes would restart outside your batches."
       - text: "Reboot the remaining computes first and run the batches afterwards."
         verdict: "risky"
         why: "Hosts restarted by Docker or reboot also pick up the new config, because <code>COPY_ALWAYS</code> copies the files and rewrites <code>/run_command</code> at container start <span class=\"ev ev-code\">CODE</span>. The new config would be applied by the reboots, not by your controlled batches."
@@ -109,7 +109,7 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
   computes [CODE, [Tags §2.5](../risk/tags.md#25-run_once-with-serial-code) and
   `roles/nova-cell/tasks/bootstrap_service.yml:21`: with `kolla_serial=1` and the three `multinode` controllers,
   `nova_api_bootstrap` ×3, `nova_cell_bootstrap` ×1, discovery once per compute].
-- Batches apply per play: the whole fleet passes the nova-cell play before the next play starts [CODE ansible 2.9.27
+- Batches apply per play: the whole fleet passes the nova-cell play before the next play starts [CODE ansible-base 2.10.17
   `lib/ansible/executor/playbook_executor.py:161-169`].
 
 ## 2. Separate "write config" from "apply" (recommended pattern)
@@ -118,7 +118,7 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
 
 1. `kolla-ansible -t nova genconfig` writes the new `nova.conf` on all hosts. **Zero restarts**: every container restart
    handler has `when: kolla_action != "config"` (e.g. `roles/nova-cell/handlers/main.yml:16-17, :34-35, :52-53`).
-   The Ussuri exception, the nova-hyperv Windows-service handlers, is gone with the role in Victoria
+   The Ussuri exception, the nova-hyperv Windows-service handlers, is gone with the role in Wallaby
    ([Pre-execution checklist](pre-execution-checklist.md)).
 2. `kolla-ansible -t nova deploy-containers --limit compute001` restarts only compute001's nova containers. Drift is
    detected by `kolla_set_configs --check` inside `compare_container`. On compute001 its tasks make 7 remote module
@@ -132,7 +132,7 @@ Caveats:
 
 - Between steps 1 and 3, **any other Kolla run that reaches those hosts applies the pending drift in files listed in
   `config_files`**. That includes an unrelated `-t common` run: the nova containers are not checked by it, but
-  the common ones are (in Victoria `-t chrony` no longer reaches common, `site.yml:94-105`).
+  the common ones are (in Wallaby `-t chrony` no longer reaches common, `site.yml:94-105`).
 - Drift confined to `config.json`'s `command` or `permissions` (e.g. memcached's `-m`/`-c`, whose `config_files` is
   empty) is never detected: `kolla_set_configs --check` compares only `config_files` (kolla
   `docker/base/set_configs.py:403-406`, [Kolla images

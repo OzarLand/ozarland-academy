@@ -1,7 +1,7 @@
 ---
 template: home.html
 title: Kolla-Ansible Academy
-description: "Source-level study of Kolla-Ansible 11.x (OpenStack Victoria, tag victoria-eol): what each tag really executes and what commands do to a running platform."
+description: "Source-level study of Kolla-Ansible 11.x (OpenStack Wallaby, tag wallaby-eol): what each tag really executes and what commands do to a running platform."
 tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 ---
 
@@ -128,19 +128,19 @@ linked section says, and the linked section is the reference.
 
 <img src="assets/images/S3-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds an open book, with a compass, route pins and a small lantern on the satchel and belt.">
 
-The portal is a source-level study of Kolla-Ansible `victoria-eol` (`openstack/kolla-ansible`, tag `victoria-eol`, HEAD
-`0ea4146`). All conclusions come from the Victoria implementation, not from newer releases ([Method and limits of the
+The portal is a source-level study of Kolla-Ansible `wallaby-eol` (`openstack/kolla-ansible`, tag `wallaby-eol`, HEAD
+`9090418`). All conclusions come from the Wallaby implementation, not from newer releases ([Method and limits of the
 study](reference/method-and-limits.md)).
 
 | Component | Version |
 |---|---|
-| OpenStack release | Victoria (`openstack_release: "victoria"`, `ansible/group_vars/all.yml:541`) |
-| Kolla-Ansible | 11.x series, the Victoria series: tag `victoria-eol`, commit `0ea4146`. The last numbered release tag of the series in `openstack/kolla-ansible` is `11.4.0`; `victoria-eol` is a later commit (2022-12-07) |
-| Kolla (images) | tag `victoria-eol` of `openstack/kolla` |
-| Ansible | 2.9.27 |
+| OpenStack release | Wallaby (`openstack_release: "wallaby"`, `ansible/group_vars/all.yml:541`) |
+| Kolla-Ansible | 11.x series, the Wallaby series: tag `wallaby-eol`, commit `9090418`. The last numbered release tag of the series in `openstack/kolla-ansible` is `11.4.0`; `wallaby-eol` is a later commit (2022-12-07) |
+| Kolla (images) | tag `wallaby-eol` of `openstack/kolla` |
+| Ansible | 2.10.17 |
 
-- **Source code only.** The study rests only on reading source code: kolla-ansible `victoria-eol`, the kolla image
-  repository `victoria-eol`, and the Ansible 2.9.27 source (Victoria accepts Ansible 2.9 only). The only Ansible output used is its
+- **Source code only.** The study rests only on reading source code: kolla-ansible `wallaby-eol`, the kolla image
+  repository `wallaby-eol`, and the ansible-base 2.10.17 source (Wallaby accepts Ansible 2.9 only). The only Ansible output used is its
   `--list-tags`/`--list-tasks` parse of the playbooks, which runs nothing against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.
 - **No container or VM behaviour is used as evidence.** Every statement about data-plane or VM impact is

@@ -6,8 +6,8 @@ tags: [bootstrap-servers, prechecks, destroy, mariadb-backup, mariadb-recovery, 
 
 # Fact sheet E
 
-Source: `kolla-ansible` at tag `victoria-eol` (HEAD `0ea4146`). All paths below are relative to the repo root.
-Ansible behaviour claims cite the **Ansible 2.9.27** source (as ansible 2.9.27 `lib/ansible/...`). Victoria pins Ansible
+Source: `kolla-ansible` at tag `wallaby-eol` (HEAD `9090418`). All paths below are relative to the repo root.
+Ansible behaviour claims cite the **ansible-base 2.10.17** source (as ansible-base 2.10.17 `lib/ansible/...`). Wallaby pins Ansible
 to 2.9 only (`tools/kolla-ansible:58-65`, `test-requirements.txt:16`, `ansible/roles/prechecks/vars/main.yml:4-5`), so the
 Ussuri comparisons with the Ansible 2.8.20 source no longer apply.
 
@@ -22,10 +22,10 @@ systemd, Galera or libvirt behaviour that is not in them.
 1. **When Docker restarts.** `bootstrap-servers` restarts the Docker daemon only through one task,
    `post-install.yml:251-257`, gated by `docker_configured.changed or docker_reloaded.changed`.
    In Ansible 2.9, `docker_reloaded` (a `systemd: daemon_reload: yes` task) **never reports changed**: the module
-   runs `daemon-reload` but leaves `changed` False (ansible 2.9.27 `lib/ansible/modules/system/systemd.py:381-391`;
+   runs `daemon-reload` but leaves `changed` False (ansible-base 2.10.17 `lib/ansible/modules/system/systemd.py:381-391`;
    [§2.2](#22-why-docker_reloaded-never-triggers-a-restart)). **So
    the restart task runs if and only if the `/etc/docker/daemon.json` write reports changed: the rendered content
-   differs, or the file mode is not `0644`** (`post-install.yml:139-145`; ansible 2.9.27
+   differs, or the file mode is not `0644`** (`post-install.yml:139-145`; ansible-base 2.10.17
    `lib/ansible/plugins/action/copy.py:288,363-383` and `lib/ansible/module_utils/basic.py:1168,1216-1217`). The restart
    is a plain task, not a handler. It runs at the same moment on every host in the batch, and the batch is all hosts by
    default: `kolla_serial` defaults to `0` (`kolla-host.yml:6`) and the CLI never passes it for `bootstrap-servers`.
@@ -53,7 +53,7 @@ systemd, Galera or libvirt behaviour that is not in them.
 5. **Fact gathering with `--limit` is serial per limited host.** With `--limit` covering L of N hosts, the second play
    of
    `gather-facts.yml` makes each limited host loop over about N/L other hosts **in sequence** (`gather-facts.yml:34-49`;
-   loop items run one after another, ansible 2.9.27 `lib/ansible/executor/task_executor.py:307,357`). With
+   loop items run one after another, ansible-base 2.10.17 `lib/ansible/executor/task_executor.py:307,357`). With
    `--limit one-compute` on a 1000-host inventory, one worker runs about 999 `setup` calls one after another.
    Fact caching (documented in `doc/source/user/ansible-tuning.rst:36-66`) is the only way to avoid this.
 6. **Re-running `bootstrap-servers` changes the host.** It disables ufw/firewalld (`install.yml:9-38`, default
@@ -152,7 +152,7 @@ Defaults: `enable_docker_repo: true`, `customize_etc_hosts: True`, `create_kolla
 | 2-6 | `apt update_cache` (Debian) | This is the **second** `apt-get update` per run on Debian (the first is pre-install.yml:88-91). No `cache_valid_time`. |
 | 9-38 | **Firewall** (`when: disable_firewall`, default `True`, `defaults/main.yml:38`): `ufw state=disabled policy=allow` (Debian, `ignore_errors`), `rpm -q firewalld`, then **stop and disable firewalld** (RedHat) | **Silently removes any host firewall an operator added since the last run.** Per host. Containers are not restarted. |
 | 43-49 | `docker ps -f status=running -q` → `running_containers` | Snapshot taken before package changes |
-| 54-57 | stat `/etc/systemd/system/docker.service` | `stat` does not follow symlinks by default (`follow` defaults to False, ansible 2.9.27 `lib/ansible/modules/files/stat.py:435,461-464`) |
+| 54-57 | stat `/etc/systemd/system/docker.service` | `stat` does not follow symlinks by default (`follow` defaults to False, ansible-base 2.10.17 `lib/ansible/modules/files/stat.py:435,461-464`) |
 | **59-69** | **Mask docker (symlink to /dev/null) on Debian/Ubuntu when that file does not exist** | Intended to stop apt from auto-starting docker on first install (comment 51-52). It also fires on any re-run where the path is absent. Whether the unmask (post-install 224-229) removes the symlink, so that **every re-run** masks again, is NOT AVAILABLE. See [§2.3](#23-the-debianubuntu-mask-window). |
 | 71-77 / 87-94 | Install `debian_pkg_install` / `redhat_pkg_install` with **`state: present`** (RedHat also `update_cache: yes`) | **An already-installed `docker-ce` is NOT upgraded** (`present`, not `latest`). Lists: `defaults/main.yml:51-71` (docker-ce, git, python3-setuptools, python3-pip, python3-virtualenv if `virtualenv`, ntp if `enable_host_ntp`, sg3-utils-udev if `enable_multipathd`, iptables if `not docker_disable_default_iptables_rules`; RedHat adds `sudo`). A Docker upgrade only happens if `docker_apt_package`/`docker_yum_package` is changed to a pinned version, or on a first install or migration from legacy docker (doc: `bootstrap-servers.rst:64-67,90-93`). |
 | 79-85 | Install `drpm` (RedHat, `update_cache: yes`) | Refreshes the metadata cache each run |
@@ -179,7 +179,7 @@ Defaults: `enable_docker_repo: true`, `customize_etc_hosts: True`, `create_kolla
 | 182-193 | Ubuntu: if `/etc/apparmor.d/usr.sbin.libvirtd` exists, `apparmor_parser -R` it | No `changed_when`, so it runs every time the file exists. NOT AVAILABLE: whether `apparmor_parser -R` fails when the profile is already unloaded. (The file is not deleted, so a 2nd run before reboot runs it again.) |
 | 195-209 | Debian + `enable_chrony`: same for `usr.sbin.chronyd` | Same caveat |
 | 211-222 | group `docker`; add `kolla` to it | |
-| 224-229 | **`systemd docker state=started masked=no`** | **Unmasks** docker ([§2.3](#23-the-debianubuntu-mask-window)). `started` only starts a unit that is not running (ansible 2.9.27 `lib/ansible/modules/system/systemd.py:533-535`). |
+| 224-229 | **`systemd docker state=started masked=no`** | **Unmasks** docker ([§2.3](#23-the-debianubuntu-mask-window)). `started` only starts a unit that is not running (ansible-base 2.10.17 `lib/ansible/modules/system/systemd.py:533-535`). |
 | **231-237** | **`systemd docker state=restarted` when `docker_configured.changed or docker_reloaded.changed`** | A **task, not a handler**. Runs at this point on all hosts in the batch. |
 | 239-244 | enable docker | |
 | 246-287 | `enable_host_ntp` (default **False**, `defaults/main.yml:27`): stop ntp/ntpd, then **`ntpd -gq` (task 'Synchronizing time one-time', no `changed_when`, runs every time)**, then start and enable ntp | With `enable_host_ntp: true`, every re-run runs `ntpd -gq` on every host (`post-install.yml:291-294`). Whether that steps the clock, harms Galera and RabbitMQ, or clashes with the default `enable_chrony: yes` container, is NOT AVAILABLE. |
@@ -219,14 +219,14 @@ Base dict (`ansible/roles/baremetal/vars/main.yml:2-5`):
 | anything | `docker_custom_config` (dict) | `{}` | 135-137; `defaults/main.yml:42` |
 
 FACT: the file is rendered with Ansible's `to_nice_json`, which uses `sort_keys=True`
-(ansible 2.9.27 `lib/ansible/plugins/filter/core.py:81-84`), so key order is stable and does not cause spurious changes.
+(ansible-base 2.10.17 `lib/ansible/plugins/filter/core.py:81-84`), so key order is stable and does not cause spurious changes.
 FACT: `copy content:` **overwrites the whole file**. Any key added by hand (for example `"live-restore": true` added
 outside `docker_custom_config`) is **removed**, and that removal itself triggers a restart.
 
 ### 2.2 Why `docker_reloaded` never triggers a restart
 
 ```python
-# ansible 2.9.27 lib/ansible/modules/system/systemd.py:381-391
+# ansible-base 2.10.17 lib/ansible/modules/system/systemd.py:381-391
 result = dict(name=unit, changed=False, status=dict())
 # Run daemon-reload first, if requested
 if module.params['daemon_reload'] and not module.check_mode:
@@ -236,11 +236,11 @@ if module.params['daemon_reload'] and not module.check_mode:
 `changed` is set to True only by the `masked`, `enabled` and `state` branches (lines 472/515/547). The task at
 `post-install.yml:184-189`
 passes only `name` and `daemon_reload`, so `docker_reloaded.changed` is always False. (The Ussuri study also read
-Ansible 2.8.20, which Ussuri accepted; Victoria accepts 2.9 only, so that comparison is dropped.)
+Ansible 2.8.20, which Ussuri accepted; Wallaby accepts 2.9 only, so that comparison is dropped.)
 
 **Conclusion (FACT for Ansible 2.9):** during `bootstrap-servers`, the Docker daemon restarts **only** when the
 write of daemon.json reports changed (rendered content differs from the file on disk, or its mode is not `0644`;
-ansible 2.9.27 `lib/ansible/plugins/action/copy.py:288,363-383`). Triggers:
+ansible-base 2.10.17 `lib/ansible/plugins/action/copy.py:288,363-383`). Triggers:
 - first bootstrap of a host (the file does not exist yet), or any hand-edited daemon.json;
 - changing `docker_registry` (because `insecure-registries` follows it automatically), `docker_registry_insecure`,
   `docker_log_max_file`, `docker_log_max_size`, `docker_storage_driver`, `docker_runtime_directory`,
@@ -263,15 +263,15 @@ start if the same option ends up both as a dockerd flag in the drop-in and in da
 Sequence per run on Debian/Ubuntu (FACT):
 `install.yml:59-69` mask (the symlink is created when the path is absent), then package and pip work, then
 `post-install.yml:184-189` daemon-reload, then `post-install.yml:244-249` `masked: no`, which runs
-`systemctl unmask docker` when systemd reports the unit as masked (ansible 2.9.27
+`systemctl unmask docker` when systemd reports the unit as masked (ansible-base 2.10.17
 `lib/ansible/modules/system/systemd.py:466-479`). The recovery block `install.yml:118-146` also sets `masked: no`
 (line 107), but only when the package install changed and containers were running.
 FACT: a failure or interruption between those points, unless it comes after that recovery block has run, leaves the
 symlink in place. The role has no `rescue` or `always` (grep of `ansible/roles/baremetal/` is empty), and a failed
-host runs no further task of the play (ansible 2.9.27 `lib/ansible/executor/play_iterator.py:436-450,468-474`).
+host runs no further task of the play (ansible-base 2.10.17 `lib/ansible/executor/play_iterator.py:436-450,468-474`).
 NOT AVAILABLE: whether the running daemon is affected, and whether **Docker, and therefore every Kolla container and VM
 on that host, starts after the next reboot**. One related statement in the sources is the Ansible systemd
-module's note that "a masked unit is impossible to start" (ansible 2.9.27 `lib/ansible/modules/system/systemd.py:44`).
+module's note that "a masked unit is impossible to start" (ansible-base 2.10.17 `lib/ansible/modules/system/systemd.py:44`).
 Also NOT AVAILABLE: whether `systemctl unmask` removes the symlink, which decides whether the next run masks again.
 Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **not** point to `/dev/null`.
 
@@ -342,9 +342,9 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
   `FilterError("Interface ... not present on host ...")`
   when `hostvars[host]['ansible_facts']` lacks the interface (`kolla_ansible/kolla_address.py:88-95`). A host whose
   facts were never gathered (for example unreachable during fact gathering, with no fact cache) has an empty
-  `ansible_facts` (ansible 2.9.27 `lib/ansible/vars/manager.py:311-312`, `lib/ansible/vars/clean.py:167-176`). So
+  `ansible_facts` (ansible-base 2.10.17 `lib/ansible/vars/manager.py:311-312`, `lib/ansible/vars/clean.py:167-176`). So
   **one fact-less baremetal host outside `bifrost` fails this task on every host**: `FilterError` is an
-  `AnsibleFilterError` (`kolla_ansible/exception.py:23`), and a templating error fails the task (ansible 2.9.27
+  `AnsibleFilterError` (`kolla_ansible/exception.py:23`), and a templating error fails the task (ansible-base 2.10.17
   `lib/ansible/executor/task_executor.py:190-191,585`). Those hosts then run no further task of the play
   (`lib/ansible/executor/play_iterator.py:436-450,468-474`), so nothing after this task runs. In practice every
   baremetal host must be reachable, or have cached facts, for bootstrap-servers.
@@ -391,7 +391,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   loops
   **sequentially** over `groups['all'][i::L]`, about N/L items, each a delegated `setup` (SSH from the deploy host to
   the
-  *item* host, facts stored on the item). The items of one host's loop run one after another (ansible 2.9.27
+  *item* host, facts stored on the item). The items of one host's loop run one after another (ansible-base 2.10.17
   `lib/ansible/executor/task_executor.py:307,357`). Total is N−L delegated setups, but only **L run at the same time**.
   The resulting wall time is NOT AVAILABLE. **L=1 means fully serial fact gathering of the whole inventory.**
 - **With `kolla_serial` (no limit):** each batch is smaller than N, so every host joins `all_using_limit_True`. But by
@@ -403,7 +403,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   Stale-cache
   risk: IP or interface changes will not be seen until the cache expires (`fact_caching_timeout`).
 - FACT: an unreachable *other* host without cached facts makes its delegated item in play 2 return `unreachable`
-  (ansible 2.9.27 `lib/ansible/executor/task_executor.py:668-669`). One unreachable item makes the whole task result
+  (ansible-base 2.10.17 `lib/ansible/executor/task_executor.py:668-669`). One unreachable item makes the whole task result
   unreachable (`lib/ansible/executor/task_result.py:72-73,96-106`), so the **limited** host is marked unreachable and
   removed from the play (`lib/ansible/plugins/strategy/__init__.py:595-599`) and from every later play
   (`strategy/__init__.py:313-316`, `lib/ansible/executor/playbook_executor.py:154,193`). So `--limit newnode` can fail
@@ -416,7 +416,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
 - FACT: the documented filter `"ansible_[!qt]*"` (`ansible-tuning.rst:100`, aimed at "virtual interfaces beginning with q
   or t", :99-100) also hides real interfaces whose names start with `q` or `t` (for example `team0`, `trunk0`, `tun0`).
   `setup` matches the filter against the `ansible_`-prefixed fact names, and each interface's facts sit under its name
-  (ansible 2.9.27 `lib/ansible/modules/system/setup.py:169-178`,
+  (ansible-base 2.10.17 `lib/ansible/modules/system/setup.py:169-178`,
   `lib/ansible/module_utils/facts/ansible_collector.py:55-60,84`,
   `lib/ansible/module_utils/facts/network/linux.py:56-57`). `kolla_address` then fails for `api_interface`,
   `tunnel_interface` and so on if they are named that way (`kolla_ansible/kolla_address.py:88-95`).
@@ -429,13 +429,13 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   `prechecks` role
   runs on `hosts: kolla_action_precheck`, which is **all** hosts (`site.yml:87-92`). Each service play then runs its
   own
-  `<role>/tasks/precheck.yml` (69 files in Victoria, about 3.3k lines in total; the removed roles took theirs with them).
+  `<role>/tasks/precheck.yml` (69 files in Wallaby, about 3.3k lines in total; the removed roles took theirs with them).
 - The common role (`ansible/roles/prechecks/tasks/main.yml:1-22`) checks:
-  - host OS (`host_os_checks.yml`): CentOS 8, Debian buster, RHEL 8, Ubuntu bionic and, new in Victoria, focal
+  - host OS (`host_os_checks.yml`): CentOS 8, Debian buster, RHEL 8, Ubuntu bionic and, since Victoria, focal
     (`vars/main.yml:11-20`). Can be
     skipped with
     `prechecks_enable_host_os_checks: false`.
-  - new in Victoria: when `enable_chrony` is false, the host clock must be synchronized according to `timedatectl`
+  - since Victoria: when `enable_chrony` is false, the host clock must be synchronized according to `timedatectl`
     (`main.yml:5-8`, `timesync_checks.yml:56-72`); skipped on `deployment` hosts.
   - `/etc/localtime` exists, plus `/etc/timezone` on Debian (`datetime_checks.yml`).
   - `api_interface` present, active, with an address (`port_checks.yml`; skipped for `deployment` group hosts).
@@ -520,7 +520,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   production
   without `--limit`. For decommissioning, the docs use `stop` plus inventory removal, **not** `destroy`
   (`doc/source/user/adding-and-removing-hosts.rst:144-172,203-224`).
-- CI: no Victoria CI job runs `destroy` (grep of `tests/*.sh`).
+- CI: no Wallaby CI job runs `destroy` (grep of `tests/*.sh`).
 
 ## 7. `prune-images` (`ansible/prune-images.yml`, role `prune-images`)
 
@@ -537,10 +537,10 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
 ```
 - CLI needs `--yes-i-really-really-mean-it` (`tools/kolla-ansible:490-501`).
 - FACT: Ansible's `docker_prune` with `images: yes` uses Docker's default `dangling=true`. Its own example sets
-  `dangling: false` to "Prune everything (including non-dangling images)" (ansible 2.9.27
+  `dangling: false` to "Prune everything (including non-dangling images)" (ansible-base 2.10.17
   `lib/ansible/modules/cloud/docker/docker_prune.py:109-114`). So only **untagged (dangling) kolla images** are
   removed, for example the previous image after a same-tag re-pull. **Old-release tags (for example `ussuri` after an
-  upgrade to `victoria`) are kept.** To reclaim them you need `tools/cleanup-images --image-version <tag>` or manual
+  upgrade to `wallaby`) are kept.** To reclaim them you need `tools/cleanup-images --image-version <tag>` or manual
   `docker rmi`.
 - NOT AVAILABLE: whether Docker would prune an image that a container uses (Docker behaviour). Cost is one Docker API
   call per host, plus the full `gather-facts.yml` (which is not needed by the role, but is imported and pays the --limit
@@ -577,7 +577,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
 ```
 - CLI: `mariadb_backup` passes `-e kolla_action=backup -e mariadb_backup_type={full|incremental}`; `mariadb_recovery`
   passes `-e kolla_action=deploy` (`tools/kolla-ansible:387-396`). The Ussuri `-e common_run=true` is gone: it guarded
-  the `common` meta-dependency, and in Victoria `common` is a play of `site.yml` only, which these playbooks do not
+  the `common` meta-dependency, and in Wallaby `common` is a play of `site.yml` only, which these playbooks do not
   import (`roles/common/tasks/main.yml:1-2`; `site.yml:94-105`).
 - Neither playbook imports `gather-facts.yml`, and neither has `serial`. Implicit full fact gathering covers the
   **mariadb hosts only**.
@@ -587,9 +587,9 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
 - **Image-tag pitfall (FACT; outcome NOT AVAILABLE):** `mariabackup_tag: "{{ openstack_tag }}"`
   (`mariadb/defaults/main.yml:107`), and `openstack_tag_suffix` gives `-centos8s` only when `kolla_centos_release`
   is registered (`all.yml:544`). That happens **only in `site.yml:94-102`**. In `mariadb_backup.yml` and
-  `mariadb_recovery.yml` the variable is undefined, so `AnsibleUndefined.__getitem__` returns undefined (ansible 2.9.27
+  `mariadb_recovery.yml` the variable is undefined, so `AnsibleUndefined.__getitem__` returns undefined (ansible-base 2.10.17
   `lib/ansible/template/__init__.py:315-317`), and the suffix expression then goes through Jinja2's `default()`, which
-  is outside the sources read. NOT AVAILABLE: whether on CentOS **Stream** hosts these two commands use `...:victoria`
+  is outside the sources read. NOT AVAILABLE: whether on CentOS **Stream** hosts these two commands use `...:wallaby`
   instead of `...:victoria-centos8s` (unless `openstack_tag`/`openstack_tag_suffix` is pinned in globals.yml).
 - CI: `mariadb_recovery` is tested with `--tags mariadb --skip-tags common` (`tests/test-mariadb.sh:21-25`).
   `mariadb_backup` is
@@ -613,7 +613,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
   so re-runs never regenerate. **FACT:** after adding a `tls-backend` (controller) host, the backend cert keeps its old
   SANs until `backend.csr`/`backend.crt` are deleted by hand. The SAN config is re-templated
   (`generate-backend.yml:8-14`), but the CSR and certificate steps are skipped while those files exist (`:31-32,47-48`;
-  the `command` module exits without running when the `creates` path exists, ansible 2.9.27
+  the `command` module exits without running when the `creates` path exists, ansible-base 2.10.17
   `lib/ansible/modules/commands/command.py:282-291`). The docs mark this command "For Development Only"
   (`tools/kolla-ansible:169`).
 
@@ -632,7 +632,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
   default"). It is passed **only** by `upgrade` (`:454`) and `reconfigure` (`:463`) as
   `-e kolla_serial=${ANSIBLE_SERIAL}`.
   Because that `-e` is appended **after** the user's `--extra` options, Ansible's last-wins rule for extra-vars
-  (ansible 2.9.27 `lib/ansible/utils/vars.py:187,206`) means
+  (ansible-base 2.10.17 `lib/ansible/utils/vars.py:187,206`) means
   **`kolla-ansible reconfigure -e kolla_serial=1` silently runs with `0`**. Use
   `ANSIBLE_SERIAL=1 kolla-ansible reconfigure`.
   `kolla-ansible upgrade -e kolla_serial=1` is overridden the same way (`:454`); use `ANSIBLE_SERIAL=1` there too.
@@ -665,7 +665,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
   could glob-match a file in the current directory).
 - Environment check: refuses Ansible outside 2.9 (`:58-65`) and requires `kolla_ansible` importable by Ansible's
   Python (`:33-38`).
-- New in Victoria: every `*.yml` file of `/etc/kolla/globals.d` is passed as `-e @file` after `globals.yml` and before
+- Since Victoria: every `*.yml` file of `/etc/kolla/globals.d` is passed as `-e @file` after `globals.yml` and before
   `passwords.yml` (`:489-492`), so an extra variable can now also come from there; and `octavia-certificates` runs
   `ansible/octavia-certificates.yml` to generate the Octavia CAs and certificates (`:460-463`).
 - Confirmation guard: `destroy`, `stop` and `prune-images` require `--yes-i-really-really-mean-it` (`:389,446,471`).
@@ -678,13 +678,13 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
 - FACT: **no `ansible.cfg` ships for users.** Repo-wide search found only:
   - `tests/templates/ansible.cfg.j2:1-13` (CI): `host_key_checking = False`; `inject_facts_as_vars = False` **except**
     for upgrade
-    jobs whose previous release is ussuri, victoria or wallaby (lines 4-9; Ussuri also listed train); `[ssh_connection] pipelining = True`,
+    jobs whose previous release is ussuri, wallaby or wallaby (lines 4-9; Ussuri also listed train); `[ssh_connection] pipelining = True`,
     `retries = 3`.
   - `contrib/dev/vagrant/bootstrap.sh:250-258` (dev): `forks=100`, `remote_user = root`, `scp_if_ssh=True`.
 - Documentation recommendations:
   - `doc/source/user/quickstart.rst:248-264`: `/etc/ansible/ansible.cfg` with `[defaults] host_key_checking=False`,
     `pipelining=True`, `forks=100`, and a link to the Ansible performance-tuning blog.
-    (Note: under `[defaults]`, `pipelining` is read by the ssh plugin option, ansible 2.9.27
+    (Note: under `[defaults]`, `pipelining` is read by the ssh plugin option, ansible-base 2.10.17
     `lib/ansible/plugins/connection/ssh.py:198-209`. The base setting reads `[connection]`/`[ssh_connection]`,
     `lib/ansible/config/base.yml:80-99`.)
   - `doc/source/user/ansible-tuning.rst`:
@@ -693,7 +693,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
     - Fact caching: `gathering = smart`, `fact_caching = jsonfile`, `fact_caching_connection = /tmp/ansible-facts`, and
       an
       optional `fact_caching_timeout` (34-63).
-    - `inject_facts_as_vars = False` (65-81). FACT: Victoria's playbooks and filters reference facts only through
+    - `inject_facts_as_vars = False` (65-81). FACT: Wallaby's playbooks and filters reference facts only through
       `ansible_facts`
       (grep for `ansible_[a-z_]+` other than `ansible_facts` returns only magic and connection vars), so this is safe
       for this tree.
@@ -719,7 +719,7 @@ still be overridden there.
 |---|---|---|
 | `kolla_ansible_setup_filter` / `kolla_ansible_setup_gather_subset` | `omit` (`all.yml:31,37`; `globals.yml:12-22`) | Fact size and time per host. Biggest win on computes with many tap/qvo interfaces. |
 | `config_strategy` | `COPY_ALWAYS` (`all.yml:43`; `globals.yml:28`) | Containers re-copy config at every start, so a container that starts again after a Docker restart or reboot applies pending rendered config ([§2.4](#24-blast-radius-of-a-restart)) |
-| `openstack_release` / `openstack_tag` / `openstack_tag_suffix` | `victoria` / `release~suffix` / `-centos8s` on Stream (`all.yml:541-544`; `globals.yml:37-43`) | Image tag. The suffix depends on `site.yml`-only facts ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)). Pin it explicitly for consistent ops playbooks. |
+| `openstack_release` / `openstack_tag` / `openstack_tag_suffix` | `wallaby` / `release~suffix` / `-centos8s` on Stream (`all.yml:541-544`; `globals.yml:37-43`) | Image tag. The suffix depends on `site.yml`-only facts ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)). Pin it explicitly for consistent ops playbooks. |
 | `docker_registry`, `docker_registry_insecure`, `docker_namespace` | empty / `yes if registry` / `kolla` (`all.yml:112-115`; `globals.yml:79-85`) | **Changing the registry rewrites daemon.json, which restarts Docker on every host** at the next bootstrap-servers |
 | `docker_log_max_file` / `docker_log_max_size` | `"5"` / `"50m"` (`all.yml:126-127`) | daemon.json, so a change means a restart |
 | `docker_disable_default_iptables_rules` / `_network` / `ip_forward` | `"no"` x3 (`all.yml:122-124`) | daemon.json, so a change means a restart. Defaults flip in Wallaby (warnings at `post-install.yml:94-133`). |
@@ -755,8 +755,8 @@ still be overridden there.
 
 | # | Question | Status | What the code shows |
 |---|---|---|---|
-| H1 | Does daemon-reload report changed in Ansible 2.8? | **No longer applies in Victoria**: Victoria accepts Ansible 2.9 only (`tools/kolla-ansible:58-59`), where it does not ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)) | ansible 2.9.27 `lib/ansible/modules/system/systemd.py:381-391` |
-| H2 | Does an interrupted bootstrap leave docker masked on Debian/Ubuntu, so that docker does not start after reboot? | Symlink left in place unless the recovery block `install.yml:118-146` (also `masked: no`) already ran: FACT. Effect at reboot: NOT AVAILABLE | No `rescue`/`always` in the role; a failed host runs no further task (ansible 2.9.27 `lib/ansible/executor/play_iterator.py:436-450`); systemd boot behaviour is not in the sources ([§2.3](#23-the-debianubuntu-mask-window)) |
+| H1 | Does daemon-reload report changed in Ansible 2.8? | **No longer applies in Wallaby**: Wallaby accepts Ansible 2.9 only (`tools/kolla-ansible:58-59`), where it does not ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)) | ansible-base 2.10.17 `lib/ansible/modules/system/systemd.py:381-391` |
+| H2 | Does an interrupted bootstrap leave docker masked on Debian/Ubuntu, so that docker does not start after reboot? | Symlink left in place unless the recovery block `install.yml:118-146` (also `masked: no`) already ran: FACT. Effect at reboot: NOT AVAILABLE | No `rescue`/`always` in the role; a failed host runs no further task (ansible-base 2.10.17 `lib/ansible/executor/play_iterator.py:436-450`); systemd boot behaviour is not in the sources ([§2.3](#23-the-debianubuntu-mask-window)) |
 | H3 | Does one fact-less baremetal host abort bootstrap-servers on all hosts (`/etc/hosts` task)? | **Answered from code** (FACT): yes, for a host outside `bifrost` with no gathered or cached facts | Empty `ansible_facts`, `kolla_address` raises on that host's line, and every host renders every line ([§3](#3-etchosts-generation)) |
 | H4 | Does an unreachable non-limited host break `--limit` runs through delegated facts? | **Answered from code** (FACT): yes, unless its facts are cached | Its delegated item returns `unreachable`, which removes the limited host from the run ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |
 | H5 | What is the wall time of `--limit` fact gathering? | NOT AVAILABLE | Each limited host runs about N/L delegated `setup` calls one after another, L hosts in parallel ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |
@@ -768,7 +768,7 @@ still be overridden there.
 | H11 | Does `apparmor_parser -R` fail on an already-unloaded profile (second run)? | NOT AVAILABLE | The task runs whenever the profile file exists, and the file is not deleted ([§1.3](#13-task-by-task-post-installyml)) |
 | H12 | Do mariadb_backup and mariadb_recovery use the un-suffixed tag on CentOS Stream? | NOT AVAILABLE | `kolla_centos_release` is registered only in `site.yml:94-102`; the last step is Jinja2's `default()` ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)) |
 | H13 | Is the backend TLS cert regenerated for new hosts? | **Answered from code** (FACT): no | `creates:` guards on the CSR and certificate steps ([§10](#10-certificatesyml-playbook-level)) |
-| H14 | Does `EXTRA_OPTS="--check --diff" kolla-ansible bootstrap-servers --limit X` preview daemon.json changes safely? | NOT AVAILABLE | `command` tasks without `creates`/`removes` are skipped in check mode (ansible 2.9.27 `lib/ansible/modules/commands/command.py:311-317`) |
+| H14 | Does `EXTRA_OPTS="--check --diff" kolla-ansible bootstrap-servers --limit X` preview daemon.json changes safely? | NOT AVAILABLE | `command` tasks without `creates`/`removes` are skipped in check mode (ansible-base 2.10.17 `lib/ansible/modules/commands/command.py:311-317`) |
 | H15 | Do running containers see `/etc/hosts` updates? | NOT AVAILABLE | The task edits the host's `/etc/hosts` only ([§3](#3-etchosts-generation)) |
 | H16 | Does the `ansible_[!qt]*` filter break hosts whose api/tunnel interface starts with q or t? | **Answered from code** (FACT): yes | The filter is matched against fact names, and `kolla_address` raises for a missing interface ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |
 
