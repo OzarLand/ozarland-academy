@@ -345,3 +345,18 @@ evidence.
 
 | Item | Change | Where it is now |
 |---|---|---|
+| F34, R36, Q26 | `upgrade` removes `keystone` on every Keystone host before `keystone_api` starts: a cloud-wide Keystone outage | findings, risk register, open questions, [Keystone] |
+| F35, R26 (rewritten), Q20 (re-asked) | Every container created by 2026.1 is recreated at the first 2026.2 run (`/etc/localtime` mount gone, `TZ` added), on every OS family | findings, risk register, predict-a-run §2, pre-execution checklist §2 |
+| F36 | `update_keystone_service_user_passwords` defaults to `false`: a rotated service password no longer reaches the Keystone user | findings, Keystone, troubleshooting index |
+| F37, R37, Q27 | An availability zone in the inventory makes every `deploy`/`reconfigure` purge hosts from all AZ aggregates | findings, risk register, Nova, open questions |
+| F38 | Internal database TLS with ProxySQL requires `proxysql-ca.pem` (precheck) | findings, pre-execution checklist, known bugs |
+| F29 | No longer holds: 23.0.0 tests `enable_letsencrypt \| bool` | findings, Horizon, fact sheet A, known bugs, troubleshooting |
+| R34 | Does not arise on a cloud deployed by 2026.1 (its toolbox image has `ansible-runner`) | risk register |
+| Glance | With Ceph, 2026.1 gave the privilege without `/dev`; 2026.2 adds `/dev`, so `glance_api` is recreated | Glance |
+| OVN | `/run/ovn` is created by the Podman worker's `create_missing_bind_directories` | OVN |
+| Correction | `compare_container` runs every comparison (the "stops at the first difference" sentence was stale since 2026.1) | predict-a-run, small change, large workload |
+| Correction | `reconfigure` = `deploy` in 50 of 51 roles (51 roles have `reconfigure.yml` in 22.2.0 and 23.0.0; "53 of 54" was a miscount) | findings F5, ten things, execution flow |
+| Correction | Two services are marked `iterate`: the OVN relays and `nova-compute-ironic` with `nova_multi_compute_ironic_config` | fact sheet A |
+| Clustercheck | The 2026.1 removal task of `mariadb_clustercheck` is gone from `upgrade.yml` | troubleshooting index, known bugs, command quick lookup |
+| X17 | The fluentd OpenSearch output line is `03-opensearch.conf.j2:6` | known bugs |
+| Method | Relative citations (`:N` after a full path) are not handled by `remap.py`: 153 were re-pointed by line identity with a script, about 15 by hand | method and limits |

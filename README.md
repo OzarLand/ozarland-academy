@@ -57,7 +57,7 @@ of the study](docs/day2/2023.1/reference/method-and-limits.md)).
 
 The module is organised by release of OpenStack and Kolla-Ansible. Each release is a separate study, with its own pages
 under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Six releases are studied today,
-Ussuri, 2023.1, 2023.2, 2024.1, 2025.1 and 2026.1:
+Ussuri, 2023.1, 2023.2, 2024.1, 2025.1, 2026.1 and 2026.2:
 
 | Release | OpenStack | Kolla-Ansible | Sources |
 |---|---|---|---|
@@ -67,6 +67,7 @@ Ussuri, 2023.1, 2023.2, 2024.1, 2025.1 and 2026.1:
 | `2024.1` | 2024.1 Caracal | 18.x, tag `2024.1-eom` | [docs/day2/2024.1/](docs/day2/2024.1/index.md) |
 | `2025.1` | 2025.1 Epoxy | 20.x, tag `2025.1-eom` | [docs/day2/2025.1/](docs/day2/2025.1/index.md) |
 | `2026.1` | 2026.1 Gazpacho | 22.x, tag `22.2.0` | [docs/day2/2026.1/](docs/day2/2026.1/index.md) |
+| `2026.2` | 2026.2 Hibiscus | 23.x, tag `23.0.0` | [docs/day2/2026.2/](docs/day2/2026.2/index.md) |
 
 The registry also lists the planned releases, from Victoria (Kolla-Ansible 11.x) onwards. A planned release has no
 content: the portal shows it in the release selector as "coming soon" and publishes a single page that says the study
@@ -163,6 +164,22 @@ The 2026.1 pages were re-studied from the 2025.1 study in the same way: every 20
 limits](docs/day2/2026.1/reference/method-and-limits.md) says what changed, and [research/2026.1/](research/2026.1/README.md)
 keeps the change map used for the re-study. No lab run was made: the points that the code does not settle are left for
 the community to confirm, through an issue.
+
+### Versions studied: 2026.2
+
+| Component | Version |
+|---|---|
+| OpenStack release | 2026.2 Hibiscus (`openstack_release: "2026.2"`, `ansible/group_vars/all/common.yml:309`) |
+| Kolla-Ansible | 23.x series: tag `23.0.0`, commit `4b493ef` (2026.2 is still maintained, so there is no `-eom` tag) |
+| Kolla (images) | tag `23.0.0` of `openstack/kolla`, commit `27e4241` |
+| ansible-collection-kolla | branch `stable/2026.2` at commit `ab3f6c2` (the collection has no 2026.2 tag; `requirements.yml` pins the branch) |
+| Ansible | ansible-core 2.21.7 (`requirements.txt` accepts 2.20 and 2.21) |
+
+The 2026.2 pages were re-studied from the 2026.1 study: citations of unchanged lines were carried over mechanically and
+checked by line identity, and the changed lines and the items of the change map were re-read by hand in the 2026.2
+sources. [Method and limits](docs/day2/2026.2/reference/method-and-limits.md) says what changed, and
+[research/2026.2/](research/2026.2/README.md) keeps the change map used for the re-study. No lab run was made: the
+points that the code does not settle are left for the community to confirm, through an issue.
 
 ### How the content of a release is organised
 
