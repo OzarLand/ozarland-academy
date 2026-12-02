@@ -32,7 +32,7 @@ To go from a service or a tag to the right sheet section, use the [service index
 >
 > - **Eleven corrections to the Ussuri fact sheets**, each restated for Zed below ([Corrections](#corrections)).
 > - **The one with the widest effect is reversed in Zed:** `docker stop` now does use `docker_graceful_timeout`
->   (60 s), through each container's systemd unit; the Ussuri effective timeout of 10 s no longer applies
+>   (60 s), through the Docker API stop of `kolla_docker`; the Ussuri effective timeout of 10 s no longer applies
 >   ([F3](../findings.md#f3)).
 
 ## Verification and errata
@@ -40,16 +40,14 @@ To go from a service or a tag to the right sheet section, use the [service index
 How the sheets were checked:
 
 - **Spot checks against the source.** The five Ussuri spot checks, re-read in Zed [CODE]:
-  - MariaDB restart waves `index % 4`: **gone in Zed**. The handlers now only sort hosts into groups
-    (`mariadb_bootstrap_restart`, `mariadb_restart`, `mariadb_start`; `roles/mariadb/handlers/main.yml:51-73`), and
-    separate plays restart them with `serial: "33%"` (`mariadb.yml:14-40`); no `% 4` remains in the role or the
-    playbook;
+  - MariaDB restart waves `index % 4`: **still there in Zed**, now as `include_tasks: restart_services.yml` handlers
+    looped over 0 to 3 (`roles/mariadb/handlers/main.yml:51-78`); the `group_by` handlers and the `serial: "33%"`
+    restart plays only arrive in 2023.1;
   - glance `log_bin_trust_function_creators` toggle: still there
     (`roles/glance/tasks/bootstrap_service.yml:2,12,39,49`);
   - Docker restart gate in `bootstrap-servers`: moved to ansible-collection-kolla. `daemon.json` and the registry CA
-    notify `Restart docker` (ansible-collection-kolla `roles/docker/tasks/config.yml:35-46,97-106`), which restarts the
-    daemon, or reloads it when `docker_systemd_reload` is set (default `false`)
-    (`roles/docker/handlers/main.yml:2-15`, `roles/docker/defaults/main.yml:63`);
+    notify `Restart docker` (ansible-collection-kolla `roles/docker/tasks/config.yml:35-46,97-106`), which always
+    restarts the daemon; there is no `docker_systemd_reload` option in Zed (`roles/docker/handlers/main.yml:10-15`);
   - keepalived priority from inventory index: still there, now in the loadbalancer role
     (`roles/loadbalancer/templates/keepalived/keepalived.conf.j2:15`);
   - compute-side memcached lists: still there (`roles/ceilometer/templates/ceilometer.conf.j2:56`).
@@ -61,13 +59,10 @@ How the sheets were checked:
 `default=10` and a non-`None` module parameter overrode `common_options`. **Zed: the erratum no longer applies**
 [CODE]. `graceful_timeout` and `client_timeout` are declared without a default (`library/kolla_docker.py:300,321`), so
 the merge takes the `common_options` values (`:347-378`): `docker_graceful_timeout: 60` and `docker_client_timeout:
-120` (`group_vars/all.yml:113,148,160-161`). Containers other than one-shots run under a systemd unit
-`kolla-<name>-container.service` whose `ExecStop` is `docker stop <name> -t <graceful_timeout>`
-(`module_utils/kolla_systemd_worker.py:20-39,63-73`); a container without a unit file is stopped by the Docker client
-with the same timeout, 10 s only when none is passed (`module_utils/kolla_docker_worker.py:801-814`).
+120` (`group_vars/all.yml:113,148,160-161`). There are no systemd units in Zed: every stop is a Docker
+client `stop` with that timeout, 10 s only when none is passed (`module_utils/kolla_docker_worker.py:801-814`).
 `docker_client_timeout` is a working knob too: it is the Docker client timeout
-(`module_utils/kolla_docker_worker.py:45`)
-and the time the module waits for a unit to reach its state (`module_utils/kolla_systemd_worker.py:59,98,107`). A sheet
+(`module_utils/kolla_docker_worker.py:45`). A sheet
 statement of 60 s therefore matches Zed, and one of 10 s describes Ussuri only ([F3](../findings.md#f3),
 [R24](../../risk/risk-register.md#r24)).
 
@@ -103,7 +98,7 @@ written. Re-read in kolla `zed-eol` [CODE]:
   `docker/keepalived/check_alive.sh:37`). The haproxy image ships a reload helper (kolla
   `docker/haproxy/haproxy/ensure_latest_config.sh:5-12`) that no file under kolla-ansible Zed `ansible/` calls;
 - sheet B: the broker's `.erlang.cookie` file is written only by the RabbitMQ bootstrap container, never on a normal
-  broker start (kolla `docker/rabbitmq/rabbitmq/extend_start.sh:7-18`; the image moved from `docker/rabbitmq/`);
+  broker start (kolla `docker/rabbitmq/extend_start.sh:7-18`);
 - sheet C: the placement bootstrap container also runs `db online_data_migrations`, on every deploy and reconfigure
   (kolla `docker/placement/placement-api/extend_start.sh:5-9`). The glance bootstrap adds `db_load_metadefs` (kolla
   `docker/glance/glance-api/extend_start.sh:5-9`). The heat bootstrap creates the heat domain and user only when the

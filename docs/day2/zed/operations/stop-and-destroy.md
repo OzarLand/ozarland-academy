@@ -28,7 +28,7 @@ kolla-ansible -i multinode destroy --yes-i-really-really-mean-it   # never on pr
 - `destroy` also removes the images with `--include-images` (or `enable_destroy_images: yes`, default `no`), and the
   dev-mode repositories under `kolla_dev_repos_directory` with `--include-dev` [CODE] (kolla-ansible
   `tools/kolla-ansible:451-456`;
-  `roles/destroy/defaults/main.yml:2-3`, `group_vars/all.yml:775`, `roles/destroy/tasks/cleanup_images.yml:5`;
+  `roles/destroy/defaults/main.yml:2-3`, `group_vars/all.yml:775`, `roles/destroy/tasks/cleanup_images.yml:4-5`;
   kolla-ansible `tools/cleanup-host:97-100`).
 
 ## Related

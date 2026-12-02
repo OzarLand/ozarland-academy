@@ -6,7 +6,7 @@ remember:
   - "Before every production run: know the diff, the restart set and the batch size; pull first; health gates and workload gates; scope; rollback material."
   - "Run <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code>: it writes config but does not restart any Docker container. Then diff <code>/etc/kolla/&lt;service&gt;/</code> against the previous version."
   - "Loop-notify: if one container of a role changes on a host, every container of that role on that host restarts."
-  - "<code>ANSIBLE_SERIAL</code> covers <code>reconfigure</code>/<code>upgrade</code>; mariadb and rabbitmq ignore it: their restart plays use a fixed <code>serial: \"33%\"</code>."
+  - "<code>ANSIBLE_SERIAL</code> covers <code>reconfigure</code>/<code>upgrade</code>; mariadb and rabbitmq ignore it: their handlers restart the nodes in waves."
   - "Check Galera, RabbitMQ, compute services, network agents and HAProxy backends before the run and after each batch, with no migrations, resizes or uploads in flight."
 impact: [writes-config]
 scenarios:
@@ -44,7 +44,7 @@ quiz:
   - q: "Do <code>mariadb</code> and <code>rabbitmq</code> follow <code>ANSIBLE_SERIAL</code>?"
     options: ["Yes, like every other role", "No, they ignore it"]
     answer: 1
-    explain: "Their role plays have no <code>serial</code>, and their restart plays use a fixed <code>serial: \"33%\"</code> (step 3)."
+    explain: "Their plays have no <code>serial</code>; their handlers restart the nodes in waves (step 3)."
   - q: "What does <code>-t common</code> do?"
     options: ["Nothing: it is a no-op", "It runs the common role (fluentd, kolla-toolbox, cron) in its own play"]
     answer: 1
@@ -83,8 +83,8 @@ What to check before running `kolla-ansible` against a production cloud. The che
 3. **Know the batch size.**
    - `ANSIBLE_SERIAL` covers `reconfigure`/`upgrade`; `-e kolla_serial=N` covers `deploy`
      (`tools/kolla-ansible:504, :513`).
-   - mariadb and rabbitmq ignore it: their role plays have no `serial` and their restart plays use a fixed
-     `serial: "33%"` (`mariadb.yml:20, :34`; `rabbitmq.yml:32, :88`).
+   - mariadb and rabbitmq ignore it: their plays have no `serial`, and their handlers restart the nodes in waves
+     (`site.yml:383-390, :443-480`; `roles/mariadb/handlers/main.yml:51-78`; `roles/rabbitmq/handlers/main.yml:6-26`).
    - cyborg uses the wrong variable (`site.yml:826`).
 4. **Pull first.** `kolla-ansible pull` (with the same tags) before `upgrade`/`deploy`, so that restart windows do not
    include downloads.

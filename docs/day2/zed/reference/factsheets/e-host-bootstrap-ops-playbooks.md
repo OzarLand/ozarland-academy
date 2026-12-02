@@ -27,9 +27,7 @@ are redirected out of ansible-core: ansible-core 2.13.13 `lib/ansible/config/ans
 ## 0. Most important findings
 
 1. **When Docker restarts.** In Zed the restart is a **handler**, "Restart docker" (`docker/handlers/main.yml:10-15`:
-   `state: restarted`, or `reloaded` when `docker_systemd_reload` is true, default `false`,
-   `docker/defaults/main.yml:63`;
-   plus `masked: no`). Only two tasks notify it: the `/etc/docker/daemon.json` write (`docker/tasks/config.yml:8-46`)
+   `state: restarted`, plus `masked: no`; Zed has no `docker_systemd_reload` option). Only two tasks notify it: the `/etc/docker/daemon.json` write (`docker/tasks/config.yml:8-46`)
    and the private-registry CA copy (`:96-106`, only when `docker_registry_ca` is set). The systemd drop-in tasks notify
    "Reload docker service file" (`docker/handlers/main.yml:2-8`), a `daemon_reload`-only systemd call that **never
    reports changed** (ansible-core 2.13.13 `lib/ansible/modules/systemd.py:384-395`; `changed` is set only at
@@ -41,7 +39,7 @@ are redirected out of ansible-core: ansible-core 2.13.13 `lib/ansible/config/ans
    hosts by default: `kolla_serial` defaults to `0` (`kolla-host.yml:6`) and the CLI never passes it for
    `bootstrap-servers` (`tools/kolla-ansible:467-471`). New default content: `iptables: false`, `bridge: none`,
    `ip-forward: false` (`docker_disable_default_iptables_rules: "yes"`, `group_vars/all.yml:116-118`) and, on EL9
-   hosts, `default-ulimits` nofile (`docker/defaults/main.yml:48-50`). A host whose daemon.json differs from that (for
+   hosts, `default-ulimits` nofile (`docker/defaults/main.yml:47-49`). A host whose daemon.json differs from that (for
    example one bootstrapped by an older release) restarts Docker on its next `bootstrap-servers`.
    A host that fails after the daemon.json write and before the flush (drop-in or CA tasks, `config.yml:48-106`) never
    runs the notified handler: the role has no `force_handlers` (grep of ansible-collection-kolla `roles/` is empty),
@@ -66,8 +64,8 @@ are redirected out of ansible-core: ansible-core 2.13.13 `lib/ansible/config/ans
    daemon.json, drop-in, CA file, handlers), **the unmask does not run** ([§2.3](#23-the-debianubuntu-mask-window)).
    NOT AVAILABLE: whether docker then starts at the next reboot.
 4. **`/etc/hosts` lists every host.** The block loops over **all `groups['baremetal']` hosts**
-   (`etc_hosts/tasks/etc-hosts.yml:25-41`),
-   and it is the **first** thing the role does (`baremetal/tasks/main.yml:2-3`). So:
+   (`baremetal/tasks/pre-install.yml:27-45`),
+   and it is among the first things the role does (`baremetal/tasks/main.yml:2`). So:
    (a) adding one host changes `/etc/hosts` on every host that bootstrap-servers runs on;
    (b) every baremetal host's facts are required: a baremetal host outside `bifrost` without gathered facts (for
    example unreachable during fact gathering, with no fact cache) makes `kolla_address` raise on **every** host
@@ -152,9 +150,9 @@ are redirected out of ansible-core: ansible-core 2.13.13 `lib/ansible/config/ans
   (`ansible-galaxy collection install -r requirements.yml --force`, `tools/kolla-ansible:131-138,425-428`) from the git
   branch named in `requirements.yml:2-5`. This sheet reads the `zed-eol` tag; what a later install of that branch
   contains is NOT AVAILABLE.
-- FACT: the role no longer dispatches on `kolla_action`. `baremetal/tasks/main.yml:2-15` runs, in order: the `etc_hosts`
-  role, `pre-install.yml`, `install.yml` (which imports the `packages` and `docker` roles,
-  `baremetal/tasks/install.yml:34-38`),
+- FACT: the role no longer dispatches on `kolla_action`. `baremetal/tasks/main.yml:2-11` runs, in order:
+  `pre-install.yml` (which holds the `/etc/hosts` tasks), `install.yml` (which imports the `packages` and `docker`
+  roles, `baremetal/tasks/install.yml:34-38`),
   `post-install.yml` (which imports `kolla_user`, `docker_sdk` and `apparmor_libvirt`), then optionally
   `configure-ceph-for-zun.yml` (`zun_configure_for_cinder_ceph` and host in `zun-compute`).
 - FACT: the target is `hosts: baremetal`, which in the sample inventories is control, network, compute, storage and
@@ -174,21 +172,22 @@ are redirected out of ansible-core: ansible-core 2.13.13 `lib/ansible/config/ans
 
 ### 1.1 Task-by-task: `pre-install.yml`
 
-In Zed, `baremetal/tasks/pre-install.yml` holds a single task; the `/etc/hosts` work moved to the `etc_hosts` role,
-which runs just before it, and the Docker repository tasks moved into the `docker` role, which runs during the
+In Zed, `baremetal/tasks/pre-install.yml` holds the `/etc/hosts` tasks, the ping sysctl and the cloud-init guard
+(there is no separate `etc_hosts` role yet); the Docker repository tasks are in the `docker` role, which runs during the
 install phase ([§1.2](#12-task-by-task-installyml)).
 
 | Lines | Task | Change made | Scale | Safe to re-run on a prod host with VMs? |
 |---|---|---|---|---|
-| `etc_hosts/tasks/etc-hosts.yml:2-10` | Ensure `127.0.0.1 localhost` (lineinfile, regexp `^127.0.0.1.*`, `create: true`, mode `0644`) | Replaces the **last** `127.0.0.1` line with exactly `127.0.0.1 localhost` | per host, O(1) | Yes. It may strip extra aliases from a hand-edited 127.0.0.1 line. |
-| `etc-hosts.yml:18-23` | Remove `127.0.1.1 ... <hostname>` line | Deletes the Ubuntu-style hostname→127.0.1.1 mapping (RabbitMQ bug refs in comment, lines 12-17) | per host | Yes |
-| `etc-hosts.yml:25-41` | **Generate /etc/hosts for all of the nodes** (blockinfile `# {mark} ANSIBLE GENERATED HOSTS`) | One line per **every host in `groups['baremetal']`**: `<api addr> <nodename> <hostname>` | **O(N) lines per host, O(N²) Jinja/hostvars work in total**. Needs facts of all N hosts. | Yes (no restart is attached). But see [§3](#3-etchosts-generation). |
-| `etc-hosts.yml:47-60` | If `/etc/cloud/cloud.cfg` exists, write `/etc/cloud/cloud.cfg.d/99-kolla.cfg` = `manage_etc_hosts: false` (mode `0660`) | Stops cloud-init from rewriting /etc/hosts at boot | per host | Yes |
-| `baremetal/tasks/pre-install.yml:46-53` | `net.ipv4.ping_group_range=0 2147483647` (RedHat only) into `kolla_sysctl_conf_path` (`/etc/sysctl.conf`, `group_vars/all.yml:605`) | `sysctl` is `ansible.posix.sysctl`: whether it reloads sysctl, and when, is NOT AVAILABLE | per host | Yes |
+| `baremetal/tasks/pre-install.yml:2-11` | Ensure `127.0.0.1 localhost` (lineinfile, regexp `^127.0.0.1.*`, `create: true`, mode `0644`) | Replaces the **last** `127.0.0.1` line with exactly `127.0.0.1 localhost` | per host, O(1) | Yes. It may strip extra aliases from a hand-edited 127.0.0.1 line. |
+| `pre-install.yml:19-25` | Remove `127.0.1.1 ... <hostname>` line | Deletes the Ubuntu-style hostname→127.0.1.1 mapping (RabbitMQ bug refs in comment, lines 13-18) | per host | Yes |
+| `pre-install.yml:27-45` | **Generate /etc/hosts for all of the nodes** (blockinfile `# {mark} ANSIBLE GENERATED HOSTS`) | One line per **every host in `groups['baremetal']`**: `<api addr> <nodename> <hostname>` | **O(N) lines per host, O(N²) Jinja/hostvars work in total**. Needs facts of all N hosts. | Yes (no restart is attached). But see [§3](#3-etchosts-generation). |
+| `pre-install.yml:46-53` | `net.ipv4.ping_group_range=0 2147483647` (RedHat only) into `kolla_sysctl_conf_path` (`/etc/sysctl.conf`, `group_vars/all.yml:605`) | `sysctl` is `ansible.posix.sysctl`: whether it reloads sysctl, and when, is NOT AVAILABLE | per host | Yes |
+| `pre-install.yml:59-73` | If `/etc/cloud/cloud.cfg` exists, write `/etc/cloud/cloud.cfg.d/99-kolla.cfg` = `manage_etc_hosts: false` (mode `0660`) | Stops cloud-init from rewriting /etc/hosts at boot | per host | Yes |
 
-All four `etc_hosts` tasks run only when `customize_etc_hosts` (default `true`, `etc_hosts/defaults/main.yml:3`;
-`etc_hosts/tasks/main.yml:2-4`). The `sudo` and `kolla` groups are now created by the `kolla_user` role, which runs only
-when `create_kolla_user` is true (default `False`, [§1.3](#13-task-by-task-post-installyml)).
+The four `/etc/hosts` and cloud-init tasks run only when `customize_etc_hosts` (default `True`,
+`baremetal/defaults/main.yml:21`). The `sudo` and `kolla` groups are created by the `kolla_user` role, which runs only
+when `create_kolla_user` is true (default `False`, `baremetal/defaults/main.yml:23`;
+[§1.3](#13-task-by-task-post-installyml)).
 
 ### 1.2 Task-by-task: `install.yml`
 
@@ -197,15 +196,15 @@ when `create_kolla_user` is true (default `False`, [§1.3](#13-task-by-task-post
 | `baremetal/tasks/install.yml:3-32` | **Firewall** (`when: disable_firewall`, default `True`, `baremetal/defaults/main.yml:33`): `ufw state=disabled policy=allow` (Debian, `ignore_errors`), `rpm -q firewalld`, then **stop and disable firewalld** (RedHat) | **Silently removes any host firewall an operator added since the last run.** Per host. Containers are not restarted. (`ufw` is `community.general.ufw`; its exact effect is NOT AVAILABLE.) |
 | `packages/tasks/main.yml:2-13` | Install `ubuntu_pkg_install` (Debian family: `git`, `iputils-ping`, `sg3-utils-udev` if `enable_multipathd`, `tzdata`), `openeuler_pkg_install` (`python3-docker`) or `redhat_pkg_install` (`git`, `iputils`, `sudo`) (`packages/defaults/main.yml:10-22`), `state: present` | On Debian the apt cache is refreshed only when it is older than `apt_cache_valid_time`, 3600 s (`packages/defaults/main.yml:3`; ansible-core 2.13.13 `lib/ansible/modules/apt.py:1328-1336`). |
 | `packages/tasks/main.yml:15-23` | **Remove packages** (`state: absent`): Debian family `lxd`, `lxc`, `open-iscsi`, plus `libvirt-bin` if `enable_nova_libvirt_container`; RedHat `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`, only if `enable_nova_libvirt_container` (`packages/defaults/main.yml:24-33`) | `enable_nova_libvirt_container` is true for `nova_compute_virt_type` kvm or qemu (`group_vars/all.yml:731`; default `kvm`, `:1024`). **A host that uses host-level iSCSI (for example boot-from-SAN, or a storage agent) loses `open-iscsi` (always on Debian/Ubuntu) or `iscsi-initiator-utils` (RedHat, with the libvirt container).** chrony is no longer in the lists. Re-running is a no-op only if the packages are already gone. |
-| `docker/tasks/main.yml:10-11` → `repo-Debian.yml:2-49` | When `enable_docker_repo` (true except openEuler, `docker/defaults/main.yml:6`): `ca-certificates`, `gnupg` `state: present`; `/etc/apt/keyrings`; **Docker apt key downloaded with `force: true`** (26-32); optional apt pin from `docker_apt_package_pin` (34-43); apt repo `deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/<distro> <release> stable` (`docker/defaults/main.yml:9-10`) | Needs network access to the Docker repo on every run (the key is fetched each time). |
+| `docker/tasks/main.yml:9-10` → `repo-Debian.yml:2-40` | When `enable_docker_repo` (true except openEuler, `docker/defaults/main.yml:5`): `ca-certificates`, `gnupg` `state: present`; `/etc/apt/sources.list.d`; Docker apt key through `apt_key` with key id `0EBFCD88` (19-24); optional apt pin from `docker_apt_package_pin` (26-34); apt repo `deb https://download.docker.com/linux/<distro> <release> stable` (36-40, `docker/defaults/main.yml:8-9`) | `apt_key` with an `id` downloads the key only when that id is not yet installed (the module is not in these sources: NOT AVAILABLE). Fails if `docker_custom_option` is defined (`docker/tasks/main.yml:2-7`). |
 | `docker/tasks/repo-RedHat.yml:2-27` | yum repo `docker` with `module_hotfixes: true` (9-20), rpm_key (22-27) | Repo config |
 | `docker/tasks/install.yml:5-11` | `docker ps -f status=running -q` → `running_containers` | Snapshot taken before package changes |
 | `docker/tasks/install.yml:16-19` | stat `/etc/systemd/system/docker.service` | `stat` does not follow symlinks by default (`follow` defaults to False, ansible-core 2.13.13 `lib/ansible/modules/stat.py:456,482-485`) |
 | **`docker/tasks/install.yml:21-29`** | **Mask docker (symlink to /dev/null) on Debian/Ubuntu when that file does not exist** | Intended to stop apt from auto-starting docker before daemon.json exists (comment 13-14). It also fires on any re-run where the path is absent. Whether the unmask removes the symlink, so that **every re-run** masks again, is NOT AVAILABLE. See [§2.3](#23-the-debianubuntu-mask-window). |
-| `docker/tasks/install.yml:32-39` | Install `docker_packages` with **`state: present`**, `update_cache: true` (apt with `cache_valid_time` 3600) | **An already-installed `docker-ce` is NOT upgraded** (`present`, not `latest`). List (`docker/defaults/main.yml:25-28`): `docker-ce` (or `docker-ce-<docker_yum_package_pin>` on RedHat, `docker` on openEuler, `:21`), `apparmor` on Debian, `iptables` only if `not docker_disable_default_iptables_rules` (default `"yes"`, so not installed). Whether a changed pin up- or downgrades an installed engine is NOT AVAILABLE (package manager behaviour). Doc: `bootstrap-servers.rst:62-65,90-93`. |
-| `docker/tasks/install.yml:44-70` | If the install result changed **and** containers were running: `systemd docker started/enabled/unmasked`, wait for `docker info` (6×10 s), then `docker start <previously running IDs>` | Recovery path after a package change (comment at 2-3: an engine upgrade "may cause containers to stop"). What `docker start` does to containers that are still running is NOT AVAILABLE. |
-| `docker/tasks/config.yml:1-117` | `/etc/docker`, **daemon.json** (notifies "Restart docker"), drop-in removal or template (notify "Reload docker service file"), registry CA (notifies "Restart docker"), **flush handlers** (110-111), start and enable docker (`masked: no`, 113-119) | See [§2](#2-docker-daemon-configuration-and-restart-the-exact-trigger). |
-| `docker/tasks/main.yml:17-20` | Zun containerd config (only `containerd_configure_for_zun` and host in `zun-cni-daemon`) | See below |
+| `docker/tasks/install.yml:32-39` | Install `docker_packages` with **`state: present`**, `update_cache: true` (apt with `cache_valid_time` 3600) | **An already-installed `docker-ce` is NOT upgraded** (`present`, not `latest`). List (`docker/defaults/main.yml:24-27`): `docker-ce` (or `docker-ce-<docker_yum_package_pin>` on RedHat, `docker` on openEuler, `:20`), `apparmor` on Debian, `iptables` only if `not docker_disable_default_iptables_rules` (default `"yes"`, so not installed). Whether a changed pin up- or downgrades an installed engine is NOT AVAILABLE (package manager behaviour). Doc: `bootstrap-servers.rst:62-65,90-93`. |
+| `docker/tasks/install.yml:43-68` | If the install result changed **and** containers were running: `systemd docker started/enabled/unmasked`, wait for `docker info` (6×10 s), then `docker start <previously running IDs>` | Recovery path after a package change (comment at 2-3: an engine upgrade "may cause containers to stop"). What `docker start` does to containers that are still running is NOT AVAILABLE. |
+| `docker/tasks/config.yml:1-117` | `/etc/docker`, **daemon.json** (notifies "Restart docker"), drop-in removal or template (notify "Reload docker service file"), registry CA (notifies "Restart docker"), **flush handlers** (108-109), start and enable docker (`masked: no`, 111-117) | See [§2](#2-docker-daemon-configuration-and-restart-the-exact-trigger). |
+| `docker/tasks/main.yml:12-15` | Zun containerd config (only `containerd_configure_for_zun` and host in `zun-cni-daemon`) | See below |
 
 ### 1.3 Task-by-task: `post-install.yml`
 
@@ -215,7 +214,7 @@ when `create_kolla_user` is true (default `False`, [§1.3](#13-task-by-task-post
 | `kolla_user/tasks/main.yml:12-21` | user `kolla` (group `kolla`, `groups: [docker, sudo]`, append) | Same condition |
 | `kolla_user/tasks/main.yml:23-27` | `authorized_key` from `kolla_ssh_key.public_key` (passwords.yml) | Same condition. `authorized_key` is `ansible.posix.authorized_key`; whether an old key is removed when the key in passwords.yml is rotated is NOT AVAILABLE (no `exclusive` or `state` is passed) |
 | `kolla_user/tasks/main.yml:29-38` | `/etc/sudoers.d/kolla-ansible-users`: `kolla ALL=(ALL) NOPASSWD: ALL`, mode `0640` | Same condition plus `create_kolla_user_sudoers` (default true, `kolla_user/defaults/main.yml:2`) |
-| `post-install.yml:6-7` → `docker_sdk/tasks/main.yml:2-30` | Packages `python3-setuptools`, `python3-pip` (and `python3-docker` on Debian bookworm without virtualenv); `pip>19.3` into `virtualenv` if set; **Docker SDK** `docker>=3.0.0,<7.0.0` and `requests<2.32` via `pip3` or into the venv (`docker_sdk/defaults/main.yml:3-12`) | The pip step is skipped on bookworm without a virtualenv (`:33`). `state` defaults to present, so no change if matching versions are installed. Needs PyPI if not. Per host. The Ussuri recursive `chown` of the virtualenv is gone. |
+| `post-install.yml:6-7` → `docker_sdk/tasks/main.yml:2-30` | Packages `python3-setuptools`, `python3-pip`; `pip>19.3` into `virtualenv` if set; **Docker SDK** `docker>=2.4.2,<5.0.0`, `requests<2.29.0` and `urllib3<2` via `pip3` or into the venv (`docker_sdk/defaults/main.yml:3-14`) | The pip step always runs (no bookworm special case in Zed). `state` defaults to present, so no change if matching versions are installed. Needs PyPI if not. Per host. The Ussuri recursive `chown` of the virtualenv is gone. |
 | `post-install.yml:9-16` | `node_config_directory` (`/etc/kolla`), mode `0755`, owned by `kolla:kolla` only when `create_kolla_user` | |
 | `post-install.yml:18-19` → `apparmor_libvirt/tasks/remove-profile.yml:2-21` | Ubuntu only, when `apparmor_remove_libvirt_profile` (= `enable_nova_libvirt_container`, `apparmor_libvirt/defaults/main.yml:6`; true by default through `group_vars/all.yml:731`): if `/etc/apparmor.d/usr.sbin.libvirtd` exists and `/etc/apparmor.d/disable/usr.sbin.libvirtd` does not, `apparmor_parser -v -R` the profile **and** link it into `disable/` | `changed_when: true`. The disable link makes the task skip on later runs, so it runs once per host. The Ussuri chronyd profile task is gone. |
 | `post-install.yml:21-28` | `selinux: policy=targeted state={{ selinux_state }}` (default `permissive`, `change_selinux: True`, `baremetal/defaults/main.yml:28-30`) on RedHat | `selinux` is `ansible.posix.selinux`: whether it also changes the running mode is NOT AVAILABLE. No reboot is done by the role. |
@@ -306,10 +305,9 @@ only if the host reaches the flush at `docker/tasks/config.yml:108-109`. Trigger
 - a **package change** does not notify the handler by itself. What a docker-ce package upgrade does to the daemon
   is NOT AVAILABLE; the role's comment says it "may cause containers to stop" (`docker/tasks/install.yml:2-3`). Kolla
   then runs
-  `docker start` on previously running containers (`docker/tasks/install.yml:44-70`).
+  `docker start` on previously running containers (`docker/tasks/install.yml:43-68`).
 
-With `docker_systemd_reload: true` the handler reloads instead of restarting (`docker/handlers/main.yml:13`); which
-daemon.json changes dockerd applies on a reload is NOT AVAILABLE (Docker behaviour).
+Zed has no `docker_systemd_reload` option: the handler always restarts (`docker/handlers/main.yml:10-15`).
 
 **Not** triggers (latent changes): adding, changing or removing `docker_http_proxy`, `docker_https_proxy`,
 `docker_no_proxy`, or the Zun `docker_zun_options` drop-in (`docker/tasks/config.yml:48-84`). These are written to disk
@@ -345,15 +343,12 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
   the current batch. With default `serial: 0`, **all baremetal hosts whose daemon.json changed restart Docker in the
   same
   step** (subject to forks). That includes all controllers at once.
-- FACT: in Zed `kolla_docker` gives containers no Docker restart policy (in `module_utils/kolla_docker_worker.py`
-  `restart_policy` appears only in the one-shot checks at `:359,402,471`). Each container runs under a systemd unit
-  `kolla-<name>-container.service` with `Wants=docker.service`, `After=docker.service`,
-  `ExecStart=/usr/bin/docker start -a <name>`, `ExecStop=/usr/bin/docker stop <name> -t <graceful_timeout>` and
-  `Restart=always` for `unless-stopped` (`module_utils/kolla_systemd_worker.py:20-40,51-53`; `docker_restart_policy`,
-  `group_vars/all.yml:125`). NOT AVAILABLE: whether those units bring the containers back after the daemon restarts
-  (systemd and Docker behaviour). FACT: `kolla_docker` sets no container `StopTimeout` (grep for
+- FACT: in Zed `kolla_docker` gives every long-running container Docker's restart policy `docker_restart_policy`,
+  `unless-stopped` by default (`group_vars/all.yml:125,158`; `module_utils/kolla_docker_worker.py:583-593`); there are
+  no systemd units per container. NOT AVAILABLE: whether Docker brings the containers back after the daemon restarts
+  (Docker behaviour). FACT: `kolla_docker` sets no container `StopTimeout` (grep for
   `stop_timeout|StopTimeout` in `library/kolla_docker.py` and `module_utils/` is empty). `docker_graceful_timeout: 60`
-  (`all.yml:148`) is used by the unit's `ExecStop` and by `kolla_docker` stops
+  (`all.yml:148`) is used by `kolla_docker` stops
   (`module_utils/kolla_docker_worker.py:803-814`),
   not by the daemon. NOT AVAILABLE: the stop timeout Docker applies to containers on a daemon restart.
 - NOT AVAILABLE: whether restarting Docker on all MariaDB hosts at once stops the whole Galera cluster. FACT: the kolla
@@ -370,9 +365,8 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
   `tools/cleanup-containers:20-26`: "Container engine ($engine) will not be able to stop the nova_libvirt container
   with those [qemu processes] running".
 - **Optional unit hazard:** `tools/setup-compute-libvirt.yml` (not run by any kolla-ansible command) installs
-  `kolla-libvirt-guests-<engine>.service` (`:10,15-16`). The docker variant has `Requires=docker.service`, and its
-  `ExecStop` stops nova_compute and runs `libvirt-guests.sh shutdown`
-  (`tools/kolla-libvirt-guests-docker.service:6,18-19`).
+  `kolla-libvirt-guests.service` (`:10,14-17`). It has `Requires=docker.service`, and its `ExecStop` stops nova_compute
+  and runs `libvirt-guests.sh shutdown` (`tools/kolla-libvirt-guests.service:6,18-19`).
   NOT AVAILABLE: whether systemd propagates a restart of `docker.service` to units that `Requires=` it, and so whether,
   on hosts where an operator installed this unit, **a Docker restart shuts down or managed-saves every guest**.
 - Documented mitigations (`doc/source/reference/deployment-and-bootstrapping/bootstrap-servers.rst:55-89`): `--limit`
@@ -400,9 +394,9 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
 ## 3. `/etc/hosts` generation
 
 ```jinja
-# ansible-collection-kolla roles/etc_hosts/tasks/etc-hosts.yml:30-36
+# ansible-collection-kolla roles/baremetal/tasks/pre-install.yml:32-38
 {% for host in groups['baremetal'] %}
-{% set api_interface = (hostvars[host]['api_interface'] | replace('-', '_')) %}
+{% set api_interface = hostvars[host]['api_interface'] %}
 {% if host not in groups['bifrost'] or api_interface in hostvars[host].ansible_facts %}
 {% set hostnames = [hostvars[host].ansible_facts.nodename, hostvars[host].ansible_facts.hostname] %}
 {{ 'api' | kolla_address(host) }} {{ hostnames | unique | join(' ') }}
@@ -418,11 +412,12 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
   **one fact-less baremetal host outside `bifrost` fails this task on every host**: `FilterError` is an
   `AnsibleFilterError` (`kolla_ansible/exception.py:23`), and an `AnsibleError` fails the task (ansible-core 2.13.13
   `lib/ansible/executor/task_executor.py:190-191`). Those hosts then run no further task of the play
-  (`lib/ansible/executor/play_iterator.py:461-471`), and since `etc_hosts` runs first (`baremetal/tasks/main.yml:2-3`),
-  no bootstrap task runs at all. In practice every baremetal host must be reachable, or have cached facts, for
+  (`lib/ansible/executor/play_iterator.py:461-471`), and since the `/etc/hosts` tasks run in `pre-install.yml`, before the
+  firewall, package and Docker tasks (`baremetal/tasks/main.yml:2-6`), none of those runs. In practice every baremetal host must be reachable, or have cached facts, for
   bootstrap-servers.
-- The Ussuri minor bug is fixed: the template now applies the same `-`→`_` replacement as the `when:` clause
-  (`etc-hosts.yml:31,41`).
+- The Ussuri minor bug is still there in Zed: the `when:` clause replaces `-` with `_` in the interface name, the
+  template does not (`baremetal/tasks/pre-install.yml:33,44`). A bifrost host whose `api_interface` contains `-` is
+  therefore left out of the block on every host even when its facts have the interface.
 - With `--limit new-hosts`, only the limited hosts get the full list. **Existing hosts never learn the new names.** The
   docs
   require including all controllers in the limit for RabbitMQ (`doc/source/user/adding-and-removing-hosts.rst:22-29`).
@@ -436,8 +431,8 @@ Check after any failed run: `ls -l /etc/systemd/system/docker.service` should **
   on the old computes, re-run bootstrap-servers on all computes (or use DNS).
 - NOT AVAILABLE: whether running host-network containers see new `/etc/hosts` entries before they are recreated (the
   task edits the host's `/etc/hosts` only).
-- Disable the whole mechanism with `customize_etc_hosts: false` (`etc_hosts/defaults/main.yml:3`,
-  `etc_hosts/tasks/main.yml:2-4`)
+- Disable the whole mechanism with `customize_etc_hosts: false` (`baremetal/defaults/main.yml:21`,
+  `baremetal/tasks/pre-install.yml:11,26,40,73`)
   when DNS is authoritative. At large N, this also removes the O(N²) templating.
 
 ---
@@ -510,7 +505,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   `<role>/tasks/precheck.yml` (59 files, about 3.2k lines in total).
 - The common role (`roles/prechecks/tasks/main.yml:1-23`) checks:
   - inventory: the `loadbalancer` group exists and is non-empty when `enable_loadbalancer` (`inventory_checks.yml`).
-  - host OS (`host_os_checks.yml`): CentOS Stream 9, Debian bullseye or bookworm, openEuler 22.03, Rocky 9, Ubuntu jammy
+  - host OS (`host_os_checks.yml`): CentOS Stream 9, Debian bullseye, openEuler 22.03, Rocky 9, Ubuntu focal or jammy
     (`vars/main.yml:11-22`); CentOS Linux (non-Stream) fails. Can be skipped with
     `prechecks_enable_host_os_checks: false`.
   - **time sync** (new, skipped for `deployment` hosts): one of chrony, chronyd, ntp, ntpd or systemd-timesyncd must be
@@ -521,7 +516,7 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
     `main.yml:13-15`).
   - systemd is the service manager (`service_checks.yml:2-7`); `docker --version` ≥ 18.09 (`service_checks.yml:2-10`,
     `vars/main.yml:2`); Docker SDK ≥ 3.4.1 and `dbus` importable (baremetal only) and Ansible 2.12–2.13
-    (`package_checks.yml:2-32`, `vars/main.yml:3-5`).
+    (`package_checks.yml:2-23`, `vars/main.yml:3-5`).
   - empty values in passwords.yml (`grep`, `delegate_to: localhost`, `run_once`) (`service_checks.yml:12-23`; passes
     vacuously
     if the vault is encrypted, per the note at 19-21).
@@ -560,23 +555,20 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   `--include-images` sets `destroy_include_images=yes`. `--include-dev` sets `destroy_include_dev=yes`, **but see the
   bug in [§11](#11-toolskolla-ansible-cli)**.
 - Role flow (`roles/destroy/tasks/main.yml:1-8`): `validate-docker-execute.sh` (`sudo $CONTAINER_ENGINE ps`), then
-  `cleanup-containers <engine>`, then `cleanup-images --all -e <engine>` (only if `destroy_include_images`, default
+  `cleanup-containers`, then `cleanup-images --all` (only if `destroy_include_images`, default
   `enable_destroy_images: "no"`, `all.yml:775`), then `cleanup-host` (`become: true`, env vars passed in
   `cleanup_host.yml:5-16`) and, for Octavia health-manager hosts with auto-configured tenant networking, removal of the
   `octavia-interface` service and dhclient config (`cleanup_host.yml:18-39`). The role ignores `kolla_action` and has no
   tags.
 - `tools/cleanup-containers`:
-  - Safety guard (31-37): **aborts if `nova_libvirt` is running and non-Xen-dom0 qemu processes exist**.
+  - Safety guard (3-11): **aborts if `nova_libvirt` is running and non-Xen-dom0 qemu processes exist**.
   - If `openvswitch_vswitchd` is among the containers and `neutron_openvswitch_agent` is running: `neutron-ovs-cleanup
-    --ovs_all_ports`, then **delete every OVS bridge** (50-56). NOT AVAILABLE: whether the `exec -it` at line 55 fails
+    --ovs_all_ports`, then **delete every OVS bridge** (24-30). NOT AVAILABLE: whether the `exec -it` at line 29 fails
     without a TTY under Ansible's `script`, and so whether bridges survive.
-  - Stops every **kolla-labelled container** through its systemd unit (`systemctl stop kolla-<name>-container.service`,
-    59-61), `rm -v -f`s them (64), disconnects them from the host network (66-69), then `volume rm` **every volume
-    mounted
-    by them** (44-47, 72). That includes `mariadb`, `rabbitmq`, `nova_compute` (instance disks when the default volume
-    is
-    used), `libvirtd`, `kolla_logs` and so on. It also removes the `/var/log/kolla` link (75) and every
-    `/etc/systemd/system/kolla-*-container.service` unit file (77-79).
+  - Stops every **kolla-labelled container** with `docker stop -t 2` (32-33; there are no systemd units in Zed),
+    `rm -v -f`s them (36), disconnects them from the host network (38-41), then `volume rm` **every volume mounted by
+    them** (14-21, 44). That includes `mariadb`, `rabbitmq`, `nova_compute` (instance disks when the default volume is
+    used), `libvirtd`, `kolla_logs` and so on. It also removes the `/var/log/kolla` link (47).
 - `tools/cleanup-host`:
   - **Deletes ALL network namespaces** (`ip netns list`, 5-8). This is not limited to kolla's. NOT AVAILABLE: whether
     `ip netns list` prints lines of the form `name (id: N)`; the unquoted `$line` (line 7) would pass those extra
@@ -626,7 +618,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
   declares it. NOT AVAILABLE: whether `images: yes` removes only dangling images (as the Ussuri module did), and so
   whether **old-release images (for example `yoga` after an upgrade to `zed`) are kept**. To remove images of an old
   release explicitly, `tools/cleanup-images --image-version <value>` removes images whose `kolla_version` label equals
-  that value (`tools/cleanup-images:75-77,94`); what value the images carry is NOT AVAILABLE here. Manual `docker rmi`
+  that value (`tools/cleanup-images:57-58`); what value the images carry is NOT AVAILABLE here. Manual `docker rmi`
   also works.
 - NOT AVAILABLE: whether Docker would prune an image that a container uses (Docker behaviour). Cost is one Docker API
   call per host, plus the full `gather-facts.yml` (which is not needed by the role, but is imported and pays the --limit
@@ -732,9 +724,8 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
   `kolla-ansible upgrade -e kolla_serial=1` is overridden the same way (`:508`); use `ANSIBLE_SERIAL=1` there too.
   For every other command, `-e kolla_serial=...` works. Plays that **ignore** `kolla_serial` are listed below.
   - `site.yml`: "Group hosts based on configuration", prechecks, and cyborg, whose play reads
-    `serial: '{{ serial|default("0") }}'` (`site.yml:826`). In the imported `mariadb.yml` and `rabbitmq.yml`, the
-    restart plays use a fixed `serial: "33%"` (`mariadb.yml:20,34`, `rabbitmq.yml:32,88`) and the other plays have no
-    `serial`. The two imported gather-facts plays do use `kolla_serial` (`gather-facts.yml:8,33`), as do all `nova.yml`
+    `serial: '{{ serial|default("0") }}'` (`site.yml:826`). The mariadb and rabbitmq plays have no `serial`
+    (`site.yml:383-390,443-480`); their restarts come from the handlers in waves. The two imported gather-facts plays do use `kolla_serial` (`gather-facts.yml:8,33`), as do all `nova.yml`
     plays.
   - `destroy.yml`, `mariadb_backup.yml`, `mariadb_recovery.yml`, `post-deploy.yml`, `certificates.yml`, `bifrost.yml`
     (grep `serial:` count 0).
@@ -813,16 +804,15 @@ grep), but they can still be overridden there.
 | `openstack_release` / `openstack_tag` / `openstack_tag_suffix` | `Zed` / `<release>-<distro>-<distro version><suffix>` / `""` (`all.yml:578-581`; `globals.yml:45-51`, whose commented `openstack_tag` example differs from the `all.yml` default) | Image tag. No longer depends on `site.yml`-only facts ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)). |
 | `docker_registry`, `docker_registry_insecure`, `docker_namespace` | `quay.io` / `no` / `openstack.kolla` (`all.yml:106-110`; `globals.yml:94-101`) | **`insecure-registries` no longer follows the registry**: changing `docker_registry` rewrites daemon.json (and restarts Docker on every host at the next bootstrap-servers) only when `docker_registry_insecure` is true or a `docker_registry_ca` is set |
 | `docker_log_max_file` / `docker_log_max_size` | `"5"` / `"50m"` (`all.yml:121-122`) | daemon.json, so a change means a restart |
-| `docker_disable_default_iptables_rules` / `_network` / `ip_forward` | **`"yes"`** x3 (the last two follow the first, `all.yml:116-118`) | daemon.json, so a change means a restart. The first also drops `iptables` from the Docker package list (`docker/defaults/main.yml:28`). |
-| `docker_storage_driver` / `docker_runtime_directory` / `docker_custom_config` | `""` / `""` / `{}` (`docker/defaults/main.yml:30-31`, `all.yml:111`) | In daemon.json (restart). `docker_custom_option` no longer exists. |
-| `docker_http_proxy` / `docker_https_proxy` / `docker_no_proxy` | `""` (`docker/defaults/main.yml:33-35`) | systemd drop-in, **never applied by Kolla** ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)) |
-| `docker_systemd_reload` | `false` (`docker/defaults/main.yml:63`) | `true` makes the handler reload instead of restart Docker |
-| `docker_apt_package_pin` / `docker_yum_package_pin` | `""` (`docker/defaults/main.yml:14,22`) | Pins the Docker engine version; the package task stays `state: present` |
-| `docker_restart_policy` / `docker_restart_policy_retry` | `unless-stopped` / `10` (`all.yml:125,128`) | Written into each container's systemd unit (`Restart=always` for `unless-stopped`); whether containers return after a daemon restart or reboot is NOT AVAILABLE ([§2.4](#24-blast-radius-of-a-restart)) |
-| `docker_graceful_timeout` | `60` (`all.yml:148`) | **Now applied**: the unit's `ExecStop` and `kolla_docker` stops use it ([Repository architecture §6](../../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker)). The stop timeout of a daemon restart is NOT AVAILABLE ([§2.4](#24-blast-radius-of-a-restart)). |
-| `docker_client_timeout` | `120` (`all.yml:113`; `globals.yml:104`) | **Now applied**: passed in `docker_common_options` (`all.yml:161`) and used as the start timeout and unit `StartLimitIntervalSec` ([Repository architecture §6](../../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker); `module_utils/kolla_systemd_worker.py:58`) |
+| `docker_disable_default_iptables_rules` / `_network` / `ip_forward` | **`"yes"`** x3 (the last two follow the first, `all.yml:116-118`) | daemon.json, so a change means a restart. The first also drops `iptables` from the Docker package list (`docker/defaults/main.yml:27`). |
+| `docker_storage_driver` / `docker_runtime_directory` / `docker_custom_config` | `""` / `""` / `{}` (`docker/defaults/main.yml:29-30`, `all.yml:111`) | In daemon.json (restart). `docker_custom_option` no longer exists. |
+| `docker_http_proxy` / `docker_https_proxy` / `docker_no_proxy` | `""` (`docker/defaults/main.yml:32-34`) | systemd drop-in, **never applied by Kolla** ([§2.2](#22-why-docker_reloaded-never-triggers-a-restart)) |
+| `docker_apt_package_pin` / `docker_yum_package_pin` | `""` (`docker/defaults/main.yml:13,21`) | Pins the Docker engine version; the package task stays `state: present` |
+| `docker_restart_policy` / `docker_restart_policy_retry` | `unless-stopped` / `10` (`all.yml:125,128`) | Passed to Docker as each container's restart policy (`module_utils/kolla_docker_worker.py:583-593`; not compared, so a change reaches only recreated containers, `:15`); whether containers return after a daemon restart or reboot is NOT AVAILABLE ([§2.4](#24-blast-radius-of-a-restart)) |
+| `docker_graceful_timeout` | `60` (`all.yml:148`) | **Now applied**: `kolla_docker` stops use it ([Repository architecture §6](../../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker)). The stop timeout of a daemon restart is NOT AVAILABLE ([§2.4](#24-blast-radius-of-a-restart)). |
+| `docker_client_timeout` | `120` (`all.yml:113`; `globals.yml:104`) | **Now applied**: passed in `docker_common_options` (`all.yml:161`) and used as the Docker client timeout ([Repository architecture §6](../../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker); `module_utils/kolla_docker_worker.py:45`) |
 | `docker_configure_for_zun` / `containerd_configure_for_zun` | `no` (`all.yml:131,137`) | Zun hosts: daemon.json includes **all etcd hosts**, and the containerd config is overwritten and restarted |
-| `customize_etc_hosts`, `create_kolla_user`, `disable_firewall`, `change_selinux`/`selinux_state`, `enable_docker_repo`, `virtualenv` | true, **False**, True, True/permissive, true (not openEuler), none (`etc_hosts/defaults/main.yml:3`, `baremetal/defaults/main.yml:23,28-33`, `docker/defaults/main.yml:6`, `docker_sdk/defaults/main.yml:24`) | Host mutations made by bootstrap-servers ([§1](#1-ansiblekolla-hostyml-the-bootstrap-servers-command)) |
+| `customize_etc_hosts`, `create_kolla_user`, `disable_firewall`, `change_selinux`/`selinux_state`, `enable_docker_repo`, `virtualenv` | true, **False**, True, True/permissive, true (not openEuler), none (`baremetal/defaults/main.yml:21,23,28-33`, `docker/defaults/main.yml:5`, `docker_sdk/defaults/main.yml:24`) | Host mutations made by bootstrap-servers ([§1](#1-ansiblekolla-hostyml-the-bootstrap-servers-command)) |
 | `enable_nova_libvirt_container` | `true` for kvm/qemu (`all.yml:731`) | Removes host libvirt packages (and `iscsi-initiator-utils` on RedHat) and disables the libvirtd AppArmor profile during bootstrap. `enable_chrony` no longer exists (grep). |
 | `neutron_plugin_agent` | `openvswitch` (`all.yml:284`; `globals.yml:165`) | Drives OVS and agent containers on every compute |
 | `enable_neutron_dvr` / `neutron_compute_dvr_mode` / `computes_need_external_bridge` | `no` / `dvr` / derived (`all.yml:719,997-998`; `globals.yml:381`) | DVR puts L3 and metadata agents on **every compute**, and an external bridge per compute |
@@ -854,7 +844,7 @@ grep), but they can still be overridden there.
 | H3 | Does one fact-less baremetal host abort bootstrap-servers on all hosts (`/etc/hosts` task)? | **Answered from code** (FACT): yes, for a host outside `bifrost` with no gathered or cached facts | Empty `ansible_facts`, `kolla_address` raises on that host's line, and every host renders every line ([§3](#3-etchosts-generation)) |
 | H4 | Does an unreachable non-limited host break `--limit` runs through delegated facts? | **Answered from code** (FACT): yes, unless its facts are cached | Its delegated item returns `unreachable`, which removes the limited host from the run ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |
 | H5 | What is the wall time of `--limit` fact gathering? | NOT AVAILABLE | Each limited host runs about N/L delegated `setup` calls one after another, L hosts in parallel ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |
-| H6 | What stop timeout does a Docker daemon restart apply to Kolla containers? | NOT AVAILABLE | `kolla_docker` sets no `StopTimeout`; `docker_graceful_timeout` reaches the systemd units and `kolla_docker` stops only ([§2.4](#24-blast-radius-of-a-restart)) |
+| H6 | What stop timeout does a Docker daemon restart apply to Kolla containers? | NOT AVAILABLE | `kolla_docker` sets no `StopTimeout`; `docker_graceful_timeout` reaches `kolla_docker` stops only ([§2.4](#24-blast-radius-of-a-restart)) |
 | H7 | Does a simultaneous Docker restart on all controllers need `mariadb_recovery`? | NOT AVAILABLE | All notified hosts restart Docker in the same handler flush; the image has no Galera recovery logic ([§2.4](#24-blast-radius-of-a-restart)) |
 | H8 | Do QEMU guests survive a nova_libvirt container restart? | NOT AVAILABLE | `pid_mode: host`, `cgroupns_mode: host` and a `/sys/fs/cgroup` bind mount ([§2.4](#24-blast-radius-of-a-restart)) |
 | H9 | Does `kolla-libvirt-guests.service` (optional) shut guests down on a Docker restart? | NOT AVAILABLE | `kolla-libvirt-guests-docker.service` has `Requires=docker.service`; `ExecStop` runs `libvirt-guests.sh shutdown` ([§2.4](#24-blast-radius-of-a-restart)) |
