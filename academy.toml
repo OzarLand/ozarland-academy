@@ -115,9 +115,10 @@ kolla_ansible = "14.x"
 
 [[module.release]]
 id = "zed"
-status = "planned"
+status = "available"
 openstack = "Zed"
 kolla_ansible = "15.x"
+tag = "zed-eol"
 
 [[module.release]]
 id = "2023.1"
