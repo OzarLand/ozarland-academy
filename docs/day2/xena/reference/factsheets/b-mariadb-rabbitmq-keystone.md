@@ -93,10 +93,10 @@ stable).
 | Key | container_name | group | enabled | Notable |
 |---|---|---|---|---|
 | `mariadb` | `mariadb` | `{{ mariadb_shard_group }}` (`mariadb_shard_0` by default) | `true` | Volumes: `/etc/kolla/mariadb`, named volume `mariadb:/var/lib/mysql`, hard-coded (there is no `mariadb_datadir_volume` variable in Xena), and `kolla_logs` (`defaults/main.yml:77-82`). No `environment` and **no container healthcheck** in Xena (`defaults/main.yml:3-35`). HAProxy `mariadb` (internal, enabled unless external LB): `mode tcp`, client/server timeouts 3600 s, `option httpchk` when clustercheck is enabled, otherwise no check option (`:10-23`). `custom_member_list` = `internal_haproxy_members`, built from the hosts of the default shard, where **only the first host is active and every other host is `backup`**: `{% if not loop.first %} backup{% endif %}`, `check port 4569` (3306 without clustercheck) `inter 2000 rise 2 fall 5` (`defaults/main.yml:58`; `group_vars/all.yml:387`). HAProxy `mariadb_external_lb` uses inventory hostnames as addresses (`defaults/main.yml:24-35,59`). There is no ProxySQL: `mariadb_loadbalancer` is the constant `"haproxy"` (`group_vars/all.yml:391`) |
-| `mariadb-clustercheck` | `mariadb_clustercheck` | `{{ mariadb_shard_group }}` | `enable_mariadb_clustercheck` (defaults to `enable_haproxy`, `defaults/main.yml:119`) | Environment `MYSQL_USERNAME` (monitor user `haproxy`, `group_vars/all.yml:385`), `MYSQL_PASSWORD` empty, `MYSQL_HOST`, `AVAILABLE_WHEN_DONOR=1` (`defaults/main.yml:43-47`). On EL9 (`kolla_base_distro_version` `stream9` or `9`) `socat` on `mariadb_clustercheck_port` 4569 runs `EXEC:clustercheck`; on every other distribution it runs `xinetd` with the `clustercheck` service file rendered by `config.yml` (`templates/mariadb-clustercheck.json.j2:2-14`, `tasks/config.yml:85-98`, `templates/xinetd-clustercheck.j2`) |
+| `mariadb-clustercheck` | `mariadb_clustercheck` | `{{ mariadb_shard_group }}` | `enable_mariadb_clustercheck` (defaults to `enable_haproxy`, `defaults/main.yml:119`) | Environment `MYSQL_USERNAME` (monitor user `haproxy`, `group_vars/all.yml:385`), `MYSQL_PASSWORD` empty, `MYSQL_HOST`, `AVAILABLE_WHEN_DONOR=1` (`defaults/main.yml:43-47`). On every distribution it runs `xinetd` with the `clustercheck` service file rendered by `config.yml`, which runs `clustercheck` as `mysql` per connection on `mariadb_clustercheck_port` 4569 (`templates/mariadb-clustercheck.json.j2:2-10`, `tasks/config.yml:85-98`, `templates/xinetd-clustercheck.j2:9-12`); Xena has no `socat` variant |
 
 Other defaults: `database_max_timeout: 120` (`:53`); `mariadb_service: "{{ mariadb_services['mariadb'] }}"` is used by
-the recovery and WSREP checks (`:95`); recovery temp file `/tmp/kolla_mariadb_recover_inventory_name_<shard>` (`:95`);
+the recovery and WSREP checks (`:95`); recovery temp file `/tmp/kolla_mariadb_recover_inventory_name_<shard>` (`:96`);
 `mariadb_backup_host: "{{ groups[mariadb_shard_group][0] }}"` (`:110`); backup user `backup` (haproxy mode), schema
 `PERCONA_SCHEMA` (`:111-112`); the backup image is `mariabackup_image_full`, the `mariadb-server` image at the
 `mariadb_tag` (`:106-108`). Ports: 3306, wsrep 4567, IST 4568, SST 4444, clustercheck 4569
@@ -162,9 +162,9 @@ the recovery and WSREP checks (`:95`); recovery temp file `/tmp/kolla_mariadb_re
    `restart_policy: no` -> wait for the port -> `SET GLOBAL wsrep_provider_options='pc.bootstrap=yes'` -> wait for
    `wsrep_evs_state` to report `OPERATIONAL` (10 x 6 s) (`:110-166`).
 6. **"Restart slave MariaDB container(s)"**: `start_container` loops over `with_dict: mariadb_services` on all other
-   hosts **at once**, then waits only for the **port**, not for WSREP Synced (`:168-197`).
+   hosts **at once**, then waits only for the **port**, not for WSREP Synced (`:168-196`).
 7. **"Restart master MariaDB container(s)"**: `recreate_or_restart_container` on the bootstrap host (drops the bootstrap
-   args and label), then waits for the port (`:199-228`). Finally `check.yml` (`:230`).
+   args and label), then waits for the port (`:198-226`). Finally `check.yml` (`:228`).
 8. Handlers notified earlier by config/check-containers do nothing for `restart mariadb`: they need the `_port_alive_*`
    groups, which recovery never creates (`handlers/main.yml:54-56,69-71`), so the flush in `deploy.yml:8-9` restarts nothing
    through them. Handler 7 (`restart mariadb-clustercheck`) still runs on the hosts it was notified on
@@ -180,10 +180,10 @@ the recovery and WSREP checks (`:95`); recovery temp file `/tmp/kolla_mariadb_re
 | `<svc>/config.json` (both services) | `templates/{mariadb,mariadb-clustercheck}.json.j2`. `mariadb.json.j2` recursively chowns `/var/log/kolla/mariadb` and `/var/lib/mysql` on every `COPY_ALWAYS` start, the bootstrap, upgrade and `--wsrep-recover` one-shots included (`templates/mariadb.json.j2:12-23`; [Kolla images §5.4](../../concepts/kolla-images.md#54-mariadb-what-the-image-does-not-do)) | `restart <svc>` (`restart mariadb` / `restart mariadb-clustercheck`) | `:42-53` |
 | `mariabackup/config.json` | `templates/mariabackup.json.j2` | none | `:55-65` |
 | `mariadb/galera.cnf` | `merge_configs`: `templates/galera.cnf.j2` + `/etc/kolla/config/galera.cnf` + `/etc/kolla/config/mariadb/<host>/galera.cnf` | `restart mariadb` | `:67-83` |
-| `mariadb-clustercheck/clustercheck` (xinetd service file) | `templates/xinetd-clustercheck.j2`, only on hosts whose `kolla_base_distro_version` is not `stream9` or `9` | `restart mariadb-clustercheck` | `:85-99` |
+| `mariadb-clustercheck/clustercheck` (xinetd service file) | `templates/xinetd-clustercheck.j2`, on every host with the clustercheck service | `restart mariadb-clustercheck` | `:85-98` |
 
 `wsrep-notify.sh` is no longer generated: the role has no such template in Xena (`roles/mariadb/templates/`). The
-xinetd clustercheck file of Ussuri still exists, for every host that is not EL9.
+xinetd clustercheck file of Ussuri still exists, on every clustercheck host.
 
 Notable `galera.cnf.j2` contents:
 - `wsrep_cluster_address=gcomm://` lists **all** hosts of the shard group when there are two or more, and is empty on a
@@ -294,15 +294,15 @@ hosts in the `group_by` group, which follows the order in which they reported th
    deploy/reconfigure fails** until `mariadb_recovery` is run.
 5. **Recovery takes the whole cluster down.** It stops all `mariadb` containers unconditionally
    (`recover_cluster.yml:18-23`), starts all non-bootstrap nodes at once (concurrent SST/IST load on the single
-   bootstrap node, `:168-197`), and restarts the bootstrap node after the others have only opened their port
-   (`:199-228`). NOT AVAILABLE: whether restarting the bootstrap/donor node aborts a joiner's SST from it that is still
+   bootstrap node, `:168-196`), and restarts the bootstrap node after the others have only opened their port
+   (`:198-226`). NOT AVAILABLE: whether restarting the bootstrap/donor node aborts a joiner's SST from it that is still
    running.
 6. **Recovery bug:** "Restart slave/master MariaDB container(s)" loop over `with_dict: mariadb_services` with no
    `item.value.enabled` or group check (`recover_cluster.yml:168-181,198-211`). With `enable_mariadb_clustercheck: no`,
    recovery still tries to start a `mariadb_clustercheck` container: `kolla_docker` pulls the image if it is not
    present, then creates and starts the container (`ansible/library/kolla_docker.py:913-931`). If the pull returns
    an error, `kolla_docker` fails the task on that host (`ansible/library/kolla_docker.py:701-715`). FACT. In deploy and reconfigure the clustercheck
-   container is handled only when enabled (`config.yml:42-53`, `check-containers.yml:13-18`).
+   container is handled only when enabled (`config.yml:42-53`, `check-containers.yml:11-14`).
 7. **Recovery assumptions.** It relies on `/var/lib/docker` volume paths on the host (`recover_cluster.yml:45,102`), a
    fixed `/tmp/mariadb_tmp.log` on each host (`:43-60`) and a fixed temp file per shard on the controller
    (`defaults/main.yml:96`), and it deletes every shard's temp file first (`recover_cluster.yml:7-15`), so concurrent
@@ -343,10 +343,8 @@ hosts in the `group_by` group, which follows the order in which they reported th
 - **What the absence of `kolla_serial` means:** `kolla_serial` is ignored. The role play handles every node in one
   batch; restarts come from the handlers, first host first, then the others one at a time (2.5).
 - `--tags rabbitmq` (or `--skip-tags rabbitmq`) affects **both** clusters and the loadbalancer fragment together.
-- `kolla-ansible rabbitmq-reset-state` runs `rabbitmqctl stop_app`, `force_reset`, `start_app` and
-  `await_online_nodes` on **every** rabbitmq host, with no `serial` (`rabbitmq-reset-state.yml:1-10`;
-  `tools/kolla-ansible:571-573`; `roles/rabbitmq/tasks/reset-state.yml:1-16`). There is no `rabbitmq-upgrade` command
-  in Xena.
+- Xena has neither a `rabbitmq-reset-state` nor a `rabbitmq-upgrade` command: `tools/kolla-ansible` has no such action
+  and `ansible/` has no `rabbitmq-reset-state.yml` and no `roles/rabbitmq/tasks/reset-state.yml`.
 
 ### 2.2 `rabbitmq_services` (`ansible/roles/rabbitmq/defaults/main.yml:2-39`)
 
@@ -359,8 +357,9 @@ stable).
 
 Other defaults: `rabbitmq_pid_file: /var/lib/rabbitmq/mnesia/rabbitmq.pid` (`:85`),
 `rabbitmq_server_additional_erl_args: "+S 2:2 +sbwt none ..."` (`:86`),
-`rabbitmq_cluster_partition_handling: "pause_minority"` (`:90`), HA policy settings, all empty by default (`:93-105`). `rabbitmq_hostname`,
-unused in Ussuri, no longer exists (no match in `ansible/`).
+`rabbitmq_cluster_partition_handling: "pause_minority"` (`:90`), **`rabbitmq_remove_ha_all_policy: false`** (`:92`), and the HA policy tuning settings, all empty by default
+(`:97-105`). `rabbitmq_hostname` is still defined (`:84`) and, as in Ussuri, used nowhere else (no other match in
+`ansible/`).
 
 **Erlang cookie:** comes from `passwords.yml` keys `rabbitmq_cluster_cookie` / `outward_rabbitmq_cluster_cookie`
 (`etc/kolla/passwords.yml:214,216`). It is passed to the broker container as the env `RABBITMQ_CLUSTER_COOKIE`
@@ -385,10 +384,10 @@ fresh volume get the new cookie and cannot talk to the existing nodes.
 
 | Action | Flow | Evidence |
 |---|---|---|
-| **deploy** | `remove-ha-all-policy.yml` (only when `om_enable_rabbitmq_high_availability` is false, the default) -> `config.yml` -> `check-containers.yml` -> `bootstrap.yml` -> **`meta: flush_handlers`** (the restarts, 2.5). There is no version check and no feature-flag step in Xena | `roles/rabbitmq/tasks/deploy.yml:2-14`, `remove-ha-all-policy.yml:1-29`; `group_vars/all.yml:226` |
+| **deploy** | `remove-ha-all-policy.yml` (only when `om_enable_rabbitmq_high_availability` is false, the default, **and** `rabbitmq_remove_ha_all_policy` is true, default false: skipped by default) -> `config.yml` -> `check-containers.yml` -> `bootstrap.yml` -> **`meta: flush_handlers`** (the restarts, 2.5). There is no version check and no feature-flag step in Xena | `roles/rabbitmq/tasks/deploy.yml:2-14`, `remove-ha-all-policy.yml:1-29`; `group_vars/all.yml:226`; `defaults/main.yml:92` |
 | **reconfigure** | = deploy | `tasks/reconfigure.yml:2` |
 | **bootstrap.yml** | `create_volume {{ project_name }}`. **Only when the volume was just created** on that host: run `{{ project_name }}_bootstrap` with `bootstrap_environment`, `detach: False` | `roles/rabbitmq/tasks/bootstrap.yml:1-26` |
-| **upgrade** | **Full-stop upgrade** (the file's own comment): `compare_image` of the running broker against `rabbitmq_image_full` -> `remove-ha-all-policy.yml` (as above) -> `config.yml` -> `check-containers.yml` -> when the image differs, stop every broker but the first, then the first -> `meta: flush_handlers` (first host started first, then the others one at a time). There is no bootstrap step | `roles/rabbitmq/tasks/upgrade.yml:1-49` (stops `:28-46`) |
+| **upgrade** | **Full-stop upgrade** (the file's own comment): `compare_image` of the running broker against `rabbitmq_image_full` -> `remove-ha-all-policy.yml` (same two conditions, `upgrade.yml:19-22`) -> `config.yml` -> `check-containers.yml` -> when the image differs, stop every broker but the first, then the first -> `meta: flush_handlers` (first host started first, then the others one at a time). There is no bootstrap step | `roles/rabbitmq/tasks/upgrade.yml:1-49` (stops `:28-46`) |
 | **deploy-containers** | `check-containers.yml` only. Handlers at the end of the role play | `tasks/deploy-containers.yml` |
 | **pull** | `service-images-pull` | `tasks/pull.yml` |
 | **stop** | `service-stop`: all nodes **at once** | `tasks/stop.yml` |
@@ -410,7 +409,7 @@ All of them notify **`Restart rabbitmq container`**.
 | `rabbitmq.conf` | `listeners.tcp.1 = api_ip:role_rabbitmq_port` (`listeners.ssl.1` with TLS); **`cluster_partition_handling = pause_minority`**; management listener; `management.load_definitions = /etc/rabbitmq/definitions.json`; `cluster_formation.peer_discovery_backend = rabbit_peer_discovery_classic_config` with every host in `groups[role_rabbitmq_groups]` | `config.yml:46-62`; `templates/rabbitmq.conf.j2:3-18` |
 | `erl_inetrc` | `{inet6,true}` for IPv6 | `config.yml:64-80` |
 | `advanced.config` | `inet_dist_use_interface` and `inet_dist_listen_min/max = role_rabbitmq_cluster_port` | `config.yml:82-98`; `templates/advanced.config.j2` |
-| `definitions.json` | vhost `/` (plus the murano agent vhost for outward); user `role_rabbitmq_user` (administrator) plus an optional monitoring user (plus the murano agent user for outward). **Policies: none by default.** Only with `om_enable_rabbitmq_high_availability` (default `false`) is there an `ha-all` policy, on queues other than `amq.*`, `*_fanout_*` and `reply_*`. Its tuning variables are empty by default in Xena, so the policy is `ha-mode: all` (every node) with no promote-on-shutdown, message TTL or queue expiry; 2023.1 sets `exactly` N // 2 + 1, `always`, 10 min and 1 h | `config.yml:100-116`; `templates/definitions.json.j2:1-34` (policies `:19-33`); `defaults/main.yml:93-105`; `group_vars/all.yml:226` |
+| `definitions.json` | vhost `/` (plus the murano agent vhost for outward); user `role_rabbitmq_user` (administrator) plus an optional monitoring user (plus the murano agent user for outward). **Policies: an `ha-all` policy by default.** With neither option set, the template's last branch writes `ha-all` with `ha-mode: all` on every queue (pattern `.*`) of vhost `/` (and of the murano vhost for outward) (`:27-32`): classic mirroring of all queues on all nodes, as in Ussuri. Only `rabbitmq_remove_ha_all_policy: true` gives no policies (`:25-26`). With `om_enable_rabbitmq_high_availability` (default `false`) the policy skips `amq.*`, `*_fanout_*` and `reply_*` queues and takes the tuning variables, empty by default, so it is again `ha-mode: all` with no promote-on-shutdown, message TTL or queue expiry (`:19-24`) | `config.yml:100-116`; `templates/definitions.json.j2:1-34`; `defaults/main.yml:92-105`; `group_vars/all.yml:226` |
 | `enabled_plugins` | `rabbitmq_management`, plus `rabbitmq_prometheus` when Prometheus is enabled | `config.yml:118-134`; `defaults/main.yml:109-117` |
 
 **Oddity:** the override paths are hard-coded to `/etc/kolla/config/rabbitmq/...` and do **not** include
@@ -446,8 +445,8 @@ next included file still runs (`lib/ansible/plugins/strategy/__init__.py:1025-10
 - The cluster/user bootstrap is declarative. Users, vhosts and policies come only from `definitions.json`, which is
   loaded at node boot (`rabbitmq.conf.j2:13`). There is no `rabbitmq_user` task in the role, so a **changed
   `rabbitmq_password` takes effect only through a restart** (rolling, via the handlers). The role's `rabbitmqctl`
-  calls are limited to the `ha-all` removal, the wait and `reset-state` (`remove-ha-all-policy.yml:13,20`,
-  `restart_services.yml:22`, `reset-state.yml`).
+  calls are limited to the optional `ha-all` removal and the wait (`remove-ha-all-policy.yml:13,20`,
+  `restart_services.yml:22`).
 - The `{{ project_name }}_bootstrap` container runs only on hosts whose volume is newly created (`bootstrap.yml:26`). It
   does not re-run on reconfigure.
 - Per-service users and vhosts are created only by the `service-rabbitmq` role
@@ -472,11 +471,11 @@ next included file still runs (`lib/ansible/plugins/strategy/__init__.py:1025-10
 1. **Reconfigure with a config change** restarts the brokers one at a time, first host first (2.5). At most one node
    is down at a time, so a 3-node cluster keeps 2/3 and stays above the `pause_minority` threshold. There is no drain:
    the restart only runs `rabbitmqctl wait` (no timeout) and has no mirror-sync check (`restart_services.yml:1-22`).
-   Mirroring is off by default (`om_enable_rabbitmq_high_availability: false`, `group_vars/all.yml:226`; empty
-   `policies`, `definitions.json.j2:25-27`), and deploy removes an existing `ha-all` policy
-   (`remove-ha-all-policy.yml:18-22`). NOT AVAILABLE: what happens to the queues of a restarted node without mirroring,
-   and, with mirroring enabled, whether the next node may be stopped while mirrors on the freshly restarted node are
-   still unsynchronised.
+   Mirroring of every queue is on by default: the default `definitions.json` carries `ha-all` with `ha-mode: all`
+   (`definitions.json.j2:27-32`), and deploy removes it only when `rabbitmq_remove_ha_all_policy` is set
+   (`deploy.yml:2-5`, `defaults/main.yml:92`). NOT AVAILABLE: whether the next node may be stopped while mirrors on the
+   freshly restarted node are still unsynchronised, and, with `rabbitmq_remove_ha_all_policy: true`, what happens to the
+   queues of a restarted node.
 2. **Upgrade = full outage of the message bus** holds in Xena. When the image differs, `upgrade.yml` stops every
    broker but the first, then the first, before the handlers start them again (`roles/rabbitmq/tasks/upgrade.yml:28-49`).
    The bus is down from the first stop until the first host is back, and the other brokers then rejoin one at a time.
@@ -500,7 +499,7 @@ next included file still runs (`lib/ansible/plugins/strategy/__init__.py:1025-10
    finds nothing). The `vars` lookup raises an undefined-variable error for a name it cannot find when no default is
    given, so "Pull images" fails on the outward-rabbitmq hosts (ansible-core 2.11.12
    `lib/ansible/plugins/lookup/vars.py:94-104`).
-7. `check.yml` is empty. `rabbitmq_hostname` no longer exists in Xena.
+7. `check.yml` is empty. `rabbitmq_hostname` is defined but unused (`defaults/main.yml:84`).
 8. The precheck runs `getent` for every rabbit host on every rabbit host, so it does N² lookups
    (`precheck.yml:61-68,151-160`).
 
@@ -547,15 +546,16 @@ Relevant globals (`ansible/group_vars/all.yml`):
 
 | Variable | Value | Line |
 |---|---|---|
-| `fernet_token_expiry` | 86400 | `:920` |
-| `fernet_token_allow_expired_window` | 172800 | `:922` |
-| `fernet_key_rotation_interval` | expiry + window = 259200 s (3 days) | `:927` |
-| `keystone_admin_port` | 35357 (`keystone_admin_listen_port` follows it) | `:371-372` |
-| `keystone_admin_url` | `admin_protocol://<keystone_internal_fqdn>:35357`, i.e. the internal VIP on the admin port (`admin_protocol` follows internal TLS, `:566`) | `:904` |
-| `openstack_auth` | **`auth_url: keystone_admin_url`** (port 35357), admin user and password, `user_domain_name`, **`system_scope: all`** (no project) | `:933-938` |
-| `multiple_regions_names` | `[openstack_region_name]` | `:588-589` |
-| `keystone_default_user_role` | `member` | `:929` |
-| `keystone_token_provider` | `fernet` | `:918` |
+| `fernet_token_expiry` | 86400 | `:886` |
+| `fernet_token_allow_expired_window` | 172800 | `:888` |
+| `fernet_key_rotation_interval` | expiry + window = 259200 s (3 days) | `:893` |
+| `keystone_admin_port` | 35357 (`keystone_admin_listen_port` follows it) | `:368-369` |
+| `keystone_admin_url` | `admin_protocol://<keystone_internal_fqdn>:35357`, i.e. the internal VIP on the admin port (`admin_protocol` follows internal TLS, `:540`) | `:870` |
+| `openstack_auth` | **`auth_url: keystone_admin_url`** (port 35357), admin user and password, `user_domain_name`, **`system_scope: all`** (no project) | `:899-904` |
+| `multiple_regions_names` | `[openstack_region_name]` | `:562-563` |
+| `keystone_default_user_role` | **`_member_`** | `:895` |
+| `keystone_token_provider` | `fernet` | `:884` |
+| `openstack_interface` | **`admin`**: Kolla-Ansible's own Keystone API calls (`service-ks-register`, `os_keystone_role`, …) use the admin endpoint on 35357 | `:576` |
 
 ### 3.3 Task flow per `kolla_action`
 
@@ -563,7 +563,7 @@ Relevant globals (`ansible/group_vars/all.yml`):
 |---|---|---|
 | **deploy** | `config.yml` -> `check-containers.yml` -> `clone.yml` (dev mode only) -> `bootstrap.yml` -> `flush_handlers` -> `distribute_fernet.yml` (fernet only) -> `register.yml` -> `check.yml` (sanity check, off by default) -> `register_identity_providers.yml` (federation only) | `roles/keystone/tasks/deploy.yml:1-25` |
 | **reconfigure** | = deploy, so **bootstrap, distribution and registration all re-run** | `roles/keystone/tasks/reconfigure.yml:2` |
-| **upgrade** | `config.yml` -> `check-containers.yml` -> set `log_bin_trust_function_creators=1` (`run_once`, on `groups['keystone'][0]`) -> notify `Init keystone database upgrade` on `[0]` -> notify `Finish keystone database upgrade` on `[-1]` -> `flush_handlers` -> set `log_bin_trust_function_creators=0` (`run_once`, every batch) -> `service-ks-register` with roles only (`service_ks_register_roles`), so no service or endpoint is registered on upgrade (`service_ks_register_services` defaults to `[]`). **No** bootstrap or key distribution | `roles/keystone/tasks/upgrade.yml:1-49` (`:50-55`); `roles/service-ks-register/defaults/main.yml:17` |
+| **upgrade** | `config.yml` -> `check-containers.yml` -> set `log_bin_trust_function_creators=1` (`run_once`, on `groups['keystone'][0]`) -> notify `Init keystone database upgrade` on `[0]` -> notify `Finish keystone database upgrade` on `[-1]` -> `flush_handlers` -> set `log_bin_trust_function_creators=0` (`run_once`, every batch). No `service-ks-register` step: no service, endpoint or role is registered on upgrade. **No** bootstrap or key distribution | `roles/keystone/tasks/upgrade.yml:1-48` |
 | **deploy-containers** | `check-containers.yml` | `tasks/deploy-containers.yml` |
 | **pull / stop** | `service-images-pull` / `service-stop` (all 3 containers, all hosts at once) | `tasks/pull.yml`, `tasks/stop.yml` |
 | **precheck** | group check; free ports 35357, 5000 and 8023; **assert `fernet_token_expiry` is an int between 0 and 604800**, only with the fernet provider | `roles/keystone/tasks/precheck.yml:1-72` |
@@ -596,9 +596,10 @@ Relevant globals (`ansible/group_vars/all.yml`):
 `register.yml` (every deploy/reconfigure):
 - `docker exec keystone kolla_keystone_bootstrap <admin user> <admin pw> <keystone_admin_project> admin <admin_url> <internal_url> <public_url> <region>`, once per region (`run_once`) (`roles/keystone/tasks/register.yml:2-12`).
 - `service-ks-register` for the identity service and its three endpoints (**admin** on 35357, internal and public on
-  5000) and the `service` role (`:14-19`; `defaults/main.yml:183-191`). The admin endpoint is registered on every
-  deploy and reconfigure.
-- `os_keystone_role` `keystone_default_user_role` (`member`) (`:22-32`).
+  5000) (`:14-19`; `defaults/main.yml:183-190`). No `service` role is created. The admin endpoint is registered on
+  every deploy and reconfigure.
+- `os_keystone_role` `keystone_default_user_role` (`_member_`), through `endpoint_type: openstack_interface`, the admin
+  endpoint (`:21-31`).
 
 ### 3.4 Config files (`ansible/roles/keystone/tasks/config.yml`)
 
@@ -607,7 +608,7 @@ Relevant globals (`ansible/group_vars/all.yml`):
 | `<svc>/config.json` | `keystone.json.j2` / `keystone-ssh.json.j2` / `keystone-fernet.json.j2` | `Restart <svc> container` | `:45-56` |
 | `keystone/keystone.conf`, `keystone-fernet/keystone.conf` | `merge_configs`: `templates/keystone.conf.j2` + `/etc/kolla/config/global.conf` + `/etc/kolla/config/keystone.conf` + `/etc/kolla/config/keystone/<svc>.conf` + `/etc/kolla/config/keystone/<host>/keystone.conf` | `Restart keystone container` / `Restart keystone-fernet container` | `:58-77` |
 | `keystone/keystone-startup.sh` | template. Waits up to 36 x 5 s (**3 min**) for fernet key `0`, then `exec httpd/apache2` | `Restart keystone container` | `:79-91`; `templates/keystone-startup.sh.j2:9-24` |
-| `keystone/domains/*` | Created only if `/etc/kolla/config/keystone/domains` exists on the controller. Every file in it is **templated** (Jinja) into `/etc/kolla/keystone/domains/`. `keystone.conf` gains `[identity] domain_specific_drivers_enabled = true, domain_config_dir = /etc/keystone/domains` | `Restart keystone container`. A file added once `keystone.conf` already has the domain settings is not yet in the container and the `domains` entry is optional, so `kolla_set_configs --check` exits 2 and "Check keystone containers" fails on every keystone host before the handler runs (`templates/keystone.json.j2:25-31`, `tasks/deploy.yml:2-4`, `ansible/library/kolla_docker.py:627-662`; [Kolla images §3.3](../../concepts/kolla-images.md#33-exit-codes)) | `:275-280,334-371`; `keystone.conf.j2:24-28` |
+| `keystone/domains/*` | Created only if `/etc/kolla/config/keystone/domains` exists on the controller. Every file in it is **templated** (Jinja) into `/etc/kolla/keystone/domains/`. `keystone.conf` gains `[identity] domain_specific_drivers_enabled = true, domain_config_dir = /etc/keystone/domains` | `Restart keystone container`. A file added once `keystone.conf` already has the domain settings is not yet in the container and the `domains` entry is optional, so `kolla_set_configs --check` exits 2 and "Check keystone containers" fails on every keystone host before the handler runs (`templates/keystone.json.j2:25-31`, `tasks/deploy.yml:2-4`, `ansible/library/kolla_docker.py:627-662`; [Kolla images §3.3](../../concepts/kolla-images.md#33-exit-codes)) | `:34-39,93-130`; `keystone.conf.j2:24-28` |
 | `<keystone, keystone-fernet>/<policy file>` | First found in `/etc/kolla/config/keystone/` (`supported_policy_format_list`) | `Restart <svc> container` | `:15-32,132-145` |
 | `keystone/wsgi-keystone.conf` | `with_first_found`: `/etc/kolla/config/keystone/<host>/wsgi-keystone.conf` -> `/etc/kolla/config/keystone/wsgi-keystone.conf` -> template. `processes = openstack_service_workers` = min(vCPU, 5), for both the public and the admin virtual host (there is no `keystone_api_workers` in Xena; `group_vars/all.yml:565`) | `Restart keystone container` | `:151-167`; `templates/wsgi-keystone.conf.j2:43,112` |
 | `keystone/keystone-paste.ini` | Only if `/etc/kolla/config/keystone/keystone-paste.ini` exists | `Restart keystone container` | `:169-193` |
@@ -656,9 +657,9 @@ Relevant globals (`ansible/group_vars/all.yml`):
   the container healthcheck uses (`:6-15`).
 - **Schedule:** the generator gives each host a weekly crontab (min hour * * dow) in round-robin with offset
   `interval * index` (`files/fernet_rotate_cron_generator.py:39-94`; `templates/crontab.j2:7-9`). It deliberately
-  under-rotates across the week boundary (`:53-54,67`). Working through `generate()` by hand for these inputs, which all
+  under-rotates across the week boundary (`fernet_rotate_cron_generator.py:53-54,67`). Working through `generate()` by hand for these inputs, which all
   take the day branch (offset `interval * index`, step `interval * hosts`, a job only while `time + interval <= 10080`;
-  `:55-56,65-73`), gives:
+  `fernet_rotate_cron_generator.py:55-56,65-73`), gives:
 
   | Interval | Hosts | Result |
   |---|---|---|
@@ -688,7 +689,7 @@ Re-runs every time:
   whether it re-asserts the admin user, project, role and endpoints and **resets the admin password to
   `keystone_admin_password`** if it differs. The wrapper has no pattern for a password reset (`:43-56`).
 - `service-ks-register` (identity service and its admin, internal and public endpoints)
-- the `member` role
+- the `_member_` role
 
 All of these are `run_once` per batch, except the cron generator, which runs on the controller once per host.
 
@@ -710,7 +711,7 @@ All of these are `run_once` per batch, except the cron generator, which runs on 
 ### 3.9 Operationally notable behaviour, risks and oddities
 
 1. **Reconfigure with a config change** (default serial 0) restarts `keystone_ssh`, then `keystone_fernet`, then
-   `keystone`, each **on all keystone hosts simultaneously** (handlers `:29-75`). The result is a brief **Keystone-wide
+   `keystone`, each **on all keystone hosts simultaneously** (`handlers/main.yml:29-75`). The result is a brief **Keystone-wide
    API outage**. Nothing waits for the API to return before `register.yml` runs (which uses `run_once` plus
    `until`/retries inside `service-ks-register`, `roles/service-ks-register/tasks/main.yml:20-22`). The containers have
    a healthcheck (`defaults/main.yml:99-110`), but the handlers do not wait for it. NOT AVAILABLE: whether other
@@ -761,7 +762,8 @@ All of these are `run_once` per batch, except the cron generator, which runs on 
    (contract). With serial, `log_bin_trust_function_creators` is reset to 0 at the end of **every** batch
    (`upgrade.yml:35-48`), while `Enable` runs only in the batch whose first host is `groups['keystone'][0]` (`:6-21`).
    The contract step in the last batch therefore runs with it disabled. Oddity; the impact is NOT AVAILABLE. The upgrade
-   registers only roles, not services or endpoints (`:50-55`); the admin endpoint on port 35357 is kept as it is.
+   registers nothing (no `service-ks-register` step in `upgrade.yml:1-48`); the admin endpoint on port 35357 is kept as
+   it is.
 10. **Reconfigure re-asserts identity state.** It re-applies the admin credentials and endpoints, and the DB user
     password, from `passwords.yml` and globals. NOT AVAILABLE (os_user and `keystone-manage bootstrap` semantics):
     whether out-of-band changes are silently reverted.
@@ -771,10 +773,10 @@ All of these are `run_once` per batch, except the cron generator, which runs on 
 | Measure | Count | Pattern |
 |---|---|---|
 | Roles with `www_authenticate_uri` (keystonemiddleware `[keystone_authtoken]`) | **29** | `www_authenticate_uri = {{ keystone_internal_url }}` (26 lines) or `{{ keystone_internal_url }}/v3` (5); 30 roles have a `[keystone_authtoken]` section (sahara without `www_authenticate_uri`) |
-| Roles with `auth_url` | **37** | **`auth_url = {{ keystone_admin_url }}` (63 lines, plus 3 with `/v3`)**, `{{ keystone_internal_url }}` (3, plus 6 with `/v3`), `{{ openstack_auth.auth_url }}/v3` (1). Most services therefore authenticate against the admin port 35357 |
+| Roles with `auth_url` | **37** | **`auth_url = {{ keystone_admin_url }}` (63 lines, plus 3 with `/v3`)**, `{{ keystone_internal_url }}` (2, plus 6 with `/v3`), `{{ openstack_auth.auth_url }}/v3` (1). Most services therefore authenticate against the admin port 35357 |
 | Roles with `memcache_servers` / `memcached_servers` | **32** | (36 `memcached_servers =` lines + 7 `memcache_servers =`) |
 | Roles with `memcache_secret_key` | **30** | Token cache in memcached with `memcache_security_strategy = ENCRYPT` (for example `roles/nova/templates/nova.conf.j2:111-126`) |
-| Roles that call `service-ks-register` | **37** (keystone included) | During their deploy/reconfigure they create services, endpoints, users, roles and grants through `openstack_auth`, i.e. **`keystone_admin_url` on the internal VIP:35357** with `openstack_interface: internal`, `run_once`, 5 retries x 10 s (`roles/service-ks-register/tasks/main.yml:1-126`, `defaults/main.yml:1-40`; `group_vars/all.yml:576,899-904`) |
+| Roles that call `service-ks-register` | **36** (keystone included) | During their deploy/reconfigure they create services, endpoints, users, roles and grants through `openstack_auth`, i.e. **`keystone_admin_url` on the internal VIP:35357** with `openstack_interface: admin`, `run_once`, 5 retries x 10 s (`roles/service-ks-register/tasks/main.yml:1-126`, `defaults/main.yml:1-40`; `group_vars/all.yml:576,899-904`) |
 
 Implications:
 - FACT: the `[keystone_authtoken]` sections of 30 roles point keystonemiddleware at Keystone, and 30 roles keep its
@@ -783,7 +785,7 @@ Implications:
   Xena templates. NOT AVAILABLE: whether those API services fail to authenticate requests while Keystone or memcached
   is unavailable.
 - Keystone, via the admin endpoint on the internal VIP, is a **hard deploy-time dependency** for the `deploy`/`reconfigure`
-  of 37 roles. The HAProxy `keystone_admin` frontend (35357) is therefore as critical as the 5000 one.
+  of 36 roles. The HAProxy `keystone_admin` frontend (35357) is therefore as critical as the 5000 one.
 - Every service's `memcached_servers` and `transport_url` embed the full memcached and rabbitmq host lists, so changes
   to those groups fan out as restarts across the whole control plane.
 

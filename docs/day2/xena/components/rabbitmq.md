@@ -101,9 +101,17 @@ dependencies and the evidence, what to check around a run and what stays open; t
   [NOT AVAILABLE]); scaling the rabbitmq group changes `transport_url` (the templates of 30 roles
   reference `rpc_transport_url`, grep of `roles/*/templates`; `group_vars/all.yml:209,219`); password change; the
   `kolla-ansible pull` bug with outward rabbitmq enabled (still present, see above); `check.yml` is empty
-  (`roles/rabbitmq/tasks/check.yml`), while `rabbitmq_hostname` no longer exists in Xena (no match in `ansible/`);
+  (`roles/rabbitmq/tasks/check.yml`), and `rabbitmq_hostname` is still defined but unused
+  (`roles/rabbitmq/defaults/main.yml:84`);
   the precheck still runs `getent` for every rabbit host on every rabbit host, N² lookups
   (`roles/rabbitmq/tasks/precheck.yml:64-68,154-158`).
+- [fact sheet B §2.4](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#24-config-files-ansiblerolesrabbitmqtasksconfigyml):
+  classic mirroring of every queue on every node is the Xena default. Unless `rabbitmq_remove_ha_all_policy` (default
+  `false`) or `om_enable_rabbitmq_high_availability` (default `false`) is set, `definitions.json` carries an `ha-all`
+  policy with `ha-mode: all` and pattern `.*` (`roles/rabbitmq/templates/definitions.json.j2:27-32`,
+  `roles/rabbitmq/defaults/main.yml:92`, `group_vars/all.yml:226`) [CODE]. Setting `rabbitmq_remove_ha_all_policy`
+  makes deploy run `rabbitmqctl clear_policy ha-all` (`roles/rabbitmq/tasks/remove-ha-all-policy.yml:18-22`). What a
+  rolling restart does to mirrors that are not yet synchronised is [NOT AVAILABLE].
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 9 and 10: the RabbitMQ cookie is fixed at
   bootstrap [CODE; consequences NOT AVAILABLE]; `kolla_toolbox` gets the new cookie only when the `common` play runs
   (an untagged run or `-t common`; `roles/common/tasks/config.yml:253-263`, a `copy` of `rabbitmq_cluster_cookie`, `site.yml:91-102`); recursive

@@ -9,9 +9,9 @@ tags: [keystone, reconfigure, serial, one-shot, risk, dependencies, bugs, unknow
 This page is the starting point for Keystone, the `keystone` role: the containers `keystone`, `keystone_ssh` and
 `keystone_fernet` (the last two only with `keystone_token_provider: fernet`, the default: `group_vars/all.yml:884`,
 `roles/keystone/defaults/main.yml:38,51`), on the control nodes of the example inventory (`inventory/multinode:120-121`),
-selected by the tag `keystone` (`site.yml:537-546`). Keystone is a hard deploy-time dependency of the 37 roles whose tasks use
+selected by the tag `keystone` (`site.yml:537-546`). Keystone is a hard deploy-time dependency of the 36 roles whose tasks use
 `service-ks-register` (keystone itself included; grep of `roles/*/tasks`): registration runs `run_once`
-(`roles/service-ks-register/tasks/main.yml:126`) with `openstack_interface` (`internal`) and authenticates with
+(`roles/service-ks-register/tasks/main.yml:126`) with `openstack_interface` (`admin`: the admin endpoint) and authenticates with
 `openstack_auth`, whose `auth_url` is `keystone_admin_url`, the admin port 35357 on the internal FQDN, with
 `system_scope: all` (`roles/service-ks-register/defaults/main.yml:5`, `group_vars/all.yml:368,576,870,899-904`) [CODE].
 Xena still runs the separate admin listener: keystone's httpd listens on the public and the admin port

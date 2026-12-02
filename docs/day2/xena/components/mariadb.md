@@ -8,8 +8,8 @@ tags: [mariadb, mariadb-backup, mariadb-recovery, serial, inventory, risk, depen
 
 This page is the starting point for MariaDB/Galera, the `mariadb` role: the containers `mariadb` and
 `mariadb_clustercheck` (the latter only with `enable_mariadb_clustercheck`, default `{{ enable_haproxy }}`,
-`roles/mariadb/defaults/main.yml:39,119`; in Xena `mariadb` has no container healthcheck, and on hosts whose distribution
-version is not EL9 the clustercheck gets an xinetd file, `roles/mariadb/tasks/config.yml:85-98`), on the control nodes of the example inventory (`inventory/multinode:95-96`),
+`roles/mariadb/defaults/main.yml:39,119`; in Xena `mariadb` has no container healthcheck, and the clustercheck runs under xinetd
+on every distribution, `roles/mariadb/tasks/config.yml:85-98`), on the control nodes of the example inventory (`inventory/multinode:95-96`),
 selected by the tag `mariadb`. One play of `site.yml` applies the role, with the role tag `mariadb` and no `serial`
 (`site.yml:409-417`). The restarts happen at the role's flush: the handlers include `restart_services.yml` in waves,
 the running members by their index modulo 4, then the new members the same way, and the bootstrap host on its own
