@@ -165,6 +165,13 @@ openstack = "2026.1 Gazpacho"
 kolla_ansible = "22.x"
 tag = "22.2.0"
 
+[[module.release]]
+id = "2026.2"
+status = "available"
+openstack = "2026.2 Hibiscus"
+kolla_ansible = "23.x"
+tag = "23.0.0"
+
 [[module]]
 id = "runbooks"
 step = "Intervene"
