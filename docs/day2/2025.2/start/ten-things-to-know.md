@@ -86,7 +86,7 @@ for the community to confirm.
    fleet-wide restarts ([F6](../reference/findings.md#f6), [Why a small change creates a large
    workload](../risk/small-change-large-workload.md)). On a cloud deployed by 2024.1, code changes restart containers
    whose operator config did not change ([Predict and inspect a run
-   §2](../operations/predict-a-run.md#2-the-first-20251-run-on-a-cloud-deployed-by-20241)) [CODE]:
+   §2](../operations/predict-a-run.md#2-the-first-20252-run-on-a-cloud-deployed-by-20251)) [CODE]:
    - **the systemd unit text** ([F16](../reference/findings.md#f16)): the 2025.2 template adds `PartOf=kolla.target`
      (`module_utils/kolla_systemd_worker.py:27`) and the whole unit file is compared (`:155-168`), so the first 2025.1
      check of a container whose unit 2024.1 wrote reports drift;
@@ -99,7 +99,7 @@ for the community to confirm.
    `openstack_release` defaults to `2025.2` (`group_vars/all/common.yml:308`), so a `deploy` or `reconfigure` recreates it on
    the 2025.2 image without the role's upgrade tasks. Upgrade first, migrate the queues and list the affected
    containers ([Pre-execution checklist
-   §2](../operations/pre-execution-checklist.md#2-first-20251-run-on-a-cloud-deployed-by-20241)).
+   §2](../operations/pre-execution-checklist.md#2-first-20252-run-on-a-cloud-deployed-by-20251)).
 8. **`deploy` never pulls an image that is already present.** Rebuilt images under the same tag need `pull`
    (`module_utils/kolla_docker_worker.py:376-378`; Podman `module_utils/kolla_podman_worker.py:793-795`). A tag
    change applied with `deploy` recreates the entire fleet at once ([Update container

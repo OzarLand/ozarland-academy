@@ -380,7 +380,7 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 
 **Still applies to 2025.2** [CODE]. On a cloud deployed by 2024.1, the new `openstack_release` default makes every
 `deploy` of a role that the upgrade has not reached yet such a tag change
-([Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20251-run-on-a-cloud-deployed-by-20241)).
+([Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20252-run-on-a-cloud-deployed-by-20251)).
 
 | | |
 |---|---|
@@ -658,8 +658,8 @@ again, and Docker hosts outside the Red Hat family get default `nofile` ulimits.
 | **API impact** | the restarted services; [NOT AVAILABLE] for how long |
 | **Likelihood** | Certain (such containers) |
 | **Severity** | High |
-| **Precautions** | Before the run, list the units without `PartOf=kolla.target` and, on Docker, the containers whose ulimits are empty ([Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20251-run-on-a-cloud-deployed-by-20241)); upgrade every role before any `deploy`/`reconfigure`; treat the first run of a role the upgrade did not reach as a restart of that role: per role (`-t`), in `--limit` batches or with `deploy -e kolla_serial=N` ([R32](#r32)), OVS hosts one at a time. Treat a change of the `docker_*` timeouts or restart policy the same way |
-| **Evidence** | `module_utils/kolla_systemd_worker.py:20-40` (template, `PartOf` at `:27`), `:155-168` (`check_unit_change`: whole text), `:173-186` (`create_unit_file`: write, reload, enable); `roles/common/tasks/config.yml:54-58` (`kolla.target`); `module_utils/kolla_container_worker.py:58-65` (`compare_container`), `:274-303`, `:326-336` (ulimits compared); `group_vars/all/common.yml:101-124`; `module_utils/kolla_podman_worker.py:219-228`, `:484-500`; `module_utils/kolla_docker_worker.py:350`, `:395`, `:462`; `roles/service-check-containers/tasks/main.yml:4-41`; [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container); [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20251-run-on-a-cloud-deployed-by-20241) |
+| **Precautions** | Before the run, list the units without `PartOf=kolla.target` and, on Docker, the containers whose ulimits are empty ([Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20252-run-on-a-cloud-deployed-by-20251)); upgrade every role before any `deploy`/`reconfigure`; treat the first run of a role the upgrade did not reach as a restart of that role: per role (`-t`), in `--limit` batches or with `deploy -e kolla_serial=N` ([R32](#r32)), OVS hosts one at a time. Treat a change of the `docker_*` timeouts or restart policy the same way |
+| **Evidence** | `module_utils/kolla_systemd_worker.py:20-40` (template, `PartOf` at `:27`), `:155-168` (`check_unit_change`: whole text), `:173-186` (`create_unit_file`: write, reload, enable); `roles/common/tasks/config.yml:54-58` (`kolla.target`); `module_utils/kolla_container_worker.py:58-65` (`compare_container`), `:274-303`, `:326-336` (ulimits compared); `group_vars/all/common.yml:101-124`; `module_utils/kolla_podman_worker.py:219-228`, `:484-500`; `module_utils/kolla_docker_worker.py:350`, `:395`, `:462`; `roles/service-check-containers/tasks/main.yml:4-41`; [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container); [Pre-execution checklist §2](../operations/pre-execution-checklist.md#2-first-20252-run-on-a-cloud-deployed-by-20251) |
 
 <a id="r27"></a>
 
@@ -852,4 +852,4 @@ quadrantChart
 - [Tag index](tag-index.md) — from a tag to its component page, which lists the risks of the tag
 - [What a tag really executes](tags.md) — the shared check that replaced loop-notify, and the other tag semantics
   that the evidence cells cite
-- [2025.1 risk register](../../2025.1/risk/risk-register/) — the same page for 2024.1
+- [2025.1 risk register](../../2025.1/risk/risk-register/) — the same page for 2025.1

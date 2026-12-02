@@ -113,4 +113,4 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
 - [Database operations](database-operations.md) — the `mariadb-recovery` command
 - [Update container images §1.2](update-container-images.md#12-prune-old-images) — `prune-images`, which removes
   images without stopping containers
-- [2025.1 stop and destroy](../../2025.1/operations/stop-and-destroy/) — the same page for 2024.1
+- [2025.1 stop and destroy](../../2025.1/operations/stop-and-destroy/) — the same page for 2025.1

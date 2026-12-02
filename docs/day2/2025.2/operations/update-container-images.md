@@ -104,7 +104,7 @@ kolla-ansible prune-images -i multinode --yes-i-really-really-mean-it
 - [NOT AVAILABLE] What either prune removes exactly: whether only dangling images go, and so whether the images of the
   previous release are kept after an upgrade, is the behaviour of the `community.docker` collection and of Podman, which
   are not in these sources. The kolla-ansible docs call the command a prune of "orphaned Docker images"
-  (`doc/source/user/operating-kolla.rst:235-236`). `tools/cleanup-images --image-version <value>` removes, on the host
+  (`doc/source/user/operating-kolla.rst:265-266`). `tools/cleanup-images --image-version <value>` removes, on the host
   where it runs, the images whose `kolla_version` label equals that value (`tools/cleanup-images:75-78, :94`); which
   value the images carry is [NOT AVAILABLE] here.
 
@@ -134,17 +134,17 @@ unit when it is created (`module_utils/kolla_docker_worker.py:342-350`), and a r
 container that no 2025.2 run has created, recreated or restarted yet is reported as changed at its first 2025.1 check
 if its unit was written by 2024.1 code ([F16](../reference/findings.md#f16)). With Docker on hosts outside the Red Hat
 family, the new default `nofile` ulimit has the same effect on most containers created by 2024.1
-([Predict and inspect a run §2](predict-a-run.md#2-the-first-20251-run-on-a-cloud-deployed-by-20241)).
+([Predict and inspect a run §2](predict-a-run.md#2-the-first-20252-run-on-a-cloud-deployed-by-20251)).
 
 | Case | Who downloads | What restarts | Source |
 |---|---|---|---|
 | Same tag, rebuilt image, `deploy` without `pull` | nobody (image already present) | nothing | the local tag still resolves to the image the container runs (`module_utils/kolla_docker_worker.py:71-79, :107-122`; Podman `module_utils/kolla_podman_worker.py:263-276, :360-378`) |
 | `-t nova pull` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because `common` is a separate play tagged `common` and no role declares it as a dependency (no `roles/*/meta` in 2025.2) | nothing | `site.yml:87-100`, `nova.yml:103-122, :125-147`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-18` (no `notify`) |
 | `-t nova deploy` after that pull (only the nova-compute image rebuilt) | – | nova_compute **recreated** on every compute; **changed in 2025.1:** nova_libvirt and nova_ssh are not restarted | recreate if the container differs, else restart (`module_utils/kolla_docker_worker.py:352-374`); the shared check step notifies `Restart <item> container` for the changed items only (`roles/nova-cell/tasks/check-containers.yml:2-3`, `roles/service-check-containers/tasks/main.yml:4-41`) |
-| New `openstack_tag`, `pull` | every host: 10 images per compute, 22 per controller, 12 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:22-109`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults; [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
+| New `openstack_tag`, `pull` | every host: 10 images per compute, 24 per controller, 12 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:22-109`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults; [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
 | New `openstack_tag`, `deploy` | the rabbitmq image (version check) and the `nova_libvirt` image (libvirt checks on the first compute) are pulled lazily if `pull` was not run; the others in the handlers | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, proxysql, MariaDB (33 % batches), RabbitMQ (33 % batches)… | `openstack_tag` is built from `openstack_release` (`group_vars/all/common.yml:308-311`) and every `<svc>_tag` defaults to it (e.g. `roles/nova/defaults/main.yml:112`); `module_utils/kolla_docker_worker.py:107-122`; `roles/mariadb/handlers/main.yml:59-65` + `mariadb.yml:18-35`, `roles/rabbitmq/handlers/main.yml:2-5` + `rabbitmq.yml:30-49`; `roles/rabbitmq/tasks/version-check.yml:19-38` |
 
-Image counts per host [CODE] (defaults of `group_vars/all.yml:831-958`, groups of `inventory/multinode`):
+Image counts per host [CODE] (the `enable_*` defaults of `group_vars/all/*.yml`, groups of `inventory/multinode`):
 
 - compute (10): fluentd, kolla_toolbox, cron; iscsid (Cinder/LVM); nova_libvirt, nova_ssh, nova_compute;
   openvswitch_db, openvswitch_vswitchd; neutron_openvswitch_agent;
@@ -152,12 +152,14 @@ Image counts per host [CODE] (defaults of `group_vars/all.yml:831-958`, groups o
   (`enable_proxysql: "yes"`, `group_vars/all/proxysql.yml:2`; group `loadbalancer`, `roles/loadbalancer/defaults/main.yml:12-15`;
   `haproxy_ssh` only with `enable_letsencrypt`, off by default, `group_vars/all/letsencrypt.yml:2`); openvswitch_db,
   openvswitch_vswitchd; neutron_openvswitch_agent, neutron_dhcp_agent, neutron_l3_agent, neutron_metadata_agent;
-- controller (22 images, 23 containers): fluentd, kolla_toolbox, cron; mariadb (**changed in 2025.1:** no
-  `mariadb_clustercheck`, whose default follows `mariadb_loadbalancer`, now `proxysql`,
-  `roles/mariadb/defaults/main.yml:42-45, :132`, `group_vars/all/mariadb.yml:32`); rabbitmq; memcached; keystone,
+- controller (24 images, 25 containers): fluentd, kolla_toolbox, cron; mariadb (no `mariadb_clustercheck`: off by
+  default since 2025.1, and **changed in 2025.2** gone from the role, whose upgrade removes a leftover container,
+  `roles/mariadb/tasks/upgrade.yml:24-33`); rabbitmq; memcached; keystone,
   keystone_ssh, keystone_fernet; glance_api; placement_api; nova_api (also the image of the **new** `nova_metadata`
   container, `roles/nova/defaults/main.yml:33-38`), nova_scheduler, nova_conductor, nova_novncproxy
-  (`nova_super_conductor` off: `enable_cells: "no"`, `group_vars/all/nova.yml:2`); neutron_server; cinder_api,
+  (`nova_super_conductor` off: `enable_cells: "no"`, `group_vars/all/nova.yml:2`); neutron_server and, **new in
+  2025.2**, neutron_rpc_server and neutron_periodic_worker (both `enabled: true`, groups children of `control`,
+  `roles/neutron/defaults/main.yml:33-50`, `inventory/multinode:273-287`); cinder_api,
   cinder_scheduler; heat_api, heat_api_cfn, heat_engine; horizon.
 
 ## 3. Which nodes download
@@ -170,7 +172,7 @@ Every host that runs at least one container whose image reference changed:
 - **controllers:** everything else.
 
 `pull` itself never restarts anything. It is safe to run in advance; the 2025.2 docs ask for `kolla-ansible pull`
-before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:163-167`).
+before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:163-167`, unchanged in 2025.2).
 
 ## 4. Risks
 
@@ -249,4 +251,4 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:163-167`).
   §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container) — how
   `kolla_container` decides to pull an image and to recreate a container, with Docker and with Podman
 - [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code) — why only the changed container restarts in 2025.2
-- [2025.1 update container images](../../2025.1/operations/update-container-images/) — the same page for 2024.1
+- [2025.1 update container images](../../2025.1/operations/update-container-images/) — the same page for 2025.1

@@ -66,7 +66,7 @@ challenges:
       options: ["<code>kolla_set_configs --check</code> in each container: exit 1 marks them", "<code>grep -L PartOf=kolla.target /etc/systemd/system/kolla-*-container.service</code>: each unit without that line differs from the 2025.2 template", "<code>kolla-ansible genconfig</code>, then a diff of <code>/etc/kolla/</code>"]
       answer: 1
       explain: "The 2025.2 template adds <code>PartOf=kolla.target</code> and the whole unit file is compared, so each unit without that line is drift <span class=\"ev ev-code\">CODE</span>. <code>kolla_set_configs --check</code> does not show it, and the unit is not under <code>/etc/kolla/</code>."
-      see: "operations/predict-a-run/#2-the-first-20251-run-on-a-cloud-deployed-by-20241"
+      see: "operations/predict-a-run/#2-the-first-20252-run-on-a-cloud-deployed-by-20251"
     - q: "You run <code>kolla-ansible deploy -i multinode -t nova -e kolla_serial=1</code> with the three <code>multinode</code> controllers. How many times does the <code>run_once</code> API DB sync run?"
       options: ["Once: it is <code>run_once</code>", "Three times: a <code>run_once</code> task runs once per batch of its play, and each batch is one controller", "Never: DB sync runs only on <code>upgrade</code>"]
       answer: 1

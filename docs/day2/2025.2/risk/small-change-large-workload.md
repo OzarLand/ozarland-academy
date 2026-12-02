@@ -82,7 +82,7 @@ independently of restarts, closes the page.
 > now renders the queue manager, transient quorum queues and stream fanout (`group_vars/all/common.yml:293`; e.g.
 > `roles/nova-cell/templates/nova.conf.j2:183-188`; [F17](../reference/findings.md#f17)). The checks to make before
 > that run are in [Predict and inspect a run
-> §2](../operations/predict-a-run.md#2-the-first-20251-run-on-a-cloud-deployed-by-20241).
+> §2](../operations/predict-a-run.md#2-the-first-20252-run-on-a-cloud-deployed-by-20251).
 
 And independently of restarts, **every run pays the per-host work** [CODE]. Still holds in 2025.2: every full `deploy`
 or `reconfigure` makes 10 `compare_container` calls per compute (common 3, iscsid with Cinder LVM, openvswitch 2,
@@ -107,4 +107,4 @@ task results per compute is [NOT AVAILABLE].
 - [Write config first, apply in controlled batches](../operations/controlled-batches.md) — `genconfig`, then
   `deploy-containers --limit` batch by batch
 - [Risk register](risk-register.md) — the risks, from [R1](risk-register.md#r1)
-- [2025.1 small change, large workload](../../2025.1/risk/small-change-large-workload/) — the same page for 2024.1
+- [2025.1 small change, large workload](../../2025.1/risk/small-change-large-workload/) — the same page for 2025.1

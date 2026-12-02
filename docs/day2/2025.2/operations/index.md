@@ -30,13 +30,12 @@ CLI is a Python program, and its options follow the sub-command (`kolla-ansible 
 >   apply in controlled batches §1.2](controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure)).
 >   Every play sets `max_fail_percentage`, default 100, which never stops a play early; lower it to stop a rolling run
 >   on failures ([§1.3](controlled-batches.md#13-stop-a-rolling-run-on-failures-max_fail_percentage)).
-> - **First 2025.1 run on a cloud deployed by 2024.1:** expect restarts whose operator config did not change: the
->   systemd unit text changed and, with Docker outside the Red Hat family, the default ulimits
->   ([F16](../reference/findings.md#f16)); classic RabbitMQ queues must be migrated first
->   ([R27](../risk/risk-register.md#r27)); with OVN, the chassis move to the Southbound relays
->   ([R33](../risk/risk-register.md#r33)). How to see them before the run: [Predict and inspect a run
->   §2](predict-a-run.md#2-the-first-20251-run-on-a-cloud-deployed-by-20241); what to settle first: [Pre-execution
->   checklist §2](pre-execution-checklist.md#2-first-20251-run-on-a-cloud-deployed-by-20241).
+> - **First 2025.2 run on a cloud deployed by 2025.1:** expect restarts whose operator config did not change: the API
+>   servers move to uWSGI and the neutron agents are recreated for the wrappers, now on by default; the unit text and
+>   ulimits no longer differ ([F16](../reference/findings.md#f16)); RabbitMQ steps from 4.0 to 4.1
+>   ([R28](../risk/risk-register.md#r28)); a Docker drop-in change during `bootstrap-servers` now restarts Docker. How to see them before the run: [Predict and inspect a run
+>   §2](predict-a-run.md#2-the-first-20252-run-on-a-cloud-deployed-by-20251); what to settle first: [Pre-execution
+>   checklist §2](pre-execution-checklist.md#2-first-20252-run-on-a-cloud-deployed-by-20251).
 > - **Recommended pattern:** `genconfig`, then `deploy-containers --limit` batch by batch, with its caveats [CODE]
 >   ([Write config first, apply in controlled batches
 >   §2](controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern)). Why a small change can create a
@@ -93,7 +92,7 @@ The examples assume:
 
 - the inventory is `/etc/kolla/multinode` (adapt `-i`);
 - `globals.yml` and `passwords.yml` are in `/etc/kolla`;
-- Ansible is ansible-core 2.18 (`requirements.txt:14` accepts 2.18 to 2.19; only 2.19.15 was read).
+- Ansible is ansible-core 2.19 (`requirements.txt:14` accepts 2.18 to 2.19, except 2.19.0; only 2.19.15 was read).
 
 Conventions:
 

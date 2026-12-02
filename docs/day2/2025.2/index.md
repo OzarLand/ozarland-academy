@@ -74,7 +74,7 @@ community to confirm, and feedback is welcome through an issue on the repository
   the Red Hat family, the default ulimits ([F16](reference/findings.md#f16)); classic RabbitMQ queues must be migrated
   first ([F17](reference/findings.md#f17)); with OVN, the chassis move to the Southbound relays
   ([R33](risk/risk-register.md#r33)). How to see them before the run: [Predict and inspect a run
-  §2](operations/predict-a-run.md#2-the-first-20251-run-on-a-cloud-deployed-by-20241).
+  §2](operations/predict-a-run.md#2-the-first-20252-run-on-a-cloud-deployed-by-20251).
 - **New defaults and removals.** RabbitMQ 4.0, ProxySQL in front of MariaDB, the Octavia jobboard on Valkey or Redis;
   Swift is no longer deployed ([Swift](components/swift.md)). The CLI is now a Python program, with
   `migrate-container-engine` ([R31](risk/risk-register.md#r31)).
