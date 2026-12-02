@@ -62,11 +62,12 @@ check around a run and what stays open; the service card follows them.
   under `ansible/` (grep), and it is used by those tasks, the shard users and `octavia.conf`
   (`roles/octavia/defaults/main.yml:96`, `roles/octavia/templates/octavia.conf.j2:188`). A `passwords.yml` written for
   2023.1 does not have it (2023.1 `etc/kolla/passwords.yml` has no such key).
-- **`upgrade` now creates that database too** [CODE]. `upgrade.yml` runs config, check-containers, then the two
-  persistence database tasks (with the comment "Run octavia persistence db tasks for upgrade"), then the bootstrap
-  container and the handler flush (`roles/octavia/tasks/upgrade.yml:1-9`). The new `octavia.conf` with
-  `persistence_connection` is written before the database exists, but the containers restart only at the flush, after
-  the bootstrap container (`roles/octavia/tasks/upgrade.yml:6-9`).
+- **In 2024.1 `upgrade` created that database too; no longer in 2024.2** [CODE]. 2024.2 `upgrade.yml` runs config,
+  check-containers, the bootstrap container and the handler flush only (`roles/octavia/tasks/upgrade.yml:1-9`); the
+  persistence database and its user are created by `bootstrap.yml` (`:18-30`, `:54-67`), which `deploy` and
+  `reconfigure` run. A cloud upgraded to 2024.1 got them from the 2024.1 upgrade; a cloud whose persistence database
+  is missing for another reason gets it only from a `deploy` or `reconfigure` of Octavia
+  ([R30](../risk/risk-register.md#r30)).
 - **The bootstrap container also runs `upgrade_persistence`** [CODE]. With `KOLLA_BOOTSTRAP`, the `octavia-api` image
   runs `octavia-db-manage upgrade head` then `octavia-db-manage upgrade_persistence` (kolla
   `docker/octavia/octavia-api/extend_start.sh:5-9`), on every deploy, reconfigure and upgrade
@@ -150,7 +151,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   (`roles/octavia/tasks/precheck.yml:41-55`). With `octavia_auto_configure: no`, the four `amp_*` options are written
   only if the operator defines them (`roles/octavia/templates/octavia.conf.j2:91-103`), with no precheck.
 - `octavia_auto_configure` and older upgrades: the comment that says to set it to `no` when upgrading from Ussuri is
-  still there (`group_vars/all.yml:1397-1399`), but 2024.1 upgrades from `openstack_previous_release_name: "2023.2"`
+  still there (`group_vars/all.yml:1397-1399`), but 2024.2 upgrades from `openstack_previous_release_name: "2024.1"`
   (`group_vars/all.yml:807`). With it left at its default, `upgrade` runs `config.yml`, whose first step looks up the
   flavor, project, security groups and network by name (`roles/octavia/tasks/upgrade.yml:2`,
   `roles/octavia/tasks/config.yml:2-3`, `roles/octavia/tasks/get_resources_info.yml:2-75`) [CODE]; what happens when

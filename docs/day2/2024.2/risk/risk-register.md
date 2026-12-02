@@ -723,7 +723,7 @@ template (`module_utils/kolla_systemd_worker.py`) is the same file in 2024.1 and
 | **Likelihood** | Certain (default) |
 | **Severity** | Medium |
 | **Precautions** | Before the upgrade, choose: `enable_redis: yes` (Redis is deployed by its own play, before Octavia) or `enable_octavia_jobboard: no`; make sure `passwords.yml` has `octavia_persistence_database_password`; run `prechecks` |
-| **Evidence** | `group_vars/all.yml:949-959`; `roles/octavia/defaults/main.yml:386`; `roles/octavia/templates/octavia.conf.j2:177-189`; `roles/octavia/tasks/precheck.yml:68-74`; `roles/octavia/tasks/bootstrap.yml:18-30`, `roles/octavia/tasks/upgrade.yml:2-9`; `site.yml:384-396`; [Octavia](../components/octavia.md#what-changed-in-20241) |
+| **Evidence** | `group_vars/all.yml:949-959`; `roles/octavia/defaults/main.yml:386`; `roles/octavia/templates/octavia.conf.j2:177-189`; `roles/octavia/tasks/precheck.yml:68-74`; `roles/octavia/tasks/bootstrap.yml:18-30`, `roles/octavia/tasks/upgrade.yml:2-9`; `site.yml:384-396`; [Octavia](../components/octavia.md#what-changed-in-20242) |
 
 <a id="r31"></a>
 

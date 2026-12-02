@@ -25,8 +25,9 @@ Common facts used throughout:
   and `ansible/monasca_cleanup.yml` are gone, and no file of `ansible/` mentions monasca (sections 5.10 to 5.13).
 - The container module is now `kolla_container` (`ansible/library/kolla_container.py`; `kolla_docker` is gone, see
   [Repository architecture §6](../../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)). Bootstrap containers are started with `kolla_container action=start_container detach=False restart_policy=oneshot` (for example `ansible/roles/barbican/tasks/bootstrap_service.yml:6-17`); a `oneshot` container is started directly, without a systemd unit (`ansible/module_utils/kolla_docker_worker.py:379-389`). `remove_on_exit` defaults to `True` (`ansible/library/kolla_container.py:314`; `ansible/module_utils/kolla_docker_worker.py:391-410`), so a bootstrap container (DB sync) is created afresh and **re-runs on every deploy/reconfigure** for any role whose `deploy.yml` imports `bootstrap.yml`.
-- `kolla-ansible upgrade` and `reconfigure` pass `-e kolla_serial=${ANSIBLE_SERIAL}`, which defaults to 0
-  (`kolla_ansible/cli/commands.py:20,126,265`). In every play, `run_once` tasks (keystone registration, DB bootstrap) run once
+- **New in 2024.2:** `kolla-ansible upgrade` and `reconfigure` always pass `kolla_serial=0`, after the user's `-e`
+  (`kolla_ansible/cli/commands.py:18-20,118-130,257-269`; [F18](../findings.md#f18)); only `deploy -e kolla_serial=N`
+  and the other commands batch. In every play, `run_once` tasks (keystone registration, DB bootstrap) run once
   per serial batch: each batch is a separate run of the play, and a `run_once` task is queued for the first host left
   only (ansible-core 2.17.14 `lib/ansible/executor/playbook_executor.py:179-188`,
   `lib/ansible/plugins/strategy/linear.py:178,204-206`).
@@ -39,9 +40,9 @@ Common facts used throughout:
 - **Since 2024.1, common to most roles below:** RabbitMQ quorum queues are on by default, so
   `rabbit_quorum_queue = true` is now rendered in the `[oslo_messaging_rabbit]` section of the barbican, octavia,
   manila, ceilometer, zun, cyborg and masakari templates (for example
-  `ansible/roles/barbican/templates/barbican.conf.j2:98-107`): a cloud that kept the 2023.1 default gets a changed
-  config, and a restart, on its first 2024.1 run ([F17](../findings.md#f17)). The systemd unit template also changed, so
-  the first 2024.1 check of a container whose unit 2023.1 wrote reports a difference ([F16](../findings.md#f16)).
+  `ansible/roles/barbican/templates/barbican.conf.j2:98-107`): since 2024.1 (a cloud that kept the 2023.1 default got a changed
+  config, and a restart, on its first 2024.1 run, [F17](../findings.md#f17); the systemd unit text changed then too,
+  [F16](../findings.md#f16)). Unchanged in 2024.2.
 
 ---
 
@@ -170,9 +171,10 @@ Keystone: service type `load-balancer` (`:258-264`). User `octavia` is given adm
   (`tasks/bootstrap.yml:2-74`; `defaults/main.yml:80`).
 - **reconfigure** = deploy (`tasks/reconfigure.yml:2`), so the DB sync, keystone registration and, with
   `octavia_auto_configure`, the resource creation re-run.
-- **upgrade** (`tasks/upgrade.yml:1-46`): config → check-containers → **since 2024.1:** create the
-  `octavia_persistence` database and its user (`:6-41`, gated only by `not use_preconfigured_databases`, not by the
-  jobboard flag) → bootstrap_service → flush. Upgrade still does **not** run register.yml, prepare.yml or
+- **upgrade** (`tasks/upgrade.yml:1-9`): config → check-containers → bootstrap_service → flush. **Changed in 2024.2:**
+  the creation of the `octavia_persistence` database and its user, which the 2024.1 upgrade did, is gone; only
+  `bootstrap.yml` creates them (`tasks/bootstrap.yml:18-30,54-67`), on deploy and reconfigure
+  ([R30](../../risk/risk-register.md#r30)). Upgrade still does **not** run register.yml, prepare.yml or
   config-host.yml, and there is still no task that removes a role from the octavia user.
   - With `octavia_auto_configure` on, `upgrade` (like every action that runs config.yml, `genconfig` included) still
     runs `get_resources_info.yml` first (`tasks/config.yml:2-3`), which looks up the flavor, project, security groups
@@ -339,7 +341,8 @@ all swift logs go over UDP syslog to `syslog_server = api_interface_address` (`d
     `kolla_set_configs --check`, which only `compare_container` calls
     (`module_utils/kolla_container_worker.py:20,58-65`, `module_utils/kolla_docker_worker.py:146-181`);
     `kolla_set_configs` copies config and rings into the container only at container start (kolla
-    `docker/base/start.sh:11`, `docker/base/set_configs.py:551-569`; both files are byte-identical to 2023.1); every
+    `docker/base/start.sh:11`, `docker/base/set_configs.py:551-569`; 2024.2 adds a development-mode step to `start.sh`
+    and a command check to `set_configs.py`, neither of which changes this); every
     swift command reads those copies, not the bind-mounted sources (`/etc/swift/*.conf` or `/etc/rsyncd.conf` in
     `templates/swift-*.json.j2`; no template sets `swift_dir`); and no task notifies a handler. Still holds in 2024.2.
     See [Kolla images §2](../../concepts/kolla-images.md#2-start-path-common-to-every-image).
@@ -367,7 +370,8 @@ all swift logs go over UDP syslog to `syslog_server = api_interface_address` (`d
 
 ### 3.5 Config files (`tasks/config.yml`)
 
-`tasks/config.yml`, `tasks/precheck.yml` and every swift template are unchanged from 2023.1 (same text, same lines).
+`tasks/config.yml`, `tasks/precheck.yml` and the swift templates change in 2024.2 only by the service filter and the
+`memcache_security_strategy` variable (default `ENCRYPT`, the old value).
 - Config dirs and config.json for **all 18 services are created on every host in the play**, with no group filter
   (`:2-30,36-60`). swift.conf is copied for all 17 services on every host (`:62-92`). `swift.conf` contains
   `swift_hash_path_suffix/prefix` from passwords.yml (`templates/swift.conf.j2:1-3`, `etc/kolla/passwords.yml:103-104`).
@@ -729,23 +733,21 @@ volume list is unchanged.
 ### 5.9 cyborg (agent)
 
 - Play: `site.yml:869-883` still uses **`serial: '{{ serial|default("0") }}'`** (`:876`), not `kolla_serial`.
-  `ANSIBLE_SERIAL` is therefore ignored for cyborg on reconfigure and upgrade. This **oddity** is still present in
-  2024.2.
+  `kolla_serial` is therefore ignored for cyborg. This **oddity** is still present in
+  2024.2; since `reconfigure` and `upgrade` now force `kolla_serial=0` anyway ([F18](../findings.md#f18)), it only
+  matters for `deploy -e kolla_serial=N`, which does not batch cyborg.
 - `cyborg-agent` runs on compute and is privileged (`ansible/roles/cyborg/defaults/main.yml:25-33`).
 - `cyborg.conf` is rendered for all services (`tasks/config.yml:57-72`). It contains DB connection credentials
   (`templates/cyborg.conf.j2:12-13`), placement service credentials (`:34-44`), nova service credentials (`:46-56`),
   rabbit rpc and notify (`:6,64`) and memcached (`:21`). **Global, and it carries DB, placement and nova credentials on
   compute.**
 - **Bugs and oddities:**
-  - `cyborg_services` has **no `haproxy` key** (`defaults/main.yml:2-27`), so `loadbalancer.yml` configures nothing, yet
-    the keystone endpoints are built for port 6666 (`all.yml:389`) behind an FQDN.
-  - **Since 2024.1:** the endpoints are `cyborg_internal_fqdn | kolla_url(...)` and
-    `cyborg_external_fqdn | kolla_url(...)` (`defaults/main.yml:147-148`), but **no file of the 2024.2 tree defines
-    `cyborg_internal_fqdn` or `cyborg_external_fqdn`** (a grep of the whole kolla-ansible tree finds only these two
-    uses; `group_vars/all.yml` defines `<svc>_internal_fqdn` for other services, for example `manila_internal_fqdn` at
-    `:525`). They are used by keystone registration (`tasks/register.yml`, `defaults/main.yml:169-175`). **NOT
-    AVAILABLE** (not run): whether `deploy` then fails at cyborg registration unless the operator defines both
-    variables; reviewer to confirm.
+  - **Fixed in 2024.2:** `cyborg_services` now has a `haproxy` key, an internal `cyborg_api` and an external
+    `cyborg_api_external` frontend on port 6666 (`defaults/main.yml:11-24`), applied by the loadbalancer play
+    (`site.yml:153-157`); and `group_vars/all.yml` now defines `cyborg_internal_fqdn` and `cyborg_external_fqdn`
+    (`:387-388`), used by the endpoints (`defaults/main.yml:161-162`) and keystone registration (`tasks/register.yml`).
+    In 2024.1 neither existed (see the 2024.1 study). Enabling `enable_cyborg` on a 2024.2 cloud therefore also changes
+    the HAProxy configuration [CODE].
   - The keystone service type is `"accelerator"` (`defaults/main.yml:169-175`).
 
 ### 5.10 skydive (agent)
@@ -862,8 +864,9 @@ controllers), then running deploy or reconfigure across the fleet:
   default `kolla_serial=0` the batch is every host (`lib/ansible/executor/playbook_executor.py:298-300`). **NOT
   AVAILABLE:** whether this causes a fleet-wide reconnect storm on RabbitMQ.
 
-The same fleet-wide re-template happens once on the first 2024.1 run for a cloud that kept the 2023.1 classic-queue
-default, because `rabbit_quorum_queue = true` is new in these files ([F17](../findings.md#f17)).
+The same fleet-wide re-template happened once on the first 2024.1 run for a cloud that kept the 2023.1 classic-queue
+default, because `rabbit_quorum_queue = true` was new in these files ([F17](../findings.md#f17)); the 2024.2
+templates of these roles render the same text as 2024.1 with the default settings.
 
 Rendering each of these files also requires facts (`kolla_address(host)`) for every host in `rabbitmq` and `memcached`
 (`kolla_ansible/kolla_address.py:56-100`). This matters for `--limit` runs (cross-ref gather-facts.yml).
@@ -898,9 +901,9 @@ Status against 2024.2 in each item.
 7. Masakari: policy-file dest still uses a dict `item` (`masakari/tasks/config.yml:34`). A hostmonitor exists (5.6,
    5.15); there is still no processmonitor. instancemonitor uses qemu+tcp and receives the SASL `auth.conf` when SASL is
    on (`masakari/tasks/config.yml:125-140`; `masakari-monitors.conf.j2:18`; `nova-cell/defaults/main.yml:569`).
-8. Cyborg: the play still uses `serial` instead of `kolla_serial` (`site.yml:876`). There is still no haproxy entry
-   (`cyborg/defaults/main.yml:2-41`). **Since 2024.1:** the endpoints use
-   `cyborg_internal_fqdn`/`cyborg_external_fqdn`, which nothing defines (`defaults/main.yml:161-162`). DB credentials
+8. Cyborg: the play still uses `serial` instead of `kolla_serial` (`site.yml:876`). **Fixed in 2024.2:** an haproxy entry
+   (`cyborg/defaults/main.yml:11-24`) and definitions of `cyborg_internal_fqdn`/`cyborg_external_fqdn`
+   (`group_vars/all.yml:387-388`), used by the endpoints (`defaults/main.yml:161-162`). DB credentials
    (and placement and nova credentials) are on compute.
 9. Telegraf: `item.value.enabled` in a `with_fileglob` loop (`telegraf/tasks/config.yml:42-54`). Still present.
 10. Ceilometer: pollsters dir deleted every run without become (`ceilometer/tasks/config.yml:70-73`). Many localhost
@@ -933,7 +936,7 @@ Status against 2024.2 in each item.
   failover, the guest view); for tgtd, whether the LVM targets come back without a cinder-volume restart.
 - NOT AVAILABLE: whether masakari-instancemonitor can connect to libvirt with SASL on (it receives `auth.conf`, 5.6).
 - NOT AVAILABLE: whether the fleet-wide restarts after adding a rabbitmq or memcached host cause a reconnect storm, with
-  `kolla_serial=0` versus a set `ANSIBLE_SERIAL`.
+  `kolla_serial=0` (forced for `reconfigure` in 2024.2) versus `deploy -e kolla_serial=N`.
 - NOT AVAILABLE: Octavia amphora behaviour after a change in the health-manager host list.
 - NOT AVAILABLE: whether ceilometer-ipmi can reach local IPMI without privileged mode or `/dev`.
 - NOT AVAILABLE: what `octavia_auto_configure` does during an upgrade from manually registered Ussuri resources with
@@ -942,8 +945,6 @@ Status against 2024.2 in each item.
   `hacluster_pacemaker_remote` restart or a removed compute does to the Pacemaker cluster (5.6, 5.15).
 - NOT AVAILABLE (since 2024.1): what Octavia does when the jobboard Redis is unreachable or a Redis host is replaced
   (2.5, 2.6).
-- NOT AVAILABLE (since 2024.1): whether cyborg registration fails because `cyborg_internal_fqdn`/`cyborg_external_fqdn`
-  are undefined (5.9).
 - NOT AVAILABLE (since 2024.1): what kuryr's `capability_scope = local` means for existing Docker networks (5.8).
 
 ## Related
