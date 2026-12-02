@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-labelledby="title">
+  <title id="title">Advanced topics icon</title>
+  <g fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 10h32M13 20h22M18 30h12" />
+    <path d="M24 30v10M19 35l5 5 5-5" stroke="#2E7D6E"/>
+  </g>
+</svg>

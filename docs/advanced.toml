@@ -1,0 +1,40 @@
+# Settings of the Advanced topics site (module `advanced` of academy.toml),
+# merged with zensical.base.toml by tools/site/releases.py. One directory per
+# topic under docs/advanced/; the first topic is networking (Open vSwitch and
+# OVN).
+
+[project]
+site_description = "Deep dives into the mechanisms under OpenStack, read in the source code: Open vSwitch, OVN, OVN in OKD and in the OpenStack operators, and how to debug them."
+
+nav = [
+  { "Home" = [
+    "index.md",
+    "start/learning-journey.md",
+    "start/conventions.md",
+  ] },
+  { "Open vSwitch" = [
+    "networking/ovs/architecture.md",
+    "networking/ovs/ovs-in-neutron.md",
+  ] },
+  { "OVN" = [
+    "networking/ovn/architecture.md",
+    "networking/ovn/ml2-ovn.md",
+    "networking/ovn/ovs-vs-ovn.md",
+  ] },
+  { "OKD and operators" = [
+    "networking/kubernetes/ovn-kubernetes-in-okd.md",
+    "networking/kubernetes/ovn-in-openstack-operators.md",
+  ] },
+  { "Debugging" = [
+    "networking/debug/method.md",
+    "networking/debug/debug-ovs.md",
+    "networking/debug/debug-ovn.md",
+    "networking/debug/debug-on-okd.md",
+    "networking/debug/symptoms.md",
+  ] },
+  { "Reference" = [
+    "reference/glossary.md",
+    "reference/command-quick-lookup.md",
+    "reference/sources-and-versions.md",
+  ] },
+]

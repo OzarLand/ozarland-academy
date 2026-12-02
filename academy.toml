@@ -1,7 +1,7 @@
 # Registry of OzarLand Academy. Every tool reads this file
 # (tools/site/releases.py); nothing else lists the modules or the releases.
 #
-# The academy is one learning path in eight stops (0 to 7). Each stop is a module,
+# The academy is one learning path in nine stops (0 to 8). Each stop is a module,
 # published under its own URL segment; the order of the [[module]] blocks is
 # the order of the path.
 #
@@ -197,6 +197,14 @@ id = "okd"
 step = "Compare"
 title = "OKD OpenStack lab"
 summary = "OpenStack run by Kubernetes operators on OKD: a reproducible lab for operators who know Kolla-Ansible."
+kind = "single"
+status = "available"
+
+[[module]]
+id = "advanced"
+step = "Deepen"
+title = "Advanced topics"
+summary = "Deep dives into the mechanisms under OpenStack: Open vSwitch, OVN, how OKD and the OpenStack operators use OVN, and how to debug them."
 kind = "single"
 status = "available"
 
