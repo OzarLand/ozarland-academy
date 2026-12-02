@@ -118,7 +118,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:443, site.yml:463 |
+| Play | site.yml:480, site.yml:501 |
 | Tags | rabbitmq |
 | Play host patterns | rabbitmq, outward-rabbitmq |
 | Node types in play (example inventory) | control |

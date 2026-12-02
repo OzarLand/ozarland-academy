@@ -94,7 +94,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:756 |
+| Play | site.yml:870 |
 | Tags | manila |
 | Play host patterns | manila-api, manila-data, manila-share, manila-scheduler |
 | Node types in play (example inventory) | control, network |

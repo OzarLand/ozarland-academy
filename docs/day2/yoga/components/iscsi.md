@@ -98,7 +98,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:422 |
+| Play | site.yml:457 |
 | Tags | iscsi |
 | Play host patterns | iscsid, tgtd |
 | Node types in play (example inventory) | compute, control, storage |

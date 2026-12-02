@@ -101,7 +101,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:512 |
+| Play | site.yml:610 |
 | Tags | swift |
 | Play host patterns | swift-account-server, swift-container-server, swift-object-server, swift-proxy-server |
 | Node types in play (example inventory) | control, storage |
