@@ -34,7 +34,8 @@ executes, how runs scale with the number of compute nodes, and what Kolla-Ansibl
 platform.
 
 The pages were re-studied from the 2026.1 study (tag `22.2.0`), forward by one release. Citations of unchanged lines
-were carried over mechanically and checked by line identity; changed lines, the cross-cutting changes between the two
+were carried over mechanically and checked by line identity, the short `:N` citations that follow a full path
+included (re-pointed by the same line identity, or by hand where the lines changed); changed lines, the cross-cutting changes between the two
 trees and every statement they touch were re-read by hand in the 2026.2 sources. Nothing is taken from later commits of
 `stable/2026.2` or from documentation that the code does not confirm. Each conclusion is labelled with its evidence
 level: **[CODE]** or **[NOT AVAILABLE]** (see [Evidence labels](../start/conventions.md#evidence-labels)).

@@ -4,7 +4,6 @@ description: Findings F1 to F33 of the earlier studies re-checked against 23.0.0
 tags: [evidence, handlers, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, haproxy, docker, podman, systemd, rabbitmq, kolla-toolbox, prechecks, check]
 remember:
   - "Since 2025.1: the restart blast radius is per container. A nova-compute-only change restarts <code>nova_compute</code> alone; loop-notify amplification is left in one 2026.1 task only, the node exporters' <code>config.json</code>. <span class=\"ev ev-code\">CODE</span>"
-  - "Since 2025.1: <code>-t &lt;service&gt;</code> rewrites that service's HAProxy frontend but no longer restarts HAProxy, so the new frontend waits for a run of the loadbalancer play. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2025.1: <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>, whatever you pass with <code>-e</code>; batch with <code>deploy -e kolla_serial=N</code>. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2026.1: every task that uses the <code>kolla_toolbox</code> module fails until the <code>kolla_toolbox</code> container runs the 2026.1 image, which has <code>ansible-runner</code>. <span class=\"ev ev-code\">CODE</span>"
   - "Since 2026.1: <code>-t common</code> no longer reaches cron and fluentd, <code>genconfig</code> can restart three kinds of containers, and <code>kolla-ansible check</code> never reports an unhealthy container (still so in 23.0.0). <span class=\"ev ev-code\">CODE</span>"

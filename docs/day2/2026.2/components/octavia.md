@@ -144,7 +144,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
 
 - Before `prechecks`, `deploy` or `upgrade` with the amphora provider, decide on the jobboard: `enable_valkey: yes`
   (deployed by its own play) or `enable_octavia_jobboard: no`; and make sure `passwords.yml`
-  has `octavia_persistence_database_password` (see [Since 2024.1](#since-20241-still-in-20261)) [CODE]. Moving an
+  has `octavia_persistence_database_password` (see [Since 2024.1](#since-20241-still-in-20262)) [CODE]. Moving an
   existing jobboard from Redis to Valkey, required for 2026.1, changes `octavia.conf` on every octavia host; what
   happens to jobs in flight is [NOT AVAILABLE], to be confirmed by the community.
 - [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": **still not true in 2026.1** with the

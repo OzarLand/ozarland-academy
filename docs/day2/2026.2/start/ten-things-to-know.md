@@ -6,7 +6,6 @@ remember:
   - "<code>reconfigure</code> is <code>deploy</code> for 50 of the 51 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code> <span class=\"ev ev-code\">CODE</span>."
   - "Config is applied by a full stop/start through the container's systemd unit, never a reload, and the stop timeout is 60 s, with Docker or Podman <span class=\"ev ev-code\">CODE</span>."
   - "Since 2025.1: only the containers that drifted restart, a service tag no longer restarts HAProxy, and <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>; only <code>deploy -e kolla_serial=N</code> batches a run <span class=\"ev ev-code\">CODE</span>."
-  - "<code>deploy</code> never pulls an image that is already present: rebuilt images under the same tag need <code>pull</code> <span class=\"ev ev-code\">CODE</span>."
   - "Since 2026.1: <code>-t common</code> reaches only the <code>logs</code> and <code>kolla_toolbox</code> plays, and the <code>kolla_toolbox</code> container must run a 2026.1 or later image before the other services are upgraded <span class=\"ev ev-code\">CODE</span>."
   - "Since 2026.2: the first run recreates every container (no <code>/etc/localtime</code> mount, new <code>TZ</code> variable), and <code>upgrade</code> takes Keystone down while it replaces <code>keystone</code> with <code>keystone_api</code> <span class=\"ev ev-code\">CODE</span>."
 quiz:

@@ -7,7 +7,7 @@ tags: [bootstrap-servers, prechecks, destroy, migrate-container-engine, mariadb-
 # Fact sheet E
 
 Source: `kolla-ansible` at tag `23.0.0` (commit `4b493ef`) and `ansible-collection-kolla` from the git branch
-`stable/2026.1` (commit `ab3f6c2`), which provides the roles that `bootstrap-servers` runs (`ansible/kolla-host.yml:13-15`;
+`stable/2026.2` (commit `ab3f6c2`), which provides the roles that `bootstrap-servers` runs (`ansible/kolla-host.yml:13-15`;
 `requirements.yml:2-5` installs the collection from that branch). Kolla-Ansible paths starting with `tools/`, `doc/`,
 `tests/`, `etc/`, `zuul.d/`, `kolla_ansible/` or `ansible/` are relative to the repo root; `roles/...`,
 `group_vars/...` and `*.yml` playbooks are relative to `ansible/`. In §1–§3, `etc_hosts/…`, `baremetal/…`,
