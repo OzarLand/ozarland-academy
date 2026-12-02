@@ -204,7 +204,7 @@ status = "available"
 id = "advanced"
 step = "Deepen"
 title = "Advanced topics"
-summary = "Deep dives into the mechanisms under OpenStack: Open vSwitch, OVN, how OKD and the OpenStack operators use OVN, and how to debug them."
+summary = "Deep dives into the mechanisms under OpenStack: compute and network virtualization (KVM, libvirt, Nova, Linux networking), Open vSwitch, OVN, how OKD and the OpenStack operators use OVN, and how to debug them."
 kind = "single"
 status = "available"
 

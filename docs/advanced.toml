@@ -1,16 +1,24 @@
 # Settings of the Advanced topics site (module `advanced` of academy.toml),
 # merged with zensical.base.toml by tools/site/releases.py. One directory per
 # topic under docs/advanced/; the first topic is networking (Open vSwitch and
-# OVN).
+# OVN), opened by two chapters on compute and network virtualization.
 
 [project]
-site_description = "Deep dives into the mechanisms under OpenStack, read in the source code: Open vSwitch, OVN, OVN in OKD and in the OpenStack operators, and how to debug them."
+site_description = "Deep dives into the mechanisms under OpenStack, read in the source code: KVM, libvirt and Nova, Linux network virtualization, Open vSwitch, OVN, OVN in OKD and in the OpenStack operators, and how to debug them."
 
 nav = [
   { "Home" = [
     "index.md",
     "start/learning-journey.md",
     "start/conventions.md",
+  ] },
+  { "Compute virtualization" = [
+    "virtualization/compute/layers.md",
+    "virtualization/compute/boot-an-instance.md",
+  ] },
+  { "Network virtualization" = [
+    "virtualization/network/linux-building-blocks.md",
+    "virtualization/network/from-tap-to-ovs.md",
   ] },
   { "Open vSwitch" = [
     "networking/ovs/architecture.md",
