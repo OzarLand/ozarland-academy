@@ -31,12 +31,12 @@ kolla-ansible -i multinode deploy --limit compute501
 Details in [§2](#2-add-a-compute-node).
 
 - Facts for **all** hosts are still gathered, sequentially from `compute501` (`gather-facts.yml:29-50`; loop items
-  run one after another, ansible-core 2.13.13 `lib/ansible/executor/task_executor.py:261-419`). Enable fact caching for
+  run one after another, ansible-core 2.12.10 `lib/ansible/executor/task_executor.py:261-419`). Enable fact caching for
   large inventories: a host that already has facts is skipped by the delegated `setup` (`gather-facts.yml:48-49`).
 - Discovery runs from the first compute of the batch, delegated to `nova-conductor[0]`. That host is outside the
-  limit, but `delegate_to` works: Ansible looks the delegated host up in the whole inventory [CODE ansible-core 2.13.13
-  `lib/ansible/vars/manager.py:616-630`, `lib/ansible/inventory/manager.py:194-195`].
-- `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited; in Zed
+  limit, but `delegate_to` works: Ansible looks the delegated host up in the whole inventory [CODE ansible-core 2.12.10
+  `lib/ansible/vars/manager.py:609-629`, `lib/ansible/inventory/manager.py:194-195`].
+- `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited; in Yoga
   the file is written by the `pre-install.yml` tasks of the `openstack.kolla.baremetal` role of
   ansible-collection-kolla, on the play hosts only, when `customize_etc_hosts` is true: ansible-collection-kolla
   `roles/baremetal/tasks/main.yml:2`, `roles/baremetal/tasks/pre-install.yml:27-45`; `kolla-host.yml:3-9`). Live
@@ -53,13 +53,13 @@ task files:
   neutron_openvswitch_agent, nova_libvirt, nova_ssh, nova_compute (`roles/common/defaults/main.yml:4, :13, :25`;
   `roles/iscsi/defaults/main.yml:4`, `group_vars/all.yml:646-647, :691`; `roles/openvswitch/defaults/main.yml:4, :20`;
   `roles/nova-cell/defaults/main.yml:3-18, :53-55`; groups in `inventory/multinode`). The Ussuri count of 11 included
-  `chrony`, which has no role in Zed ([Compute scaling
+  `chrony`, which has no role in Yoga ([Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). The number of
   task results is [NOT AVAILABLE].
 - **Elsewhere (via `delegate_to`):**
   - a Neutron bootstrap (DB sync) container on `control01` (`roles/neutron/tasks/bootstrap_service.yml:2-21`);
   - `nova-manage cell_v2 list_cells` (one-shot `nova_list_cells` container) and `discover_hosts` (through
-    `kolla_container_engine exec nova_conductor`) on `control01` (`roles/nova-cell/tasks/discover_computes.yml:4-23`,
+    `docker exec nova_conductor`) on `control01` (`roles/nova-cell/tasks/discover_computes.yml:4-23`,
     `get_cell_settings.yml:2-21`);
   - `openstack compute service list` through `kolla_toolbox` on `control01`, retried up to 20 times every 10 s until
     the new compute's service is registered (`roles/nova-cell/tasks/wait_discover_computes.yml:8-42`).
@@ -86,7 +86,7 @@ task files:
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) — work per
-  compute host, read from the task files: the `compare_container` items of a compute (10 in Zed, §2)
+  compute host, read from the task files: the `compare_container` items of a compute (10 in Yoga, §2)
 - [Execution flow
   §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences) —
   compute node deployment: what one compute host experiences

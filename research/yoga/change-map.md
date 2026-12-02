@@ -300,4 +300,43 @@ No lab run is planned: these points stay [NOT AVAILABLE] in the pages, to be con
 
 ## 5. Found during the lots
 
-To be filled during the lots.
+New items found while re-reading the pages. Each one is [CODE] and was written into the pages of its lot.
+
+### X18 — The Docker unit drop-in alone does not restart Docker (lot 3) [CODE]
+
+- "Restart docker" runs when `docker_configured.changed` (`daemon.json`) or `docker_reloaded.changed`
+  (`roles/baremetal/tasks/post-install.yml:104-110,149-154,188-194`, collection). `docker_reloaded` is a
+  `systemd: daemon_reload` task, and ansible-core 2.12.10 never reports it changed (`modules/systemd.py:383-395`), so a
+  change to the drop-in alone leaves the running daemon on its old options until something else restarts it.
+
+### X19 — `kolla-ansible pull` still skips the ovs-dpdk images (lot 5) [CODE]
+
+- `roles/ovs-dpdk/vars/main.yml:2` sets only `project_name: "ovs"`, so `service-images-pull` looks up `ovs_services`,
+  which does not exist; the role's dict is `ovsdpdk_services` (`roles/ovs-dpdk/defaults/main.yml:6`). The Zed bug holds.
+
+### X20 — ovs-dpdk handler names match: a 300 s sleep after every database restart (lot 5) [CODE]
+
+- The Zed finding about a case mismatch between notified and defined handler names does not apply: in Yoga the names
+  match ("wait for dpdk tunnel ip", "ovs-dpdk gather facts", `roles/ovs-dpdk/handlers/main.yml:21-22,88,94`), so the
+  wait and its sleep run after each `ovsdpdk-db` restart.
+
+### X21 — No vendordata file in `nova-cell`: 28 config tasks on a compute node (lot 3) [CODE]
+
+- The compute001 task count of the scaling page drops to 28; the pages that quote it were updated.
+
+### X22 — The Keystone bootstrap wrapper is consistent in Yoga (lot 6) [CODE]
+
+- kolla-ansible passes the admin URL, and kolla `docker/keystone/keystone/keystone_bootstrap.sh:43-56` counts nine
+  patterns (admin endpoint included) against a threshold of nine. Zed's wrapper counted eight against nine.
+
+### X23 — Services authenticate on the admin port (lot 6) [CODE]
+
+- 63 template lines in Yoga set `auth_url = {{ keystone_admin_url }}` (plus 3 with `/v3`), and `openstack_auth`, used
+  by `service-ks-register` in 37 roles, also points at 35357. The HAProxy `keystone_admin` frontend is a hard
+  dependency of every deploy and reconfigure. Extends X8.
+
+### X24 — Sanity checks exist (lots 6, 8 and 9) [CODE]
+
+- `check.yml` sanity tasks exist for barbican, keystone, glance and cinder, gated on `kolla_enable_sanity_<service>`
+  (`group_vars/all.yml:56-61`, default `no`). Keystone's runs at the end of every deploy (`roles/keystone/tasks/deploy.yml:21`).
+  The Zed statements "no sanity check" in the component pages and fact sheets C and D are rewritten. Extends X9.
