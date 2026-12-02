@@ -95,7 +95,7 @@ flowchart TB
   F["gather-facts (all hosts; delegated when --limit)"] --> G["group_by: kolla_action, enable_* flags"]
   G --> P["prechecks (only kolla_action=precheck)"]
   P --> CO["common (own play, tag common: fluentd, kolla_toolbox, cron)"]
-  CO --> HA["loadbalancer: haproxy + keepalived<br/>+ 46 per-service loadbalancer includes<br/>(handlers flushed at END of this play)"]
+  CO --> HA["loadbalancer: haproxy + keepalived<br/>+ 45 per-service loadbalancer includes<br/>(handlers flushed at END of this play)"]
   HA --> MON["collectd → zookeeper → influxdb → telegraf → redis"]
   MON --> DB["mariadb play (no serial): config → check → bootstrap → flush: restart waves by index % 4 → register → check"]
   DB --> MC["memcached"]

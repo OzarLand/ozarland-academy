@@ -88,8 +88,9 @@ service card follows them.
   establish whether restarts that touch none of the containers the study traces to running VMs (the `common` containers,
   the control-plane services) affect running VMs, APIs or traffic another way.
 - [What is not known](../troubleshooting/what-is-not-known.md#signals-the-container-runtime-and-image-start-behaviour),
-  row "fluentd": the sources do not establish whether the tail read positions (in `/var/run/td-agent/`, on no volume,
-  `roles/common/templates/conf/input/00-global.conf.j2:14`) survive a config-only restart, and whether they are lost on
+  row "fluentd": the sources do not establish whether the tail read positions (in `/var/run/<fluentd_binary>/`, on no
+  volume, `roles/common/templates/conf/input/00-global.conf.j2:15`; `fluentd_binary` is `td-agent` or `fluentd`, read
+  from the fluentd image's labels, `roles/common/tasks/config.yml:26-56`) survive a config-only restart, and whether they are lost on
   a recreate.
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 9: a changed `rabbitmq_cluster_cookie`
   recreates the brokers but their cookie file keeps the old value, while `kolla_toolbox` gets the new one

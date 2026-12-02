@@ -1,14 +1,13 @@
 ---
 title: Fact sheet A
-description: Fact sheet for the loadbalancer, haproxy-config, memcached, ovn-controller, ovn-db, ovs-dpdk and service-cert-copy roles and the certificates playbook.
+description: Fact sheet for the loadbalancer, haproxy-config, memcached, ovn, ovs-dpdk and service-cert-copy roles and the certificates playbook.
 tags: [haproxy, keepalived, memcached, chrony, ovn, handlers, tags, serial]
 ---
 
 # Fact sheet A
 
 Scope: roles `haproxy` (in Xena the `loadbalancer` role: haproxy and keepalived, and the per-service
-`loadbalancer.yml` fan-out), `haproxy-config`, `memcached`, `chrony` (gone in Xena), `ovn` (in Xena the
-`ovn-controller` and `ovn-db` roles), `ovs-dpdk`, `service-cert-copy`, and the `certificates.yml` playbook/role.
+`loadbalancer.yml` fan-out), `haproxy-config`, `memcached`, `chrony` (gone in Xena), `ovn` (one role in Xena), `ovs-dpdk`, `service-cert-copy`, and the `certificates.yml` playbook/role.
 
 Sources: kolla-ansible tag `xena-eol` (commit `1eb757f`), kolla `xena-eol`. Paths that start with `ansible/`,
 `tools/`, `kolla_ansible/`, `releasenotes/` or `doc/` are relative to the kolla-ansible repository root; other
@@ -64,20 +63,20 @@ Common mechanics that apply to every role below (all verified in code):
 |---|---|---|---|---|
 | chrony | **none in Xena**: no chrony play, role, group or image ([Chrony](../../components/chrony.md)) | n/a | n/a | n/a |
 | haproxy (+keepalived) | role `loadbalancer`, `site.yml:104-352` | `loadbalancer`, `&enable_loadbalancer_True` (107-109) | **play-level** `haproxy`, `keepalived`, `loadbalancer` (111-114) | `kolla_serial` (110) |
-| haproxy-config | no play of its own. 46× `include_role <svc> tasks_from: loadbalancer` in a `block`, inside the loadbalancer play (`site.yml:118-349`) | loadbalancer hosts | per include: `<svc>`; nova/nova-cell: `[nova, nova-api]` / `[nova, nova-cell]` (`site.yml:268-281`). Plus the inherited play tags | inherited |
-| memcached | `site.yml:419-428` | `memcached`, `&enable_memcached_True` (427-429) | role-level `[memcache, memcached]` (433) | `kolla_serial` (430) |
-| ovs-dpdk | `site.yml:686-695` | `openvswitch`, `&enable_openvswitch_True_enable_ovs_dpdk_True` (705-707) | role-level `ovs-dpdk` (711) | `kolla_serial` (708) |
-| ovn | two plays: `ovn-controller` `site.yml:714-722`, `ovn-db` `site.yml:724-734` | `ovn-controller` / `ovn-nb-db`, `ovn-northd`, `ovn-sb-db`; each `&enable_ovn_True` | role-level `[ovn, ovn-controller]` (722) / `[ovn, ovn-db]` (734) | `kolla_serial` (719, 731) |
-| service-cert-copy | no play. Imported from `<role>/tasks/copy-certs.yml` (47 roles, including `loadbalancer`) | caller's | caller's | caller's |
+| haproxy-config | no play of its own. 45× `include_role <svc> tasks_from: loadbalancer` in a `block`, inside the loadbalancer play (`site.yml:118-352`) | loadbalancer hosts | per include: `<svc>`; nova/nova-cell: `[nova, nova-api]` / `[nova, nova-cell]` (`site.yml:268-281`). Plus the inherited play tags | inherited |
+| memcached | `site.yml:419-428` | `memcached`, `&enable_memcached_True` (422-423) | role-level `[memcache, memcached]` (427) | `kolla_serial` (424) |
+| ovs-dpdk | `site.yml:686-695` | `openvswitch`, `&enable_openvswitch_True_enable_ovs_dpdk_True` (689-690) | role-level `ovs-dpdk` (694) | `kolla_serial` (691) |
+| ovn | one play, `site.yml:697-709` | `ovn-controller`, `ovn-nb-db`, `ovn-northd`, `ovn-sb-db`, `&enable_ovn_True` (699-704) | role-level `ovn` (708) | `kolla_serial` (705) |
+| service-cert-copy | no play. Imported from `<role>/tasks/copy-certs.yml` (44 roles, including `loadbalancer`) | caller's | caller's | caller's |
 | certificates | separate playbook `ansible/certificates.yml:1-10` (`kolla-ansible certificates`, `tools/kolla-ansible:486-489`) | `localhost` | none | none |
 
 - **Pattern groups.** The `enable_*` pattern groups are created by `group_by` in `site.yml:16-82`:
   - loadbalancer line 47 (`enable_loadbalancer` = haproxy or keepalived enabled, `group_vars/all.yml:591`),
-    memcached 52, openvswitch/ovs_dpdk 62, ovn 64. There is no chrony entry.
-- **Play order matters.** It runs common (92) → loadbalancer (105) → … mariadb (415) → memcached (425) → …
-  `nova.yml` (690) → openvswitch (692) → ovs-dpdk (703) → ovn-controller (714) → ovn-db (724) → neutron (736).
+    memcached 52, openvswitch/ovs_dpdk 60, ovn 62. There is no chrony entry.
+- **Play order matters.** It runs common (91) → loadbalancer (104) → … mariadb (409) → memcached (419) → …
+  `nova.yml` (673) → openvswitch (675) → ovs-dpdk (686) → ovn (697) → neutron (711).
 - **Common dependency.** **Changed since Ussuri:** no role in scope has a `meta/` directory, so none has a `common`
-  dependency (`roles/{loadbalancer,memcached,ovn-controller,ovn-db,ovs-dpdk}` have no `meta/`). `common` is its own
+  dependency (`roles/{loadbalancer,memcached,ovn,ovs-dpdk}` have no `meta/`). `common` is its own
   play, tagged `common` only (`site.yml:91-102`), and `roles/common/tasks/main.yml:2` no longer has the `common_run`
   guard of Ussuri.
 
@@ -93,8 +92,8 @@ Common mechanics that apply to every role below (all verified in code):
 - **Play:** `site.yml:104-352`. Hosts `loadbalancer` ∩ `enable_loadbalancer_True`, `serial: kolla_serial`, play-level
   `tags: [haproxy, keepalived, loadbalancer]`.
 - **Role entry:** `- { role: loadbalancer, when: enable_loadbalancer | bool }` (115-116).
-- **The loadbalancer block.** The play then has a `tasks:` block of 46 `include_role` statements (119-354) guarded by
-  (355-357):
+- **The loadbalancer block.** The play then has a `tasks:` block of 45 `include_role` statements (118-349) guarded by
+  (350-352):
   ```yaml
   when:
     - enable_haproxy | bool
@@ -115,7 +114,7 @@ In Xena the dict is `loadbalancer_services` (`roles/loadbalancer/defaults/main.y
 | keepalived | `keepalived` | loadbalancer | `enable_keepalived` | **True** | `/lib/modules:/lib/modules:ro`, `haproxy_socket` (69-74) |
 
 - **Keepalived default.** `enable_keepalived: "{{ enable_haproxy | bool }}"` (`ansible/group_vars/all.yml:590`) and
-  `enable_haproxy: "yes"` (615).
+  `enable_haproxy: "yes"` (589).
 - **Shared socket volume.** The `haproxy_socket` volume is shared between haproxy and keepalived. The haproxy stats
   socket is `stats socket /var/lib/kolla/haproxy/haproxy.sock`
   (`roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:15`).
@@ -310,7 +309,7 @@ None.
   - The IPv6 check, sysctl and modprobe (config-host).
   - The 10 tasks of `config.yml` (directories, templates, copies) and the `copy-certs.yml` include.
   - 2× `compare_container`, each of which does a `docker exec kolla_set_configs --check`.
-  - Plus up to 46 service includes, each importing `haproxy-config` (one template task,
+  - Plus up to 45 service includes, each importing `haproxy-config` (one template task,
     `roles/haproxy-config/tasks/main.yml:2-23`).
   - The cost scales with the number of loadbalancer hosts, not with computes.
   - The `sysctl` task with `KOLLA_UNSET` *removes* any manual `net.ipv4.tcp_retries2` line from `/etc/sysctl.conf` on
@@ -405,7 +404,7 @@ under `-t haproxy`/`keepalived`/`loadbalancer` or no tags. The services.d includ
 
 ### 2.1 How it is applied
 
-- Imported directly (with `tags: always`) from the 46 `ansible/roles/*/tasks/loadbalancer.yml` files
+- Imported directly (with `tags: always`) from the 45 `ansible/roles/*/tasks/loadbalancer.yml` files
   (e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`; Xena has no `loadbalancer-config` role), which are
   `include_role`'d by the loadbalancer play (`site.yml:118-349`).
   - Every role that has a `loadbalancer.yml` is included; a diff of the two lists is empty.
@@ -584,9 +583,10 @@ None.
 service play is "Apply role common", `site.yml:91-102`), the `group_by` list has no `enable_chrony` entry
 (`site.yml:20-82`), `group_vars/all.yml` has no `enable_chrony` or `external_ntp_servers`, `inventory/multinode` has
 no `chrony` or `chrony-server` group, and kolla Xena has no `docker/chrony` image. Kolla-Ansible no longer deploys a
-time service; host time sync is only checked by `kolla-ansible prechecks`
-(`roles/prechecks/tasks/timesync_checks.yml:1-47`,
-see [Chrony](../../components/chrony.md)). The subsections below keep their headings so that links still resolve.
+time service. What is left is the way out of it: `kolla-ansible prechecks` fails while a `chrony` container runs on
+a host (`roles/prechecks/tasks/timesync_checks.yml:4-21`), and the new `kolla-ansible chrony-cleanup` command
+(`tools/kolla-ansible:510-512`) removes it (section 4.4). Host time sync is then only checked by the prechecks
+(`timesync_checks.yml:23-68`, see [Chrony](../../components/chrony.md)). The subsections below keep their headings so that links still resolve.
 
 ### 4.1 Play
 
@@ -598,13 +598,22 @@ Gone: there is no chrony role, so no `chrony` container, privileged or not, and 
 
 ### 4.3 Task flow
 
-None in Xena. `-t chrony` selects only the `always`-tagged plays (fact gathering and host grouping).
+None in Xena. In `site.yml`, `-t chrony` selects only the `always`-tagged plays (fact gathering and host grouping);
+the only play tagged `chrony` is the cleanup playbook's (`ansible/chrony-cleanup.yml:8-9`).
 
 ### 4.4 Config files (`ansible/roles/chrony/tasks/config.yml`)
 
-None: no `/etc/kolla/chrony/` files are written. No Xena task stops, removes or checks a `chrony` container or its
-configuration left on a host by an earlier release (no `chrony` reference in `ansible/` outside the precheck of host
-services). What such a leftover container does is NOT AVAILABLE.
+None: no `/etc/kolla/chrony/` files are written. A `chrony` container and its configuration left by an earlier release
+are handled in two places only (no other `chrony` reference in `ansible/`):
+- `prechecks` fails on any host where a `chrony` container is running (`roles/prechecks/tasks/timesync_checks.yml:4-21`);
+  `kolla_container_facts` calls `client.containers()` without `all=True` (`library/kolla_container_facts.py:72`), which
+  in the Docker SDK lists running containers only, so a stopped one would pass (Docker SDK behaviour, not in the
+  sources read).
+- `kolla-ansible chrony-cleanup` runs `ansible/chrony-cleanup.yml`: one play on `chrony-server` and `chrony` if those
+  groups still exist in the inventory, otherwise on `all`, under `kolla_serial`, tagged `chrony`. On each host where
+  `systemctl is-active docker.service` succeeds it stops and removes the `chrony` container and deletes
+  `/etc/kolla/chrony` (`ansible/chrony-cleanup.yml:2-33`). It installs no host NTP daemon: that is left to the
+  operator, and the time between the cleanup and a working host daemon is a window with no managed time sync.
 
 ### 4.5 Handlers
 
@@ -620,10 +629,10 @@ None.
   for chrony, and `external_ntp_servers` no longer exists.
 - The host NTP daemon is outside the Kolla-Ansible code. The prechecks require one of `chrony`, `chronyd`, `ntp`,
   `ntpd` or `systemd-timesyncd` to be active and `timedatectl` to report a synchronised clock, while
-  `prechecks_enable_host_ntp_checks` is true (`roles/prechecks/tasks/timesync_checks.yml:24-67`,
+  `prechecks_enable_host_ntp_checks` is true (`roles/prechecks/tasks/timesync_checks.yml:23-68`,
   `roles/prechecks/defaults/main.yml:6`).
-- ansible-collection-kolla (`bootstrap-servers`) neither installs nor configures an NTP daemon, and no longer touches
-  a chronyd AppArmor profile (no `chrony` in its `roles/`).
+- `bootstrap-servers` (Kolla-Ansible's own `baremetal` role in Xena) neither installs nor configures an NTP daemon, and
+  no longer touches a chronyd AppArmor profile (no `chrony` or `ntp` in `roles/baremetal`).
 
 ### 4.8 Operationally notable
 
@@ -636,192 +645,153 @@ None.
 
 ## 5. `ovn` role
 
-**Changed since Ussuri:** the role is split into `ovn-controller` (container `ovn_controller`) and `ovn-db` (containers
-`ovn_northd`, `ovn_nb_db`, `ovn_sb_db`), each with its own play. The anchors below keep the Ussuri `ovn` names.
-
 ### 5.1 Play
 
-Two plays:
-- `site.yml:714-722`: hosts `ovn-controller` ∩ `enable_ovn_True`; `serial: kolla_serial`; role tags
-  `[ovn, ovn-controller]`.
-- `site.yml:724-734`: hosts `ovn-nb-db` ∪ `ovn-northd` ∪ `ovn-sb-db`, ∩ `enable_ovn_True`; `serial: kolla_serial`;
-  role tags `[ovn, ovn-db]`.
+`site.yml:697-709`: hosts `ovn-controller` ∪ `ovn-nb-db` ∪ `ovn-northd` ∪ `ovn-sb-db`, ∩ `enable_ovn_True`;
+`serial: kolla_serial`; role tag `ovn`.
 - `enable_ovn: "{{ enable_neutron | bool and neutron_plugin_agent == 'ovn' }}"` (`group_vars/all.yml:702`).
 - Default inventory (`inventory/multinode:739-759`):
   - `ovn-controller` = `ovn-controller-compute` (= compute) + `ovn-controller-network` (= network).
   - `ovn-database` = control.
   - `ovn-northd`, `ovn-nb-db` and `ovn-sb-db` are each `ovn-database`.
-- So the `ovn-controller` play covers **all computes**. Both plays run after the openvswitch/ovs-dpdk plays and
-  before neutron; `ovn-controller` runs before `ovn-db`.
+- So the play covers **all computes**. It runs after the openvswitch/ovs-dpdk plays and before neutron.
 
-### 5.2 `ovn_services` (Ussuri; now split)
-
-In Xena: `ovn_controller_services` (`roles/ovn-controller/defaults/main.yml:2-9`) and `ovn_db_services`
-(`roles/ovn-db/defaults/main.yml:2-23`).
+### 5.2 `ovn_services` (`ansible/roles/ovn/defaults/main.yml:2-30`)
 
 | key | container | group | enabled | flags / volumes |
 |---|---|---|---|---|
-| ovn-controller | `ovn_controller` | ovn-controller | true | **`/run/openvswitch:/run/openvswitch:shared`**, kolla_logs (`ansible/roles/ovn/defaults/main.yml:60-64`); not privileged |
-| ovn-northd | `ovn_northd` | ovn-northd | true | config, localtime, logs (`ansible/roles/ovn/defaults/main.yml:65-68`) |
-| ovn-nb-db | `ovn_nb_db` | ovn-nb-db | true | named volume **`ovn_nb_db:/var/lib/openvswitch/ovn-nb/`** (51-55) |
-| ovn-sb-db | `ovn_sb_db` | ovn-sb-db | true | named volume **`ovn_sb_db:/var/lib/openvswitch/ovn-sb/`** (56-60) |
+| ovn-controller | `ovn_controller` | ovn-controller | true | **`/run/openvswitch:/run/openvswitch:shared`**, kolla_logs (60-64); not privileged |
+| ovn-northd | `ovn_northd` | ovn-northd | true | config, localtime, logs (65-68) |
+| ovn-nb-db | `ovn_nb_db` | ovn-nb-db | true | named volume **`ovn_nb_db:/var/lib/openvswitch/ovn-nb/`** (69-73) |
+| ovn-sb-db | `ovn_sb_db` | ovn-sb-db | true | named volume **`ovn_sb_db:/var/lib/openvswitch/ovn-sb/`** (74-78) |
 
-`ovn_remote_probe_interval: "60000"` (`ansible/roles/ovn/defaults/main.yml:92`); new: `ovn_openflow_probe_interval: "60"`
-(38), `ovn_monitor_all: "false"` (40), `ovn_db_inactivity_probe: "60000"` (`ovn-db/defaults/main.yml:76`).
-Xena has no `ovn_leader_election_pause` (it arrives in 2023.1). Xena image names carry the distro and install type
-(e.g. `<distro>-<install_type>-ovn-controller`, `ansible/roles/ovn/defaults/main.yml:39`).
+`ovn_remote_probe_interval: "60000"` (92). Since Victoria: `ovn_base_mac: "52:54:00"` (90).
 
 ### 5.3 Task flow
 
-- Both roles: `main.yml:2`: `include_tasks "{{ kolla_action }}.yml"`; `reconfigure.yml` and `upgrade.yml` import
-  `deploy.yml`.
-- **ovn-controller deploy** = `config.yml` → `check-containers.yml` → **`setup-ovs.yml`** → `meta: flush_handlers`
-  (`roles/ovn-controller/tasks/deploy.yml:2-9`).
-- **ovn-db deploy** = `lookup_cluster.yml` (on NB/SB hosts) → `bootstrap-initial.yml` (hosts without a DB volume) →
-  `config.yml` → `check-containers.yml` → `meta: flush_handlers` → `bootstrap-db.yml` (hosts in both `ovn-nb-db` and
-  `ovn-sb-db`) (`roles/ovn-db/tasks/deploy.yml:2-22`).
-- **deploy-containers** = check-containers only (no setup-ovs, no cluster lookup or bootstrap, no explicit flush).
-- **pull**/**stop** use the generic roles (`stop.yml` uses `ovn_controller_services` / `ovn_db_services`).
-- **precheck**: ovn-db = free-port checks for 6641/6642 only (`ansible/roles/ovn/tasks/precheck.yml:2-31`);
-  ovn-controller = empty. There is **no `service-precheck` group validation** in either role.
-- **check** = an empty `check.yml` in both roles. **config** = config.yml.
+- `main.yml:2`: `include_tasks "{{ kolla_action }}.yml"`.
+- **deploy** = `config.yml` → `check-containers.yml` → **`bootstrap.yml`** (only on `ovn-controller` hosts, a guard added in
+  Wallaby) → `meta: flush_handlers` (`deploy.yml:2-10`).
+- **reconfigure** = deploy. **upgrade** = config, check-containers and flush, **without bootstrap** since Wallaby
+  (`upgrade.yml:2-7`).
+- **deploy-containers** = check-containers only (no bootstrap, no explicit flush).
+- **pull**/**stop** use the generic roles (`stop.yml` uses `ovn_services`).
+- **precheck** = free-port checks for 6641/6642 only (`ovn/tasks/precheck.yml:2-31`). There is **no `service-precheck`
+  group validation**.
+- **check** = empty. **config** = config.yml.
 
-**`setup-ovs.yml` runs on every deploy, reconfigure and upgrade of `ovn-controller`.** **Changed since Ussuri:** it no
-longer runs `docker exec openvswitch_vswitchd ovs-vsctl …`; each task runs an Ansible module inside the
-`kolla_toolbox` container (`kolla_toolbox` with `module_name: openvswitch_bridge` / `openvswitch_db`), whose
-`changed` comes from that inner module (`library/kolla_toolbox.py:109-110,175-207`):
+**bootstrap.yml runs on every deploy and reconfigure** (no longer on upgrade). Since Wallaby, it no longer runs
+`docker exec openvswitch_vswitchd ovs-vsctl` commands: both tasks run Ansible modules of the `openvswitch.openvswitch`
+collection inside the `kolla_toolbox` container through `kolla_toolbox` (`bootstrap.yml:2-36`). That collection is
+installed in the kolla-toolbox image (kolla `docker/kolla-toolbox/requirements.yml:12-13`, version below 3), and the
+`kolla_toolbox` container reaches the local OVSDB through its `/run/:/run/:shared` volume
+(`roles/common/defaults/main.yml:98-104`). `kolla_toolbox` returns the inner module's result, `changed` included
+(`library/kolla_toolbox.py:175-208,236`); whether `openvswitch_bridge` and `openvswitch_db` report *changed* only when a
+value differs is upstream collection behaviour, [NOT AVAILABLE] here.
 
 | task (lines) | hosts | effect |
 |---|---|---|
-| Create br-int bridge (2-10) | ovn-controller | `openvswitch_bridge` `br-int`, `fail_mode: secure` |
-| Configure OVN in OVSDB (12-38), one loop item per key of `Open_vSwitch . external_ids` | ovn-controller | `ovn-encap-ip=<tunnel_interface_address>`, `ovn-encap-type=geneve`, `ovn-remote=<ovn_sb_connection>`, `ovn-remote-probe-interval`, `ovn-openflow-probe-interval`, `ovn-monitor-all` (29-34) |
-| — `ovn-bridge-mappings` (35) | set on `ovn-controller-network`, or everywhere if `computes_need_external_bridge` (`group_vars/all.yml:1002`); **removed** elsewhere | `physnet1:<br>,…` from `neutron_bridge_name` (14) |
-| — `ovn-chassis-mac-mappings` (36) | set on `ovn-controller-compute`, removed elsewhere | `physnetN:<random_mac seeded by host+bridge>` (15) |
-| — `ovn-cms-options` (37) | set on `ovn-controller-network`, **removed** elsewhere | `enable-chassis-as-gw` (16); Xena has no `neutron_ovn_availability_zones`. This **overwrites** the whole value. |
+| Create br-int bridge (2-10) | ovn-controller | `openvswitch_bridge`: `br-int`, `state: present`, `fail_mode: secure` |
+| Configure OVN in OVSDB (12-36), one `openvswitch_db` call per item on `Open_vSwitch . external_ids` | ovn-controller | `ovn-encap-ip=<tunnel_interface_address>`, `ovn-encap-type=geneve`, `ovn-remote=<ovn_sb_connection>`, `ovn-remote-probe-interval=60000` (29-32) |
+| item `ovn-bridge-mappings` (33) | present on ovn-controller-network, or on computes if `computes_need_external_bridge` (`group_vars/all.yml:1002`); **absent** (removed) elsewhere | `physnet1:<br>,…` from `neutron_bridge_name` (14) |
+| item `ovn-chassis-mac-mappings` (34) | present on ovn-controller-compute, absent elsewhere | `physnet1:<mac>,…`, one MAC per bridge of `neutron_bridge_name`, from `ovn_base_mac` with `random_mac(seed=inventory_hostname+bridge)` (15). Since Ansible 2.10 `random_mac` is no longer built in: it is redirected to `community.general.random_mac` (ansible-core 2.11.12 `lib/ansible/config/ansible_builtin_runtime.yml:9432-9433`), whose source is not in the trees read; whether the seeded value stays the same on every run is [NOT AVAILABLE] |
+| item `ovn-cms-options` (35) | `enable-chassis-as-gw` on ovn-controller-network; **absent** (removed) on the other ovn-controller hosts | (16) |
 
 ### 5.4 Config files
 
-Only `config.json` per service (`roles/ovn-controller/tasks/config.yml:15-26`, `roles/ovn-db/tasks/config.yml:15-26`),
-which notifies `Restart <key> container`. There are no other files and no custom-override paths. The entire
-configuration is on the command line:
-- **ovn-nb-db and ovn-sb-db** (`roles/ovn-db/templates/ovn-nb-db.json.j2:2`, `ovn-sb-db.json.j2:2`), commands from
-  `ovn_nb_command`/`ovn_sb_command` (`roles/ovn-db/defaults/main.yml:80-97`):
-  - `/usr/share/ovn/scripts/ovn-ctl run_nb_ovsdb --db-nb-addr=<api ip> --db-nb-cluster-local-addr=<api ip> <bootstrap args> …`.
-  - The bootstrap args are set only by `bootstrap-initial.yml` (section 5.6). For a new cluster, every host except
-    `groups['ovn-nb-db'][0]` gets `--db-nb-cluster-remote-addr=<api ip of groups['ovn-nb-db'][0]>`
-    (`bootstrap-initial.yml:5-13`); a member re-created on an existing cluster points at the current leader (59-67).
-  - **Changed since Ussuri:** `--db-nb-create-insecure-remote=yes` is gone. The client listener is set after the flush by
-    `ovn-nbctl … set-connection ptcp:<6641>:0.0.0.0` (SB: `ovn-sbctl … ptcp:<6642>:0.0.0.0`) on the cluster leader
-    (`roles/ovn-db/tasks/bootstrap-db.yml:8-13, :21-26`). Still plaintext TCP, no SSL, now on all IPv4 addresses.
-- **ovn-northd** (`ansible/roles/ovn/templates/ovn-northd.json.j2:2`):
-  `--ovnnb-db={{ ovn_nb_connection }} --ovnsb-db={{ ovn_sb_connection }}`.
+Only `config.json` per service (`config.yml:15-26`), which notifies `Restart <key> container`. There are no other files
+and no custom-override paths. The entire configuration is on the command line:
+- **ovn-nb-db and ovn-sb-db** (`templates/ovn-nb-db.json.j2:2`, `ovn-sb-db.json.j2:2`):
+  - `ovn-ctl run_nb_ovsdb --db-nb-create-insecure-remote=yes --db-nb-addr=<api ip> --db-nb-cluster-local-addr=<api ip>`.
+  - For every host except `groups['ovn-nb-db'][0]`: `--db-nb-cluster-remote-addr=<api ip of groups['ovn-nb-db'][0]>`.
+  - In other words: always a RAFT cluster, with the first inventory host as the seed. Plaintext TCP, no SSL.
+- **ovn-northd** (`ovn-northd.json.j2:2`): `--ovnnb-db={{ ovn_nb_connection }} --ovnsb-db={{ ovn_sb_connection }}`.
   - Those are lists of all DB hosts (`group_vars/all.yml:436-439`).
-- **ovn-controller** (`ansible/roles/ovn/templates/ovn-controller.json.j2:2`):
-  `ovn-controller … tcp:127.0.0.1:{{ ovsdb_port }}`, i.e. the local
-  OVSDB on 6640 (`group_vars/all.yml:447`). The SB remote comes from `external_ids:ovn-remote` set by setup-ovs.
+- **ovn-controller** (`ovn-controller.json.j2:2`): `ovn-controller … tcp:127.0.0.1:{{ ovsdb_port }}`, i.e. the local
+  OVSDB on 6640 (`group_vars/all.yml:447`). The SB remote comes from `external_ids:ovn-remote` set in bootstrap.
 
 ### 5.5 Handlers (`ansible/roles/ovn/handlers/main.yml`), in definition order
 
-**Changed since Ussuri:** `roles/ovn-db/handlers/main.yml` and `roles/ovn-controller/handlers/main.yml`.
-
-1. `Restart ovn-nb-db container` (ovn-db 2-15): `recreate_or_restart_container`.
-2. `Restart ovn-sb-db container` (ovn-db 17-30).
-3. `Restart ovn-northd container` (ovn-db 32-45).
-4. `Restart ovn-controller container` (ovn-controller 2-15), in its own play.
-
-The Ussuri `Wait for ovn-nb-db` / `Wait for ovn-sb-db` handlers are gone. The same `wait_for
-api_interface_address:6641/6642` (timeout 60, `until success retries 10 delay 6`) now runs as tasks at the end of
-`bootstrap-db.yml` (38-58), after the flush, on hosts in both DB groups.
+1. `Restart ovn-nb-db container` (2-15): `recreate_or_restart_container`.
+2. `Restart ovn-sb-db container` (17-30).
+3. `Wait for ovn-nb-db` (32-44).
+   - `wait_for api_interface_address:6641`, timeout 60, `until success retries 10 delay 6`.
+   - **`listen: "Restart ovn-nb-db container"`**.
+4. `Wait for ovn-sb-db` (46-58). Same, with `listen: "Restart ovn-sb-db container"`.
+5. `Restart ovn-northd container` (60-73).
+6. `Restart ovn-controller container` (75-88).
 
 All handlers have `when: kolla_action != "config"`. There is no `run_once`, `serial` or rolling logic.
-- **All NB members restart in the same step, then all SB members, then all northd.**
+- **All NB members restart in the same step, then all SB members.**
 - The waits check only that the local TCP port is open. They do not check RAFT membership or leadership.
 
 ### 5.6 Bootstrap / registration
 
 - No Keystone, MariaDB or RabbitMQ registration.
-- **Cluster lookup** (`roles/ovn-db/tasks/lookup_cluster.yml`), on every deploy, reconfigure and upgrade: groups hosts
-  by whether their `ovn_nb_db`/`ovn_sb_db` volume exists (2-27); on hosts that have it, fails the play
-  (`any_errors_fatal`) when not every `ovn-nb-db`/`ovn-sb-db` host is in the current batch (32-42, 85-95), probes the
-  port, asks each live member whether it is leader, and fails if the cluster exists with followers but no leader
-  (44-80, 97-133).
-- **Cluster creation and member bootstrap** (`roles/ovn-db/tasks/bootstrap-initial.yml`), only on hosts without a
-  volume: on an existing cluster, an old member with the same IP is removed with `cluster/kick` on the leader
-  (35-57); the bootstrap args are set (5-13, 59-67); config, check-containers and a flush start the containers
-  (69-74); `bootstrap-db.yml` runs (76); the args are unset (78-81).
-- **`bootstrap-db.yml`** (deploy.yml:19-22): `set-connection` on the NB and SB leaders (2-26), with no pause for a
-  leader election first and no `changed_when`, so it reports *changed* on every run on the leader; then the port
-  waits (28-48).
-- **Chassis registration** (`setup-ovs.yml`) **re-runs on every deploy, reconfigure and upgrade** of `ovn-controller`.
+- **Cluster creation.** It is implicit, through `ovn-ctl` and the `--db-*-cluster-*` flags.
+- **Chassis registration** (`bootstrap.yml`) **re-runs on every deploy and reconfigure**, not on upgrade.
 
 ### 5.7 Dependencies
 
-- **openvswitch role.** **Changed since Ussuri:** setup-ovs no longer execs into `openvswitch_vswitchd`; it needs the
-  `kolla_toolbox` container (from the `common` play), which mounts `/run/:/run/:shared`
-  (`roles/common/defaults/main.yml:98-104`), and an OVSDB on the host's `/run/openvswitch`. `ovn_controller` itself
-  connects to the local OVSDB on TCP 6640 (`ansible/roles/openvswitch/templates/start-ovsdb-server.j2:11`).
+- **openvswitch role and kolla_toolbox.** Since Wallaby the bootstrap no longer names `openvswitch_vswitchd`: it needs
+  the `kolla_toolbox` container of the `common` play on every ovn-controller host (`bootstrap.yml:4,18`), the OVSDB
+  socket under `/run` that the openvswitch role provides, and ovn-controller uses the local OVSDB on TCP 6640
+  (`ansible/roles/openvswitch/templates/start-ovsdb-server.j2:11`).
 - **neutron.** `ml2_conf.ini.j2:39-40` and `neutron_ovn_metadata_agent.ini.j2:17-18` use `ovn_nb_connection` and
-  `ovn_sb_connection` (Xena has no `neutron-ovn-agent` and no `ovn_agent.ini`).
+  `ovn_sb_connection`.
   - Adding or removing a DB host therefore also needs a neutron reconfigure, and it changes the ovn-northd command
     line (restart on all northd hosts) and `ovn-remote` on every chassis.
-- **Shared variables.** `neutron_bridge_name` (`group_vars/all.yml:993`), `tunnel_interface_address` (277),
-  `computes_need_external_bridge` (1036).
+- **Shared variables.** `neutron_bridge_name` (`group_vars/all.yml:993`), `tunnel_interface_address` (262),
+  `computes_need_external_bridge` (1002).
 
 ### 5.8 Operationally notable
 
 - **(A) The whole DB cluster restarts at once.** Any change to `ovn-nb-db`/`ovn-sb-db` restarts every member at once
-  under serial 0 (`roles/ovn-db/handlers/main.yml:2-45`). That covers config.json, i.e. the IP or the bootstrap args,
-  and also an image change on upgrade.
+  under serial 0. That covers config.json, i.e. the IP, the first-host seed or the group order, and also an image change
+  on upgrade.
   - NOT AVAILABLE: whether RAFT loses quorum, how the neutron-server OVN driver and ovn-northd reconnect, and whether
     the data plane keeps its installed flows while the SB is unreachable.
-  - **Changed since Ussuri:** `ANSIBLE_SERIAL` (or a `--limit`) is no longer a mitigation on an existing cluster:
-    when the batch holds a DB host that has its volume but not every `ovn-nb-db` (or `ovn-sb-db`) host,
-    `lookup_cluster.yml` fails the play (`roles/ovn-db/tasks/lookup_cluster.yml:31-41, :84-94`).
-- **(B) Whether the seed host is a single point of failure for re-deploys is NOT AVAILABLE.**
-  - **Changed since Ussuri:** the first host is the seed only for a new cluster (no member has a volume and no leader is
-    found, `bootstrap-initial.yml:5-13`). A member whose volume was lost is re-bootstrapped against the current leader,
-    after its old entry is kicked (35-67). There is still no code for backups (grep: no `ovsdb-client backup` in
-    `ansible/roles`).
-  - NOT AVAILABLE: what happens when every volume is lost, or when no live member reports itself leader (the play
-    then fails, `lookup_cluster.yml:72-76, :125-129`).
+  - Mitigation: `ANSIBLE_SERIAL` gives a rolling restart, at the cost of making every play serial.
+- **(B) Whether the seed host is a single point of failure for re-deploys is NOT AVAILABLE.** The DB on
+  `groups[...][0]` gets no `cluster-remote-addr`.
+  - NOT AVAILABLE: what ovn-ctl does if that first host is replaced or its `ovn_nb_db`/`ovn_sb_db` volume is lost, in
+    particular whether it **creates a new, separate single-node cluster** instead of joining the existing one (split
+    brain, with clients load-balancing across two clusters).
+  - There is no code for member removal or replacement (`cluster/kick`, `cluster/leave`), and none for backups (grep:
+    no `ovsdb-client backup` anywhere in roles).
 - **(C) ovn-controller restarts.** They happen on image or container-parameter change (upgrade, `deploy-containers`) or
   when a deploy/reconfigure rewrites its `config.json`, and hit **all computes and network nodes in parallel**. The OVN
-  manifests have no `config_files` (`roles/ovn-db/templates/*.json.j2`,
-  `roles/ovn-controller/templates/ovn-controller.json.j2`),
-  so `kolla_set_configs --check` always exits 0: a command-line change written by `genconfig` is applied neither by
-  `deploy-containers` nor by a later run, until the container restarts for another reason ([Kolla images
+  manifests have no `config_files` (`roles/ovn/templates/*.json.j2`), so `kolla_set_configs --check` always exits 0: a
+  command-line change written by `genconfig` is applied neither by `deploy-containers` nor by a later run, until the
+  container restarts for another reason ([Kolla images
   §3](../../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
-  - NOT AVAILABLE: whether this OVN release clears and re-installs OpenFlow flows on restart, and so whether there is
-    a short data-plane interruption per chassis, plus north-south traffic loss when all gateway chassis (network nodes)
+  - NOT AVAILABLE: whether Xena-era OVN clears and re-installs OpenFlow flows on restart, and so whether there is a
+    short data-plane interruption per chassis, plus north-south traffic loss when all gateway chassis (network nodes)
     restart together.
   - NOT AVAILABLE: whether there is also an SB DB reconnect storm whose size scales with the number of computes.
-- **(D) Bootstrap cost scales with computes.** **Changed since Ussuri:** each ovn-controller host runs 2 tasks, i.e. 10
-  `kolla_toolbox` module invocations (1 bridge + 9 `external_ids` keys, `setup-ovs.yml:2-38`), on every deploy,
-  reconfigure and upgrade, each a `docker exec kolla_toolbox ansible localhost …`
-  (`library/kolla_toolbox.py:109-110,175`).
-  - NOT AVAILABLE: whether the `openvswitch_db`/`openvswitch_bridge` modules report changed on an unchanged host, and
-    whether a changed `ovn_sb_connection` makes every chassis reconnect.
-- **(E) Gateway options are clobbered.**
-  - `ovn-cms-options` is *overwritten* on network nodes with `enable-chassis-as-gw` and *removed* on every other
-    ovn-controller host, on every run (`ansible/roles/ovn/tasks/bootstrap.yml:16, :35`).
-  - Any manual `ovn-cms-options` value, such as availability-zone hints, is overwritten or removed on every
-    deploy/reconfigure (the code above); Xena offers no variable for zones (`neutron_ovn_availability_zones` arrives in
-    2023.1). The impact of losing a
-    manual value is NOT AVAILABLE.
-  - **Changed since Ussuri:** bridge mappings are now removed (`state: absent`) on hosts that are neither network nodes
-    nor covered by `computes_need_external_bridge` (35).
-- **(F) Security.** NB and SB clients connect over plain TCP (`ovn_nb_connection`/`ovn_sb_connection` use `tcp:`,
-  `group_vars/all.yml:438-439`), and the DB listener is `ptcp:<port>:0.0.0.0` (`bootstrap-db.yml:12, :25`).
+- **(D) Bootstrap cost scales with computes.** It runs 2 `kolla_toolbox` tasks per ovn-controller host, the second
+  with 7 loop items, each item a `docker exec` into `kolla_toolbox` that starts an inner `ansible` run
+  (`bootstrap.yml:2-36`, `library/kolla_toolbox.py:109-128`), on every deploy and reconfigure (in Victoria: 5
+  `docker exec ovs-vsctl` per compute, always *changed*).
+  - NOT AVAILABLE: whether the collection modules report *changed* for identical values, whether re-setting identical
+    `external_ids` is a no-op for ovn-controller, and whether a changed `ovn_sb_connection` makes every chassis
+    reconnect.
+- **(E) Gateway options and mappings are now managed in both directions.**
+  - `ovn-cms-options` is set to `enable-chassis-as-gw` on network nodes and removed on the other ovn-controller hosts
+    (`bootstrap.yml:16,35`), on every deploy and reconfigure.
+  - Any manual `ovn-cms-options` value, such as availability-zone hints, is overwritten or removed (the code above). The
+    impact of that loss is NOT AVAILABLE.
+  - Since Wallaby, `ovn-bridge-mappings` and `ovn-chassis-mac-mappings` are also *removed* from hosts outside their
+    groups (`bootstrap.yml:33-34`); in Victoria bridge mappings were only ever set.
+- **(F) Security.** NB and SB listen with `create-insecure-remote=yes` on plain TCP.
 - **(G) OVN + DPDK cannot work in this release (inference from code):**
   - With `enable_ovs_dpdk` the openvswitch play is skipped (`site.yml:679`).
   - ovs-dpdk containers are only enabled when `neutron_plugin_agent in ['openvswitch']`
-    (`ansible/roles/ovs-dpdk/defaults/main.yml:10,24`), and OVN requires `neutron_plugin_agent == 'ovn'`
-    (`group_vars/all.yml:702`).
-  - So with OVN and `enable_ovs_dpdk`, Kolla-Ansible deploys no Open vSwitch container at all, while setup-ovs and
-    `ovn_controller` need an OVSDB (5.7). The Ussuri `docker exec openvswitch_vswitchd` argument no longer applies.
-    Whether OVN works with an OVSDB provided outside Kolla-Ansible is NOT AVAILABLE.
-- **(H) Missing inventory groups are not caught.** There is no group validation precheck in either role. An old
-  inventory without the `ovn-*` groups only surfaces as Jinja errors on `groups['ovn-…']`.
+    (`ansible/roles/ovs-dpdk/defaults/main.yml:10,24`).
+  - Since Wallaby the OVN bootstrap goes through `kolla_toolbox` and the OVSDB socket, not `openvswitch_vswitchd`;
+    whether that would reach an `ovsdpdk_db` socket is NOT AVAILABLE.
+- **(H) Missing inventory groups are not caught.** There is no group validation precheck. An old inventory without the
+  `ovn-*` groups only surfaces as Jinja errors on `groups['ovn-…']`.
 
 ---
 
@@ -941,12 +911,12 @@ from handlers**, i.e. when `ovsdpdk-db` restarts. It is not re-asserted on a pla
 
 ### 7.1 How it is applied
 
-- `import_role: service-cert-copy` from `<role>/tasks/copy-certs.yml` in 45 roles (aodh … zun, plus `common` and
+- `import_role: service-cert-copy` from `<role>/tasks/copy-certs.yml` in 44 roles (aodh … zun, plus `common` and
   `loadbalancer`).
 - Usually it is gated with `when: kolla_copy_ca_into_containers | bool or <svc>_enable_tls_backend | bool`, e.g.
   `ansible/roles/keystone/tasks/config.yml:41-43`.
 - **loadbalancer gates only on `kolla_copy_ca_into_containers`** (`roles/loadbalancer/tasks/config.yml:130-132`).
-- memcached, ovn-controller, ovn-db and ovs-dpdk do **not** use it.
+- memcached, ovn and ovs-dpdk do **not** use it.
 
 ### 7.2 Tasks (`ansible/roles/service-cert-copy/tasks/main.yml`)
 
@@ -1037,19 +1007,18 @@ In Xena `roles/certificates/tasks/main.yml:2-6`: `generate-root.yml` → `genera
 | keepalived | keepalived.conf (inventory order!), config.json, CA copy, image change | all backups, then the VIP holder (stopped last) | VIP move or outage: NOT AVAILABLE |
 | memcached | config.json (IP, port, memory, limit), image | all memcached hosts | whether all caches are emptied and Horizon users logged out: NOT AVAILABLE |
 | chrony | no chrony role in Xena | n/a | n/a |
-| ovn-nb/sb-db | config.json (IPs, bootstrap args), image | all DB hosts | NB/SB API down; quorum re-election: NOT AVAILABLE |
+| ovn-nb/sb-db | config.json (IPs, first-host seed), image | all DB hosts | NB/SB API down; quorum re-election: NOT AVAILABLE |
 | ovn-northd | NB/SB host list, image | all northd hosts | logical-flow processing pause: NOT AVAILABLE |
 | ovn-controller | image, drift | **all computes and network nodes** | data-plane blip per chassis: NOT AVAILABLE |
 | ovsdpdk-db → vswitchd | image, drift (db restart always notifies the vswitchd restart) | **all DPDK hosts** | VM data-plane outage: NOT AVAILABLE; then a fixed 300 s sleep (6.5) |
 
 Things that run on **every** reconfigure, regardless of changes:
-- loadbalancer config-host (sysctl/modprobe) and the template set, plus 46 service includes (`-t haproxy` or no tags).
-- OVN setup-ovs (10 `kolla_toolbox` module calls per chassis), the OVN DB cluster lookup and the leader
-  `set-connection`.
+- loadbalancer config-host (sysctl/modprobe) and the template set, plus 45 service includes (`-t haproxy` or no tags).
+- OVN bootstrap (2 `kolla_toolbox` tasks per chassis, the second with 7 items; section 5.3).
 - ovs-dpdk `install` + `bind_nics` (per DPDK host, **also on genconfig**).
 - `compare_container` with a `docker exec kolla_set_configs --check` for every container on every host.
 
-Things whose cost scales with the number of computes: ovn-controller config + setup-ovs, ovs-dpdk. The load
+Things whose cost scales with the number of computes: ovn-controller config + bootstrap, ovs-dpdk. The load
 balancer, memcached, the OVN DB and certificates scale only with control or loadbalancer hosts. Chrony no longer
 runs on computes.
 

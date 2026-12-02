@@ -45,11 +45,10 @@ check around a run and what stays open; the service card follows them.
 ### Before and after a run
 
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row
-  `openvswitch`: safe on its own "yes if unchanged"; **changed since Ussuri:** `system-id` and `hw-offload` are set
-  through the `openvswitch_db` module in `kolla_toolbox`, and a change notifies no handler
-  (`roles/openvswitch/tasks/post-config.yml:3-17`) [CODE], so a new `hw-offload` value reaches `ovs-vswitchd` only at
-  its next restart for another reason; whether `ovs-vswitchd` needs that restart is [NOT AVAILABLE]. Image changes per host batch; prerequisite: the
-  `openvswitch` kernel module.
+  `openvswitch`: safe on its own "yes if unchanged". As in Ussuri, `Set system-id` runs `docker exec openvswitch_vswitchd ovs-vsctl
+  set Open_vSwitch . external_ids:system-id=…` after the handler flush, with no `changed_when`, so it reports changed on
+  every run, and it notifies no handler (`roles/openvswitch/tasks/post-config.yml:3-5`, `deploy.yml:8-11`) [CODE]. Xena
+  has no `hw-offload` option. Image changes per host batch; prerequisite: the `openvswitch` kernel module.
 - [R7](../risk/risk-register.md#r7), precautions: upgrade or recreate OVS host by host with evacuation or acceptance;
   never fleet-wide with serial 0.
 - [Update container images §4](../operations/update-container-images.md#4-risks): an OVS image change recreates
@@ -64,9 +63,10 @@ check around a run and what stays open; the service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `openvswitch`: the Ussuri
-  `Set system-id` command that always reported changed is gone; Xena uses the `openvswitch_db` module and notifies no
-  restart when it reports changed (`roles/openvswitch/tasks/post-config.yml:3-17`) [CODE]. Whether it reports changed
-  on an unchanged host: [NOT AVAILABLE].
+  `Set system-id` command that always reports changed is still there: a `command` task with no `changed_when`
+  (`roles/openvswitch/tasks/post-config.yml:3-5`) [CODE]. It restarts nothing, but every run reports a change on every
+  OVS host. The bridge task next to it reports changed
+  only when the script prints `changed` (`:7-17`).
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `ovs-dpdk`: the Ussuri `pull` bug
   still holds in Xena (`pull` imports `service-images-pull`, which looks up `ovs_services` from `project_name: "ovs"`,
   while the role defines `ovsdpdk_services`; `roles/ovs-dpdk/tasks/pull.yml:2-3`, `vars/main.yml:2`,

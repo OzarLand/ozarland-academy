@@ -74,15 +74,15 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   hosts when `enable_tgtd` is true (`roles/iscsi/tasks/precheck.yml:28-34`); `cinder_target_helper` defaults to
   `lioadm` there (`group_vars/all.yml:953`), so `tgtd` is not enabled by default on those hosts.
 - Ironic without the cinder iSCSI backend [CODE]: the `iscsid` service is enabled for `ironic-conductor` hosts
-  (`roles/iscsi/defaults/main.yml:6, :71-72`), but the play only targets `&enable_iscsid_True` hosts (`site.yml:42,
-  :457-467`) and `enable_iscsid` no longer includes `enable_ironic` (`group_vars/all.yml:664`), so in that case the play
+  (`roles/iscsi/defaults/main.yml:6, :70-71`), but the play only targets `&enable_iscsid_True` hosts (`site.yml:42,
+  :451-461`) and `enable_iscsid` no longer includes `enable_ironic` (`group_vars/all.yml:664`), so in that case the play
   matches no host and no `iscsid` container is deployed. [NOT AVAILABLE] Whether ironic needs one there.
 - [fact sheet D §8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#8-not-available-list):
   NOT AVAILABLE: what an iscsid, tgtd or multipathd restart does to attached volumes under I/O (session state, path
   failover, the guest view); for tgtd, whether the LVM targets come back without a cinder-volume restart.
 - [R14](../risk/risk-register.md#r14): a `bootstrap-servers` re-run on a live host removes host packages: `open-iscsi`
-  on Debian/Ubuntu always, `iscsi-initiator-utils` on RedHat only with the libvirt container (ansible-collection-kolla
-  `roles/baremetal/defaults/main.yml:85-94`) [CODE].
+  on Debian/Ubuntu and `iscsi-initiator-utils` on RedHat, always (Kolla-Ansible's own
+  `roles/baremetal/defaults/main.yml:86-95`) [CODE].
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 19: the iSCSI initiator name is stable per
   `iscsi_info` volume across restart and recreate [CODE]. [NOT AVAILABLE] Whether removing the volume produces a new IQN
   at the next start, and whether that breaks backend ACLs keyed on the old one.

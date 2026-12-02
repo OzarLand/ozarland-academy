@@ -67,14 +67,15 @@ Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inh
 - **What it can change:**
   - `td-agent.conf` (fluentd inputs/outputs). It is built from `fluentd_input_openstack_services` (the `enable_*`
     flags of the OpenStack services, `roles/common/defaults/main.yml:127-197`) read by
-    `conf/input/00-global.conf.j2:2-5`, the input files enabled by `enable_nova`/`enable_nova_libvirt_container` and
-    `enable_prometheus_fluentd_integration`, the local syslog outputs of `syslog_facilities` (swift and haproxy, and
+    `conf/input/00-global.conf.j2:2-5`, the optional input file of `enable_prometheus_fluentd_integration` (the libvirt
+    input is always on in Xena), the local syslog outputs of `syslog_facilities` (swift and haproxy, and
     the glance and neutron TLS proxies, each only on its own hosts, `roles/common/defaults/main.yml:74-94`), the
     Elasticsearch (`enable_elasticsearch` or an external `elasticsearch_address`, unless Monasca ingests the control
-    plane logs), Monasca (`enable_monasca` with `monasca_ingest_control_plane_logs`) and OpenSearch (`enable_opensearch`
-    or an external `opensearch_address`) outputs, and custom files under `{{ node_custom_config }}/fluentd/` [CODE]
-    (`roles/common/tasks/config.yml:73-173`, outputs at `:79-85, :130-137`). The fluentd image label check of Ussuri is
-    gone; Xena still has the Monasca output;
+    plane logs), and Monasca (`enable_monasca` with `monasca_ingest_control_plane_logs`) outputs (Xena has no OpenSearch output), and
+    custom files under `{{ node_custom_config }}/fluentd/` [CODE] (`roles/common/tasks/config.yml:73-173`, outputs at
+    `:111-114, :157-163`). As in Ussuri, the fluentd image's labels are read first (the image is pulled if absent) to
+    set `fluentd_binary` and `fluentd_version`, which choose the config directory, the user and the rewrite filter
+    (`roles/common/tasks/config.yml:26-56, :115, :145`);
   - `logrotate.conf` (cron, built from `cron_logrotate_services`, task at `roles/common/tasks/config.yml:175`);
   - the RabbitMQ Erlang cookie, `rabbitmq-env.conf` and `erl_inetrc` in kolla_toolbox (only with `enable_rabbitmq`);
   - container definitions of fluentd, cron and kolla_toolbox (image tag, volumes, environment, dimensions).
@@ -83,10 +84,10 @@ Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inh
   `notify: "Restart {{ item.key }} container"`; ansible-core 2.11.12 `lib/ansible/plugins/strategy/__init__.py:611-628`;
   [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)).
 - **Impact:**
-  - fluentd: log shipping gap. The Elasticsearch and OpenSearch outputs buffer to files under `/var/lib/fluentd/data`,
-    the `fluentd_data` volume, which a restart or a recreate keeps (`roles/common/defaults/main.yml:115`;
-    `roles/common/templates/conf/output/01-es.conf.j2:28-31`, `03-opensearch.conf.j2:27-31`). The tail read positions
-    are in `/var/run/td-agent/`, on no volume (`roles/common/templates/conf/input/00-global.conf.j2:14`):
+  - fluentd: log shipping gap. The Elasticsearch output buffers to files under `/var/lib/fluentd/data`, the
+    `fluentd_data` volume, which a restart or a recreate keeps (`roles/common/defaults/main.yml:115`;
+    `roles/common/templates/conf/output/01-es.conf.j2:28-31`). The tail read positions are in
+    `/var/run/<fluentd_binary>/`, on no volume (`roles/common/templates/conf/input/00-global.conf.j2:15`):
     [NOT AVAILABLE] whether they survive a config-only restart and whether they are lost when the container is recreated
     (e.g. an image or volume change) ([Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)).
   - cron: log rotation is delayed.

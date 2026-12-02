@@ -9,11 +9,11 @@ tags: [haproxy, keepalived, loadbalancer, tags, handlers, serial, inventory, ris
 This page is the starting point for HAProxy and keepalived. **Changed since Ussuri:** the Ussuri `haproxy` role is the
 `loadbalancer` role, applied by the "Apply role loadbalancer" play to the `loadbalancer` group (the network nodes of
 the example inventory, `inventory/multinode:92-93`) with play tags `haproxy`, `keepalived` and `loadbalancer`
-(`site.yml:104-113`); the role itself runs only when `enable_loadbalancer` is true (`site.yml:114-115`). It runs the
+(`site.yml:104-113`); the role itself runs only when `enable_loadbalancer` is true (`site.yml:115-116`). It runs the
 containers `haproxy` and `keepalived` (`enable_keepalived`, default: follows `enable_haproxy`)
 (`roles/loadbalancer/defaults/main.yml:2-19`, `group_vars/all.yml:589-591`); Xena has no ProxySQL. The same play holds
-the 46 per-service `include_role … tasks_from: loadbalancer` tasks, run only with `enable_haproxy` and for `deploy`,
-`reconfigure`, `upgrade` and `config` (`site.yml:116-352`); each of them also carries its service tag. A service's
+the 45 per-service `include_role … tasks_from: loadbalancer` tasks, run only with `enable_haproxy` and for `deploy`,
+`reconfigure`, `upgrade` and `config` (`site.yml:117-352`); each of them also carries its service tag. A service's
 `loadbalancer.yml` imports `haproxy-config` directly, which renders the HAProxy frontend
 (`roles/placement/tasks/loadbalancer.yml:2-7`). The `hacluster` role is a separate play (`site.yml:743`) and is not
 covered here. The lists below say where the study
