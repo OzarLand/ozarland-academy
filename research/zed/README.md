@@ -21,6 +21,9 @@ removed.
 ## Progress
 
 - Change map written (2026-12-01): X1 to X16, impact table of the 69 pages, ten lots, eight points for the community.
+- Pages carried over mechanically from the 2023.1 study; lots 1 to 10 re-studied (2026-12-02); change map §5
+  records X17 to X27. The citation checker reports no problem.
+- Release registered: `academy.toml`, README, `docs/day2/zed.toml`.
 
 ## Release steps
 

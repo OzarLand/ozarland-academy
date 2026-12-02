@@ -336,3 +336,22 @@ evidence; the pages are the reference, this list is the working record.
 
 | Item | Change | Where it is now |
 |---|---|---|
+| X17 | MariaDB handler waves: a failed host does not stop the later waves (each included file runs in turn for the hosts still active); Q6's answer flips | Q6, R9, fact sheet B §1.5, `troubleshooting/index.md` |
+| X18 | `openvswitch` post-config sets `system-id` and `hw-offload` but notifies no handler: a `hw-offload` change waits for the next `ovs-vswitchd` restart | `components/openvswitch.md`, `troubleshooting/known-bugs-and-limitations.md` |
+| X19 | `kolla_set_configs` keeps no record of earlier entries: a dropped `config.json` entry is never removed by a restart | F14, `concepts/kolla-images.md` §3 and §6 |
+| X20 | The MariaDB bootstrap runs its root-password commands under `xtrace` (no `set +o xtrace` guard) | `concepts/kolla-images.md` §2, `troubleshooting/known-bugs-and-limitations.md` |
+| X21 | The load balancer precheck reads `ansible_facts[kolla_external_vip_interface]` with the raw name: fails for names with `-` | fact sheet A, `troubleshooting/known-bugs-and-limitations.md` |
+| X22 | RabbitMQ: first host, then one at a time; `upgrade` is a full stop when the image differs, with no drain, version check (downgrade guard) or feature flags; `ha-all` is `ha-mode: all` with no tuning by default | R10 (severity High), fact sheet B §2, `components/rabbitmq.md` |
+| X23 | Keystone `upgrade` re-registers the admin endpoint on port 5000; `deploy` leaves an existing admin endpoint in place | `components/keystone.md`, fact sheet B §3 |
+| X24 | `/etc/hosts` is written by the `baremetal` role (`customize_etc_hosts`); the Ussuri `-`/`_` template bug is still there | fact sheet E §3, `troubleshooting/known-bugs-and-limitations.md` |
+| X25 | Nova: no `list_cells`/`update_cell` for cell0 (a changed cell0 DB connection is not re-applied); `nova-status upgrade check` skipped silently without the image label; no nova-cell post-config | `components/nova-deep-dive.md`, `troubleshooting/known-bugs-and-limitations.md` |
+| X26 | Neutron: a single L3 agent handler restarts every agent of the batch at once (no `neutron_l3_agent_failover_delay`) | R6, `components/neutron.md` |
+| X27 | No `kolla_container_worker.py`: every container operation is in `kolla_docker_worker.py`, the restart policy is not compared and applies only on recreate | `troubleshooting/known-bugs-and-limitations.md` (row `kolla_docker`), F3 |
+
+The "New in 2023.1" and "Changed in 2023.1" labels of the base pages meant "since Ussuri"; they became "New since
+Ussuri" and "Changed since Ussuri" after each feature was checked in Zed, and the claims about `validate-config` and
+the L3 failover delay were removed.
+
+No new finding, risk or open question was numbered: every item above changes the statement or status of an existing
+one (F3, F14, Q6, R6, R9, R10, R14, R16, R24) or is a row of the known bugs and limitations. The numbering of the
+2023.1 study (F1 to F15, R1 to R25, Q1 to Q14) is kept.

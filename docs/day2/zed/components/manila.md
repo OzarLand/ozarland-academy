@@ -58,9 +58,9 @@ study says about running it is in fact sheet D: the plays the tag selects
 
 ### Known limits and open points
 
-- [fact sheet D §4.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#43-task-flow):
-  `fix_cephfs_owner.yml` runs on every deploy/reconfigure and mounts CephFS with `secret=<keyring secret>` on the
-  command line. Security (NOT AVAILABLE): whether the secret appears in the process list and in Ansible logs at `-v`.
+- [fact sheet D §4.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#43-task-flow): the
+  Ussuri `fix_cephfs_owner.yml`, which mounted CephFS with the keyring secret on the command line, no longer exists in
+  Zed, so that exposure is gone.
   This does not apply to Zed: the role has no `fix_cephfs_owner.yml` and no task under `roles/manila/tasks/`
   mounts anything or passes `secret=` [CODE].
 - [fact sheet D

@@ -48,8 +48,8 @@ ANSIBLE_SERIAL=20 kolla-ansible -i multinode -t nova upgrade
   `module_utils/kolla_docker_worker.py:206-221, :646-668`; [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)].
 - In Zed `library/kolla_docker.py` only parses the arguments and calls `DockerWorker`
-  (`library/kolla_docker.py:395-408`); the logic is in `module_utils/kolla_container_worker.py` and
-  `module_utils/kolla_docker_worker.py`. `kolla_container_engine` defaults to `docker` (`group_vars/all.yml:100`).
+  (`library/kolla_docker.py:395-408`); the logic is in `module_utils/kolla_docker_worker.py`
+  (there is no `kolla_container_worker.py` in Zed). `kolla_container_engine` defaults to `docker` (`group_vars/all.yml:100`).
 
 ## 2. How image pulling and recreation work [CODE]
 

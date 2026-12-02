@@ -25,7 +25,7 @@ host, then the others one at a time (`roles/rabbitmq/handlers/main.yml:6-26`). R
 `upgrade` still stops the whole RabbitMQ cluster when the image changed (`roles/rabbitmq/tasks/upgrade.yml:27-45`).
 MariaDB has shards and an optional ProxySQL load balancer, the xinetd
 clustercheck and `wsrep-notify.sh` are gone, and `mysql_upgrade` runs at the end of `upgrade.yml`
-(`roles/mariadb/tasks/upgrade.yml:4-26`). Keystone has no admin endpoint any more, Fernet is the only token provider, and the sanity check is gone. No role has a `meta/main.yml`
+(`roles/mariadb/tasks/upgrade.yml:4-26`). Keystone registers no admin endpoint unless `keystone_create_admin_endpoint` is set, except that `upgrade` re-registers it on port 5000 (`roles/keystone/tasks/upgrade.yml:52-62`); Fernet is the only token provider, and the sanity check is gone. No role has a `meta/main.yml`
 dependency on `common` (sections below).
 
 ---
