@@ -1,13 +1,13 @@
 ---
 title: Apply common changes (fluentd, cron, kolla_toolbox)
-description: How -t common reconfigure reaches every host through the standalone common play in Yoga, which runs bring common along, what restarts and how to verify.
+description: How -t common reconfigure reaches every host through the standalone common play in Xena, which runs bring common along, what restarts and how to verify.
 tags: [fluentd, cron, kolla-toolbox, common, reconfigure, tags, loop-notify, kolla-set-configs]
 impact: [restarts-on-drift]
 ---
 
 # Apply `common` changes (fluentd, cron, kolla_toolbox)
 
-How to push changes of the `common` role (fluentd, cron, kolla_toolbox) to hosts. In Yoga `common` is a play of its
+How to push changes of the `common` role (fluentd, cron, kolla_toolbox) to hosts. In Xena `common` is a play of its
 own, tagged `common`, so `-t common reconfigure` reconfigures every host of the `common` group.
 
 The page uses the definition of [drift](index.md#drift) of the Operations hub.
@@ -29,7 +29,7 @@ The page uses the definition of [drift](index.md#drift) of the Operations hub.
 ### 1.1 Apply `common` changes (fluentd, cron, kolla_toolbox)
 
 ```bash
-# Yoga: common is its own play, tagged common (site.yml:92-103)
+# Xena: common is its own play, tagged common (site.yml:92-103)
 kolla-ansible -i multinode -t common reconfigure
 kolla-ansible -i multinode -t common reconfigure --limit 'compute[0:49]'
 ```
@@ -38,14 +38,14 @@ kolla-ansible -i multinode -t common reconfigure --limit 'compute[0:49]'
   (control, network, compute, storage, monitoring) in the shipped inventory [CODE] (`site.yml:91-102`;
   `inventory/multinode:48-53, :248-258`). It runs with `serial: kolla_serial` (`site.yml:98`), so `ANSIBLE_SERIAL`
   batches it.
-- The `chrony` tag used for this in Ussuri no longer exists: there is no `chrony` role or play in Yoga (no
+- The `chrony` tag used for this in Ussuri no longer exists: there is no `chrony` role or play in Xena (no
   `roles/chrony`, no `chrony` in `site.yml`).
 
 ## 2. The tag does nothing
 
-No longer true in Yoga. `roles/common/tasks/main.yml:1-2` is a bare `include_tasks: "{{ kolla_action }}.yml"` with no
+No longer true in Xena. `roles/common/tasks/main.yml:1-2` is a bare `include_tasks: "{{ kolla_action }}.yml"` with no
 tag and no `common_run` guard; the tag `common` is set on the play (`site.yml:91-102`). Tasks of a dynamic include get
-the include's parent block (ansible-core 2.12.10 `lib/ansible/plugins/strategy/__init__.py:903-904`), and a block
+the include's parent block (ansible-core 2.11.12 `lib/ansible/plugins/strategy/__init__.py:903-904`), and a block
 extends its tags with those of its play (`lib/ansible/playbook/block.py:348-356`; `tags` is an `extend=True` field,
 `lib/ansible/playbook/taggable.py:31`). The included `reconfigure.yml` tasks therefore carry `common` and run [CODE].
 Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code).
@@ -54,14 +54,14 @@ Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inh
 
 - **Where it runs:** the `common` role (fluentd, cron, kolla_toolbox) runs only in the "Apply role common" play, on the
   hosts of `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` [CODE] (`site.yml:91-102`). No role declares `common` as
-  a dependency any more (no `roles/*/meta` directory in Yoga), and the `common_run` guard is gone.
+  a dependency any more (no `roles/*/meta` directory in Xena), and the `common_run` guard is gone.
 
   | Command | Hosts that get `common` |
   |---|---|
   | `reconfigure` (no tag) | all hosts of the `common` group, in the common play (the first service play after prechecks, `site.yml:91-102`) |
   | `-t nova` | none: the nova plays (`nova.yml:99-135`) do not include the `common` role [CODE] |
   | `-t neutron` | none (same reason) |
-  | `-t chrony` | none: no play carries the tag in Yoga, only the `always`-tagged plays (fact gathering, host grouping) run |
+  | `-t chrony` | none: no play carries the tag in Xena, only the `always`-tagged plays (fact gathering, host grouping) run |
   | `-t haproxy` | none: the loadbalancer play (`site.yml:104-116`) does not include `common` |
   | `-t common` | all hosts of the `common` group (recommended way to push `common` changes) |
 - **What it can change:**
@@ -74,13 +74,13 @@ Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inh
     plane logs), Monasca (`enable_monasca` with `monasca_ingest_control_plane_logs`) and OpenSearch (`enable_opensearch`
     or an external `opensearch_address`) outputs, and custom files under `{{ node_custom_config }}/fluentd/` [CODE]
     (`roles/common/tasks/config.yml:73-173`, outputs at `:79-85, :130-137`). The fluentd image label check of Ussuri is
-    gone; Yoga still has the Monasca output;
+    gone; Xena still has the Monasca output;
   - `logrotate.conf` (cron, built from `cron_logrotate_services`, task at `roles/common/tasks/config.yml:175`);
   - the RabbitMQ Erlang cookie, `rabbitmq-env.conf` and `erl_inetrc` in kolla_toolbox (only with `enable_rabbitmq`);
   - container definitions of fluentd, cron and kolla_toolbox (image tag, volumes, environment, dimensions).
 - **What restarts:** any drift restarts **all three** containers on that host (loop-notify in `check-containers.yml`)
   [CODE] (`roles/common/tasks/check-containers.yml:2-17`, `compare_container` with a looped
-  `notify: "Restart {{ item.key }} container"`; ansible-core 2.12.10 `lib/ansible/plugins/strategy/__init__.py:611-628`;
+  `notify: "Restart {{ item.key }} container"`; ansible-core 2.11.12 `lib/ansible/plugins/strategy/__init__.py:611-628`;
   [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)).
 - **Impact:**
   - fluentd: log shipping gap. The Elasticsearch and OpenSearch outputs buffer to files under `/var/lib/fluentd/data`,
@@ -96,7 +96,7 @@ Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inh
     VMs [CODE].
 - **Hidden coupling:** enabling a service that appears in either list (most OpenStack services, e.g. barbican) changes
   `td-agent.conf` and/or `logrotate.conf` on *every* host ([Repository architecture
-  §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)). In Yoga the common
+  §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard)). In Xena the common
   containers restart on every common host at the next run that includes the common play: any run without tags, or a
   run with `-t common`. A tagged run such as `-t nova` no longer triggers it
   ([Reconfigure Nova §3](reconfigure-nova.md#3-what-changes-per-type-of-change-code)).
@@ -117,7 +117,7 @@ Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inh
   pauses, cron rotation is delayed, and Kolla's own `kolla_toolbox` tasks wait. [NOT AVAILABLE] Whether VMs, APIs,
   networking or storage are affected ([§3](#3-how-common-actually-reaches-hosts)).
 - **Risks:** [R2](../risk/risk-register.md#r2) (fleet-wide restarts after an `enable_*` change),
-  [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a reconfigure; in Yoga `-t common` does reconfigure,
+  [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a reconfigure; in Xena `-t common` does reconfigure,
   see [§2](#2-the-tag-does-nothing)).
 - **Verification:**
   - before: `genconfig`, then `docker exec -u root <c> /usr/local/bin/kolla_set_configs --check; echo $?` in each of
@@ -133,11 +133,11 @@ Tag semantics: [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inh
   restarts after an `enable_*` change) and [R25](../risk/risk-register.md#r25) (`-t common` mistaken for a
   reconfigure)
 - [Common: fluentd, cron, kolla_toolbox](../components/common.md) — service card and where to look
-- [Chrony](../components/chrony.md) — the Ussuri tag used to push `common` changes; the role no longer exists in Yoga
+- [Chrony](../components/chrony.md) — the Ussuri tag used to push `common` changes; the role no longer exists in Xena
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) — dynamic `include_tasks` and tag
   inheritance: the tag semantics behind §2
 - [Repository architecture §5.1](../concepts/repository-architecture.md#51-the-common-role-and-the-common_run-guard) —
-  the `common` role and the `common_run` guard (gone in Yoga)
+  the `common` role and the `common_run` guard (gone in Xena)
 - [Why a small change creates a large workload](../risk/small-change-large-workload.md) —
   `enable_<new service>: yes` changes fluentd/logrotate on every host

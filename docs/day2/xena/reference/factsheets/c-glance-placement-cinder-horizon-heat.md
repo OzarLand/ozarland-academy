@@ -7,8 +7,8 @@ tags: [glance, placement, cinder, horizon, heat, reconfigure, one-shot]
 # Fact sheet C
 
 All paths are relative to the repo root (`$SRC`). Every claim comes from reading source code only: kolla-ansible at the
-tag `yoga-eol`, the kolla images repo at the tag `yoga-eol`, and, for Ansible semantics, the Ansible source (cited
-as ansible-core 2.12.10 `lib/ansible/...:N`). Modules run inside the kolla-toolbox image come from that image's
+tag `xena-eol`, the kolla images repo at the tag `xena-eol`, and, for Ansible semantics, the Ansible source (cited
+as ansible-core 2.11.12 `lib/ansible/...:N`). Modules run inside the kolla-toolbox image come from that image's
 `ansible-core==2.11.*` plus Ansible collections (kolla `docker/kolla-toolbox/Dockerfile.j2:79,96-97`,
 `docker/kolla-toolbox/requirements.yml`); the collection sources are not among the studied trees.
 - **FACT** (the default, not written out): shown by the cited source lines.
@@ -17,7 +17,7 @@ as ansible-core 2.12.10 `lib/ansible/...:N`). Modules run inside the kolla-toolb
 
 Behaviour inside the images (what `KOLLA_BOOTSTRAP`, `KOLLA_UPGRADE`, `KOLLA_OSM`, `GLANCE_DB_EXPAND` and similar
 variables actually run) is defined in the separate `kolla` images repo. That repo is **not** in this checkout, but its
-`yoga-eol` tag was read separately (see [Kolla images](../../concepts/kolla-images.md)). A statement that cites a
+`xena-eol` tag was read separately (see [Kolla images](../../concepts/kolla-images.md)). A statement that cites a
 kolla path, written as kolla `docker/...` (for example kolla `docker/glance/glance-api/extend_start.sh` or kolla
 `docker/base/set_configs.py`), is read from that source like any other code claim. Image-side behaviour without such a
 citation is NOT AVAILABLE.
@@ -30,22 +30,22 @@ citation is NOT AVAILABLE.
 |---|---|---|
 | Task dispatch | Every role's `tasks/main.yml` is `- include_tasks: "{{ kolla_action }}.yml"`. | e.g. `ansible/roles/glance/tasks/main.yml:2` (identical in placement/cinder/horizon/heat) |
 | `reconfigure` | `reconfigure.yml` is just `- import_tasks: deploy.yml` in **all five** roles, so reconfigure performs keystone registration, DB create/grant and **the bootstrap (db sync) container**, exactly as deploy does. | `ansible/roles/{glance,placement,cinder,horizon,heat}/tasks/reconfigure.yml:2` |
-| `common` | In Yoga none of the five roles has a `meta/` directory, so there is no role dependency on `common`. `common` is its own play, tagged `common`, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups. | `ansible/roles/{glance,placement,cinder,horizon,heat}/` (no `meta/`); `ansible/site.yml:91-102` |
+| `common` | In Xena none of the five roles has a `meta/` directory, so there is no role dependency on `common`. `common` is its own play, tagged `common`, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups. | `ansible/roles/{glance,placement,cinder,horizon,heat}/` (no `meta/`); `ansible/site.yml:91-102` |
 | Serial | Every play uses `serial: '{{ kolla_serial|default("0") }}'`. The CLI passes `kolla_serial=${ANSIBLE_SERIAL}` (default `0`) only for `upgrade` and `reconfigure`. | `ansible/site.yml:625,654,665,762,773`; `tools/kolla-ansible:248,462,471` |
-| run_once + serial | Bootstrap, DB and keystone tasks are `run_once: True`. When `kolla_serial` > 0, Ansible runs the whole play once per batch and sends a `run_once` task only to the first host of the current batch, so `run_once` tasks run **once per batch**. So db sync and keystone registration repeat for each batch. This matters for glance rolling upgrade ([§1.8](#18-operational-notes)). | e.g. `ansible/roles/cinder/tasks/bootstrap_service.yml:19-20`; ansible-core 2.12.10 `lib/ansible/executor/playbook_executor.py:180-189`, `lib/ansible/plugins/strategy/linear.py:292,319-320` |
+| run_once + serial | Bootstrap, DB and keystone tasks are `run_once: True`. When `kolla_serial` > 0, Ansible runs the whole play once per batch and sends a `run_once` task only to the first host of the current batch, so `run_once` tasks run **once per batch**. So db sync and keystone registration repeat for each batch. This matters for glance rolling upgrade ([§1.8](#18-operational-notes)). | e.g. `ansible/roles/cinder/tasks/bootstrap_service.yml:19-20`; ansible-core 2.11.12 `lib/ansible/executor/playbook_executor.py:180-189`, `lib/ansible/plugins/strategy/linear.py:292,319-320` |
 | Bootstrap container | `kolla_docker action=start_container, detach: False, restart_policy: no`. The module starts it, waits for exit and then stops and removes it (`remove_on_exit` defaults to True), before it reports a non-zero exit. Nothing guards it with "already bootstrapped", so it **runs on every deploy/reconfigure**. | `ansible/library/kolla_docker.py:1151,1168`; `ansible/library/kolla_docker.py:913-953`; e.g. `ansible/roles/glance/tasks/bootstrap_service.yml:18-36` |
-| Restart semantics | Handlers use `recreate_or_restart_container` and pass `common_options: docker_common_options`, which carries `graceful_timeout: docker_graceful_timeout` (**60 s**). There are no systemd units in Yoga: a stop is a Docker API `stop` with that timeout, a restart is that stop followed by a `start`, and Docker's `unless-stopped` restart policy keeps the containers running across daemon and host restarts. Docker sends SIGTERM, then SIGKILL if the container is still running after 60 s (Docker semantics, not in these sources). No role here overrides it. The 10 s value is only the module default when no `graceful_timeout` is passed. | `ansible/group_vars/all.yml:122,145,148-158`; `ansible/library/kolla_docker.py:889-911,1044-1077`; [R24](../../risk/risk-register.md#r24) |
+| Restart semantics | Handlers use `recreate_or_restart_container` and pass `common_options: docker_common_options`, which carries `graceful_timeout: docker_graceful_timeout` (**60 s**). There are no systemd units in Xena: a stop is a Docker API `stop` with that timeout, a restart is that stop followed by a `start`, and Docker's `unless-stopped` restart policy keeps the containers running across daemon and host restarts. Docker sends SIGTERM, then SIGKILL if the container is still running after 60 s (Docker semantics, not in these sources). No role here overrides it. The 10 s value is only the module default when no `graceful_timeout` is passed. | `ansible/group_vars/all.yml:122,145,148-158`; `ansible/library/kolla_docker.py:889-911,1044-1077`; [R24](../../risk/risk-register.md#r24) |
 | Handler skip | All handlers have `when: kolla_action != "config"`, so `genconfig` never restarts anything. | e.g. `ansible/roles/cinder/handlers/main.yml:15-16` |
 | Network | All containers run with `network_mode: host`, so the container hostname is the node hostname (this matters for cinder `host`). | `ansible/library/kolla_docker.py:810` |
 | Empty volume strings | Volume lists contain `''` entries (timezone, dev-mode). `generate_volumes` skips empty entries, so the places that pass lists without `reject('equalto','')` (placement/cinder upgrade OSM, horizon) are harmless. | `ansible/library/kolla_docker.py:750-752` |
 | Shared endpoints | `database_address: "{{ kolla_internal_fqdn }}"` (DB is reached through the VIP). `rpc_transport_url` / `notify_transport_url` enumerate **every** host in the rabbit groups. | `ansible/group_vars/all.yml:92,209,219` |
 | memcached | Every service template (glance, placement, cinder, heat, horizon) enumerates **all** `groups['memcached']` hosts. Adding or removing a memcached or rabbitmq node therefore changes the config of all five services, and they restart on the next deploy/reconfigure. | e.g. `ansible/roles/heat/templates/heat.conf.j2:60,66` |
 | Workers | `openstack_service_workers: "{{ [ansible_facts.processor_vcpus, 5] | min }}"`. The value is per host. | `ansible/group_vars/all.yml:565` |
-| Sanity checks | Yoga has sanity checks, off by default: `kolla_enable_sanity_checks: "no"` feeds `kolla_enable_sanity_glance` and `kolla_enable_sanity_cinder`. Glance and cinder import `check.yml` at the end of `deploy.yml`, so with the switch on every deploy/reconfigure creates and deletes a test image or a 1 GB test volume; the `check.yml` of placement, horizon and heat is empty. `kolla-ansible check` runs `kolla_action=check`. | `ansible/group_vars/all.yml:56-61`; `ansible/roles/glance/tasks/check.yml:2-32`, `ansible/roles/cinder/tasks/check.yml:2-29`; `ansible/roles/{placement,horizon,heat}/tasks/check.yml:1`; `tools/kolla-ansible:387-390` |
+| Sanity checks | Xena has sanity checks, off by default: `kolla_enable_sanity_checks: "no"` feeds `kolla_enable_sanity_glance` and `kolla_enable_sanity_cinder`. Glance and cinder import `check.yml` at the end of `deploy.yml`, so with the switch on every deploy/reconfigure creates and deletes a test image or a 1 GB test volume; the `check.yml` of placement, horizon and heat is empty. `kolla-ansible check` runs `kolla_action=check`. | `ansible/group_vars/all.yml:56-61`; `ansible/roles/glance/tasks/check.yml:2-32`, `ansible/roles/cinder/tasks/check.yml:2-29`; `ansible/roles/{placement,horizon,heat}/tasks/check.yml:1`; `tools/kolla-ansible:387-390` |
 | HAProxy | Each role's `loadbalancer.yml` is applied from the **loadbalancer play** (`site.yml:104-352`, tags `haproxy`, `keepalived`, `loadbalancer`), whose task block only runs when `enable_haproxy` and `kolla_action in ['deploy','reconfigure','upgrade','config']`. | `ansible/site.yml:104-116,350-352` |
 | TLS backend certs | `service-cert-copy` copies `<project>-cert.pem`/`-key.pem` into a service's config dir only when one of its haproxy entries is enabled and one has `tls_backend` true, and `kolla_externally_managed_cert` is false. It notifies the container restart. | `ansible/roles/service-cert-copy/tasks/main.yml:14-56` |
 | Service-to-host mapping | `host_in_groups` (used only by glance) takes precedence over `group` in the filter `select_services_enabled_and_mapped_to_host`. That filter drives pull/stop/cert-copy. | `kolla_ansible/filters.py:38-63,77-87` |
-| Ansible forks | No `ansible.cfg` ships in the repo, so "all hosts restart together" really means up to `forks` hosts at once (Ansible default 5): Ansible starts at most `min(forks, batch size)` workers and queues each host's task on a free one. The `forks` value in use depends on the operator's config (`ansible.cfg`, `ANSIBLE_FORKS` or `kolla-ansible --forks`) and is NOT AVAILABLE here. | `find . -name ansible.cfg` → none; `tools/kolla-ansible:333-334`; ansible-core 2.12.10 `lib/ansible/config/base.yml:666-673`, `lib/ansible/executor/task_queue_manager.py:289-290`, `lib/ansible/plugins/strategy/__init__.py:365,375-405` |
+| Ansible forks | No `ansible.cfg` ships in the repo, so "all hosts restart together" really means up to `forks` hosts at once (Ansible default 5): Ansible starts at most `min(forks, batch size)` workers and queues each host's task on a free one. The `forks` value in use depends on the operator's config (`ansible.cfg`, `ANSIBLE_FORKS` or `kolla-ansible --forks`) and is NOT AVAILABLE here. | `find . -name ansible.cfg` → none; `tools/kolla-ansible:333-334`; ansible-core 2.11.12 `lib/ansible/config/base.yml:666-673`, `lib/ansible/executor/task_queue_manager.py:289-290`, `lib/ansible/plugins/strategy/__init__.py:365,375-405` |
 
 ### site.yml order (relevant slice)
 
@@ -72,14 +72,14 @@ nova, and glance before cinder.
         tags: glance,
         when: enable_glance | bool }
 ```
-- In Yoga the role line still carries `when: enable_glance | bool`, on top of the host pattern `&enable_glance_True`
+- In Xena the role line still carries `when: enable_glance | bool`, on top of the host pattern `&enable_glance_True`
   (group built at `site.yml:34`); either one does the selection.
 - The LB include is at `ansible/site.yml:174-178` (tag `glance`, `when: enable_glance`).
 - `enable_glance: "{{ enable_openstack_core | bool }}"` (`ansible/group_vars/all.yml:588`).
 
 ### 1.2 `glance_services` (`ansible/roles/glance/defaults/main.yml:2-64`)
 
-In Yoga the dict is at `ansible/roles/glance/defaults/main.yml:2-66`.
+In Xena the dict is at `ansible/roles/glance/defaults/main.yml:2-66`.
 
 | key | container | group / mapping | enabled | flags |
 |---|---|---|---|---|
@@ -162,8 +162,8 @@ recursive chown takes at container start with a big NFS-backed `glance_file_data
 | step | where | re-runs on reconfigure? |
 |---|---|---|
 | `mysql_db glance` | `tasks/bootstrap.yml:2-15`, run_once, delegate `groups['glance-api'][0]`, unless `use_preconfigured_databases` | yes (idempotent) |
-| `mysql_user glance` with password and `ALL` on `glance.*` | `bootstrap.yml:17-34` | yes. The task runs `mysql_user` through `kolla_toolbox` (`ansible/library/kolla_toolbox.py:110-112`), whose image installs `ansible-core==2.11.*` (kolla `docker/kolla-toolbox/Dockerfile.j2:79`); ansible-core redirects `mysql_user` to `community.mysql.mysql_user` (ansible-core 2.12.10 `lib/ansible/config/ansible_builtin_runtime.yml:1401-1402`; the 2.11 file is not among the studied sources), installed in the image from `community.mysql <3` (kolla `docker/kolla-toolbox/requirements.yml:7-8`). That collection's source is not among the studied trees, so whether each run resets the stored password when it differs is NOT AVAILABLE. |
-| **Set GLOBAL `log_bin_trust_function_creators=1`** | `bootstrap_service.yml:2-16`, logged in as `database_user` (the DB root user; Yoga has no ProxySQL shard user, `bootstrap_service.yml:9`), unless `use_preconfigured_databases` | **yes, on every deploy/reconfigure** |
+| `mysql_user glance` with password and `ALL` on `glance.*` | `bootstrap.yml:17-34` | yes. The task runs `mysql_user` through `kolla_toolbox` (`ansible/library/kolla_toolbox.py:110-112`), whose image installs `ansible-core==2.11.*` (kolla `docker/kolla-toolbox/Dockerfile.j2:79`); ansible-core redirects `mysql_user` to `community.mysql.mysql_user` (ansible-core 2.11.12 `lib/ansible/config/ansible_builtin_runtime.yml:1401-1402`; the 2.11 file is not among the studied sources), installed in the image from `community.mysql <3` (kolla `docker/kolla-toolbox/requirements.yml:7-8`). That collection's source is not among the studied trees, so whether each run resets the stored password when it differs is NOT AVAILABLE. |
+| **Set GLOBAL `log_bin_trust_function_creators=1`** | `bootstrap_service.yml:2-16`, logged in as `database_user` (the DB root user; Xena has no ProxySQL shard user, `bootstrap_service.yml:9`), unless `use_preconfigured_databases` | **yes, on every deploy/reconfigure** |
 | `bootstrap_glance` container, `KOLLA_BOOTSTRAP`: `glance-manage db_sync` then `glance-manage db_load_metadefs` (kolla `docker/glance/glance-api/extend_start.sh:5-9`) | `bootstrap_service.yml:18-36`, delegate `glance_api_hosts[0]` | **yes, so a schema sync runs on every reconfigure** |
 | Set `log_bin_trust_function_creators=0` | `bootstrap_service.yml:38-52` | yes |
 | Keystone: service `glance`/`image`, 2 endpoints (internal, public), user `glance` (admin in `service`) | `tasks/register.yml`; `defaults/main.yml:77-90` | yes (deploy/reconfigure); **not** on upgrade |
@@ -187,12 +187,12 @@ DB/user creation and the dev-mode clone (`deploy.yml:2-15`).
 - **Keystone**: `www_authenticate_uri` is `keystone_internal_url` and `auth_url` is `keystone_admin_url` (port 35357)
   (:45-60). **memcached**: all hosts (:58-60).
 - **Cinder**: `cinder_catalog_info = volume:cinder:internalURL` (:30), and `enabled_backends` contains `cinder:cinder`
-  whenever `enable_cinder` (`defaults/main.yml:201-203`; template :18-20). **Oddity:** in Yoga cinder registers only
+  whenever `enable_cinder` (`defaults/main.yml:201-203`; template :18-20). **Oddity:** in Xena cinder registers only
   `cinderv3/volumev3` (`roles/cinder/defaults/main.yml:274-281`). No `volume/cinder` catalog entry exists, and the
   template has no `[cinder]` store section, so the glance cinder store is enabled without a matching catalog entry or
   store section. Whether it works if used is NOT AVAILABLE. Nova, by contrast, uses
   `catalog_info = volumev3:cinderv3:internalURL` (`roles/nova-cell/templates/nova.conf.j2:108`).
-- **Ceph**: `[rbd] rbd_store_user/pool` (:82-87). In Yoga the template still sets `show_multiple_locations = True`
+- **Ceph**: `[rbd] rbd_store_user/pool` (:82-87). In Xena the template still sets `show_multiple_locations = True`
   in `[DEFAULT]` when `glance_backend_ceph` (:22-24).
 - **Swift**: `[swift]` section (:89-99) with **`swift_store_auth_insecure = True` hard-coded**. `glance-swift.conf`
   authenticates against `openstack_auth.auth_url` (= `keystone_admin_url`, `all.yml:899-900`) as `service:glance`
@@ -218,7 +218,7 @@ DB/user creation and the dev-mode clone (`deploy.yml:2-15`).
    `glance_backend_ceph: "no"` (`all.yml:910`).
 2. **Inventory order matters:** with the file backend, glance runs on `groups['glance-api']|first`. The INI parser reads
    the file line by line and adds each host in that order, and Ansible lists a group's hosts in the order they were
-   added (ansible-core 2.12.10 `lib/ansible/plugins/inventory/ini.py:158,215`,
+   added (ansible-core 2.11.12 `lib/ansible/plugins/inventory/ini.py:158,215`,
    `lib/ansible/plugins/inventory/__init__.py:208-209`, `lib/ansible/inventory/group.py:224-228,266-278`,
    `lib/ansible/inventory/data.py:258-268`), so reordering the inventory moves glance-api to another host, and the
    HAProxy members follow it (`all.yml:918`; `defaults/main.yml:71-72`). NOT AVAILABLE: what the `glance` volume on the
@@ -243,7 +243,7 @@ DB/user creation and the dev-mode clone (`deploy.yml:2-15`).
      (`glance-guide.rst:108`).
 5. **Image cache** is never pruned. The docs say "Glance caches are not cleaned up automatically"
    (`glance-guide.rst:145`); there is no cron/pruner container.
-6. **Sanity check** (if enabled) creates and deletes an image on every deploy/reconfigure. It exists in Yoga:
+6. **Sanity check** (if enabled) creates and deletes an image on every deploy/reconfigure. It exists in Xena:
    `tasks/deploy.yml:16` imports `check.yml`, gated on `kolla_enable_sanity_glance` (default `no`, `all.yml:60`)
    ([§0](#0-cross-cutting-facts-apply-to-all-five-roles)).
 7. Glance does not touch compute hosts. Nova-compute reaches glance through `[glance] api_servers` =
@@ -276,7 +276,7 @@ DB/user creation and the dev-mode clone (`deploy.yml:2-15`).
 
 ### 2.2 `placement_services` (`ansible/roles/placement/defaults/main.yml:2-24`)
 
-In Yoga the dict is at `ansible/roles/placement/defaults/main.yml:2-25`.
+In Xena the dict is at `ansible/roles/placement/defaults/main.yml:2-25`.
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
@@ -331,9 +331,9 @@ container and is notified on change.
 
 - MariaDB `[placement_database]` with **`max_overflow = 1000` hard-coded** (:24-29).
 - memcached `[cache]` and `keystone_authtoken` (:31-53); Keystone (:37-53).
-- In Yoga the template still sets `transport_url = {{ rpc_transport_url }}` (:13), although placement does no RPC: a
+- In Xena the template still sets `transport_url = {{ rpc_transport_url }}` (:13), although placement does no RPC: a
   change of the RabbitMQ membership, user, password or port rewrites `placement.conf` and restarts placement-api.
-- Leftovers: the Ussuri `osapi_compute_listen` and `my_ip` lines are still there in Yoga (:8-11), next to debug, log
+- Leftovers: the Ussuri `osapi_compute_listen` and `my_ip` lines are still there in Xena (:8-11), next to debug, log
   and state paths (:1-6).
 - **Dead variables:** `placement_notification_topics` / `placement_enabled_notification_topics`
   (`defaults/main.yml:83-89`) are not referenced by any template. There is no `[oslo_messaging_notifications]`
@@ -346,7 +346,7 @@ container and is notified on change.
   (`roles/nova-cell/templates/nova.conf.j2:213-223`) use `username = {{ placement_keystone_user }}` /
   `password = {{ placement_keystone_password }}`, `valid_interfaces = internal`. Neutron does the same with
   `endpoint_type = internal` (`roles/neutron/templates/neutron.conf.j2:189-200`), as does cyborg
-  (`roles/cyborg/templates/cyborg.conf.j2`); in Yoga zun does not. Rotating `placement_keystone_password` therefore
+  (`roles/cyborg/templates/cyborg.conf.j2`); in Xena zun does not. Rotating `placement_keystone_password` therefore
   needs a reconfigure of placement **and** nova (all computes) **and** neutron. This dependency scales with the number
   of compute hosts.
 - NOT AVAILABLE (upstream nova): how scheduling and the nova-compute resource tracker periodic task behave during a
@@ -379,7 +379,7 @@ container and is notified on change.
 
 ### 3.2 `cinder_services` (`ansible/roles/cinder/defaults/main.yml:2-48`)
 
-In Yoga the dict is at `ansible/roles/cinder/defaults/main.yml:2-53`.
+In Xena the dict is at `ansible/roles/cinder/defaults/main.yml:2-53`.
 
 | key | container | group | enabled | flags / host volumes |
 |---|---|---|---|---|
@@ -431,7 +431,7 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
 - `bootstrap_cinder` (`KOLLA_BOOTSTRAP`: `cinder-manage db sync`, kolla `docker/cinder/cinder-api/extend_start.sh:6-9`),
   run_once on `groups['cinder-api'][0]` (`bootstrap_service.yml:2-20`). **It re-runs on every reconfigure.**
 - Online data migrations (`KOLLA_OSM`) run only in upgrade.
-- Keystone: in Yoga only `cinderv3/volumev3`, with 2 `/v3/%(tenant_id)s` endpoints (internal, public); user `cinder`
+- Keystone: in Xena only `cinderv3/volumev3`, with 2 `/v3/%(tenant_id)s` endpoints (internal, public); user `cinder`
   (admin in `service`); a `service` role, granted to the cinder user in the `service` project
   (`defaults/main.yml:192-196,274-291`; `tasks/register.yml:2-7`). Services and endpoints are registered on
   deploy/reconfigure, not on upgrade.
@@ -451,7 +451,7 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
 - **Ceph**: `[rbd-1]` with `rbd_secret_uuid = cinder_rbd_secret_uuid` (:143-156). The same UUID is installed into
   libvirt on computes by `roles/nova-cell/tasks/external_ceph.yml:152,177`, so the two must stay in sync.
 - **Swift** backup: `backup_swift_url` internal (:44-50).
-- **Coordination**: redis or etcd (:225-233). In Yoga the etcd URL is
+- **Coordination**: redis or etcd (:225-233). In Xena the etcd URL is
   `etcd3+<internal_protocol>://{{ kolla_internal_fqdn }}:{{ etcd_client_port }}` (:232), and the etcd role defines an
   internal HAProxy entry on `etcd_client_port` (`roles/etcd/defaults/main.yml:26-31`), so cinder reaches etcd through
   the internal VIP rather than `groups['etcd'][0]` as in Ussuri. Default `cinder_coordination_backend` is `''` unless
@@ -498,18 +498,18 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
    (`config.yml:15-19`). With an LVM or NFS-only deployment and default backup settings, kolla-ansible therefore gives
    cinder-backup no ceph config. Whether its driver then fails is NOT AVAILABLE.
 6. **Multipath** is never configured on the cinder side: no `use_multipath_for_image_xfer` / `volume_use_multipath` in
-   the cinder templates (`grep multipath ansible/roles/cinder` returns nothing). On the nova side, Yoga sets
+   the cinder templates (`grep multipath ansible/roles/cinder` returns nothing). On the nova side, Xena sets
    `volume_use_multipath = True` in nova-compute's libvirt config when `enable_multipathd` is on
    (`roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:27-28`). The `multipathd` container is off by default
    (`all.yml:680`).
 7. **Compute-host touchpoints:** the cinder role itself does not target computes. However, `iscsid` on computes (iscsi
    role) shares `iscsi_info`, nova-compute uses the cinder creds, and the RBD secret is shared with nova-libvirt.
    Enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to privileged with `/dev`, so **glance-api is
-   recreated** (`roles/glance/defaults/main.yml:10,168-169`). In Yoga `cinder_backend_ceph` (with Cinder enabled) also
+   recreated** (`roles/glance/defaults/main.yml:10,168-169`). In Xena `cinder_backend_ceph` (with Cinder enabled) also
    makes glance-api privileged, without `/dev` (`roles/glance/defaults/main.yml:10`).
 8. External Ceph needs cinder-volume and cinder-backup hosts in the `storage` group, otherwise "Cinder and related
    services relying on this group [will] fail" (`doc/source/reference/storage/external-ceph-guide.rst:94-101`).
-9. The sanity check (if enabled) creates and deletes a 1 GB volume on every deploy/reconfigure. It exists in Yoga:
+9. The sanity check (if enabled) creates and deletes a 1 GB volume on every deploy/reconfigure. It exists in Xena:
    `check.yml` runs after the flush, through the `os_volume` module in kolla-toolbox ([§3.3](#33-task-flow)).
 
 ---
@@ -531,11 +531,11 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
 
 ### 4.2 `horizon_services` (`ansible/roles/horizon/defaults/main.yml:2-69`)
 
-In Yoga the dict is at `ansible/roles/horizon/defaults/main.yml:2-73`.
+In Xena the dict is at `ansible/roles/horizon/defaults/main.yml:2-73`.
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
-| horizon | `horizon` | horizon | true | **`environment`: 22 `ENABLE_<PLUGIN>` flags plus `FORCE_GENERATE`** (:8-31). In Yoga there is **no host `/tmp` bind**: the volumes are config, dev-mode sources, localtime, timezone and logs (:110-117). Settings use `LOCAL_PATH = '/tmp'` (`templates/local_settings.j2:154`), which is therefore the container's own `/tmp`. HAProxy always uses `balance source` (:45, :62); there is no `roundrobin` variant in Yoga. Redirect frontends (`mode: redirect`, port 80) are added when internal or external TLS is on (:47-52, :64-69), and an `acme_client` backend is defined (:70-73). |
+| horizon | `horizon` | horizon | true | **`environment`: 22 `ENABLE_<PLUGIN>` flags plus `FORCE_GENERATE`** (:8-31). In Xena there is **no host `/tmp` bind**: the volumes are config, dev-mode sources, localtime, timezone and logs (:110-117). Settings use `LOCAL_PATH = '/tmp'` (`templates/local_settings.j2:154`), which is therefore the container's own `/tmp`. HAProxy always uses `balance source` (:45, :62); there is no `roundrobin` variant in Xena. Redirect frontends (`mode: redirect`, port 80) are added when internal or external TLS is on (:47-52, :64-69), and an `acme_client` backend is defined (:70-73). |
 
 Because the plugin flags live in the container environment, and `check-containers` compares `environment`
 (`tasks/check-containers.yml:11`), **enabling or disabling any service that has a horizon plugin** (designate, octavia,
@@ -591,7 +591,7 @@ logic.
 - `SECRET_KEY = horizon_secret_key` (:165), which is the same on all nodes.
 - Multi-region `AVAILABLE_REGIONS` (:198-205), only when `multiple_regions_names` has more than one entry.
 - TLS: `SECURE_PROXY_SSL_HEADER` and secure cookies when either internal or external TLS is on (:58-62). The Ussuri
-  FIXME in `horizon.conf.j2` ("enabling of either tls will break the other if not enabled too") is gone in Yoga: the
+  FIXME in `horizon.conf.j2` ("enabling of either tls will break the other if not enabled too") is gone in Xena: the
   template only handles `horizon_enable_tls_backend` (`templates/horizon.conf.j2:3,50`), and the http→https redirects
   are HAProxy entries ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-69)).
 
@@ -638,7 +638,7 @@ logic.
 
 ### 5.2 `heat_services` (`ansible/roles/heat/defaults/main.yml:2-53`)
 
-In Yoga the dict is at `ansible/roles/heat/defaults/main.yml:2-56`.
+In Xena the dict is at `ansible/roles/heat/defaults/main.yml:2-56`.
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
@@ -651,7 +651,7 @@ In Yoga the dict is at `ansible/roles/heat/defaults/main.yml:2-56`.
 | action | flow |
 |---|---|
 | deploy / reconfigure | `register.yml` → `config.yml` → `check-containers.yml` → (clone) → `bootstrap.yml` → flush (`tasks/deploy.yml:1-15`) |
-| upgrade | `config.yml` → `check-containers.yml` → `bootstrap_service.yml` (db sync with new image while the old engine and APIs still run) → removal of `heat-engine/_deprecated.yaml` (still present in Yoga, with a "Remove this task in V cycle" note) → flush, which restarts **all** heat-api, heat-api-cfn and heat-engine containers together (`tasks/upgrade.yml:1-16`). No `register.yml`. |
+| upgrade | `config.yml` → `check-containers.yml` → `bootstrap_service.yml` (db sync with new image while the old engine and APIs still run) → removal of `heat-engine/_deprecated.yaml` (still present in Xena, with a "Remove this task in V cycle" note) → flush, which restarts **all** heat-api, heat-api-cfn and heat-engine containers together (`tasks/upgrade.yml:1-16`). No `register.yml`. |
 | precheck | ports 8004/8000 free on api/cfn hosts (`tasks/precheck.yml:15-34`). heat-engine is not checked. |
 | check | empty (`tasks/check.yml:1`) |
 | pull / stop / deploy-containers / config | standard |
@@ -667,7 +667,7 @@ In Yoga the dict is at `ansible/roles/heat/defaults/main.yml:2-56`.
 | certs | service-cert-copy (:34-36) | |
 
 **Oddity:** in Ussuri `templates/wsgi-heat-api.conf.j2` (and the cfn twin) set a `python-path` that was not the venv
-path. This no longer holds in Yoga: the template sets no `python-path`, and both `WSGIScriptAlias` and the
+path. This no longer holds in Xena: the template sets no `python-path`, and both `WSGIScriptAlias` and the
 `<Directory>` block use `binary_path`, which is `/usr/bin` for binary images and `/var/lib/kolla/venv/bin` for source
 images (`templates/wsgi-heat-api.conf.j2:2,18,34`), as placement does with its `wsgi_directory`
 (`roles/placement/templates/placement-api-wsgi.conf.j2:2`).
@@ -693,7 +693,7 @@ logic.
   (`ansible/library/kolla_docker.py:945-953`), so the passwords do not linger in `docker inspect`. But `kolla_start`
   runs with xtrace: when the bootstrap creates the domain, the `openstack user create … --password` line goes to stderr
   with `HEAT_DOMAIN_ADMIN_PASSWORD` expanded. `kolla_docker` returns that stderr in the task result
-  (`ansible/library/kolla_docker.py:940-944`), which Ansible prints on failure or with `-v` (ansible-core 2.12.10
+  (`ansible/library/kolla_docker.py:940-944`), which Ansible prints on failure or with `-v` (ansible-core 2.11.12
   `lib/ansible/plugins/callback/default.py:79-100,133-134`, `lib/ansible/plugins/callback/__init__.py:102-104`), and the
   task sets no `no_log` (kolla `docker/base/start.sh:6`, `docker/heat/heat-api/extend_start.sh:12`;
   [Kolla images §2.2](../../concepts/kolla-images.md#22-kolla_start-step-by-step)).
@@ -715,7 +715,7 @@ logic.
   user (:69-75), plus `[ec2authtoken]` (:77-78). `stack_domain_admin` = `heat_domain_admin` / `heat_domain_admin_password` (:11-13).
 - MariaDB (:39-43); RabbitMQ RPC (:19) and notifications (ceilometer only, otherwise `driver = noop`; :80-87,
   `defaults/main.yml:184-188`); memcached for authtoken and `[cache]` (:58-66).
-- `num_engine_workers = openstack_service_workers` (≤5) per engine host (:15-17). Yoga has no `heat_engine_workers`
+- `num_engine_workers = openstack_service_workers` (≤5) per engine host (:15-17). Xena has no `heat_engine_workers`
   variable; heat-api and heat-api-cfn also set `workers = openstack_service_workers` (:29, :36).
 
 ### 5.8 Operational notes
@@ -782,7 +782,7 @@ See [Kolla images §4](../../concepts/kolla-images.md#4-one-shot-containers-what
    (kolla-ansible gives it no ceph config, [§3.8](#38-operational-notes) oddity 5).
 6. NOT AVAILABLE: whether the volumes owned by one of several RBD cinder-volume nodes (`host`) can still be managed
    while that node is down, and what state an in-flight create-from-image is in after a cinder-volume restart.
-7. Cinder RPC pinning after `kolla-ansible upgrade` (is a second restart needed?): answered from code for Yoga: the
+7. Cinder RPC pinning after `kolla-ansible upgrade` (is a second restart needed?): answered from code for Xena: the
    role does a second restart of every cinder service after the upgrade flush and a 30 s pause, to remove the RPC
    version pin (`roles/cinder/tasks/upgrade.yml:13-16`, `tasks/reload.yml:2-10`, `handlers/main.yml:70-88`;
    [§3.8](#38-operational-notes) note 4). Remaining NOT AVAILABLE: whether 30 s is always enough for all services to

@@ -10,7 +10,7 @@ This page is the starting point for Octavia, the `octavia` role: the containers 
 `octavia_housekeeping` and `octavia_worker`, plus `octavia_driver_agent` when `enable_octavia_driver_agent` (default:
 only
 with `neutron_plugin_agent: ovn`, `group_vars/all.yml:700`), on the control nodes of the example inventory, selected by
-the tag `octavia`. **Changed since Ussuri:** with `octavia_auto_configure` (default `yes` in Yoga, a constant, with the note "if you upgrade from Ussuri, you must
+the tag `octavia`. **Changed since Ussuri:** with `octavia_auto_configure` (default `yes` in Xena, a constant, with the note "if you upgrade from Ussuri, you must
 set `octavia_auto_configure` to `no`", `group_vars/all.yml:1214-1217`),
 `deploy` and `reconfigure` create the amphora flavor, SSH keypair, security groups, lb-mgmt network and subnet (and a
 router for IPv6), run_once on `octavia-api[0]` (`roles/octavia/tasks/deploy.yml:4-5`, `prepare.yml:2-137`). The amphora
@@ -42,7 +42,7 @@ study says about running it is in fact sheet D: the plays the tag selects
 
 ### Before and after a run
 
-- [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": **no longer true in Yoga** with the
+- [fact sheet D §2.5][sheet-d-25], "OpenStack resources: Kolla creates none": **no longer true in Xena** with the
   default `octavia_auto_configure`. The role then creates the flavor (`amphora`, 1 vCPU, 1024 MB, 5 GB), the keypair,
   the security groups, `lb-mgmt-net`/`lb-mgmt-subnet` (`10.1.0.0/24` by default) and, for IPv6, `lb-mgmt-router`, and
   `octavia.conf` takes `amp_boot_network_list`, `amp_secgroup_list` and `amp_flavor_id` from what it looked up
@@ -77,11 +77,11 @@ study says about running it is in fact sheet D: the plays the tag selects
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `octavia`: both Ussuri items are
-  gone in Yoga. `upgrade.yml` no longer has the "Removing octavia user from admin project" task (it is config,
+  gone in Xena. `upgrade.yml` no longer has the "Removing octavia user from admin project" task (it is config,
   check-containers, bootstrap_service, flush, `roles/octavia/tasks/upgrade.yml:2-9`), and amphora resources other than
   the image are created when `octavia_auto_configure` is on (above). Status: [CODE].
 - [fact sheet D §2.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#23-task-flow): the Ussuri
-  BUG about `octavia_service_auth_project: admin` losing its role on every upgrade does not apply to Yoga, since the
+  BUG about `octavia_service_auth_project: admin` losing its role on every upgrade does not apply to Xena, since the
   removal task is gone (`roles/octavia/tasks/upgrade.yml:2-9`) [CODE].
 - [fact sheet D §2.6][sheet-d-26]: adding or removing a health-manager host changes octavia.conf on all octavia hosts
   and restarts them (`controller_ip_port_list` loops over `octavia-health-manager`, `octavia.conf.j2:81`). NOT
@@ -89,7 +89,7 @@ study says about running it is in fact sheet D: the plays the tag selects
   amphorae keep the old list until failover.
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
-  5, read against Yoga: `heartbeat_key = insecure` is still hard-coded (`octavia.conf.j2:80`); the amp network,
+  5, read against Xena: `heartbeat_key = insecure` is still hard-coded (`octavia.conf.j2:80`); the amp network,
   secgroup and flavor are filled in by default (`octavia_auto_configure`) and stay unchecked only with it off; the
   admin-role removal on upgrade is gone; the HM precheck still tests the port on `api_interface_address` while the
   health manager binds `octavia_network_interface_address` (`precheck.yml:28-37`, `octavia.conf.j2:79`), which differ

@@ -13,7 +13,7 @@ for the outward instance, `site.yml:501`), on the control nodes of the example i
 `serial`: one for `rabbitmq` and one for `outward-rabbitmq` (when `enable_outward_rabbitmq`) (`site.yml:474-513`).
 The restarts happen at the role's flush: the handlers restart the first node of the group, then each other node on
 its own (`roles/rabbitmq/handlers/main.yml:6-26`) [CODE]. There is no separate restart or post-configuration play in
-Yoga. The service
+Xena. The service
 card below summarises these plays. The lists below say where the study covers how to operate it, its impact, its
 dependencies and the evidence, what to check around a run and what stays open; the service card follows them.
 
@@ -60,21 +60,21 @@ dependencies and the evidence, what to check around a run and what stays open; t
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
   maintenance; batch with `--limit`; verify RabbitMQ cluster health first.
 - [R10](../risk/risk-register.md#r10), precautions for a RabbitMQ image change (`upgrade`): maintenance window; watch
-  for agent and compute services reported down. In Yoga `upgrade` is still a full stop: when the image differs, it stops every broker but the first, then the
+  for agent and compute services reported down. In Xena `upgrade` is still a full stop: when the image differs, it stops every broker but the first, then the
   first, and the handlers start the first node and then the others one by one, each waited for with
-  `rabbitmqctl wait`, which in Yoga has no `--timeout` (`roles/rabbitmq/tasks/upgrade.yml:2-49`, `roles/rabbitmq/handlers/main.yml:6-26`,
+  `rabbitmqctl wait`, which in Xena has no `--timeout` (`roles/rabbitmq/tasks/upgrade.yml:2-49`, `roles/rabbitmq/handlers/main.yml:6-26`,
   `roles/rabbitmq/tasks/restart_services.yml:2-22`) [CODE]. The drained rolling restart arrives in 2023.1.
 
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), first row `rabbitmq`: outward RabbitMQ
-  `pull` looks up `outward_rabbitmq_services`. Status in Yoga: [CODE]: with outward RabbitMQ enabled, the outward
+  `pull` looks up `outward_rabbitmq_services`. Status in Xena: [CODE]: with outward RabbitMQ enabled, the outward
   play sets `project_name: outward_rabbitmq` (`site.yml:503`) and no `kolla_role_name`, so
   `service-images-pull` looks up `outward_rabbitmq_services` (`roles/rabbitmq/tasks/pull.yml:2-3`,
   `roles/service-images-pull/tasks/main.yml:14`); that variable is not defined anywhere, the `vars` lookup raises an
-  undefined-variable error (ansible-core 2.12.10 `lib/ansible/plugins/lookup/vars.py:94-104`) and "Pull images" fails
+  undefined-variable error (ansible-core 2.11.12 `lib/ansible/plugins/lookup/vars.py:94-104`) and "Pull images" fails
   on the outward-rabbitmq hosts.
-- Yoga has no RabbitMQ post-configuration and no feature-flag step: the role's task files are listed in the service
+- Xena has no RabbitMQ post-configuration and no feature-flag step: the role's task files are listed in the service
   card below, and none enables feature flags [CODE]. [NOT AVAILABLE] Which feature flags the brokers run with after
   an upgrade, and whether a later upgrade needs them enabled.
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), second row `rabbitmq`: the image
@@ -93,7 +93,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files [CODE].
 - [fact sheet B
   §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities),
-  "Operationally notable behaviour, risks and oddities", eight items. Checked against Yoga [CODE]: reconfigure with a
+  "Operationally notable behaviour, risks and oddities", eight items. Checked against Xena [CODE]: reconfigure with a
   config change (a restart of the first node, then of the others one by one, see R10 above); "upgrade = full outage
   of the message bus" still holds: `roles/rabbitmq/tasks/upgrade.yml:28-46` stops every broker when the image differs
   ([R10](../risk/risk-register.md#r10));
@@ -101,7 +101,7 @@ dependencies and the evidence, what to check around a run and what stays open; t
   [NOT AVAILABLE]); scaling the rabbitmq group changes `transport_url` (the templates of 30 roles
   reference `rpc_transport_url`, grep of `roles/*/templates`; `group_vars/all.yml:209,219`); password change; the
   `kolla-ansible pull` bug with outward rabbitmq enabled (still present, see above); `check.yml` is empty
-  (`roles/rabbitmq/tasks/check.yml`), while `rabbitmq_hostname` no longer exists in Yoga (no match in `ansible/`);
+  (`roles/rabbitmq/tasks/check.yml`), while `rabbitmq_hostname` no longer exists in Xena (no match in `ansible/`);
   the precheck still runs `getent` for every rabbit host on every rabbit host, N² lookups
   (`roles/rabbitmq/tasks/precheck.yml:64-68,154-158`).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 9 and 10: the RabbitMQ cookie is fixed at

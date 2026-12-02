@@ -1,7 +1,7 @@
 ---
 template: home.html
 title: Kolla-Ansible Academy
-description: "Source-level study of Kolla-Ansible 14.x (OpenStack Yoga, tag yoga-eol): what each tag really executes and what commands do to a running platform."
+description: "Source-level study of Kolla-Ansible 13.x (OpenStack Xena, tag xena-eol): what each tag really executes and what commands do to a running platform."
 tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 ---
 
@@ -36,7 +36,7 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 
     ---
 
-    Risk and impact: the 25 rated risks (R25 does not apply to Yoga), what a tag really executes, and why a small
+    Risk and impact: the 25 rated risks (R25 does not apply to Xena), what a tag really executes, and why a small
     change creates a large workload.
 
 - **[I want to understand how a run works](concepts/index.md)**
@@ -91,7 +91,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 <div data-portal-recent="8" markdown>
 
 Every change is in the
-[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/yoga).
+[commit history of the repository](https://github.com/OzarLand/ozarland-academy/commits/main/docs/day2/xena).
 
 </div>
 
@@ -129,21 +129,21 @@ linked section says, and the linked section is the reference.
 
 <img src="assets/images/S3-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds an open book, with a compass, route pins and a small lantern on the satchel and belt.">
 
-The portal is a source-level study of Kolla-Ansible `yoga-eol` (`openstack/kolla-ansible`, tag `yoga-eol`, commit
-`4349d96`; an earlier closing tag, `yoga-eom`, commit `2e552b2`, also exists). All conclusions come from the Yoga
+The portal is a source-level study of Kolla-Ansible `xena-eol` (`openstack/kolla-ansible`, tag `xena-eol`, commit
+`1eb757f`; an earlier closing tag, `xena-eom`, commit `2e552b2`, also exists). All conclusions come from the Xena
 implementation, not from older or newer releases ([Method and limits
 of the study](reference/method-and-limits.md)).
 
 | Component | Version |
 |---|---|
-| OpenStack release | Yoga (`openstack_release: "yoga"`, `ansible/group_vars/all.yml:545`) |
-| Kolla-Ansible | 14.x series, the Yoga series: tag `yoga-eol`, commit `4349d96` (tag `yoga-eom`: commit `2e552b2`) |
-| Kolla (images) | tag `yoga-eol` of `openstack/kolla`, commit `d230b33` |
-| ansible-collection-kolla | tag `yoga-eol`, commit `88bb722` (pinned by `requirements.yml`: `unmaintained/yoga`) |
-| Ansible | ansible-core 2.12.10 (`tools/kolla-ansible:58-59` accepts 2.11 to 2.12) |
+| OpenStack release | Xena (`openstack_release: "xena"`, `ansible/group_vars/all.yml:545`) |
+| Kolla-Ansible | 13.x series, the Xena series: tag `xena-eol`, commit `1eb757f` (tag `xena-eom`: commit `2e552b2`) |
+| Kolla (images) | tag `xena-eol` of `openstack/kolla`, commit `1a4981f` |
+| ansible-collection-kolla | tag `xena-eol`, commit `88bb722` (pinned by `requirements.yml`: `unmaintained/xena`) |
+| Ansible | ansible-core 2.11.12 (`tools/kolla-ansible:58-59` accepts 2.10 to 2.11) |
 
-- **Source code only.** The study rests only on reading source code: kolla-ansible `yoga-eol`, the kolla image
-  repository `yoga-eol`, ansible-collection-kolla `yoga-eol` and the ansible-core 2.12.10 source. The only Ansible
+- **Source code only.** The study rests only on reading source code: kolla-ansible `xena-eol`, the kolla image
+  repository `xena-eol`, ansible-collection-kolla `xena-eol` and the ansible-core 2.11.12 source. The only Ansible
   output used is its `--list-tags`/`--list-tasks` parse of the playbooks, which runs nothing against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.
 - **No container or VM behaviour is used as evidence.** Every statement about data-plane or VM impact is

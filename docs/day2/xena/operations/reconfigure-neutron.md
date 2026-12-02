@@ -20,7 +20,7 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 > **Key answers**
 >
 > - **`-t neutron reconfigure` ([§2 to §5](#2-execution-and-targets))** targets every compute, and runs the
->   `bootstrap_neutron` DB-sync container on every reconfigure [CODE] ([§2](#2-execution-and-targets)). In Yoga an
+>   `bootstrap_neutron` DB-sync container on every reconfigure [CODE] ([§2](#2-execution-and-targets)). In Xena an
 >   `ml2_conf.ini` override no longer reaches `openvswitch_agent.ini`, so it restarts only `neutron_server` [CODE]
 >   ([§3](#3-what-restarts-code)); a `neutron.conf` override still restarts every neutron container on every host. What
 >   an agent restart does to existing connectivity is [NOT AVAILABLE] ([§4](#4-impact-on-networking)).
@@ -62,7 +62,7 @@ check-containers, bootstrap, flush (`roles/neutron/tasks/deploy.yml`; `neutron_p
 (`site.yml:91-102`). The bootstrap step always runs the Neutron DB and user/grant tasks (`mysql_db`/`mysql_user` via
 kolla_toolbox, run_once, delegated to neutron-server[0], skipped only with `use_preconfigured_databases`,
 `roles/neutron/tasks/bootstrap.yml:2-34`) [CODE], so MariaDB must be reachable.
-**Change from Ussuri:** the `bootstrap_neutron` DB-sync container has no `when` in Yoga, so it runs on every
+**Change from Ussuri:** the `bootstrap_neutron` DB-sync container has no `when` in Xena, so it runs on every
 `reconfigure` (and `deploy`), run_once on neutron-server[0] (`roles/neutron/tasks/bootstrap_service.yml:2-21`;
 `reconfigure.yml` imports `deploy.yml`). `neutron_enable_rolling_upgrade` (`roles/neutron/defaults/main.yml:618`) is
 now read only by `upgrade.yml:3, :6`. The separate SFC bootstrap container is gone: the container runs
@@ -86,12 +86,12 @@ What a no-op `upgrade head` does to a running neutron-server is [NOT AVAILABLE].
 | Component | On restart (code-guaranteed when drift) | Effect on existing connectivity (environment-dependent) |
 |---|---|---|
 | neutron-server | API unavailable during the stop/start, on all controllers at once | [NOT AVAILABLE] Whether existing traffic is unaffected, and whether port bindings and new instances fail during the window |
-| neutron-openvswitch-agent | container stop/start | [NOT AVAILABLE] Whether flows in OVS persist while the agent is down, whether and how the agent resyncs and re-installs flows on start with the Yoga defaults, and whether a VM loses packets during the agent restart |
+| neutron-openvswitch-agent | container stop/start | [NOT AVAILABLE] Whether flows in OVS persist while the agent is down, whether and how the agent resyncs and re-installs flows on start with the Xena defaults, and whether a VM loses packets during the agent restart |
 | neutron-l3-agent | stop/start; with `enable_neutron_agent_ha: yes` the wrapper runs `neutron-netns-cleanup --force --agent-type l3` **before** the agent starts (the wrapper's comment: "Remove all l3 related netns"; `neutron-l3-agent-wrapper.sh.j2:5-11`) | [CODE] Without the HA cleanup nothing in the wrapper deletes namespaces, and `/run/netns` is shared with the host (`roles/neutron/defaults/main.yml:432-438`). [NOT AVAILABLE] Whether the namespaces then persist, whether keepalived/haproxy child processes die with the container, whether with the cleanup all routers on that node lose N-S/FIP connectivity until rebuilt, and whether HA routers fail over. [NOT AVAILABLE] What the cleanup command deletes: it is neutron code, which is not in these sources ([F12](../reference/findings.md#f12)) |
 | neutron-dhcp-agent | stop/start | [NOT AVAILABLE] Whether dnsmasq processes die with the container, whether VMs renewing leases in the window fail to renew, and whether new ports wait for the agent to come back |
 | neutron-metadata-agent | stop/start | [NOT AVAILABLE] Whether metadata requests (cloud-init) fail during the window |
 | Open vSwitch | **not touched** by `-t neutron` (separate play/tag) | – |
-| OVN (if `neutron_plugin_agent: ovn`) | `-t neutron` touches neutron-server and `neutron-ovn-metadata-agent`. In Yoga the `ovn` role is split: `-t ovn` runs both the `ovn-controller` and the `ovn-db` plays (`site.yml:721-722, :733-734`). The `ovn-controller` role re-applies `br-int` and 9 `external_ids` keys on every ovn-controller host, including `ovn-cms-options`, through the `openvswitch_bridge`/`openvswitch_db` modules instead of the Ussuri `ovs-vsctl` commands (`roles/ovn-controller/tasks/setup-ovs.yml:2-38`); whether those report changed on an unchanged host is [NOT AVAILABLE] (the modules are not in these sources) ([fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable)) | ovn-controller restart is not triggered by `-t neutron` |
+| OVN (if `neutron_plugin_agent: ovn`) | `-t neutron` touches neutron-server and `neutron-ovn-metadata-agent`. In Xena the `ovn` role is split: `-t ovn` runs both the `ovn-controller` and the `ovn-db` plays (`site.yml:721-722, :733-734`). The `ovn-controller` role re-applies `br-int` and 9 `external_ids` keys on every ovn-controller host, including `ovn-cms-options`, through the `openvswitch_bridge`/`openvswitch_db` modules instead of the Ussuri `ovs-vsctl` commands (`roles/ovn-controller/tasks/setup-ovs.yml:2-38`); whether those report changed on an unchanged host is [NOT AVAILABLE] (the modules are not in these sources) ([fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable)) | ovn-controller restart is not triggered by `-t neutron` |
 
 ## 5. Risks and verification
 
@@ -112,7 +112,7 @@ What a no-op `upgrade head` does to a running neutron-server is [NOT AVAILABLE].
 ## Related
 
 - [Risk register](../risk/risk-register.md) — the risks this page names: [R5](../risk/risk-register.md#r5)
-  (`ml2_conf.ini` override meant for neutron-server; in Yoga it no longer reaches the agents,
+  (`ml2_conf.ini` override meant for neutron-server; in Xena it no longer reaches the agents,
   [§3](#3-what-restarts-code)), [R6](../risk/risk-register.md#r6) (restart of
   `neutron_l3_agent` with `enable_neutron_agent_ha: yes`) and [R7](../risk/risk-register.md#r7)
   (`openvswitch_vswitchd` restart or recreate)

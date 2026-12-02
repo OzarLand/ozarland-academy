@@ -14,7 +14,7 @@ selected by the tag `keystone` (`site.yml:537-546`). Keystone is a hard deploy-t
 (`roles/service-ks-register/tasks/main.yml:126`) with `openstack_interface` (`internal`) and authenticates with
 `openstack_auth`, whose `auth_url` is `keystone_admin_url`, the admin port 35357 on the internal FQDN, with
 `system_scope: all` (`roles/service-ks-register/defaults/main.yml:5`, `group_vars/all.yml:368,576,870,899-904`) [CODE].
-Yoga still runs the separate admin listener: keystone's httpd listens on the public and the admin port
+Xena still runs the separate admin listener: keystone's httpd listens on the public and the admin port
 (`roles/keystone/templates/wsgi-keystone.conf.j2:10-11`), HAProxy has a `keystone_admin` frontend
 (`roles/keystone/defaults/main.yml:28-34`), and every deploy registers an admin endpoint on `keystone_admin_url`
 (`roles/keystone/defaults/main.yml:187-190`) [CODE]. ([Component
@@ -68,7 +68,7 @@ around a run and what stays open; the service card follows them.
   then `keystone`, each on all keystone hosts simultaneously. Set `ANSIBLE_SERIAL` for a rolling reconfigure.
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), container stop timeout: in Yoga the stop is a Docker API `stop` with
+- [R24](../risk/risk-register.md#r24), container stop timeout: in Xena the stop is a Docker API `stop` with
   `docker_graceful_timeout` (60 s, `group_vars/all.yml:145`), no longer 10 s. Precautions:
   drain long operations before restarts; raise `docker_graceful_timeout` if needed.
 - [R22](../risk/risk-register.md#r22), precautions for an inventory reordering (the keystone group is one of the groups
@@ -85,7 +85,7 @@ around a run and what stays open; the service card follows them.
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `keystone`: fernet cron generator
   hour calculation; precheck vs generator expiry limits; push script stops at the first unreachable peer. Status: all
-  three unchanged in Yoga [CODE]: the generator computes `hour = time % HOUR_SPAN`
+  three unchanged in Xena [CODE]: the generator computes `hour = time % HOUR_SPAN`
   (`roles/keystone/files/fernet_rotate_cron_generator.py:69`, the file is identical to Ussuri apart from a Python 2
   import); the precheck asserts `fernet_token_expiry <= 604800` (`roles/keystone/tasks/precheck.yml:53-63`) while the
   generator is fed `fernet_key_rotation_interval` (`roles/keystone/tasks/config.yml:195-200`); `fernet-push.sh` runs

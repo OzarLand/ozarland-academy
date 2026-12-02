@@ -5,7 +5,7 @@ tags: [keystone, glance, placement, cinder, heat, haproxy, reconfigure, tags, lo
 remember:
   - "A changed <code>services.d/&lt;svc&gt;*.cfg</code> restarts HAProxy on every loadbalancer host, the backups first and then the VIP holder; add <code>--skip-tags haproxy</code> when frontends are not meant to change."
   - "On each drifted host all the service's containers restart, all such hosts in parallel unless <code>ANSIBLE_SERIAL</code> is set: a change common to all hosts then restarts the service on all its hosts at once."
-  - "Even a narrow tag also touches the service's HAProxy frontends, Keystone registration and DB sync; in Yoga it does not run <code>common</code>."
+  - "Even a narrow tag also touches the service's HAProxy frontends, Keystone registration and DB sync; in Xena it does not run <code>common</code>."
   - "The service API is unavailable while its containers restart, with up to <code>docker_graceful_timeout</code> (60 s by default) before SIGKILL."
   - "Before: copy <code>services.d/&lt;svc&gt;*.cfg</code> (genconfig re-renders it, and a later <code>-t &lt;svc&gt;</code> run then no longer restarts HAProxy), <code>-t &lt;svc&gt; genconfig</code>, then <code>kolla_set_configs --check</code> with <code>-u root</code> in each container and a diff of the <code>services.d</code> file."
 impact: [restarts-on-drift]
@@ -47,7 +47,7 @@ quiz:
 What `kolla-ansible -t <svc> reconfigure` does for one API service, with keystone as the command example: after the
 gather-facts and group_by plays, which run on all hosts, the loadbalancer play runs on the loadbalancer hosts (the
 service's frontend, and a HAProxy restart if the rendered frontend changed) and the service play on the service hosts
-(the service's containers, all of which restart on every drifted host). In Yoga `common` is its own play, tagged
+(the service's containers, all of which restart on every drifted host). In Xena `common` is its own play, tagged
 `common` only, so a service tag does not run it. The page also says what a narrow tag touches besides the service.
 
 The scenario sections are written for the [assumed deployment](index.md#assumed-deployment); the page uses the
@@ -107,8 +107,8 @@ Even with a narrow tag, the code guarantees that the run also touches:
 
 | Implicit effect | Mechanism | Evidence |
 |---|---|---|
-| **HAProxy frontends of the service, on all loadbalancer hosts**, and a HAProxy restart if the rendered frontend changed | loadbalancer play includes `<svc>/loadbalancer.yml` under the same tag; that file imports `haproxy-config` directly with `tags: always` (Yoga has no `loadbalancer-config` role and no ProxySQL); handlers ignore tags | `site.yml:104-352`, `roles/keystone/tasks/loadbalancer.yml:2-7`, `roles/haproxy-config/tasks/main.yml:2-23`; [fact sheet A §1.9](../reference/factsheets/a-infra-lb-ovn.md#19-what-exactly-happens-in-the-haproxy-play-for--t-service-and--t-haproxy); [Tags §2.2–2.3](../risk/tags.md#22-handlers-ignore-tags-code) |
-| **`common` on every host of the service play**: **not in Yoga** | No role has a `meta/` directory (no meta dependency on `common`); `common` is a separate play on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups with `tags: common`, so it runs only under `-t common` or a run without tags | `site.yml:91-102`, `roles/common/tasks/main.yml:1-2`; [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
+| **HAProxy frontends of the service, on all loadbalancer hosts**, and a HAProxy restart if the rendered frontend changed | loadbalancer play includes `<svc>/loadbalancer.yml` under the same tag; that file imports `haproxy-config` directly with `tags: always` (Xena has no `loadbalancer-config` role and no ProxySQL); handlers ignore tags | `site.yml:104-352`, `roles/keystone/tasks/loadbalancer.yml:2-7`, `roles/haproxy-config/tasks/main.yml:2-23`; [fact sheet A §1.9](../reference/factsheets/a-infra-lb-ovn.md#19-what-exactly-happens-in-the-haproxy-play-for--t-service-and--t-haproxy); [Tags §2.2–2.3](../risk/tags.md#22-handlers-ignore-tags-code) |
+| **`common` on every host of the service play**: **not in Xena** | No role has a `meta/` directory (no meta dependency on `common`); `common` is a separate play on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups with `tags: common`, so it runs only under `-t common` or a run without tags | `site.yml:91-102`, `roles/common/tasks/main.yml:1-2`; [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
 | **Keystone registration** (service, endpoints, user, role) | `register.yml` in `deploy.yml`/`reconfigure.yml` | `service-ks-register` |
 | **DB creation/grants and DB schema sync** for most services (Neutron's DB sync: `deploy` only by default, [Reconfigure Neutron §2](reconfigure-neutron.md#2-execution-and-targets)) | `bootstrap.yml` imported by `deploy.yml` | [CODE] 11 one-shot container runs on a no-change redeploy of this service set (cell0 mapped; MariaDB, RabbitMQ and Fernet keys already bootstrapped): 8 DB-sync bootstraps (keystone, glance, placement, nova API, nova cell, neutron, cinder, heat) + map_cell0 (`roles/nova/tasks/map_cell0.yml:2-23`) + 2× list_cells, counted from each role's `bootstrap_service.yml` (nova: [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)) |
 | **RabbitMQ user/vhost** (nova-cell only) | `service-rabbitmq` | `nova-cell/tasks/rabbitmq.yml` |
@@ -118,7 +118,7 @@ Even with a narrow tag, the code guarantees that the run also touches:
 | **SIGHUP to every nova-scheduler** (`-t nova`/`nova-api`) | refresh play | `nova.yml:140-156` |
 
 What a service tag does **not** do: it never touches MariaDB, RabbitMQ or memcached *containers* (other plays), and it
-never touches OVS (unless `-t openvswitch`), nor, in Yoga, the `common` containers (fluentd, kolla_toolbox, cron).
+never touches OVS (unless `-t openvswitch`), nor, in Xena, the `common` containers (fluentd, kolla_toolbox, cron).
 Under `-t haproxy` or a no-tag run, the loadbalancer role's containers (HAProxy and keepalived) are also checked; a service tag touches only its frontend file.
 
 [CODE] `-t haproxy reconfigure` on an unchanged cloud: the loadbalancer role on the 2 loadbalancer hosts
@@ -161,7 +161,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
   [R14](../risk/risk-register.md#r14)) [CODE]; what those restarts do to running VMs is [NOT AVAILABLE]. Running on
   computes is not the test: `common` runs on every compute (`inventory/multinode:248-258`) but restarts only fluentd,
   kolla_toolbox and cron (`roles/common/defaults/main.yml:4, :13, :25`). The Ussuri example, `chrony`, has no role or
-  play in Yoga.
+  play in Xena.
 - **Risks:** [R8](../risk/risk-register.md#r8) (HAProxy restart), [R19](../risk/risk-register.md#r19) (Keystone),
   [R20](../risk/risk-register.md#r20) (glance file backend), [R23](../risk/risk-register.md#r23) (`--limit` on a large
   inventory), [R24](../risk/risk-register.md#r24) (SIGKILL after `docker_graceful_timeout`).
@@ -179,7 +179,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
     `name` in `<svc>_ks_services`, e.g. `cinderv3` only for cinder (`roles/cinder/defaults/main.yml:274-275`), `heat`
     and `heat-cfn` for heat), the API
     answers through the VIP, the container start times show which hosts restarted, and
-    `docker ps --filter name=haproxy` shows whether HAProxy restarted (Yoga runs containers with Docker only; there is
+    `docker ps --filter name=haproxy` shows whether HAProxy restarted (Xena runs containers with Docker only; there is
     no `kolla_container_engine` variable).
 
 ## Related

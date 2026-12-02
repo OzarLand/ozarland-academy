@@ -13,9 +13,9 @@ dependencies](dependencies.md) and [Nova deep dive](nova-deep-dive.md).
 <img src="../assets/images/S3-components.webp" width="1536" height="1024" loading="lazy" alt="LUMO, Ilyan and Noor, in a wheelchair and holding a brass inventory frame, look at two workbenches set with distinct models and brass instruments.">
 
 One row per service card. The columns "Role and tag", "Containers" and "Runs on" restate the card; "Runs on" is the
-card row "Node types running its containers", read with the Yoga example `multinode` inventory ([How to read a
-service card](#how-to-read-a-service-card)). MariaDB and RabbitMQ are plain plays of `site.yml` in Yoga
-(`site.yml:409-417`, `:474-513`), so their cards carry the play rows like the others [CODE]. Chrony has no card: there is no `chrony` role in Yoga.
+card row "Node types running its containers", read with the Xena example `multinode` inventory ([How to read a
+service card](#how-to-read-a-service-card)). MariaDB and RabbitMQ are plain plays of `site.yml` in Xena
+(`site.yml:409-417`, `:474-513`), so their cards carry the play rows like the others [CODE]. Chrony has no card: there is no `chrony` role in Xena.
 
 ## OpenStack services
 
@@ -42,11 +42,11 @@ service card](#how-to-read-a-service-card)). MariaDB and RabbitMQ are plain play
 | [MariaDB/Galera](mariadb.md) | role `mariadb`, tag `mariadb` (`site.yml:409-417`) | `mariadb`, `mariadb_clustercheck` | control |
 | [RabbitMQ](rabbitmq.md) | role `rabbitmq`, tag `rabbitmq` (`site.yml:474-513`) | `rabbitmq`, `outward_rabbitmq` | control |
 | [Memcached](memcached.md) | role `memcached`, tags `memcache`, `memcached` | `memcached` | control |
-| [HAProxy + Keepalived](haproxy-keepalived.md) | role `loadbalancer`, tags `haproxy`, `keepalived`, `loadbalancer`; each of the 46 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag | `haproxy`, `keepalived` (no ProxySQL in Yoga) | network |
+| [HAProxy + Keepalived](haproxy-keepalived.md) | role `loadbalancer`, tags `haproxy`, `keepalived`, `loadbalancer`; each of the 46 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag | `haproxy`, `keepalived` (no ProxySQL in Xena) | network |
 | [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`, tag `common` (its own play, `site.yml:91-102`; no other play runs it) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
 | [Open vSwitch](openvswitch.md) | role `openvswitch`, tag `openvswitch` | `openvswitch_db`, `openvswitch_vswitchd` | compute, network |
 | [OVN](ovn.md) | roles `ovn-controller` (tags `ovn`, `ovn-controller`) and `ovn-db` (tags `ovn`, `ovn-db`) | `ovn_controller`, `ovn_northd`, `ovn_nb_db`, `ovn_sb_db` | compute, control, network |
-| [Chrony](chrony.md) | none in Yoga: no `roles/chrony`, no chrony play in `site.yml` | – | – |
+| [Chrony](chrony.md) | none in Xena: no `roles/chrony`, no chrony play in `site.yml` | – | – |
 | [iscsid / tgtd](iscsi.md) | role `iscsi`, tag `iscsi` | `iscsid`, `tgtd` | compute, control, storage |
 
 ## Across components
@@ -60,10 +60,10 @@ service card](#how-to-read-a-service-card)). MariaDB and RabbitMQ are plain play
 
 Other roles: the roles that place containers on compute hosts (ceilometer, multipathd, collectd, telegraf, prometheus
 exporters, masakari, zun, kuryr, cyborg, skydive (its `skydive-agent` group holds `compute` and `network`,
-`inventory/multinode:654-656`); nova-hyperv has no role in Yoga; `roles/monasca` is still a full role, off by default, whose `monasca-agent` group
+`inventory/multinode:654-656`); nova-hyperv has no role in Xena; `roles/monasca` is still a full role, off by default, whose `monasca-agent` group
 holds `compute`, `control`, `monitoring`, `network` and `storage`, `inventory/multinode:107-112`) are in [fact sheet D
 §5](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#50-summary-table-compute-side);
-`bootstrap-servers` (in Yoga the ansible-collection-kolla roles `baremetal`, `docker_sdk` and `kolla_user`) and the
+`bootstrap-servers` (in Xena the ansible-collection-kolla roles `baremetal`, `docker_sdk` and `kolla_user`) and the
 operational playbooks are in [fact sheet
 E](../reference/factsheets/e-host-bootstrap-ops-playbooks.md); every play, container, role and handler is listed in
 [Generated inventory](../reference/generated-inventory.md).
@@ -88,7 +88,7 @@ traced instead.
 ## How to read a service card
 
 For each core service: Kolla role, play in `site.yml`, tags, task flow for `deploy`/`reconfigure`, templates, handlers,
-key variables, and the node types its play touches with the Yoga example `multinode` inventory. "Play hosts" = every
+key variables, and the node types its play touches with the Xena example `multinode` inventory. "Play hosts" = every
 host matched by the play's host patterns (before `enable_*` filtering). "Container hosts" = hosts where at least one
 container of the role is placed (group-based placement; `host_in_groups` expressions are summarised by their groups).
 

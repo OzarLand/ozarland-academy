@@ -1,6 +1,6 @@
 ---
 title: Open questions
-description: The open questions of the Yoga study, Q1 to Q14, each with why it matters and its status, either not available from the sources or answered from them.
+description: The open questions of the Xena study, Q1 to Q14, each with why it matters and its status, either not available from the sources or answered from them.
 tags: [unknowns, evidence, nova, libvirt, neutron, openvswitch, haproxy, keepalived, mariadb, keystone, glance, swift, bootstrap-servers, check-mode, scaling, images, one-shot]
 ---
 
@@ -13,18 +13,18 @@ why it matters and its status.
 > **Key answers**
 >
 > - **Open questions [Q1–Q14](#q1):** all are [NOT AVAILABLE], except [Q14](#q14), which is answered from the source
->   [CODE], the control-flow part of [Q6](#q6), also answered from the source [CODE], and [Q10](#q10), whose Yoga
->   form is partly answered: [F2](../reference/findings.md#f2) no longer applies, and the ansible-core 2.11 side is
+>   [CODE], the control-flow part of [Q6](#q6), also answered from the source [CODE], and [Q10](#q10), whose Xena
+>   form is partly answered: [F2](../reference/findings.md#f2) no longer applies, and the ansible-base 2.10 side is
 >   not in these sources ([Questions](#questions)). [Q1](#q1) asks whether running VMs survive a `nova_libvirt`
 >   restart or recreate.
 
 ## Summary
 
 These questions cannot be settled by reading the sources, except Q14, which is answered in its section by reading the
-kolla image sources. For Q6, the Yoga plays and the ansible-core 2.12.10 code answer whether later batches proceed;
+kolla image sources. For Q6, the Xena plays and the ansible-core 2.11.12 code answer whether later batches proceed;
 the state of the failed node and the availability risk stay [NOT AVAILABLE]. Q10 was asked for the Ansible versions
-Ussuri allows (2.8 and 2.9); Yoga allows ansible-core 2.11 and 2.12, and only 2.12.10 is in these sources, so its
-Yoga form is answered only in part. The others are [NOT AVAILABLE].
+Ussuri allows (2.8 and 2.9); Xena allows ansible-base 2.10 and ansible-core 2.11, and only 2.11.12 is in these sources, so its
+Xena form is answered only in part. The others are [NOT AVAILABLE].
 
 | # | Question |
 |---|---|
@@ -103,7 +103,7 @@ Yoga form is answered only in part. The others are [NOT AVAILABLE].
 |---|---|
 | **Question** | MariaDB rolling restart under load with a failure in wave 1: do later waves proceed? |
 | **Why it matters** | [R9](../risk/risk-register.md#r9) |
-| **Status** | **Control flow answered from the source** [CODE]. In Yoga the restart handlers include `restart_services.yml` in waves by member index modulo 4, all inside one handler run of the mariadb play, which has no `serial`, `any_errors_fatal` or `max_fail_percentage` (`roles/mariadb/handlers/main.yml:51-78`, `site.yml:409-417`). A node that fails its port or WSREP wait (`roles/mariadb/tasks/restart_services.yml:16-46`) marks only its own host failed; the waves were all decided when the handler ran, and ansible-core 2.12.10 runs the remaining included files for the hosts that have not failed, so **the later waves proceed** and restart their nodes (`lib/ansible/plugins/strategy/__init__.py:1025-1029, :1041-1072`). The playbook stops only if every host of the play has failed (`lib/ansible/executor/playbook_executor.py:200-204`; [R9](../risk/risk-register.md#r9), [MariaDB](../components/mariadb.md#known-limits-and-open-points), [fact sheet B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order)). [NOT AVAILABLE] Whether the failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the quorum and availability risk is |
+| **Status** | **Control flow answered from the source** [CODE]. In Xena the restart handlers include `restart_services.yml` in waves by member index modulo 4, all inside one handler run of the mariadb play, which has no `serial`, `any_errors_fatal` or `max_fail_percentage` (`roles/mariadb/handlers/main.yml:51-78`, `site.yml:409-417`). A node that fails its port or WSREP wait (`roles/mariadb/tasks/restart_services.yml:16-46`) marks only its own host failed; the waves were all decided when the handler ran, and ansible-core 2.11.12 runs the remaining included files for the hosts that have not failed, so **the later waves proceed** and restart their nodes (`lib/ansible/plugins/strategy/__init__.py:1025-1029, :1041-1072`). The playbook stops only if every host of the play has failed (`lib/ansible/executor/playbook_executor.py:200-204`; [R9](../risk/risk-register.md#r9), [MariaDB](../components/mariadb.md#known-limits-and-open-points), [fact sheet B §1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order)). [NOT AVAILABLE] Whether the failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the quorum and availability risk is |
 
 <a id="q7"></a>
 
@@ -142,8 +142,8 @@ Yoga form is answered only in part. The others are [NOT AVAILABLE].
 | | |
 |---|---|
 | **Question** | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
-| **Why it matters** | Ussuri allows 2.8. Yoga no longer runs Ansible 2.8 or 2.9: `kolla-ansible` accepts ansible-core 2.11 to 2.12 (`tools/kolla-ansible:58-59`), so the question becomes whether 2.11 and 2.12 behave the same |
-| **Status** | **Answered in part** [CODE]. [F2](../reference/findings.md#f2) no longer applies in Yoga, whatever the Ansible version: `common` is its own play tagged `common` (`site.yml:91-102`), so `-t common` does not depend on tag inheritance through the dynamic `include_tasks` (`roles/common/tasks/main.yml:2`). [F1](../reference/findings.md#f1) holds in ansible-core 2.12.10: one changed loop item notifies the handlers of every executed item (`lib/ansible/plugins/strategy/__init__.py:611-618`, `lib/ansible/executor/task_executor.py:730-731`); the tag inheritance of dynamic includes is in `lib/ansible/playbook/task_include.py:137-156` and `lib/ansible/playbook/block.py:297-345` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [§2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)). The Ussuri comparison (Ansible 2.8.20 against 2.9.27: same code for both findings) does not carry over. [NOT AVAILABLE] Whether ansible-core 2.11 has the same code: only 2.12.10 is in these sources |
+| **Why it matters** | Ussuri allows 2.8. Xena no longer runs Ansible 2.8 or 2.9: `kolla-ansible` accepts ansible-base 2.10 to ansible-core 2.11 (`tools/kolla-ansible:58-59`), so the question becomes whether 2.11 and 2.12 behave the same |
+| **Status** | **Answered in part** [CODE]. [F2](../reference/findings.md#f2) no longer applies in Xena, whatever the Ansible version: `common` is its own play tagged `common` (`site.yml:91-102`), so `-t common` does not depend on tag inheritance through the dynamic `include_tasks` (`roles/common/tasks/main.yml:2`). [F1](../reference/findings.md#f1) holds in ansible-core 2.11.12: one changed loop item notifies the handlers of every executed item (`lib/ansible/plugins/strategy/__init__.py:611-618`, `lib/ansible/executor/task_executor.py:730-731`); the tag inheritance of dynamic includes is in `lib/ansible/playbook/task_include.py:137-156` and `lib/ansible/playbook/block.py:297-345` ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [§2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)). The Ussuri comparison (Ansible 2.8.20 against 2.9.27: same code for both findings) does not carry over. [NOT AVAILABLE] Whether ansible-core 2.11 has the same code: only 2.11.12 is in these sources |
 
 <a id="q11"></a>
 

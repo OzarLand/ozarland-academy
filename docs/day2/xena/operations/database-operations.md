@@ -25,7 +25,7 @@ kolla-ansible -i multinode mariadb_recovery             # ONLY when the whole Ga
 [CODE] `mariadb_backup` runs `mariadb_backup.yml` with `kolla_action=backup` and `mariadb_backup_type` set by
 `--full` (default) or `--incremental`; `mariadb_recovery` runs `mariadb_recovery.yml` with `kolla_action=deploy` and
 `mariadb_recover: true` (`tools/kolla-ansible:153-156, :391-399`; `mariadb_backup.yml:2-7`;
-`mariadb_recovery.yml:2-9`). In Yoga the backup runs on the first host of each MariaDB shard group
+`mariadb_recovery.yml:2-9`). In Xena the backup runs on the first host of each MariaDB shard group
 (`mariadb_backup_host`, `roles/mariadb/defaults/main.yml:110`; one shard, hence the first `mariadb` host, unless
 `mariadb_shard_id` is set per host, `group_vars/all.yml:387-390`), in a `mariabackup` container started from
 `mariabackup_image_full`, the configured mariadb-server image (`roles/mariadb/tasks/backup.yml:2-23`,

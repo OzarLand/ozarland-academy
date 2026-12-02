@@ -1,13 +1,13 @@
 ---
 title: Risk register
-description: 25 potentially dangerous operations on a running Kolla-Ansible Yoga platform, with impact, likelihood, severity, precautions and evidence.
+description: 25 potentially dangerous operations on a running Kolla-Ansible Xena platform, with impact, likelihood, severity, precautions and evidence.
 tags: [risk, nova, libvirt, neutron, openvswitch, haproxy, mariadb, rabbitmq, memcached, keystone, glance, swift, deploy, reconfigure, upgrade, pull, stop, destroy, bootstrap-servers, mariadb-recovery, loop-notify, limit, images, inventory]
 remember:
   - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16)."
   - "A config change touching nova-compute, then <code>deploy</code>/<code>reconfigure</code>, restarts <code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code> on every affected compute, all at once with the default serial 0. <span class=\"ev ev-code\">CODE</span>"
   - "Whether running VMs keep running, and whether live migrations in flight fail, during that restart is <span class=\"ev ev-na\">NOT AVAILABLE</span>"
   - "Before a nova-compute change: <code>genconfig</code> + <code>diff</code>, then <code>deploy-containers --limit</code> in batches; drain live migrations first; validate libvirt restart behaviour in staging."
-  - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (Yoga docs). <span class=\"ev ev-code\">CODE</span>"
+  - "Changing the image tag and running <code>deploy</code> instead of <code>upgrade</code> recreates every container fleet-wide and skips the upgrade-specific steps; use <code>pull</code> then <code>upgrade</code> (Xena docs). <span class=\"ev ev-code\">CODE</span>"
 scenarios:
   - title: "A new image tag on a running cloud"
     situation: "You must move your production cloud to a new <code>openstack_tag</code>. A colleague has already changed the tag in <code>globals.yml</code> and proposes to run <code>kolla-ansible deploy</code>, \"since deploy is idempotent anyway\"."
@@ -21,7 +21,7 @@ scenarios:
         why: "<code>upgrade</code> is the right action, but this skips the precautions the register gives for R12: use <code>pull</code> then <code>upgrade</code>, per-service tags, <code>ANSIBLE_SERIAL</code>."
       - text: "Run <code>kolla-ansible pull</code> first, then <code>upgrade</code> with per-service tags and <code>ANSIBLE_SERIAL</code>."
         verdict: "best"
-        why: "These are exactly the precautions for R12 (Image tag change run with <code>deploy</code> instead of <code>upgrade</code>): use <code>pull</code> then <code>upgrade</code> (Yoga docs); per-service tags; <code>ANSIBLE_SERIAL</code>."
+        why: "These are exactly the precautions for R12 (Image tag change run with <code>deploy</code> instead of <code>upgrade</code>): use <code>pull</code> then <code>upgrade</code> (Xena docs); per-service tags; <code>ANSIBLE_SERIAL</code>."
     see: "r12"
   - title: "Re-running bootstrap-servers for a new compute"
     situation: "You are adding one compute to a cloud with 40 live computes. To prepare the new host, a colleague wants to run <code>kolla-ansible bootstrap-servers</code> against the whole inventory, \"to keep every host consistent\"."
@@ -57,9 +57,9 @@ quiz:
 
 # Risk register
 
-Potentially dangerous operations on a running Kolla-Ansible Yoga platform: their impact and the precautions to take
+Potentially dangerous operations on a running Kolla-Ansible Xena platform: their impact and the precautions to take
 before running them. Ratings are relative to a production cloud with running VMs. The risk IDs are those of the Ussuri
-study; each entry says whether the risk still applies to Yoga, with the code that shows it.
+study; each entry says whether the risk still applies to Xena, with the code that shows it.
 
 > [!NOTE]
 > **Key answers**
@@ -75,7 +75,7 @@ study; each entry says whether the risk still applies to Yoga, with the code tha
 >   [NOT AVAILABLE].
 > - **Network data plane:** [R6](#r6) (with `enable_neutron_agent_ha: yes`, the L3 agent wrapper runs
 >   `neutron-netns-cleanup --force --agent-type l3` before the agent starts) and [R7](#r7); whether VM traffic is
->   interrupted is [NOT AVAILABLE]. [R5](#r5) is narrower in Yoga: an `ml2_conf.ini` override no longer reaches
+>   interrupted is [NOT AVAILABLE]. [R5](#r5) is narrower in Xena: an `ml2_conf.ini` override no longer reaches
 >   `openvswitch_agent.ini`.
 > - **Changed since Ussuri:** HAProxy restarts backups first, then the VIP holder ([R8](#r8)); the Docker API stop uses
 >   `docker_graceful_timeout` (60 s), so [R24](#r24) no longer holds as written; `common` is its own play with the
@@ -114,14 +114,14 @@ study; each entry says whether the risk still applies to Yoga, with the code tha
 | [R21](#r21) | Enabling Swift (or `glance_backend_ceph`) on a running cloud | High | High |
 | [R22](#r22) | Inventory reordering | Medium | High |
 | [R23](#r23) | Any run with `--limit` on a large inventory | Certain | Low (time), Medium (drift) |
-| [R24](#r24) | Effective container stop timeout is 10 s (60 s in Yoga) | Certain | Medium |
-| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Does not apply in Yoga | – |
+| [R24](#r24) | Effective container stop timeout is 10 s (60 s in Xena) | Certain | Medium |
+| [R25](#r25) | `-t common` believed to reconfigure fluentd/cron | Does not apply in Xena | – |
 
 <a id="r1"></a>
 
 ### R1 — Config change touching nova-compute
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -133,13 +133,13 @@ study; each entry says whether the risk still applies to Yoga, with the code tha
 | **Likelihood** | High |
 | **Severity** | High |
 | **Precautions** | `genconfig` + `diff`, then `deploy-containers --limit` in batches, or `ANSIBLE_SERIAL`; drain live migrations first; validate libvirt restart behaviour in staging |
-| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-21`, `roles/nova-cell/defaults/main.yml:3-63`, `roles/nova-cell/handlers/main.yml:74-160`, `group_vars/all.yml:724,1062`, `nova.yml:117-136` (`serial: '{{ kolla_serial\|default("0") }}'`); ansible-core 2.12.10 `lib/ansible/executor/playbook_executor.py:296-298` (serial 0 = one batch), `lib/ansible/executor/task_executor.py:128` and `lib/ansible/plugins/strategy/__init__.py:611-618` (one changed item marks the loop changed, then every item's `_ansible_notify` is processed); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
+| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-21`, `roles/nova-cell/defaults/main.yml:3-63`, `roles/nova-cell/handlers/main.yml:74-160`, `group_vars/all.yml:724,1062`, `nova.yml:117-136` (`serial: '{{ kolla_serial\|default("0") }}'`); ansible-core 2.11.12 `lib/ansible/executor/playbook_executor.py:296-298` (serial 0 = one batch), `lib/ansible/executor/task_executor.py:128` and `lib/ansible/plugins/strategy/__init__.py:611-618` (one changed item marks the loop changed, then every item's `_ansible_notify` is processed); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
 
 <a id="r2"></a>
 
 ### R2 — Enabling or disabling a service with a logrotate or fluentd entry
 
-**Still applies to Yoga, with a different reach** [CODE]: `common` is no longer pulled in by every service play. It is
+**Still applies to Xena, with a different reach** [CODE]: `common` is no longer pulled in by every service play. It is
 its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups.
 
 | | |
@@ -158,7 +158,7 @@ its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `
 
 ### R3 — Changing RabbitMQ membership, password or port
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -176,7 +176,7 @@ its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `
 
 ### R4 — Changing memcached membership
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -194,7 +194,7 @@ its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `
 
 ### R5 — `ml2_conf.ini` override meant for neutron-server
 
-**Narrower in Yoga** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and `neutron-infoblox-ipam-agent`;
+**Narrower in Xena** [CODE]: `ml2_conf.ini` is rendered only for `neutron-server` and `neutron-infoblox-ipam-agent`;
 `openvswitch_agent.ini` has its own template and its own override files, so an `ml2_conf.ini` override no longer
 reaches the OVS agents.
 
@@ -214,12 +214,12 @@ reaches the OVS agents.
 
 ### R6 — `neutron_l3_agent` restart with `enable_neutron_agent_ha: yes`
 
-**Still applies to Yoga** [CODE]. Yoga has no `neutron_l3_agent_failover_delay`, and the L3 agents of all notified network nodes restart at once (`roles/neutron/handlers/main.yml:90-106`).
+**Still applies to Xena** [CODE]. Xena has no `neutron_l3_agent_failover_delay`, and the L3 agents of all notified network nodes restart at once (`roles/neutron/handlers/main.yml:90-106`).
 
 | | |
 |---|---|
 | **Operation / trigger** | Any restart of `neutron_l3_agent` with `enable_neutron_agent_ha: yes` (default `no`) |
-| **What actually happens** | the wrapper runs `neutron-netns-cleanup --force --agent-type l3` **before** the agent starts (the wrapper's comment: "Remove all l3 related netns in case of multiple active routers in l3 high available mode"), then `neutron-l3-agent` starts [CODE]. The single handler "Restart neutron-l3-agent container" restarts the agent on every notified network node at once; Yoga has no running/stopped split and no `neutron_l3_agent_failover_delay` [CODE]. [NOT AVAILABLE] What the command deletes: it is neutron code, which is not in these sources ([F12](../reference/findings.md#f12)) |
+| **What actually happens** | the wrapper runs `neutron-netns-cleanup --force --agent-type l3` **before** the agent starts (the wrapper's comment: "Remove all l3 related netns in case of multiple active routers in l3 high available mode"), then `neutron-l3-agent` starts [CODE]. The single handler "Restart neutron-l3-agent container" restarts the agent on every notified network node at once; Xena has no running/stopped split and no `neutron_l3_agent_failover_delay` [CODE]. [NOT AVAILABLE] What the command deletes: it is neutron code, which is not in these sources ([F12](../reference/findings.md#f12)) |
 | **Blast radius** | network nodes (and computes with `enable_neutron_dvr`) |
 | **VM impact** | [NOT AVAILABLE] whether north-south and floating-IP traffic of the routers on that node stops, whether and when `neutron-l3-agent` rebuilds the namespaces, and whether HA routers fail over |
 | **API impact** | none |
@@ -232,7 +232,7 @@ reaches the OVS agents.
 
 ### R7 — `openvswitch_vswitchd` restart or recreate
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -250,14 +250,14 @@ reaches the OVS agents.
 
 ### R8 — HAProxy config change
 
-**Still applies to Yoga, with a staged restart** [CODE]: the `loadbalancer` role replaces the Ussuri `haproxy`
+**Still applies to Xena, with a staged restart** [CODE]: the `loadbalancer` role replaces the Ussuri `haproxy`
 role, and its handlers restart the backups before the node that holds the VIP.
 
 | | |
 |---|---|
 | **Operation / trigger** | HAProxy config change (any service frontend via `haproxy-config`, certs, `haproxy.cfg`) |
-| **What actually happens** | `haproxy` is **stopped and started** (never reloaded). The handlers first find which host holds `kolla_internal_vip_address`; every backup host restarts `haproxy` (`recreate_or_restart_container`, all backups at once) and waits for `haproxy_monitor_port`; then the VIP holder restarts `haproxy` and waits for the port. On a haproxy-only change keepalived is not stopped, so the VIP stays on a node whose haproxy is down until it is back; keepalived always runs a `check_alive` track script (interval 2, fall 2; Yoga has no switch to turn it off). [NOT AVAILABLE] whether that script moves the VIP during the master restart, and for how long the APIs are unreachable |
-| **Blast radius** | all APIs + **all DB traffic** (`database_address` is `kolla_internal_fqdn`; Yoga has no ProxySQL) |
+| **What actually happens** | `haproxy` is **stopped and started** (never reloaded). The handlers first find which host holds `kolla_internal_vip_address`; every backup host restarts `haproxy` (`recreate_or_restart_container`, all backups at once) and waits for `haproxy_monitor_port`; then the VIP holder restarts `haproxy` and waits for the port. On a haproxy-only change keepalived is not stopped, so the VIP stays on a node whose haproxy is down until it is back; keepalived always runs a `check_alive` track script (interval 2, fall 2; Xena has no switch to turn it off). [NOT AVAILABLE] whether that script moves the VIP during the master restart, and for how long the APIs are unreachable |
+| **Blast radius** | all APIs + **all DB traffic** (`database_address` is `kolla_internal_fqdn`; Xena has no ProxySQL) |
 | **VM impact** | none directly; [NOT AVAILABLE] whether nova/neutron get DB errors while haproxy restarts |
 | **API impact** | yes |
 | **Likelihood** | Certain if changed |
@@ -269,7 +269,7 @@ role, and its handlers restart the backups before the node that holds the VIP.
 
 ### R9 — MariaDB config change or image change
 
-**Still applies to Yoga** [CODE]: the handlers restart the nodes in four waves, by position modulo 4, as in Ussuri; the
+**Still applies to Xena** [CODE]: the handlers restart the nodes in four waves, by position modulo 4, as in Ussuri; the
 `group_by` handlers and the `serial: "33%"` restart plays only arrive in 2023.1.
 
 | | |
@@ -282,13 +282,13 @@ role, and its handlers restart the backups before the node that holds the VIP.
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
 | **Precautions** | Check `wsrep_cluster_size` and `Synced` on all nodes before; take a backup (`mariadb_backup`); watch each wave, and stop the run yourself if a node fails |
-| **Evidence** | `roles/mariadb/handlers/main.yml:51-78`, `roles/mariadb/tasks/restart_services.yml:2-46`, `roles/mariadb/defaults/main.yml:58`, `group_vars/all.yml:387`; ansible-core 2.12.10 `lib/ansible/plugins/strategy/__init__.py:1025-1028,1051-1075` (one included file per loop item, run in turn; a failed host does not stop the next wave); [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-41), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
+| **Evidence** | `roles/mariadb/handlers/main.yml:51-78`, `roles/mariadb/tasks/restart_services.yml:2-46`, `roles/mariadb/defaults/main.yml:58`, `group_vars/all.yml:387`; ansible-core 2.11.12 `lib/ansible/plugins/strategy/__init__.py:1025-1028,1051-1075` (one included file per loop item, run in turn; a failed host does not stop the next wave); [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-41), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
 
 <a id="r10"></a>
 
 ### R10 — RabbitMQ image change (`upgrade`)
 
-**Still applies to Yoga, as in Ussuri** [CODE]: when the image changed, `upgrade` stops every broker (all but the
+**Still applies to Xena, as in Ussuri** [CODE]: when the image changed, `upgrade` stops every broker (all but the
 first, then the first) before the handlers start them again, first host first. The drained, batched restart only
 arrives in 2023.1.
 
@@ -308,7 +308,7 @@ arrives in 2023.1.
 
 ### R11 — `kolla-ansible pull`
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -326,7 +326,7 @@ arrives in 2023.1.
 
 ### R12 — Image tag change run with `deploy` instead of `upgrade`
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -337,14 +337,14 @@ arrives in 2023.1.
 | **API impact** | yes |
 | **Likelihood** | Certain |
 | **Severity** | Critical |
-| **Precautions** | Use `pull` then `upgrade` (Yoga docs); per-service tags; `ANSIBLE_SERIAL` |
+| **Precautions** | Use `pull` then `upgrade` (Xena docs); per-service tags; `ANSIBLE_SERIAL` |
 | **Evidence** | `ansible/library/kolla_docker.py:354-381`, `ansible/library/kolla_docker.py:449-465,889-911` (new image → recreate); `doc/source/user/operating-kolla.rst:163-200`; `roles/neutron/tasks/deploy.yml:18-21`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:566-572,613,618`, `roles/neutron/tasks/upgrade.yml`, `roles/neutron/tasks/rolling_upgrade.yml:13-88`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:263`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
 
 <a id="r13"></a>
 
 ### R13 — Rebuilt image under the same tag, then `deploy`/`reconfigure` without `pull`
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -362,7 +362,7 @@ arrives in 2023.1.
 
 ### R14 — `bootstrap-servers` re-run on a live host
 
-**Still applies to Yoga** [CODE]; the work comes from ansible-collection-kolla (`openstack.kolla.baremetal`, whose
+**Still applies to Xena** [CODE]; the work comes from ansible-collection-kolla (`openstack.kolla.baremetal`, whose
 `pre-install.yml` writes `/etc/hosts` and the Docker repository, `install.yml` installs and removes packages, and
 `post-install.yml` imports `kolla_user` and `docker_sdk`, writes `daemon.json` and restarts Docker).
 
@@ -382,7 +382,7 @@ arrives in 2023.1.
 
 ### R15 — `kolla-ansible stop`
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -400,7 +400,7 @@ arrives in 2023.1.
 
 ### R16 — `kolla-ansible destroy`
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -418,7 +418,7 @@ arrives in 2023.1.
 
 ### R17 — `prune-images`
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -436,7 +436,7 @@ arrives in 2023.1.
 
 ### R18 — `mariadb_recovery`
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -454,7 +454,7 @@ arrives in 2023.1.
 
 ### R19 — Keystone `reconfigure`
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -472,7 +472,7 @@ arrives in 2023.1.
 
 ### R20 — Glance reconfigure / deploy
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -490,7 +490,7 @@ arrives in 2023.1.
 
 ### R21 — Enabling Swift (or `glance_backend_ceph`) on a running cloud
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -508,7 +508,7 @@ arrives in 2023.1.
 
 ### R22 — Inventory reordering
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -526,7 +526,7 @@ arrives in 2023.1.
 
 ### R23 — Any run with `--limit` on a large inventory
 
-**Still applies to Yoga** [CODE].
+**Still applies to Xena** [CODE].
 
 | | |
 |---|---|
@@ -538,15 +538,15 @@ arrives in 2023.1.
 | **Likelihood** | Certain |
 | **Severity** | Low (time), Medium (drift) |
 | **Precautions** | Enable fact caching (`ansible-tuning.rst`); follow up with a full run when cross-host config changed |
-| **Evidence** | `gather-facts.yml:29-50` (each limited host loops over its share of `groups['all']`: one delegated `setup` per host without facts); ansible-core 2.12.10 `lib/ansible/executor/task_executor.py:304-399` (loop items run one after another) |
+| **Evidence** | `gather-facts.yml:29-50` (each limited host loops over its share of `groups['all']`: one delegated `setup` per host without facts); ansible-core 2.11.12 `lib/ansible/executor/task_executor.py:304-399` (loop items run one after another) |
 
 <a id="r24"></a>
 
 ### R24 — Effective container stop timeout is 10 s
 
-**No longer holds as written in Yoga** [CODE]: `kolla_docker` stops a container through the Docker API with
+**No longer holds as written in Xena** [CODE]: `kolla_docker` stops a container through the Docker API with
 `graceful_timeout`, which comes from `docker_common_options`, i.e. `docker_graceful_timeout` (60 s); there are no
-systemd units in Yoga. The 10 s value remains only as the module
+systemd units in Xena. The 10 s value remains only as the module
 default when no `graceful_timeout` is passed, which plays using `docker_common_options` do not hit.
 
 | | |
@@ -565,10 +565,10 @@ default when no `graceful_timeout` is passed, which plays using `docker_common_o
 
 ### R25 — `-t common` believed to reconfigure fluentd/cron
 
-**Does not apply to Yoga** [CODE]: `common` is no longer a role dependency reached through a dynamic include; it is
+**Does not apply to Xena** [CODE]: `common` is no longer a role dependency reached through a dynamic include; it is
 the `Apply role common` play in `site.yml`, with play-level `tags: common`, so `-t common` runs its tasks on the
 `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` hosts. The `chrony` role (the Ussuri workaround `-t chrony`) does
-not exist in Yoga.
+not exist in Xena.
 
 | | |
 |---|---|
@@ -577,7 +577,7 @@ not exist in Yoga.
 | **Blast radius** | the `common` hosts |
 | **VM impact** | – |
 | **API impact** | – |
-| **Likelihood** | Does not apply in Yoga |
+| **Likelihood** | Does not apply in Xena |
 | **Severity** | – |
 | **Precautions** | Use `-t common` to apply fluentd/cron changes; verify with `docker exec … kolla_set_configs --check` |
 | **Evidence** | `site.yml:91-102`; `roles/common/tasks/main.yml:1-2`, `roles/common/tasks/deploy.yml`; [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
@@ -605,7 +605,7 @@ quadrantChart
   R24 60s stop timeout: [0.95, 0.45]
 ```
 
-R25 is left out of the heat map: it does not apply to Yoga.
+R25 is left out of the heat map: it does not apply to Xena.
 
 ## Related
 

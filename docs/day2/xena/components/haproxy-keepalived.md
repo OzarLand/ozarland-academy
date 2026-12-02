@@ -11,7 +11,7 @@ This page is the starting point for HAProxy and keepalived. **Changed since Ussu
 the example inventory, `inventory/multinode:92-93`) with play tags `haproxy`, `keepalived` and `loadbalancer`
 (`site.yml:104-113`); the role itself runs only when `enable_loadbalancer` is true (`site.yml:114-115`). It runs the
 containers `haproxy` and `keepalived` (`enable_keepalived`, default: follows `enable_haproxy`)
-(`roles/loadbalancer/defaults/main.yml:2-19`, `group_vars/all.yml:589-591`); Yoga has no ProxySQL. The same play holds
+(`roles/loadbalancer/defaults/main.yml:2-19`, `group_vars/all.yml:589-591`); Xena has no ProxySQL. The same play holds
 the 46 per-service `include_role … tasks_from: loadbalancer` tasks, run only with `enable_haproxy` and for `deploy`,
 `reconfigure`, `upgrade` and `config` (`site.yml:116-352`); each of them also carries its service tag. A service's
 `loadbalancer.yml` imports `haproxy-config` directly, which renders the HAProxy frontend
@@ -48,7 +48,7 @@ the service card follows them.
 ### Evidence
 
 - **Fact sheet:** [fact sheet A §1](../reference/factsheets/a-infra-lb-ovn.md#1-haproxy-role-haproxy--keepalived)
-  (the `loadbalancer` role in Yoga); `haproxy-config`: [fact sheet A
+  (the `loadbalancer` role in Xena); `haproxy-config`: [fact sheet A
   §2](../reference/factsheets/a-infra-lb-ovn.md#2-haproxy-config-role)
 - **Image side:** [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour) (rows `haproxy`,
   `keepalived`)
@@ -81,7 +81,7 @@ the service card follows them.
 
 ### Known limits and open points
 
-- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against Yoga:
+- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `haproxy`, read against Xena:
   restart instead of reload still holds (the image's `kolla_ensure_haproxy_latest_config` is never called, [Kolla images
   §5](../concepts/kolla-images.md#5-per-image-start-behaviour)); stale `services.d` files are still never removed
   (`haproxy-config` only templates, `roles/haproxy-config/tasks/main.yml:2-23`; the loadbalancer role removes no
@@ -96,15 +96,15 @@ the service card follows them.
   "HAProxy restart": the sources do not establish whether keepalived drops or moves the VIP, and for how long; whether
   the node goes to FAULT; whether established connections are cut; whether nova and neutron get DB errors and instance
   metadata requests fail meanwhile; how HAProxy treats backends that are not up yet on a first deploy. The Ussuri
-  haproxy upgrade bugs no longer exist in Yoga (above).
+  haproxy upgrade bugs no longer exist in Xena (above).
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
-  holds as written in Yoga; containers stop through the Docker API with `docker_graceful_timeout` (60 s)
+  holds as written in Xena; containers stop through the Docker API with `docker_graceful_timeout` (60 s)
   ([R24](../risk/risk-register.md#r24))
   [CODE]. Still [NOT AVAILABLE]: whether services started by a shell wrapper that does not `exec` them (e.g.
   `neutron-l3-agent`, `haproxy`: `haproxy_run.sh` ends in `xargs /usr/sbin/haproxy`,
   `roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:7-9`) receive SIGTERM at all.
 - [fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour), "Operationally
-  notable behaviour", items (A) to (I), read against Yoga: any change means a full restart of haproxy, never a
+  notable behaviour", items (A) to (I), read against Xena: any change means a full restart of haproxy, never a
   reload, now staged backups first and VIP holder last (R8 above); whether a haproxy restart causes VIP failover or a
   VIP outage is [NOT AVAILABLE]; keepalived priority depends on inventory order; stale frontends are never removed;
   `-t haproxy` no longer runs `common` (`common` is its own play, `site.yml:91-102`); the upgrade "Stopping all slave
@@ -154,7 +154,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 - [Component dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses) — every
   internal, admin and public endpoint and the DB address resolve to the VIPs
 - [MariaDB/Galera](mariadb.md) — HAProxy sends DB traffic to one active backend
-- [Chrony](chrony.md) — in Ussuri `chrony-server` was the haproxy group and the VIP the internal time source; Yoga
+- [Chrony](chrony.md) — in Ussuri `chrony-server` was the haproxy group and the VIP the internal time source; Xena
   has no chrony role
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — the eight checks before every production run
 - [Components](index.md) — the other component pages

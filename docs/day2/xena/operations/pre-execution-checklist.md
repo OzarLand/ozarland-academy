@@ -48,7 +48,7 @@ quiz:
   - q: "What does <code>-t common</code> do?"
     options: ["Nothing: it is a no-op", "It runs the common role (fluentd, kolla-toolbox, cron) in its own play"]
     answer: 1
-    explain: "In Yoga <code>common</code> is its own play, tagged <code>common</code>; in Ussuri the same tag was a no-op (step 7)."
+    explain: "In Xena <code>common</code> is its own play, tagged <code>common</code>; in Ussuri the same tag was a no-op (step 7)."
 ---
 
 # Pre-execution checklist
@@ -67,7 +67,7 @@ What to check before running `kolla-ansible` against a production cloud. The che
      without that guard are no-ops, steps chained to guarded handlers, or bootstrap, check-containers or upgrade
      steps that genconfig never notifies (`tools/kolla-ansible:494-496`; e.g.
      `roles/nova-cell/handlers/main.yml:89-90, :114-115, :159-160`; `roles/swift/handlers/main.yml:2-4`). The Ussuri
-     exception, the unguarded handlers of the nova-hyperv role, does not apply: Yoga has no `nova-hyperv` role and
+     exception, the unguarded handlers of the nova-hyperv role, does not apply: Xena has no `nova-hyperv` role and
      no Hyper-V support in `ansible/roles/`.
    - Then diff `/etc/kolla/<service>/` against the previous version. Keep `/etc/kolla` under version control on
      every host, or snapshot it before the run.
@@ -104,7 +104,7 @@ What to check before running `kolla-ansible` against a production cloud. The che
    - Prefer `--limit` and the narrowest tag.
    - Add `--skip-tags haproxy` when the frontends are not meant to change.
    - `-t common` runs the common role (fluentd, kolla-toolbox, cron) in its own play; in Ussuri it was a no-op.
-     Service tags do not run common: Yoga roles have no `meta` dependency on it (`site.yml:91-102`,
+     Service tags do not run common: Xena roles have no `meta` dependency on it (`site.yml:91-102`,
      `roles/common/tasks/main.yml:2`).
 8. **Rollback material.**
    - Previous `/etc/kolla/config`, `globals.yml`, `passwords.yml` and inventory under git.

@@ -110,7 +110,7 @@ service cards follow them.
   deliberately with `-t common` (a `-t nova` run does not run the `common` play).
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
   maintenance; batch with `--limit`; verify RabbitMQ cluster health first.
-- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout, in Yoga the 60 s of
+- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout, in Xena the 60 s of
   `docker_graceful_timeout` passed to every Docker API stop: drain long operations before restarts; raise
   `docker_graceful_timeout` if needed (it applies to the next stop).
 - [Reconfigure Nova §6](../operations/reconfigure-nova.md#6-operational-risks-and-verification), verification: before,
@@ -149,11 +149,11 @@ service cards follow them.
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": a nova-compute-only change restarts `nova_libvirt` and
   `nova_ssh`; a scheduler-only change restarts `nova_api` [CODE].
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": no longer
-  holds in Yoga [CODE]. Both values reach the module through `docker_common_options`, and every stop or restart is a
+  holds in Xena [CODE]. Both values reach the module through `docker_common_options`, and every stop or restart is a
   Docker API `stop` with that timeout, 60 s by default (`group_vars/all.yml:145,157`,
   `ansible/library/kolla_docker.py:1044-1057,1065-1077`;
   [R24](../risk/risk-register.md#r24)); for `nova_libvirt` this matters only if libvirtd has not exited by then.
-- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": in Yoga `-t nova` starts 5 one-shot containers on
+- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": in Xena `-t nova` starts 5 one-shot containers on
   `control01` when cell0 is mapped and the cell is unchanged; `map_cell0.yml` is a single `map_cell0` container
   ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), row `nova`) [CODE].
 - [F6](../reference/findings.md#f6), "Global inputs are rendered into per-host files": `enable_*` flags,

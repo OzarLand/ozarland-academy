@@ -1,6 +1,6 @@
 ---
 title: Component dependencies
-description: What depends on what in Kolla-Ansible Yoga, in four kinds of dependency, from the shared substrate and infrastructure to compute hosts and deployment order.
+description: What depends on what in Kolla-Ansible Xena, in four kinds of dependency, from the shared substrate and infrastructure to compute hosts and deployment order.
 tags: [dependencies, haproxy, keepalived, mariadb, rabbitmq, memcached, keystone, nova, neutron, openvswitch, ovn, chrony, iscsi, fluentd, kolla-toolbox]
 remember:
   - "The database is reached through the internal VIP and HAProxy; RabbitMQ and memcached hosts are listed one by one in the configs of the services that use them."
@@ -37,7 +37,7 @@ This page maps **what depends on what**, and keeps four kinds of dependency apar
 | **Runtime dependency** | What must be reachable for the *service* to work? | The same templates (URLs, connections); upstream OpenStack behaviour |
 | **Operational dependency** | Which Kolla action on X changes or restarts Y? | Handlers, global `enable_*` flags, `common`, the loadbalancer play, loop-notify (see [Operations](../operations/index.md)) |
 
-Kolla-Ansible **never declares inter-service dependencies** explicitly. In Yoga no role has a `meta` directory (not
+Kolla-Ansible **never declares inter-service dependencies** explicitly. In Xena no role has a `meta` directory (not
 even the Ussuri dependency on `common`, which is now its own play, `site.yml:91-102`). Every dependency below is
 implicit: play order in `site.yml`, a variable, a template, or a `delegate_to`.
 
@@ -80,11 +80,11 @@ dive](nova-deep-dive.md).
 
 | Shared component | How services reach it | Evidence | Consequence |
 |---|---|---|---|
-| **MariaDB / Galera** | `database_address: "{{ kolla_internal_fqdn }}"`, i.e. through the **internal VIP and HAProxy** | `ansible/group_vars/all.yml:51, :92` | Every DB connection depends on HAProxy and keepalived as well as on Galera. HAProxy sends DB traffic to **one** active backend; the others are `backup` (`roles/mariadb/defaults/main.yml:23, :58`). Yoga has no ProxySQL: `mariadb_loadbalancer` is the constant `"haproxy"` (`group_vars/all.yml:391`) ([fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-41)) |
+| **MariaDB / Galera** | `database_address: "{{ kolla_internal_fqdn }}"`, i.e. through the **internal VIP and HAProxy** | `ansible/group_vars/all.yml:51, :92` | Every DB connection depends on HAProxy and keepalived as well as on Galera. HAProxy sends DB traffic to **one** active backend; the others are `backup` (`roles/mariadb/defaults/main.yml:23, :58`). Xena has no ProxySQL: `mariadb_loadbalancer` is the constant `"haproxy"` (`group_vars/all.yml:391`) ([fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-41)) |
 | **RabbitMQ** | `rpc_transport_url` / `notify_transport_url` list **every host** of `groups['rabbitmq']` directly. Clients use their own failover, **not** the VIP | `ansible/group_vars/all.yml:206, :209, :216, :219` | Adding or removing a RabbitMQ node changes the config of every messaging service, including `nova-compute` and the neutron agents on **every compute** ([Change control-plane membership §2](../operations/change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller)) |
-| **Memcached** | Templates loop `{% for host in groups['memcached'] %}` for `keystone_authtoken` / `[cache]` | e.g. `roles/ceilometer/templates/ceilometer.conf.j2:56`; templates of 32 roles contain this loop in Yoga | Membership change = config change in about 32 services. [NOT AVAILABLE] Whether a memcached restart empties the token caches and the Horizon sessions kept there ([fact sheet A §3.8](../reference/factsheets/a-infra-lb-ovn.md#38-operationally-notable), [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) item 14) |
+| **Memcached** | Templates loop `{% for host in groups['memcached'] %}` for `keystone_authtoken` / `[cache]` | e.g. `roles/ceilometer/templates/ceilometer.conf.j2:56`; templates of 32 roles contain this loop in Xena | Membership change = config change in about 32 services. [NOT AVAILABLE] Whether a memcached restart empties the token caches and the Horizon sessions kept there ([fact sheet A §3.8](../reference/factsheets/a-infra-lb-ovn.md#38-operationally-notable), [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) item 14) |
 | **Keystone** | `www_authenticate_uri` → internal VIP endpoint (port 5000); most `auth_url` → `keystone_admin_url` (internal VIP, port 35357); `service-ks-register` at deploy time | `roles/service-ks-register/tasks/main.yml` (37 roles use it) | Hard deploy-time dependency (registration runs `run_once`, `roles/service-ks-register/tasks/main.yml:126`, with `openstack_auth`, whose `auth_url` is `keystone_admin_url`, `group_vars/all.yml:899-900`, on the admin port 35357, `:870`). Runtime: the services' `[keystone_authtoken]` sections point keystonemiddleware at Keystone, with memcached as token cache (e.g. `roles/nova/templates/nova.conf.j2:111-126`); [NOT AVAILABLE] whether API requests fail while Keystone is down |
-| **HAProxy + keepalived** | Every internal/admin/public endpoint and the DB address resolve to the VIPs | `roles/*/defaults/main.yml` `haproxy:` dicts → each role's `tasks/loadbalancer.yml` → `roles/haproxy-config` (`import_role`, e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`; there is no `loadbalancer-config` or `proxysql-config` role in Yoga) | A single point of *path* failure for APIs and DB. HAProxy is **restarted, never reloaded**: the handlers recreate or restart it on the backup hosts first, then stop and start it on the host that holds the VIP (`roles/loadbalancer/handlers/main.yml:34-99, :102-182`) ([fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour)) |
+| **HAProxy + keepalived** | Every internal/admin/public endpoint and the DB address resolve to the VIPs | `roles/*/defaults/main.yml` `haproxy:` dicts → each role's `tasks/loadbalancer.yml` → `roles/haproxy-config` (`import_role`, e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`; there is no `loadbalancer-config` or `proxysql-config` role in Xena) | A single point of *path* failure for APIs and DB. HAProxy is **restarted, never reloaded**: the handlers recreate or restart it on the backup hosts first, then stop and start it on the host that holds the VIP (`roles/loadbalancer/handlers/main.yml:34-99, :102-182`) ([fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour)) |
 | **fluentd / cron / kolla_toolbox** (`common`) | Deployed on the hosts of the groups `fluentd`, `kolla-toolbox` and `cron` (children of `common`: control, network, compute, storage, monitoring) | `roles/common/defaults/main.yml:5, :14, :26`; `site.yml:91-102`; `inventory/multinode:48-53` | `kolla_toolbox` is a **deploy-time** dependency of every role that touches MySQL, Keystone or RabbitMQ (`kolla_toolbox` module needs it running). fluentd is runtime-optional (logging only) |
 
 ```mermaid
@@ -115,10 +115,10 @@ flowchart LR
 | **MariaDB/Galera** | `mariadb` role, `site.yml:409-417` (no `serial`; the restart handlers restart the nodes in four waves, `roles/mariadb/handlers/main.yml:51-78`) | `mariadb` → `control` | `kolla_toolbox`; Galera bootstrap logic ([fact sheet B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb)) | HAProxy (clustercheck on port 4569) | Every service with a DB |
 | **RabbitMQ** | `rabbitmq` role, `site.yml:474-493` (no `serial`; the handlers restart the first host, then the others one at a time, `roles/rabbitmq/handlers/main.yml:6-26`) | `rabbitmq` → `control` | erlang cookie, `/etc/hosts` (from `bootstrap-servers`, ansible-collection-kolla `roles/baremetal/tasks/pre-install.yml:27-45`) | – | Every service with RPC/notifications |
 | **Memcached** | `memcached` role, `site.yml:419-428` | `memcached` → `control` | – | – | Keystone, all keystonemiddleware users, Horizon sessions |
-| **Fluentd** | `common` play, `site.yml:91-102` | `fluentd` → `common` (all node types) | – | (optional) Elasticsearch or OpenSearch outputs (`roles/common/tasks/config.yml:73-173`); a Monasca output still exists in Yoga, used when `enable_monasca` (`:138,162`) | Logging only. HAProxy syslogs to fluentd UDP (`roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:7`, `group_vars/all.yml:519`) |
+| **Fluentd** | `common` play, `site.yml:91-102` | `fluentd` → `common` (all node types) | – | (optional) Elasticsearch or OpenSearch outputs (`roles/common/tasks/config.yml:73-173`); a Monasca output still exists in Xena, used when `enable_monasca` (`:138,162`) | Logging only. HAProxy syslogs to fluentd UDP (`roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:7`, `group_vars/all.yml:519`) |
 | **Open vSwitch** | `openvswitch` role, `site.yml:675-684` | `openvswitch` → `network`, `compute`, `manila-share` | kernel module `openvswitch`; `neutron_bridge_name`/`neutron_external_interface` on network nodes (and computes if `computes_need_external_bridge`) | – | neutron-openvswitch-agent, OVN controller, DHCP/L3 agents |
 | **OVN** (if `neutron_plugin_agent: ovn`) | `ovn-controller` role, `site.yml:697`, and `ovn-db` role, `site.yml:724` | `ovn-database` → `control`; `ovn-controller` → `compute`, `network` (`inventory/multinode:739-759`) | OVS running (ovn-controller's setup writes OVS `external_ids` through the `openvswitch_db` module in `kolla_toolbox`, `ansible/roles/ovn/tasks/bootstrap.yml:14-24`) | NB/SB DB cluster (Raft) | neutron-server (ML2/OVN), neutron-ovn-metadata-agent |
-| **Chrony** | **none in Yoga**: no `roles/chrony`, no chrony play in `site.yml`, no `chrony` group in `inventory/multinode` ([Chrony](chrony.md)) | – (host NTP daemon, outside Kolla-Ansible) | `kolla-ansible prechecks` checks that a host NTP daemon is active and the clock synchronised (`roles/prechecks/tasks/timesync_checks.yml:1-47`) | the host's NTP daemon | [NOT AVAILABLE] in the code: which services need synchronised clocks |
+| **Chrony** | **none in Xena**: no `roles/chrony`, no chrony play in `site.yml`, no `chrony` group in `inventory/multinode` ([Chrony](chrony.md)) | – (host NTP daemon, outside Kolla-Ansible) | `kolla-ansible prechecks` checks that a host NTP daemon is active and the clock synchronised (`roles/prechecks/tasks/timesync_checks.yml:1-47`) | the host's NTP daemon | [NOT AVAILABLE] in the code: which services need synchronised clocks |
 | **iscsid / tgtd** | `iscsi` role, `site.yml:451-461` | `iscsid` → `compute`, `storage`, `ironic`; `tgtd` → `storage` | only if `enable_iscsid` (cinder with the iSCSI backend; no longer ironic, `group_vars/all.yml:664`) | – | nova-compute (volume attach), cinder-volume (LVM) |
 
 ### 2.1 Infrastructure dependency graph (runtime)
@@ -158,7 +158,7 @@ runs inside the image is listed in [Kolla images
 | **Horizon** | only if `horizon_backend_database` | – | ✔ (sessions) | ✔ | every enabled API (internal endpoint type) | no Keystone registration | [C §4](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#4-horizon) |
 | **Heat** | ✔ | ✔ | ✔ | ✔ | every API used by templates (internal); instances need the **external** CFN endpoint | db sync on every deploy/reconfigure; heat domain admin setup only when `heat_user_domain` does not exist yet (kolla `docker/heat/heat-api/extend_start.sh:8-14`): a changed `heat_domain_admin_password` reaches `heat.conf` (`roles/heat/templates/heat.conf.j2:12`) but is never applied in Keystone | [C §5](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#5-heat) |
 | **Barbican** | ✔ | ✔ | ✔ | ✔ | – | db sync on every deploy/reconfigure; `barbican_crypto_key` from `passwords.yml` | [D §1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#1-barbican) |
-| **Octavia** | ✔ | ✔ | ✔ | ✔ | Nova, Neutron, Glance (amphora image, flavor, network, secgroup) | db sync; with `octavia_auto_configure` (`yes` by default in Yoga, `group_vars/all.yml:1217`) `prepare.yml` creates the amphora flavor, keypair, security groups and management network, subnet and router (`roles/octavia/tasks/deploy.yml:4-5`, `prepare.yml:2-137`); the amphora image stays manual | [D §2](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#2-octavia) |
+| **Octavia** | ✔ | ✔ | ✔ | ✔ | Nova, Neutron, Glance (amphora image, flavor, network, secgroup) | db sync; with `octavia_auto_configure` (`yes` by default in Xena, `group_vars/all.yml:1217`) `prepare.yml` creates the amphora flavor, keypair, security groups and management network, subnet and router (`roles/octavia/tasks/deploy.yml:4-5`, `prepare.yml:2-137`); the amphora image stays manual | [D §2](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#2-octavia) |
 | **Swift** | – | ✔ | ✔ | ✔ | – | rings are operator-built; old-style deploy flow: register, config, start, check, with no check-containers step (`roles/swift/tasks/deploy.yml:2-10`) | [D §3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#3-swift) |
 | **Manila** | ✔ | ✔ | ✔ | ✔ | Glance, Neutron, Nova, Cinder, Ceph (CephFS) | db sync; manila-share hosts also get neutron agents | [D §4](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#4-manila) |
 
@@ -199,7 +199,7 @@ The dotted edges are configuration couplings that are easy to overlook:
 | Container | Placement rule (`host_in_groups`) | Needs | Data-plane role |
 |---|---|---|---|
 | `openvswitch_db`, `openvswitch_vswitchd` | compute, manila-share (generic backend), dhcp/l3/metadata agent hosts (`roles/openvswitch/defaults/main.yml:2-31`) | kernel module, `/run/openvswitch` | **Forwards all VM traffic** |
-| `neutron_openvswitch_agent` | compute, manila-share (generic), dhcp/l3/metadata hosts (`roles/neutron/defaults/main.yml:32-42`; no xenapi variant in Yoga) | OVS, RabbitMQ, (neutron-server via RPC) | Programs OVS flows; [NOT AVAILABLE] whether and how it resyncs them after a restart ([Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)) |
+| `neutron_openvswitch_agent` | compute, manila-share (generic), dhcp/l3/metadata hosts (`roles/neutron/defaults/main.yml:32-42`; no xenapi variant in Xena) | OVS, RabbitMQ, (neutron-server via RPC) | Programs OVS flows; [NOT AVAILABLE] whether and how it resyncs them after a restart ([Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)) |
 | `neutron_l3_agent` | `neutron-l3-agent`; **plus every compute** when `enable_neutron_dvr` | OVS, `/run/netns` | Routers (namespaces, keepalived for HA routers) |
 | `neutron_dhcp_agent` | `neutron-dhcp-agent` | OVS | dnsmasq per network |
 | `neutron_metadata_agent` | `neutron-metadata-agent`; plus computes with DVR | nova-api metadata via VIP (`nova_metadata`) | metadata proxy |
@@ -254,27 +254,27 @@ Runtime facts [CODE]:
   (and computes with `computes_need_external_bridge`), by `kolla_ensure_openvswitch_configured`
   (`roles/openvswitch/tasks/post-config.yml:7-17`). The command reports `changed` only when it actually changes the
   bridge. New since Ussuri, the same file first sets `external_ids:system-id` and `other_config:hw-offload` through
-  `kolla_toolbox`, but in Yoga a change there notifies no handler, so a new `hw-offload` value takes effect only at the
+  `kolla_toolbox`, but in Xena a change there notifies no handler, so a new `hw-offload` value takes effect only at the
   next restart of `openvswitch_vswitchd` (`post-config.yml:3-17`) [CODE].
 
 ---
 
 ## 5. Compute-node dependency summary
 
-Everything that lands on a compute host in a default Yoga deployment (`enable_*` defaults in
+Everything that lands on a compute host in a default Xena deployment (`enable_*` defaults in
 `ansible/group_vars/all.yml:582-739`, placement from each role's `<role>_services`):
 
 | Container | Role | Config source that is *global* (changes fleet-wide) |
 |---|---|---|
 | `fluentd`, `cron`, `kolla_toolbox` | common | `td-agent.conf` and `logrotate.conf` built from **all** `enable_*` flags |
-| `chrony` | none in Yoga | no chrony container or `chrony.conf`: there is no `roles/chrony` and no chrony play ([Chrony](chrony.md)); time sync is the host's NTP daemon |
+| `chrony` | none in Xena | no chrony container or `chrony.conf`: there is no `roles/chrony` and no chrony play ([Chrony](chrony.md)); time sync is the host's NTP daemon |
 | `iscsid` | iscsi (if cinder with the iSCSI backend, `group_vars/all.yml:664`) | – |
 | `nova_libvirt`, `nova_ssh`, `nova_compute` | nova-cell | `nova.conf`: `rpc_transport_url` (all RabbitMQ hosts), `enable_barbican/ceilometer/designate/watcher/cinder/osprofiler…` sections, Glance, Neutron and Placement endpoints, service passwords |
 | `openvswitch_db`, `openvswitch_vswitchd` | openvswitch | – (bridge mappings only if `computes_need_external_bridge`) |
 | `neutron_openvswitch_agent` | neutron | `neutron.conf` (all RabbitMQ hosts, memcached list) **and** `openvswitch_agent.ini` (merged from the role template and the operator's `openvswitch_agent.ini` overrides only; the `ml2_conf.ini` override no longer reaches it, `roles/neutron/tasks/config.yml:184-193`) |
 
 Optional compute-side containers come from ceilometer, collectd, telegraf, prometheus exporters, masakari, zun, kuryr
-and cyborg, plus skydive and the monasca agents, which still have roles in Yoga, all off by default ([fact sheet D
+and cyborg, plus skydive and the monasca agents, which still have roles in Xena, all off by default ([fact sheet D
 §5](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#50-summary-table-compute-side)). Each of
 them embeds host lists from other groups (RabbitMQ, memcached, influxdb, etcd, prometheus) in its config. The full list
 of templates that loop over groups is in [Generated inventory
@@ -296,7 +296,7 @@ respects runtime dependencies, with these caveats [CODE]:
 |---|---|---|
 | HAProxy is configured for **all** services before any of them exists | `site.yml:104-352` (the loadbalancer play, right after `common`) | The first deploy puts frontends in place for backends not yet started. Each backend server is health-checked (`check inter 2000 rise 2 fall 5`, `roles/haproxy-config/defaults/main.yml:13`); how HAProxy treats a backend that is not up yet is [NOT AVAILABLE] |
 | **Placement is deployed before Nova; Glance and Cinder too** | `site.yml:620-672` (glance `:620`, cinder `:646`, placement `:660`; `nova.yml` at `:673`) | Nova bootstrap can use Placement and Glance at once |
-| **Nova is deployed *before* Open vSwitch, OVN and Neutron** | `site.yml:673` (`nova.yml`) vs `:692-755` | On a first deploy nova-compute starts before the OVS agent exists, and Kolla waits for its registration in the nova-cell play, before the OVS and Neutron plays run (`roles/nova-cell/tasks/deploy.yml:19`, `wait_discover_computes.yml:7-83`). [NOT AVAILABLE] Whether instances can be scheduled there before those plays finish ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)). The Ussuri NOTE that forbade changing the order ("workaround to fix bug 1546789") is not in the Yoga `site.yml` |
+| **Nova is deployed *before* Open vSwitch, OVN and Neutron** | `site.yml:673` (`nova.yml`) vs `:692-755` | On a first deploy nova-compute starts before the OVS agent exists, and Kolla waits for its registration in the nova-cell play, before the OVS and Neutron plays run (`roles/nova-cell/tasks/deploy.yml:19`, `wait_discover_computes.yml:7-83`). [NOT AVAILABLE] Whether instances can be scheduled there before those plays finish ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)). The Ussuri NOTE that forbade changing the order ("workaround to fix bug 1546789") is not in the Xena `site.yml` |
 | Heat, Horizon and Octavia come after Nova and Neutron | `site.yml:755-1073` (heat `:755`, horizon `:768`, octavia `:1061`) | – |
 | Nothing enforces a dependency when you **use tags** | `--tags` filters plays | `-t nova` on a fresh cloud fails at Keystone registration if Keystone was never deployed. On an existing cloud it assumes MariaDB, RabbitMQ and Keystone are healthy |
 | Bootstrap and registration tasks target `groups[...][0]` | e.g. `nova-cell/tasks/bootstrap.yml:14, :32` | The first host of a group is a hidden dependency: it must be reachable and have `kolla_toolbox` running |

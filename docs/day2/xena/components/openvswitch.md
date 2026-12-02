@@ -64,15 +64,15 @@ check around a run and what stays open; the service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `openvswitch`: the Ussuri
-  `Set system-id` command that always reported changed is gone; Yoga uses the `openvswitch_db` module and notifies no
+  `Set system-id` command that always reported changed is gone; Xena uses the `openvswitch_db` module and notifies no
   restart when it reports changed (`roles/openvswitch/tasks/post-config.yml:3-17`) [CODE]. Whether it reports changed
   on an unchanged host: [NOT AVAILABLE].
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `ovs-dpdk`: the Ussuri `pull` bug
-  still holds in Yoga (`pull` imports `service-images-pull`, which looks up `ovs_services` from `project_name: "ovs"`,
+  still holds in Xena (`pull` imports `service-images-pull`, which looks up `ovs_services` from `project_name: "ovs"`,
   while the role defines `ovsdpdk_services`; `roles/ovs-dpdk/tasks/pull.yml:2-3`, `vars/main.yml:2`,
-  `roles/service-images-pull/tasks/main.yml:14`, `roles/ovs-dpdk/defaults/main.yml:6`; the fix is in Zed); the NIC mapping file is still written once (`gen_config` only if the
+  `roles/service-images-pull/tasks/main.yml:14`, `roles/ovs-dpdk/defaults/main.yml:6`; the fix is in Yoga); the NIC mapping file is still written once (`gen_config` only if the
   file is absent, `tools/ovs-dpdkctl.sh:350-353`); the 300 s wait handler still has no port
-  (`roles/ovs-dpdk/handlers/main.yml:88-92`), and in Yoga the notify `wait for dpdk tunnel ip` matches the handler name
+  (`roles/ovs-dpdk/handlers/main.yml:88-92`), and in Xena the notify `wait for dpdk tunnel ip` matches the handler name
   exactly (`roles/ovs-dpdk/handlers/main.yml:21, :88`), so every `ovsdpdk-db` restart is followed by a fixed 300 s
   sleep; see [fact sheet A
   §6](../reference/factsheets/a-infra-lb-ovn.md#6-ovs-dpdk-role). Status: [CODE].

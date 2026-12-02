@@ -11,7 +11,7 @@ What adding, removing or replacing a controller triggers on the rest of the plat
 `memcached` groups, which are children of `control` in the default inventory. The page gives no command line and no
 verification steps: it states what restarts, with the risks R3 and R4, lists what restarts when `control04` is added and
 `-t nova,neutron reconfigure` is run, and says that Galera and RabbitMQ membership changes need their own procedures
-(Yoga has no automated member removal).
+(Xena has no automated member removal).
 
 The scenario section is written for the [assumed deployment](index.md#assumed-deployment).
 
@@ -31,7 +31,7 @@ The scenario section is written for the [assumed deployment](index.md#assumed-de
   not touch nova-compute (the compute `nova.conf` has no memcache list) but still restarts the neutron agents on
   computes (`neutron.conf`) [CODE `inventory/multinode:95-99, :146-147`; no memcache setting in
   `roles/nova-cell/templates/nova.conf.j2`; `roles/neutron/templates/neutron.conf.j2:126`].
-- Galera and RabbitMQ membership changes need their own procedures. Yoga has no automated member removal: the
+- Galera and RabbitMQ membership changes need their own procedures. Xena has no automated member removal: the
   rabbitmq and mariadb roles never remove a node from the cluster, they only render the current group into the
   configuration (`roles/mariadb/templates/galera.cnf.j2:29`) (fact sheets
   [A](../reference/factsheets/a-infra-lb-ovn.md), [B](../reference/factsheets/b-mariadb-rabbitmq-keystone.md)).

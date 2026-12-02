@@ -38,7 +38,7 @@ quiz:
   - q: "A newly rendered <code>optional</code> file is not yet in the container. What does <code>kolla_set_configs --check</code> do?"
     options: ["It exits 1 (drift): the restart copies the new file", "It exits 2 and the task fails"]
     answer: 0
-    explain: "Yoga does not exempt <code>optional</code> files from the destination check; in Ussuri the same case made <code>--check</code> exit 2."
+    explain: "Xena does not exempt <code>optional</code> files from the destination check; in Ussuri the same case made <code>--check</code> exit 2."
     see: "11-compute-changes-in-controlled-batches-recommended-pattern"
 ---
 
@@ -86,7 +86,7 @@ kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19
   A newly rendered `optional` file whose destination is not yet in the container (e.g. nova-compute's `release`) counts
   as drift: `--check` exits 1 and the restart copies the new file (kolla `docker/base/set_configs.py:162-168`,
   `roles/nova-cell/templates/nova-compute.json.j2:52-58`). In Ussuri the same case made `--check` exit 2 and the task
-  fail; Yoga does not exempt `optional` files from the destination check ([Kolla images
+  fail; Xena does not exempt `optional` files from the destination check ([Kolla images
   §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
 - Each batch restarts only its hosts. No bootstrap containers and no Keystone registration run, and the service
   includes of the `loadbalancer` play are skipped (`nova.yml:49-51`, `site.yml:350-352`).
@@ -117,7 +117,7 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
   `multinode` controllers,
   `nova_api_bootstrap` ×3, `nova_cell_bootstrap` ×1, discovery once per compute].
 - Batches apply per play: the whole fleet passes the nova-cell play before the next play starts [CODE ansible-core
-  2.12.10
+  2.11.12
   `lib/ansible/executor/playbook_executor.py:126, :181-189`].
 
 ## 2. Separate "write config" from "apply" (recommended pattern)
@@ -128,13 +128,13 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
    handler has `when: kolla_action != "config"` (e.g. `roles/nova-cell/handlers/main.yml:89-90, :114-115, :159-160`).
    The handlers without that condition are waits, checks and bootstrap steps chained from other handlers, plus swift's
    no-op `debug` handler (`roles/swift/handlers/main.yml:2-4`). The Ussuri exception, the unguarded nova-hyperv
-   Windows-service handlers, is gone: there is no `nova-hyperv` role in Yoga ([Pre-execution
+   Windows-service handlers, is gone: there is no `nova-hyperv` role in Xena ([Pre-execution
    checklist](pre-execution-checklist.md)).
 2. `kolla-ansible -t nova deploy-containers --limit compute001` restarts only compute001's nova containers. Drift is
    detected by `kolla_set_configs --check` inside `compare_container`. On compute001 its tasks make 4 remote module
    invocations (`setup` and 3 `compare_container`: nova-libvirt, nova-ssh, nova-compute) plus the delegated fact loop
    (`gather-facts.yml:10-21, :39-50`; `roles/nova-cell/tasks/check-containers.yml:2-22`). Ussuri made 7, because common
-   ran too through the roles' `meta` dependency; Yoga roles have no `meta` and common runs only in its own play,
+   ran too through the roles' `meta` dependency; Xena roles have no `meta` and common runs only in its own play,
    tagged `common` (`site.yml:91-102`) ([Compute scaling
    §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)), with no
    bootstrap, no Keystone registration and no haproxy play (`roles/nova-cell/tasks/deploy-containers.yml:2`,
@@ -152,7 +152,7 @@ Caveats:
 - Between steps 1 and 3, **any other Kolla run that reaches the nova-cell check on those hosts applies the pending
   drift in files listed in `config_files`**: an untagged run, `-t nova` or `-t nova-cell`. Unrelated tags no longer do
   it through common: in Ussuri every role pulled common in through `meta`, so even `-t chrony` checked the common
-  containers; in Yoga common runs only for an untagged run or `-t common` (`site.yml:91-102`), and the chrony role no
+  containers; in Xena common runs only for an untagged run or `-t common` (`site.yml:91-102`), and the chrony role no
   longer exists.
 - Drift confined to `config.json`'s `command` or `permissions` (e.g. memcached's `-m`/`-c`, whose `config_files` is
   empty) is never detected: `kolla_set_configs --check` compares only `config_files` (kolla

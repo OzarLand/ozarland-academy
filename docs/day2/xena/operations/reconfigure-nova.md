@@ -44,7 +44,7 @@ kolla-ansible -i multinode -t nova reconfigure
 - **Scope:**
   - loadbalancer play (nova and nova-cell frontends; `site.yml:268-281`);
   - the 10 nova plays (`nova.yml:29-272`), the nova-cell play on **every compute**;
-  - `common` no longer runs under `-t nova`: in Yoga it is its own play, tagged `common` only (`site.yml:91-102`).
+  - `common` no longer runs under `-t nova`: in Xena it is its own play, tagged `common` only (`site.yml:91-102`).
 - **One-shot:** 5 container runs (API DB sync, map_cell0, cell DB sync, list_cells ×2) plus RabbitMQ user/vhost,
   Keystone registration, SIGHUP of `nova_scheduler`, `discover_hosts` [CODE, when cell0 is mapped and the cell is
   unchanged: `roles/nova/tasks/bootstrap.yml:52-54`, `roles/nova-cell/tasks/bootstrap.yml:35-41`, `create_cells.yml:2`,
@@ -110,7 +110,7 @@ sequenceDiagram
 
 - **Tasks:** yes. The nova-cell play targets the whole `compute` group (`nova.yml:117-135`). The Ussuri count of
   remote module invocations per compute (46, 53 on the first compute) included the `common` tasks, which no longer run
-  under `-t nova`; read from the Yoga task files, the count is 25 per compute and 28 on compute001 ([Compute scaling
+  under `-t nova`; read from the Xena task files, the count is 25 per compute and 28 on compute001 ([Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). Its number of
   task results is [NOT AVAILABLE].
 - **Restarts:** only where drift is detected. But most Nova-related changes are global ([Component dependencies
@@ -124,7 +124,7 @@ sequenceDiagram
   ordering restarts nova-ssh, then libvirt, *before* nova-compute [CODE] (`roles/nova-cell/handlers/main.yml:74-160`;
   handlers
   run in definition order: the iterator walks the play's handler list in order and runs each notified one, ansible-core
-  2.12.10 `lib/ansible/plugins/strategy/__init__.py:978-994`). With `libvirt_enable_sasl`, the libvirt handler also
+  2.11.12 `lib/ansible/plugins/strategy/__init__.py:978-994`). With `libvirt_enable_sasl`, the libvirt handler also
   notifies a readiness check and the SASL user creation, defined before the nova-compute handler
   (`roles/nova-cell/handlers/main.yml:96, :119-141`).
 
@@ -133,7 +133,7 @@ sequenceDiagram
 | Effect | Guaranteed by code | Depends on environment |
 |---|---|---|
 | nova-compute stop/start (SIGKILL after `docker_graceful_timeout`, 60 s by default, `group_vars/all.yml:145`) | yes, when drift | [NOT AVAILABLE] Whether VMs are unaffected, whether in-flight operations on that host fail or are left mid-task, and whether the service is reported down only if the restart exceeds `service_down_time` ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
-| libvirtd stop/start | yes, whenever nova-compute drifts | [NOT AVAILABLE] Whether VMs survive. [CODE] The container has `pid_mode: host`, `cgroupns_mode: host` (new since Ussuri), the host `/run` bind mount and `/sys/fs/cgroup` mounted rw (`roles/nova-cell/defaults/main.yml:8-9, :351, :353`), and the image's start scripts do nothing to QEMU, cgroups or `/var/run/libvirt` (kolla `docker/base/start.sh`, `docker/nova/nova-libvirt/extend_start.sh`; [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)). The open questions are therefore libvirt and Docker behaviour: where libvirtd puts QEMU (for example a host `machine.slice` scope), the stop (in Yoga the module calls the Docker API `stop` with `graceful_timeout`, 60 s by default, for a stop, a restart and before a recreate; there are no systemd units; `ansible/library/kolla_docker.py:889-911, :1044-1077`, `group_vars/all.yml:145, :157`; on a container whose entrypoint is dumb-init, kolla `docker/base/Dockerfile.j2:378`; which signals Docker sends, at the stop and after the timeout, is [NOT AVAILABLE]) and libvirtd re-attaching to running domains when it starts. [NOT AVAILABLE] Whether live migrations in progress fail, and whether libvirt API calls fail until libvirtd is back ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
+| libvirtd stop/start | yes, whenever nova-compute drifts | [NOT AVAILABLE] Whether VMs survive. [CODE] The container has `pid_mode: host`, `cgroupns_mode: host` (new since Ussuri), the host `/run` bind mount and `/sys/fs/cgroup` mounted rw (`roles/nova-cell/defaults/main.yml:8-9, :351, :353`), and the image's start scripts do nothing to QEMU, cgroups or `/var/run/libvirt` (kolla `docker/base/start.sh`, `docker/nova/nova-libvirt/extend_start.sh`; [Kolla images §5](../concepts/kolla-images.md#5-per-image-start-behaviour)). The open questions are therefore libvirt and Docker behaviour: where libvirtd puts QEMU (for example a host `machine.slice` scope), the stop (in Xena the module calls the Docker API `stop` with `graceful_timeout`, 60 s by default, for a stop, a restart and before a recreate; there are no systemd units; `ansible/library/kolla_docker.py:889-911, :1044-1077`, `group_vars/all.yml:145, :157`; on a container whose entrypoint is dumb-init, kolla `docker/base/Dockerfile.j2:378`; which signals Docker sends, at the stop and after the timeout, is [NOT AVAILABLE]) and libvirtd re-attaching to running domains when it starts. [NOT AVAILABLE] Whether live migrations in progress fail, and whether libvirt API calls fail until libvirtd is back ([Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)) |
 | nova-ssh stop/start | yes, with the above | [NOT AVAILABLE] Whether resize or cold-migration disk copies over port 8022 (`roles/nova-cell/defaults/main.yml:454`) are interrupted |
 | Scheduling | API and scheduler restarts are parallel on all controllers (serial 0) | [NOT AVAILABLE] Whether API calls fail during the restart window. [CODE] The scheduler gets SIGHUP on every run that reaches its hosts (cell-cache refresh, `nova.yml:140-156`); [NOT AVAILABLE] whether that is harmless |
 | Host mapping | `discover_hosts` runs every time | runs `nova-manage cell_v2 discover_hosts --by-service` to map newly registered computes (`roles/nova-cell/tasks/discover_computes.yml:14-18`, through `docker exec nova_conductor`); [NOT AVAILABLE] whether it affects existing instances |
@@ -161,7 +161,7 @@ sequenceDiagram
 - [Risk register](../risk/risk-register.md) — the risks this page names: [R1](../risk/risk-register.md#r1) (any config
   change touching nova-compute), [R2](../risk/risk-register.md#r2) (fleet-wide restarts after an `enable_*` change),
   [R3](../risk/risk-register.md#r3) (changing RabbitMQ group membership, password or port) and
-  [R24](../risk/risk-register.md#r24) (container stop timeout: `docker_graceful_timeout`, 60 s by default in Yoga)
+  [R24](../risk/risk-register.md#r24) (container stop timeout: `docker_graceful_timeout`, 60 s by default in Xena)
 - [Nova](../components/nova.md) — service cards of the roles `nova` and `nova-cell`, and where to look
 - [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) — nova-libvirt: why
   its restart is special

@@ -51,12 +51,12 @@ them.
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `neutron`:
   safe on its own "risky without batching" ([R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6));
   prerequisites: Open vSwitch or OVN running, MariaDB, RabbitMQ, Keystone.
-- [R5](../risk/risk-register.md#r5), narrower in Yoga: an `ml2_conf.ini` override reaches only `neutron_server` (and
+- [R5](../risk/risk-register.md#r5), narrower in Xena: an `ml2_conf.ini` override reaches only `neutron_server` (and
   `neutron_infoblox_ipam_agent`), plus, through loop-notify, the other neutron containers of a host that also runs
   neutron-server (`roles/neutron/tasks/config.yml:145-165`); put agent options in `neutron/openvswitch_agent.ini` and
   check the rendered diff.
 - [R6](../risk/risk-register.md#r6), precautions for any restart of `neutron_l3_agent` with
-  `enable_neutron_agent_ha: yes`: restart network nodes one at a time; fail routers over first; Yoga has
+  `enable_neutron_agent_ha: yes`: restart network nodes one at a time; fail routers over first; Xena has
   no `neutron_l3_agent_failover_delay`: the single L3 handler restarts the agents of all notified hosts at once
   (`roles/neutron/handlers/main.yml:90-106`).
 - [R3](../risk/risk-register.md#r3), precautions for a change of RabbitMQ group membership, password or port: plan as a
@@ -64,7 +64,7 @@ them.
 - [R4](../risk/risk-register.md#r4), precautions for a change of memcached membership: plan as a dataplane change, like
   R3: batch with `--limit` or `ANSIBLE_SERIAL`, network nodes one at a time; low-traffic window.
 - [R12](../risk/risk-register.md#r12), precautions for changing `openstack_tag` / `*_tag` and running `deploy` instead
-  of `upgrade`: use `pull` then `upgrade` (Yoga docs); per-service tags; `ANSIBLE_SERIAL`.
+  of `upgrade`: use `pull` then `upgrade` (Xena docs); per-service tags; `ANSIBLE_SERIAL`.
 - [Reconfigure Neutron §2](../operations/reconfigure-neutron.md#2-execution-and-targets): the bootstrap step always runs
   the Neutron DB and user/grant tasks (skipped only with `use_preconfigured_databases`) and, new since Ussuri, the
   `bootstrap_neutron` DB-sync container on neutron-server[0] on every `deploy` and `reconfigure`
@@ -80,7 +80,7 @@ them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `neutron`. **Changed in
-  Yoga:** `upgrade` with the default `neutron_enable_rolling_upgrade: "yes"` expands/contracts `neutron` plus every
+  Xena:** `upgrade` with the default `neutron_enable_rolling_upgrade: "yes"` expands/contracts `neutron` plus every
   enabled subproject of `neutron_subprojects` (networking-sfc, neutron-dynamic-routing, neutron-vpnaas, vmware-nsx), the
   same list the bootstrap container migrates, so the Ussuri gap on neutron-dynamic-routing is closed
   (`roles/neutron/defaults/main.yml:566-572, :613, :619`). The `has_offline_migrations` check loops over the enabled
@@ -94,7 +94,7 @@ them.
   [NOT AVAILABLE].
 - [Q4](../troubleshooting/open-questions.md#q4): "L3 agent restart with and without `enable_neutron_agent_ha`". Status:
   [NOT AVAILABLE].
-- [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: in Yoga neutron-server's
+- [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: in Xena neutron-server's
   `KOLLA_BOOTSTRAP` and `KOLLA_UPGRADE` branches both migrate `neutron`, then each subproject passed in
   `NEUTRON_BOOTSTRAP_SERVICES` / `NEUTRON_ROLLING_UPGRADE_SERVICES`, which are the same enabled-subproject list (kolla
   `docker/neutron/neutron-server/extend_start.sh:5-34`; `roles/neutron/defaults/main.yml:613, :619`); neutron-fwaas is
@@ -116,7 +116,7 @@ them.
   handlers restart the old `neutron_server` containers [CODE].
 - [F1](../reference/findings.md#f1), "Loop-notify amplification": a change on a network node restarts all neutron agents
   there [CODE].
-- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": the Ussuri Neutron exception is gone in Yoga:
+- [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": the Ussuri Neutron exception is gone in Xena:
   `reconfigure.yml` imports `deploy.yml`, and `bootstrap_neutron` has no `when`, so a reconfigure re-runs Neutron's DB
   create/grant tasks **and** its DB sync; `neutron_enable_rolling_upgrade` is read only by `upgrade.yml:3, :6`
   (`roles/neutron/tasks/reconfigure.yml:2`, `bootstrap_service.yml:2-21`) [CODE].
@@ -124,7 +124,7 @@ them.
   RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files [CODE].
 - [F8](../reference/findings.md#f8), "`--limit` does not confine actions": with `deploy --limit` set to a compute host,
   `control01` runs the Neutron DB create/grant and the `bootstrap_neutron` container [CODE].
-- [F11](../reference/findings.md#f11), "The `openvswitch_agent.ini` merge": **no longer applies in Yoga**. The
+- [F11](../reference/findings.md#f11), "The `openvswitch_agent.ini` merge": **no longer applies in Xena**. The
   merge reads only `openvswitch_agent.ini.j2` and the `neutron/openvswitch_agent.ini` overrides, and `ml2_conf.ini` is
   rendered only for neutron-server and neutron-infoblox-ipam-agent, so server-side ML2 changes no longer restart the
   OVS agents (`roles/neutron/tasks/config.yml:145-165, :184-199`) [CODE].
@@ -137,7 +137,7 @@ them.
   [CODE]; [NOT AVAILABLE] whether instances can be scheduled on such a compute before the later plays
   finish.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": the Neutron part no
-  longer applies in Yoga; the bootstrap container and the rolling `upgrade` migrate the same enabled subprojects,
+  longer applies in Xena; the bootstrap container and the rolling `upgrade` migrate the same enabled subprojects,
   neutron-dynamic-routing included when `enable_neutron_bgp_dragent` is set (`roles/neutron/defaults/main.yml:580-588,
   :629, :635`) [CODE].
 - [Component dependencies §4](dependencies.md#4-networking-components-ml2ovs-default-ml2ovn-optional), "Runtime

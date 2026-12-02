@@ -1,15 +1,15 @@
 ---
 title: Ansible listings
-description: "ansible-core 2.12.10's own parse of the unmodified Kolla-Ansible yoga-eol playbooks: the --list-tags and --list-tasks listings and their limits."
+description: "ansible-core 2.11.12's own parse of the unmodified Kolla-Ansible xena-eol playbooks: the --list-tags and --list-tasks listings and their limits."
 tags: [tags, evidence]
 ---
 
 # Ansible listings
 
-These two files are ansible-core 2.12.10's own parse of the unmodified Kolla-Ansible `yoga-eol` playbooks, produced
-with the `multinode` example inventory, Kolla-Ansible Yoga installed in the virtual environment and
+These two files are ansible-core 2.11.12's own parse of the unmodified Kolla-Ansible `xena-eol` playbooks, produced
+with the `multinode` example inventory, Kolla-Ansible Xena installed in the virtual environment and
 ansible-collection-kolla on the collections path. They list what the playbooks contain; nothing was executed against a
-host. They replace the ansible-core 2.13.13 listings of the Zed study, which do not carry over.
+host. They replace the ansible-core 2.13.13 listings of the Yoga study, which do not carry over.
 
 | File | Command (from the kolla-ansible checkout, multinode inventory) |
 |---|---|
@@ -24,7 +24,7 @@ nova-cell` plays show one `include_tasks` each, and the loadbalancer play two `i
 dynamic includes do not appear in `--list-tags`: `service-rabbitmq` (`roles/service-rabbitmq/tasks/main.yml:43-44`) is
 in neither file. Both files start with `Could not match supplied host pattern` warnings for the groups that only
 `group_by` creates at run time (`site.yml:16-20`, `gather-facts.yml`), such as `enable_nova_True`, `kolla_action_precheck`
-and `all_using_limit_True`. Yoga's `site.yml` expands to 77 plays (the last one is `Apply role masakari`, play #77 in
+and `all_using_limit_True`. Xena's `site.yml` expands to 77 plays (the last one is `Apply role masakari`, play #77 in
 `list-tags-site.txt`).
 
 ## Related

@@ -8,7 +8,7 @@ tags: [iscsi, bootstrap-servers, dependencies, bugs, unknowns]
 
 This page is the starting point for the `iscsi` role: the containers `iscsid` and `tgtd`, on the compute, control and
 storage nodes of the example inventory, selected by the tag `iscsi`. Its play runs only on hosts where
-`enable_iscsid` is true (`site.yml:451-461`), and in Yoga `enable_iscsid` is `enable_cinder` and
+`enable_iscsid` is true (`site.yml:451-461`), and in Xena `enable_iscsid` is `enable_cinder` and
 `enable_cinder_backend_iscsi` only (`group_vars/all.yml:664`; Ussuri also counted `enable_ironic`). Inside the play,
 `iscsid` runs on `compute`, `cinder-volume` and `cinder-backup` hosts for cinder, and on `ironic-conductor` hosts when
 `enable_ironic` is set; `tgtd` runs only with the LVM backend and `cinder_target_helper: tgtadm`
@@ -66,10 +66,10 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   is free on the iscsid hosts, but 3260 is the target (tgtd) port).
 - [fact sheet D
   §7](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#7-consolidated-bugs-and-oddities), item
-  11: both still hold in Yoga. iscsid runs `iscsid -d 8 -f` (`roles/iscsi/templates/iscsid.json.j2:2`); the precheck
+  11: both still hold in Xena. iscsid runs `iscsid -d 8 -f` (`roles/iscsi/templates/iscsid.json.j2:2`); the precheck
   tests that `iscsi_port` (3260, `group_vars/all.yml:362`) is free on the iscsid hosts while no `iscsid` container
   exists yet (`roles/iscsi/tasks/precheck.yml:16-26`) [CODE].
-- Volumes in Yoga [CODE]: the `iscsid` and `tgtd` containers no longer mount `/sys/fs/cgroup`, but both still mount the
+- Volumes in Xena [CODE]: the `iscsid` and `tgtd` containers no longer mount `/sys/fs/cgroup`, but both still mount the
   `cinder` named volume and `iscsi_info` (`roles/iscsi/defaults/main.yml:40-61`). The precheck fails on RedHat-family
   hosts when `enable_tgtd` is true (`roles/iscsi/tasks/precheck.yml:28-34`); `cinder_target_helper` defaults to
   `lioadm` there (`group_vars/all.yml:953`), so `tgtd` is not enabled by default on those hosts.
