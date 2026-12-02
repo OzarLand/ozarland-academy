@@ -6,8 +6,8 @@ tags: [keystone, reconfigure, serial, one-shot, risk, dependencies, bugs, unknow
 
 # Keystone
 
-This page is the starting point for Keystone, the `keystone` role: the containers `keystone`, `keystone_ssh` and
-`keystone_fernet` (`roles/keystone/defaults/main.yml:2-58`), on the control nodes of the example inventory
+This page is the starting point for Keystone, the `keystone` role: the containers `keystone`, `keystone_ssh`,
+`keystone_fernet` and, new in 2025.2 and only with federation, `keystone_httpd` (`roles/keystone/defaults/main.yml:2-67`), on the control nodes of the example inventory
 (`inventory/multinode:93-94`), selected by the tag `keystone` (`site.yml:533-545`). Keystone is a hard deploy-time
 dependency of the 30 roles whose tasks use `service-ks-register` (keystone itself included; grep of `roles/*/tasks`;
 2024.1 had 31, the difference being the removed role swift): registration runs `run_once`
@@ -15,6 +15,20 @@ dependency of the 30 roles whose tasks use `service-ks-register` (keystone itsel
 `keystone_internal_url` (`roles/service-ks-register/defaults/main.yml:5`, `group_vars/all/common.yml:330`,
 `group_vars/all/common.yml:297-303`) [CODE] ([Component
 dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses)).
+
+**Changed in 2025.2** [CODE]:
+- **Keystone runs under uWSGI by default:** `keystone_wsgi_provider: "uwsgi"` (`roles/keystone/defaults/main.yml:302`),
+  so the `keystone` container execs `uwsgi /etc/keystone/keystone-api-uwsgi.ini` instead of Apache
+  (`roles/keystone/templates/keystone-startup.sh.j2:2-4`, `:26`), with a uWSGI config rendered by the
+  `service-uwsgi-config` role (`roles/keystone/tasks/config.yml:143-164`). The first 2025.2 run therefore changes the
+  `keystone` container's configuration and restarts it on every keystone host at once (see below). How long the
+  Keystone API is then unavailable is [NOT AVAILABLE].
+- **`keystone_httpd`, only with federation:** when `enable_keystone_federation` is true (identity providers and
+  mappings defined, `group_vars/all/keystone.yml:3`), uWSGI listens on `127.0.0.1` and a uwsgi socket
+  (`keystone_wsgi_socket_port`, 5001), and a new `keystone_httpd` container runs Apache on the API address, proxying
+  to it (`roles/keystone/defaults/main.yml:47-54`, `:303`; `roles/keystone/tasks/config.yml:150-157`, `:166-180`;
+  `roles/keystone/templates/httpd-keystone.conf.j2:19`, `:46`). A federated cloud gets one container more on each
+  keystone host.
 
 **Since 2025.1** [CODE]:
 - **No rolling reconfigure or upgrade:** `kolla-ansible reconfigure` and `kolla-ansible upgrade` always pass
@@ -24,7 +38,7 @@ dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-se
 - **Restarts:** no config task notifies; `check-containers.yml` imports `service-check-containers`, which notifies
   `Restart <service> container` for each container whose configuration or definition changed (fact sheet B
   [§3.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#35-handlers-ansibleroleskeystonehandlersmainyml-order-is-load-bearing-comment-2-3)).
-  `kolla-ansible check` now fails when one of the three containers is missing, stopped or unhealthy
+  `kolla-ansible check` fails when one of the containers is missing or stopped (in 21.3.0 not when it is unhealthy, [F23](../reference/findings.md#f23))
   (`roles/keystone/tasks/check.yml:2-4`).
 - **Other services authenticate users against the public URL:** `www_authenticate_uri` is now `keystone_public_url`
   in 25 template lines of 23 roles (2024.1 used `keystone_internal_url`), so the first 2025.1 run changes the

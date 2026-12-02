@@ -37,8 +37,8 @@ apply in controlled batches §1.3](controlled-batches.md#13-stop-a-rolling-run-o
 
 **Backup.** [CODE] The backup runs on the first host of each MariaDB shard group (`mariadb_backup_host`,
 `roles/mariadb/defaults/main.yml:83`; one shard, hence the first `mariadb` host, unless `mariadb_shard_id` is set per
-host, `group_vars/all/mariadb.yml:28-30`); with HAProxy only the default shard qualifies
-(`mariadb_backup_possible`, `roles/mariadb/defaults/main.yml:127`). It runs in a one-shot `mariabackup` container
+host, `group_vars/all/mariadb.yml:28-30`); **changed in 2025.2**, only the hosts of the default shard
+qualify (`mariadb_backup_possible`, `roles/mariadb/defaults/main.yml:87`; 2025.1 allowed every shard with ProxySQL). It runs in a one-shot `mariabackup` container
 started from the image of the running MariaDB container, or the configured image when there is none
 (`roles/mariadb/tasks/backup.yml:2-36`), which writes to the `mariadb_backup` volume
 (`roles/mariadb/tasks/backup.yml:32`) with `kolla_mariadb_backup.sh` (`roles/mariadb/tasks/backup.yml:16`). The play
@@ -56,7 +56,8 @@ backup schema (`mysql`) and the backup user's privileges are the same as in 2024
   `mariadb_port` (`roles/mariadb/templates/backup.my.cnf.j2:5-6`), that is the MariaDB server of the node whose datadir
   the container mounts at `/var/lib/mysql` (`roles/mariadb/tasks/backup.yml:31`). In 2024.1 it went through
   `database_address`, the internal FQDN, so with ProxySQL the server it talked to could be another node. The backup
-  user is still `backup` with HAProxy and `backup_shard_<id>` with ProxySQL (`roles/mariadb/defaults/main.yml:125`).
+  user is `backup_shard_<id>` (`roles/mariadb/defaults/main.yml:85`; 2025.1 used `backup` in HAProxy mode, which is gone
+  in 2025.2). `mariadb_backup_target` has no effect.
 - **New file layout in the `mariadb_backup` volume** (kolla `docker/mariadb-server/backup.sh:7-52`). A full
   backup goes to `full-<dd-mm-YYYY-epoch>/mysqlbackup-<dd-mm-YYYY-epoch>.qp.xbc.xbs.gz` and its path is recorded in
   `last_full_file` (`docker/mariadb-server/backup.sh:9-21`); 2024.1 wrote `mysqlbackup-<date>.qp.xbc.xbs.gz` at the top of the volume and recorded the
@@ -79,21 +80,24 @@ check-containers run first, then `bootstrap.yml` skips the fail-fast guards and 
 `roles/mariadb/tasks/lookup_cluster.yml:81`). Without a given host, every node is stopped, runs a
 `mariadb_wsrep_recovery` one-shot with `--wsrep-recover`, and the seqno read from its log is compared across the shard
 group; the host that sees no larger seqno writes its name to a file on the Ansible control host
-(`roles/mariadb/tasks/recover_cluster.yml:18-96`). The bootstrap host gets `safe_to_bootstrap: 1` in `grastate.dat`,
-starts with `--wsrep-new-cluster` and is set primary; the others start, then the bootstrap host is restarted normally
-(`roles/mariadb/tasks/recover_cluster.yml:102-235`), and the run ends with `check.yml`
-(`roles/mariadb/tasks/recover_cluster.yml:286`). The log copy and `grastate.dat` use `container_engine_volumes_path`
+(`roles/mariadb/tasks/recover_cluster.yml:18-96`). The bootstrap host gets `safe_to_bootstrap: 1` in `grastate.dat`
+and, **changed in 2025.2**, `pc.bootstrap=yes` in its rendered `galera.cnf` instead of a `SET GLOBAL` through the
+`mariadb` client; it starts with `--wsrep-new-cluster`; the others start and, new, the run waits until each of them is
+`Synced` (30 tries 10 s apart) before the bootstrap host's `galera.cnf` is rendered again without `pc.bootstrap` and the
+host is restarted normally (`roles/mariadb/tasks/recover_cluster.yml:102-284`; `:114-128`, `:218-253`). The run ends
+with `check.yml` (`roles/mariadb/tasks/recover_cluster.yml:286`), which in 2025.2 queries through the internal VIP, so
+through ProxySQL (`roles/mariadb/tasks/check.yml:6-21`). The log copy and `grastate.dat` use `container_engine_volumes_path`
 (`roles/mariadb/tasks/recover_cluster.yml:47`, `roles/mariadb/tasks/recover_cluster.yml:106`;
 `group_vars/all/common.yml:72-74`). **Since 2025.1:**
 
 - The restarts loop only over the services enabled and mapped to the host
   (`roles/mariadb/tasks/recover_cluster.yml:194`, `roles/mariadb/tasks/recover_cluster.yml:266`), so a disabled
-  clustercheck is no longer started on recovery; the 2024.1 bug is fixed.
-- The final check queries the node's own address through `kolla_toolbox`, not the VIP, and first runs the
-  `service-check` role (`roles/mariadb/tasks/check.yml:1-20`): a recovery can end green while the VIP or ProxySQL does
-  not serve the database ([fact sheet B
+  clustercheck is no longer started on recovery (the container is gone altogether in 2025.2).
+- **Changed in 2025.2:** the final check runs the `service-check` role, then queries `database_address`, the internal
+  VIP, through `kolla_toolbox` (`roles/mariadb/tasks/check.yml:1-21`): a recovery now ends red when ProxySQL does not
+  serve the database ([fact sheet B
   §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities),
-  item 14). After a recovery, check a query through the VIP yourself.
+  item 14). The 2025.1 check went to each node's own address.
 - **A deploy can now run the recovery.** `deploy.yml` imports `recover_cluster.yml` when `migration_flag` is defined
   (`roles/mariadb/tasks/deploy.yml:6-9`), which the container-engine migration sets
   (`migrate-container-engine.yml:12-17`). That migration therefore stops every MariaDB node and bootstraps the cluster

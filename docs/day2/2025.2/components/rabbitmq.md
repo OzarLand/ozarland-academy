@@ -1,6 +1,6 @@
 ---
 title: RabbitMQ
-description: "The 2025.2 study of RabbitMQ: quorum and stream queues always on, RabbitMQ 4.0, prechecks, the version check, membership and upgrade risks."
+description: "The 2025.2 study of RabbitMQ: quorum and stream queues always on, RabbitMQ 4.1, prechecks, the version check, membership and upgrade risks."
 tags: [rabbitmq, serial, upgrade, inventory, risk, dependencies, bugs, unknowns]
 ---
 
@@ -15,18 +15,27 @@ the tag `rabbitmq`: apply the role (no `serial`), restart the hosts the handler 
 100 (`rabbitmq.yml:8-11,37-40,56-59`), which never stops a play early
 ([Tags §2.5](../risk/tags.md#25-run_once-with-serial-code)).
 
+**Changed in 2025.2** [CODE]:
+- **RabbitMQ 4.1 by default:** kolla builds one RabbitMQ image, `rabbitmq`, from `docker/rabbitmq/`, pinned to
+  RabbitMQ 4.1 and Erlang 27 (kolla `docker/rabbitmq/Dockerfile.j2:25-27`, `docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:1-7`);
+  the 2025.1 `rabbitmq` (4.0) and `rabbitmq-4-1` images are gone. 4.0 to 4.1 is a one-minor step that the version
+  check allows (`roles/rabbitmq/tasks/version-check.yml:46-66`).
+- **TLS precheck:** the RabbitMQ certificate and key prechecks no longer fall back to `kolla_tls_backend_cert` and
+  `kolla_tls_backend_key` (`roles/rabbitmq/tasks/precheck.yml:80-106`), so a cloud that relied on the backend
+  certificate for RabbitMQ TLS fails the precheck until it provides `rabbitmq-cert.pem` and `rabbitmq-key.pem`.
+- **CA copy:** the CA bundle goes into the container only with `kolla_copy_ca_into_containers`
+  (`roles/rabbitmq/templates/rabbitmq.json.j2:51-57`; 2025.1 followed `rabbitmq_copy_certs`).
+
 **Since 2025.1** [CODE]:
 - **Queues:** `om_enable_rabbitmq_high_availability`, `om_enable_rabbitmq_quorum_queues` and
   `om_enable_rabbitmq_transient_quorum_queue` are gone; every service renders `use_queue_manager = true`,
   `rabbit_quorum_queue = true` and `rabbit_transient_quorum_queue = true`, and `rabbit_stream_fanout = true` while
   `om_enable_rabbitmq_stream_fanout` keeps its default `true` (`group_vars/all/common.yml:293`;
   `roles/nova/templates/nova.conf.j2:142-156`) ([F17](../reference/findings.md#f17)).
-- **Version:** the default image moves from RabbitMQ 3.13 to **4.0** (kolla
-  `docker/kolla-toolbox/apt_preferences_rabbitmq.ubuntu:1-3`), and there is no `kolla-ansible rabbitmq-upgrade`
-  command any more.
+- **No `kolla-ansible rabbitmq-upgrade` command** any more.
 - **Restarts:** no config task notifies; the shared `service-check-containers` role compares the container and
-  notifies `Restart rabbitmq container` (`roles/rabbitmq/tasks/check-containers.yml:2-3`); the image name takes
-  `docker_image_name_prefix` (`roles/rabbitmq/defaults/main.yml:30`); `check.yml` runs the `service-check` role of
+  notifies `Restart rabbitmq container` (`roles/rabbitmq/tasks/check-containers.yml:2-3`); the image name is built
+  from `docker_image_url`, which carries `docker_image_name_prefix` (`roles/rabbitmq/defaults/main.yml:30`); `check.yml` runs the `service-check` role of
   `kolla-ansible check` (`roles/rabbitmq/tasks/check.yml:2-4`).
 
 The service card below summarises these plays. The lists below say where the study covers how to operate it, its
@@ -42,18 +51,14 @@ them.
 - **Command:** [Change control-plane membership
   §1.1](../operations/change-control-plane-membership.md#11-remove-or-replace-a-controller), [Command quick lookup by
   tag](../operations/command-quick-lookup.md)
-- **RabbitMQ version step, changed in 2025.1** [CODE]: the CLI has no `rabbitmq-upgrade` command
-  (`setup.cfg:49-76`). The playbook `rabbitmq-upgrade.yml` is still in the tree: it imports `rabbitmq.yml` with
-  `kolla_action: upgrade` and the image `rabbitmq-<rabbitmq_version_suffix with dots replaced by hyphens>`, a name that
-  ignores `docker_image_name_prefix` (`rabbitmq-upgrade.yml:18-21`). The kolla 2025.2 tree defines two RabbitMQ images:
-  `rabbitmq`, pinned to RabbitMQ 4.0 and Erlang 26.2 (kolla `docker/rabbitmq/rabbitmq/rabbitmq_packages_rpm.rocky:1-4`,
-  `docker/kolla-toolbox/apt_preferences_rabbitmq.ubuntu:1-3`), and `rabbitmq-4-1`, pinned to RabbitMQ 4.1 and Erlang 27 (kolla
-  `docker/rabbitmq/rabbitmq-4-1/rabbitmq_packages_rpm.rocky:1-4`). To move to 4.1, an operator can set
-  `rabbitmq_image` to the `rabbitmq-4-1` image and run `upgrade -t rabbitmq` (the default is set at
-  `roles/rabbitmq/defaults/main.yml:30`). [NOT AVAILABLE] Whether the cliff CLI can run `rabbitmq-upgrade.yml` some
-  other way; the commands of `kolla_ansible/cli/commands.py` each name their playbook.
+- **RabbitMQ version step** [CODE]: the CLI has no `rabbitmq-upgrade` command (`setup.cfg:49-76`). The playbook
+  `rabbitmq-upgrade.yml` is still in the tree: it imports `rabbitmq.yml` with `kolla_action: upgrade` and the image
+  `rabbitmq-<rabbitmq_version_suffix with dots replaced by hyphens>`, a name that ignores `docker_image_name_prefix`
+  (`rabbitmq-upgrade.yml:18-21`); **changed in 2025.2**, kolla builds no such image any more, only `rabbitmq` (4.1).
+  The step from 2025.1 (RabbitMQ 4.0) is the normal `upgrade` [NOT AVAILABLE: whether the cliff CLI can run
+  `rabbitmq-upgrade.yml` some other way; the commands of `kolla_ansible/cli/commands.py` each name their playbook].
 - **Reset the state:** `kolla-ansible rabbitmq-reset-state` runs `stop_app`, `force_reset`, `start_app` and
-  `await_online_nodes` on every rabbitmq host at once (`kolla_ansible/cli/commands.py:426-434`;
+  `await_online_nodes` on every rabbitmq host at once (`kolla_ansible/cli/commands.py:426-435`;
   `roles/rabbitmq/tasks/reset-state.yml:1-16`) [CODE].
 
 ### Impact and risk
@@ -133,16 +138,15 @@ them.
   `rabbitmq` container exists, once, on the first host of the group (`version-check.yml:77-81`), it reads the running
   version with `rabbitmqctl --version` and the new one from a one-shot `rabbitmq_version_check` container of the
   target image (`:13-39`), then asserts that both have the same major version and at most one minor version between
-  them, or that the step is 3.13 to 4.0 or 4.1 (`:45-65`). Otherwise it fails with "Looks like you're trying to run a
-  skip-release upgrade!" and, **an oddity in 2025.2**, names a `kolla-ansible rabbitmq-upgrade` step that the CLI no
-  longer has (`:64`). The downgrade assert follows (`:68-75`). The whole file carries the tag `rabbitmq-version-check`
-  (`:80`), so `--skip-tags rabbitmq-version-check` skips it.
-- **Consequence for an upgrade from 2024.1** [CODE, from the image pins]: the 2024.1 `rabbitmq` image pinned RabbitMQ
-  3.13, the 2025.2 one pins 4.0 (kolla `docker/rabbitmq/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), a step the check
-  allows. A cloud that moved to the 2024.1 `rabbitmq-4-1` image is on 4.1, and the default 2025.2 image would be a
-  downgrade that the check refuses (`version-check.yml:68-75`) unless `rabbitmq_image` points at the `rabbitmq-4-1`
-  image again. [NOT AVAILABLE] Which RabbitMQ version a given cloud runs, and what RabbitMQ 4.0 does with a cluster
-  that still has classic mirrored queues.
+  them, or that the step is 3.13 to 4.0 or 4.1 (`:46-66`). Otherwise it fails with "Looks like you're trying to run a
+  skip-release upgrade!" and, **an oddity since 2025.1**, names a `kolla-ansible rabbitmq-upgrade` step that the CLI no
+  longer has (`:65`). The downgrade assert follows (`:68-75`). The whole file carries the tag `rabbitmq-version-check`
+  (`:81`), so `--skip-tags rabbitmq-version-check` skips it.
+- **Consequence for the upgrade from 2025.1** [CODE, from the image pins]: the 2025.1 `rabbitmq` image pinned RabbitMQ
+  4.0, the 2025.2 one pins 4.1 (kolla `docker/rabbitmq/apt_preferences_rabbitmq.ubuntu:2`), a step the check allows. A
+  cloud that already used the 2025.1 `rabbitmq-4-1` image stays on 4.1 and only needs `rabbitmq_image` back at its
+  default. [NOT AVAILABLE] Which RabbitMQ version a given cloud runs, and how the drained 4.0 to 4.1 restart behaves
+  under load; to be confirmed by the community.
 
 ### Known limits and open points
 

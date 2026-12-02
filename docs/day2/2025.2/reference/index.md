@@ -42,7 +42,7 @@ tables, the per-role fact sheets, the Ansible listings, and the method and limit
 | Sheet | Scope |
 |---|---|
 | [Fact sheet A](factsheets/a-infra-lb-ovn.md) | `loadbalancer` (haproxy, keepalived, proxysql, `haproxy-ssh`; the Ussuri `haproxy` role), the per-service `loadbalancer.yml` includes, `loadbalancer-config`, `haproxy-config`, `proxysql-config`, `letsencrypt`, `memcached`, `chrony` (no role in 2025.2), `ovn-controller` and `ovn-db` (the Ussuri `ovn` role; Southbound relays new in 2025.1), `ovs-dpdk`, `service-cert-copy`, `certificates.yml` |
-| [Fact sheet B](factsheets/b-mariadb-rabbitmq-keystone.md) | Galera bootstrap/recovery/backup and rolling restart; RabbitMQ (quorum queues only in 2025.2; RabbitMQ 4.0 by default); Keystone fernet keys and runtime coupling |
+| [Fact sheet B](factsheets/b-mariadb-rabbitmq-keystone.md) | Galera bootstrap/recovery/backup and rolling restart; RabbitMQ (quorum queues only in 2025.2; RabbitMQ 4.1 by default); Keystone fernet keys and runtime coupling |
 | [Fact sheet C](factsheets/c-glance-placement-cinder-horizon-heat.md) | Glance, Placement, Cinder, Horizon, Heat: per-role flow, bootstrap on reconfigure, dependencies, restart impact |
 | [Fact sheet D](factsheets/d-barbican-octavia-swift-manila-compute-roles.md) | Barbican, Octavia, Swift (removed in 2025.1), Manila: control-plane roles and every role that places containers on compute hosts; templates embedding host lists |
 | [Fact sheet E](factsheets/e-host-bootstrap-ops-playbooks.md) | `bootstrap-servers` (the ansible-collection-kolla roles `baremetal`, `docker` or `podman`, `etc_hosts` and others: Docker restart conditions, `/etc/hosts`), prechecks, destroy, prune-images, fact gathering, CLI, tuning docs |
