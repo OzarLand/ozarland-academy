@@ -45,9 +45,12 @@ e.g. `:745-746` for `docker_prune`).
 > - **Still holds in 2024.2:** `/etc/hosts` lists every baremetal host and one fact-less host fails the task on every
 >   host ([§3](#3-etchosts-generation)); `--limit` fact gathering is serial per limited host
 > ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model));
->   a user `-e kolla_serial` is overridden for `upgrade` and `reconfigure` ([§11](#11-toolskolla-ansible-cli)).
-> - **Since 2024.1, destroy:** the CLI now passes the `-i` inventories to `tools/cleanup-host`, which skips an
->   entry of `/etc/kolla` only when its path is **exactly** an inventory path as typed (`tools/cleanup-host:79-103`);
+>   a user `-e kolla_serial` is overridden for `upgrade` and `reconfigure`, now by the constant `kolla_serial=0` of the
+>   Python CLI ([§11](#11-kolla-ansible-cli), [F18](../findings.md#f18)).
+> - **Since 2024.1, destroy (2024.2: through `ansible_inventory_sources`):** the inventories reach `tools/cleanup-host`, which skips an
+>   entry of `/etc/kolla` only when its path is **exactly** an inventory path (`tools/cleanup-host:79-103`). Only the top-level entries are
+>   compared, so the 2024.2 default inventory `/etc/kolla/ansible/inventory/all-in-one` does not protect
+>   `/etc/kolla/ansible`, which is removed on a host that is also the deploy host [CODE];
 >   `tools/cleanup-containers` also disables the container units (`:43-49`)
 > ([§6](#6-destroy-ansibledestroyyml-role-destroy-toolscleanup-)).
 > - **Since 2024.1, plays:** every play of the playbooks on this sheet now sets `max_fail_percentage` (default
@@ -650,11 +653,12 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
   max_fail_percentage: "{{ destroy_max_fail_percentage | default(kolla_max_fail_percentage) | default(100) }}"
   roles: [destroy]    # no serial, implicit gather_facts, no gather-facts.yml import
 ```
-- CLI: needs `--yes-i-really-really-mean-it` spelled in full (`kolla_ansible/cli/commands.py:300-308`; `RAW_ARGS` check at
-  342-348).
-  `--include-images` sets `destroy_include_images=yes`. `--include-dev` sets `destroy_include_dev=yes`, **but see the
-  bug in [§11](#11-toolskolla-ansible-cli)**. **Since 2024.1:** the CLI joins the `-i` values with commas and always
-  passes `-e inventories_comma_separated=<list>`, empty without `-i` (`roles/destroy/tasks/cleanup_host.yml:17`).
+- CLI: `--yes-i-really-really-mean-it` is a required option of the `destroy` command (`kolla_ansible/cli/commands.py:303-308`).
+  `--include-images` sets `destroy_include_images=yes` and `--include-dev` sets `destroy_include_dev=yes`, both plain
+  flags in 2024.2 (`:309-318,329-334`; the 2024.1 `--include-dev` parsing bug is gone). **Changed in 2024.2:** the
+  role passes the inventory sources of the run, `ansible_inventory_sources | join(' ')`, to `cleanup-host` as
+  `kolla_ansible_inventories` (`roles/destroy/tasks/cleanup_host.yml:17`), where 2024.1 passed
+  `inventories_comma_separated` from the shell wrapper.
 - Role flow (`roles/destroy/tasks/main.yml:1-8`): `validate-docker-execute.sh` (`sudo $CONTAINER_ENGINE ps`), then
   `cleanup-containers <engine>`, then `cleanup-images --all -e <engine>` (only if `destroy_include_images`, default
   `enable_destroy_images: "no"`, `all.yml:986`), then `cleanup-host` (`become: true`, env vars passed in
@@ -829,68 +833,66 @@ command: podman image prune --force --filter 'label=kolla_version'
 
 ---
 
-## 11. `tools/kolla-ansible` CLI
+## 11. `kolla-ansible` CLI
 
-- **`--tags`, `--skip-tags`, `--limit`, `--forks`, `-e`, `--vault-*`, `--check`/`-C` and `--diff`/`-D`** are global
-  options appended to `EXTRA_OPTS` (`kolla_ansible/ansible.py:30-141`), so **every subcommand accepts `--tags`**.
-  Whether they mean anything depends on the playbook: `kolla-host.yml` only has the `baremetal` tag, and
-  `destroy`/`prune-images`/`post-deploy` have no role tags. The extra environment variable `EXTRA_OPTS` is honoured
-  (`:287`).
-- **Inventory:** `-i` may be given several times (`:302-305`); each value is appended as `--inventory` (`:605-607`).
-  Without `-i`, no inventory is passed: the default `INVENTORY` set at `:284` is never passed (the name is reused as a
-  loop variable at `:463` and `:605`), and ansible-core falls back to its configured default (`/etc/ansible/hosts`
-  unless configured, ansible-core 2.17.14 `lib/ansible/config/base.yml:706-708`). Since 2024.1, `destroy` also passes
-  the `-i` list to `tools/cleanup-host` ([§6](#6-destroy-ansibledestroyyml-role-destroy-toolscleanup-)).
-- **`kolla_serial`:** `ANSIBLE_SERIAL=${ANSIBLE_SERIAL:-0}` (`:294-296`, comment: "Serial is not recommended and
-  disabled by
-  default"). It is passed **only** by `upgrade` (`:522`) and `reconfigure` (`:531`) as
-  `-e kolla_serial=${ANSIBLE_SERIAL}`.
-  Because that `-e` is appended **after** the user's `--extra` options, Ansible's last-wins rule for extra-vars
-  (ansible-core 2.17.14 `lib/ansible/utils/vars.py:183-206`) means
-  **`kolla-ansible reconfigure -e kolla_serial=1` silently runs with `0`**. Use
-  `ANSIBLE_SERIAL=1 kolla-ansible reconfigure`.
-  `kolla-ansible upgrade -e kolla_serial=1` is overridden the same way (`:522`); use `ANSIBLE_SERIAL=1` there too.
-  For every other command, `-e kolla_serial=...` works. Plays that **ignore** `kolla_serial` are listed below.
-  - `site.yml`: "Group hosts based on configuration" (`:7`), prechecks (`:77`), **etcd, since 2024.1** (`:470`, no
-    `serial`), and cyborg, whose play reads `serial: '{{ serial|default("0") }}'` (`site.yml:876`). In the imported
-    `mariadb.yml` and `rabbitmq.yml`, the restart plays use a fixed `serial: "33%"` (`mariadb.yml:24,42`,
-    `rabbitmq.yml:36`) and the other plays have no `serial`. The two imported gather-facts plays do use `kolla_serial`
-    (`gather-facts.yml:11,40`), as do all `nova.yml` plays and `nova-libvirt-cleanup.yml:8`.
+**Changed in 2024.2** [CODE]: the shell script `tools/kolla-ansible` of 2024.1 is gone. `kolla-ansible` is a Python
+console script built on cliff (`setup.cfg:47`), with one command class per subcommand (`setup.cfg:49-73`,
+`kolla_ansible/cli/commands.py`). Each command builds an `ansible-playbook` argument list and runs it without a shell
+(`kolla_ansible/ansible.py:232-282`, `kolla_ansible/utils.py:174-191`).
+
+- **Options.** Every command accepts the same Ansible options: `-b`, `-C`/`--check`, `-D`/`--diff`, `-e` (repeatable),
+  `-i` (repeatable), `-l`/`--limit`, `-p`/`--playbook` (repeatable), `-t`/`--tags`, `--skip-tags`, `--list-tasks`,
+  `--vault-id`, `--vault-password-file`, `-J`/`--ask-vault-password` (`kolla_ansible/ansible.py:30-124`),
+  plus `--configdir` (default `$KOLLA_CONFIG_PATH` or `/etc/kolla`) and `--passwords` (`:127-141`). There is **no
+  `--forks` option** and no `EXTRA_OPTS` environment variable any more: forks come from `ansible.cfg` or
+  `ANSIBLE_FORKS` (ansible-core 2.17.14 `lib/ansible/config/base.yml:623-629`). Whether an option means anything depends
+  on the playbook: `kolla-host.yml` only has the `baremetal` tag, and `destroy`/`prune-images`/`post-deploy` have no
+  role tags.
+- **Argument order** (`kolla_ansible/ansible.py:232-282`): verbosity, inventories, `-e @globals.yml`,
+  `-e @passwords.yml`, the vault options, `-e @` each file of `globals.d`, the user's `-e`, the command's own extra
+  vars (`kolla_action`, `kolla_serial`, …), `-e CONFIG_DIR=…`, then `--become`, `--check`, `--diff`, `--limit`,
+  `--skip-tags`, `--tags` and the playbook(s). The playbooks are joined with spaces into **one** argument (`:281`), so
+  several `--playbook` options do not give several playbooks to `ansible-playbook` [CODE].
+- **Inventory.** `-i` may be given several times; without it the CLI passes
+  `<configdir>/ansible/inventory/all-in-one` (`kolla_ansible/ansible.py:144-152`), where 2024.1 passed no inventory.
+  Each inventory must be a readable directory or file, else the command exits 1 (`:155-185`). `destroy` hands the
+  inventory sources to `tools/cleanup-host` (`roles/destroy/tasks/cleanup_host.yml:17`).
+- **Checks before the run** (`kolla_ansible/ansible.py:155-206`): the configuration directory and each playbook must be
+  readable (exit 1); an unreadable `passwords.yml` or `globals.yml` is only logged as an error, and the run goes on.
+  There is no Ansible version check in the CLI: the supported range is the dependency `ansible-core>=2.16,<2.18`
+  (`requirements.txt:14`).
+- **`kolla_serial`** ([F18](../findings.md#f18), [R31](../../risk/risk-register.md#r31)): `ANSIBLE_SERIAL = 0` is a
+  module constant (`kolla_ansible/cli/commands.py:18-20`), not read from the environment. `reconfigure` (`:118-130`)
+  and `upgrade` (`:257-269`) add `kolla_serial=0` to their own extra vars, which come **after** the user's `-e`;
+  with ansible-core's last-wins merge (`lib/ansible/utils/vars.py:183-206`) **`reconfigure -e kolla_serial=1` and
+  `upgrade -e kolla_serial=1` run with `0`**, and there is no way to batch them except `--limit`. Every other command
+  passes no `kolla_serial`, so `-e kolla_serial=N` works for `deploy`, `deploy-containers`, `pull`, `genconfig`,
+  `bootstrap-servers` and the others. Plays that **ignore** `kolla_serial`:
+  - `site.yml`: "Group hosts based on configuration" (`:7`), prechecks (`:77`), etcd (`:470`, no `serial`), and
+    cyborg, whose play reads `serial: '{{ serial|default("0") }}'` (`site.yml:876`). In the imported `mariadb.yml` and
+    `rabbitmq.yml`, the restart plays use a fixed `serial: "33%"` (`mariadb.yml:24,42`, `rabbitmq.yml:36`) and the
+    other plays have no `serial`. The gather-facts plays, all `nova.yml` plays, `kolla-host.yml:6` and
+    `nova-libvirt-cleanup.yml:8` do use `kolla_serial`.
   - `destroy.yml`, `mariadb_backup.yml`, `mariadb_recovery.yml`, `post-deploy.yml`, `certificates.yml`,
     `octavia-certificates.yml`, `bifrost.yml`, `rabbitmq-reset-state.yml`, `rabbitmq-upgrade.yml` (grep `serial:` count
     0).
-- **Bug: `--ask-vault-pass`** (`:391-394`), still present:
-  ```bash
-  (--ask-vault-pass)
-          VERBOSITY="$EXTRA_OPTS --ask-vault-pass"
-  ```
-  It should append to `EXTRA_OPTS`. Effects: any `-v` given **before** it is lost, and all `EXTRA_OPTS` collected so far
-  (including the `EXTRA_OPTS` environment variable) are **repeated** after the playbook path (`:604`). Usually harmless,
-  because
-  the duplicated `-e`, `--tags` and `--limit` values are identical, but verbosity silently disappears.
-- **Bug: `--include-dev`** is declared `include-dev:` (requires an argument) in `LONG_OPTS` (`:275`) but handled as a
-  flag with
-  `shift 1` (`:355-358`). getopt swallows the next word as its argument.
-  `destroy --include-dev --yes-i-really-really-mean-it`
-  only works by accident (the swallowed word is then re-parsed). `destroy --include-dev -i inv` mis-parses, and a
-  trailing
-  `--include-dev` errors out.
-- **Bug/limitation:** `CMD="ansible-playbook $CONFIG_OPTS $EXTRA_OPTS $PLAYBOOK $VERBOSITY"` runs unquoted (`:148,604`).
-  It is word-split (no spaces are possible inside `-e` JSON values) and pathname-expanded (for example
-  `--limit compute[0-1]`
-  could glob-match a file in the current directory).
-- Environment check: refuses Ansible outside 2.16–2.17 (`:10-11,78-82`; 2023.1 accepted 2.13–2.14) and requires
-  `kolla_ansible` importable by Ansible's Python (`:52-57`).
-- Confirmation guard: `destroy`, `stop` and `prune-images` require `--yes-i-really-really-mean-it` (`:475,536,568`).
-  `bootstrap-servers` (which can restart Docker everywhere) has **no** confirmation, and neither has
-  `nova-libvirt-cleanup` (`:577-580`).
-- **Commands, 2024.2 versus 2023.1:** `monasca_cleanup` is gone (no case in `:438-598`). New option
-  `octavia-certificates --check-expiry <days>` (`:206-207,411-414`) passes `-e octavia_certs_check_expiry=yes
-  -e octavia_certs_expiry_limit=<days>` (`:550-556`); the role then only reads the three certificates under
-  `{{ node_custom_config }}/octavia/` with `community.crypto.x509_certificate_info` on the deploy host and fails if one
-  expires within that many days, and skips every generation step (`roles/octavia-certificates/tasks/main.yml:10-12,51`;
-  `roles/octavia-certificates/tasks/check_expiry.yml:1-24`). `nova-libvirt-cleanup` runs `nova-libvirt-cleanup.yml`
-  on `hosts: compute` with `kolla_serial` (`nova-libvirt-cleanup.yml:4-18`).
+- **The 2024.1 wrapper bugs no longer hold** [CODE]: `--ask-vault-password` is a plain flag that adds
+  `--ask-vault-password` (`kolla_ansible/ansible.py:118-124,255-256`); `--include-dev` is a `store_true` flag that
+  sets `destroy_include_dev` (`kolla_ansible/cli/commands.py:309-313,329-331`); no shell word-splitting or globbing
+  (`kolla_ansible/utils.py:189-191`).
+- **Confirmation guard:** `stop`, `destroy` and `prune-images` require `--yes-i-really-really-mean-it`
+  (`kolla_ansible/cli/commands.py:279-282,304-308,348-351`). `bootstrap-servers` (which can restart Docker everywhere)
+  has **no** confirmation, and neither has `nova-libvirt-cleanup` (`:463-471`).
+- **Commands, 2024.2 versus 2024.1:** the commands with underscores are renamed with dashes (`mariadb-backup`,
+  `mariadb-recovery`), `install-deps` installs the Ansible collections, `destroy` gains `--include-images`
+  (`:314-318,332-334`), and there is **no `rabbitmq-upgrade` command** although the playbook
+  `rabbitmq-upgrade.yml` is still shipped (`setup.cfg:49-73`). `octavia-certificates --check-expiry <days>`
+  (`:187-215`) passes `-e octavia_certs_check_expiry=yes -e octavia_certs_expiry_limit=<days>`; the role then only reads
+  the three certificates under `{{ node_custom_config }}/octavia/` with `community.crypto.x509_certificate_info` on the
+  deploy host and fails if one expires within that many days, and skips every generation step
+  (`roles/octavia-certificates/tasks/main.yml:10-12,51`; `roles/octavia-certificates/tasks/check_expiry.yml:1-24`).
+  `nova-libvirt-cleanup` runs `nova-libvirt-cleanup.yml` on `hosts: compute` with `kolla_serial`
+  (`nova-libvirt-cleanup.yml:4-18`).
 
 ---
 

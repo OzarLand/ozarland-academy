@@ -61,17 +61,17 @@ challenges:
       options: ["Because the HA/quorum check is in the untagged <code>prechecks</code> play, and the queue-type check in the rabbitmq precheck, which runs only under the <code>rabbitmq</code> and <code>rabbitmq-ha-precheck</code> tags: a run tagged with other services skips both", "Because a tagged <code>prechecks</code> restarts the tagged services", "Because <code>-t</code> makes <code>prechecks</code> migrate the queues"]
       answer: 0
       explain: "The check that fails when <code>om_enable_rabbitmq_high_availability</code> and <code>om_enable_rabbitmq_quorum_queues</code> are equal is in the <code>prechecks</code> role, an untagged play that any tagged run skips (<code>roles/prechecks/tasks/service_checks.yml:67-72</code>). The assertion that every queue except <code>reply_</code> and <code>_fanout</code> ones is a quorum queue is in <code>roles/rabbitmq/tasks/precheck.yml</code>, under the <code>rabbitmq</code> and <code>rabbitmq-ha-precheck</code> tags, so a run tagged with other services skips it too <span class=\"ev ev-code\">CODE</span>."
-      see: "operations/pre-execution-checklist/#2-first-20241-run-on-a-cloud-deployed-by-20231"
+      see: "operations/pre-execution-checklist/#2-first-20242-run-on-a-cloud-deployed-by-20241"
     - q: "Before the first 2024.1 run, how can you list on a host the containers that will restart because of the changed systemd unit text (F16)?"
       options: ["<code>kolla_set_configs --check</code> in each container: exit 1 marks them", "<code>grep -l StartLimitIntervalSec /etc/systemd/system/kolla-*-container.service</code>: the 2024.2 template has no such key, so each listed unit differs from it", "<code>kolla-ansible genconfig</code>, then a diff of <code>/etc/kolla/</code>"]
       answer: 1
       explain: "The 2024.2 template writes <code>StartLimitInterval=</code> and compares the whole unit file, so each unit still holding <code>StartLimitIntervalSec=</code> is drift <span class=\"ev ev-code\">CODE</span>. <code>kolla_set_configs --check</code> does not show it, and the unit is not under <code>/etc/kolla/</code>."
-      see: "operations/predict-a-run/#2-the-first-20241-run-on-a-cloud-deployed-by-20231"
+      see: "operations/predict-a-run/#2-the-first-20242-run-on-a-cloud-deployed-by-20241"
     - q: "You run <code>ANSIBLE_SERIAL=1 kolla-ansible reconfigure -i multinode -t nova</code> with the three <code>multinode</code> controllers. How many times do <code>nova_api_bootstrap</code> (API DB sync) and <code>nova_cell_bootstrap</code> (cell DB sync) run?"
       options: ["Once each: both are <code>run_once</code>", "Three times each: every controller runs both", "3 and 1: the API DB sync is <code>run_once</code> in a controller play batched one host at a time; the cell DB sync is gated on the first nova-conductor"]
       answer: 2
       explain: "A <code>run_once</code> task runs once per batch of its own play, so with <code>kolla_serial=1</code> the API DB sync runs once per controller. The cell DB sync is not <code>run_once</code>: it is gated on the first nova-conductor and runs once at any serial value <span class=\"ev ev-code\">CODE</span>."
-      see: "operations/controlled-batches/#12-rolling-reconfigure-with-ansible_serial"
+      see: "operations/controlled-batches/#12-rolling-runs-with-kolla_serial-not-with-reconfigure"
     - q: "With <code>haproxy_single_external_frontend: true</code> (since 2024.1, default <code>false</code>), what does <code>reconfigure -t keystone</code> write on the loadbalancer hosts besides keystone's <code>services.d</code> file?"
       options: ["Keystone's block of <code>external-frontend-map</code>, which also notifies the HAProxy restart", "Nothing more: the single frontend is written only by <code>-t haproxy</code>", "The HAProxy configuration of every service"]
       answer: 0

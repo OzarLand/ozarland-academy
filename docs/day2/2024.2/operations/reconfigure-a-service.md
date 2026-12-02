@@ -16,24 +16,24 @@ scenarios:
     choices:
       - text: "Run it now with <code>--skip-tags haproxy</code>, so that the API stays up."
         verdict: "risky"
-        why: "<code>--skip-tags haproxy</code> only drops the loadbalancer play (the frontends). The glance containers still restart on every drifted host, all such hosts in parallel when <code>ANSIBLE_SERIAL</code> is not set, so the glance API is unavailable on all its hosts at once."
+        why: "<code>--skip-tags haproxy</code> only drops the loadbalancer play (the frontends). The glance containers still restart on every drifted host, all such hosts in parallel (<code>reconfigure</code> cannot be batched with <code>kolla_serial</code> in 2024.2), so the glance API is unavailable on all its hosts at once."
       - text: "Run it now: only drifted hosts restart, so the transfers are safe."
         verdict: "avoid"
-        why: "Without <code>ANSIBLE_SERIAL</code>, drifted hosts restart in parallel, so a change common to all hosts restarts glance on all its hosts at once. In-flight transfers are SIGKILLed if glance has not exited <code>docker_graceful_timeout</code> (60 s by default) after SIGTERM (R24)."
-      - text: "Copy <code>/etc/kolla/haproxy/services.d/glance*.cfg</code>, run <code>kolla-ansible genconfig -t glance</code>, check each glance container with <code>docker exec -u root &lt;c&gt; /usr/local/bin/kolla_set_configs --check; echo $?</code>, diff the frontend against the copy, and run the <code>reconfigure</code> in a window with no transfers in flight, with <code>ANSIBLE_SERIAL</code> set if glance must stay up on some hosts."
+        why: "With <code>reconfigure</code>, drifted hosts restart in parallel, so a change common to all hosts restarts glance on all its hosts at once. In-flight transfers are SIGKILLed if glance has not exited <code>docker_graceful_timeout</code> (60 s by default) after SIGTERM (R24)."
+      - text: "Copy <code>/etc/kolla/haproxy/services.d/glance*.cfg</code>, run <code>kolla-ansible genconfig -t glance</code>, check each glance container with <code>docker exec -u root &lt;c&gt; /usr/local/bin/kolla_set_configs --check; echo $?</code>, diff the frontend against the copy, and apply in a window with no transfers in flight, in <code>--limit</code> batches or with <code>deploy -e kolla_serial=N</code> if glance must stay up on some hosts (<code>reconfigure</code> ignores <code>kolla_serial</code> in 2024.2)."
         verdict: "best"
         why: "This is the \"before\" verification of §3 (a copy of the frontend, genconfig, the check as root in each container, a diff), and it avoids R24: in-flight glance transfers are SIGKILLed after <code>docker_graceful_timeout</code> while the containers restart."
     see: "3-sequence-impact-risks-and-verification-of--t-svc-reconfigure"
   - title: "The first keystone reconfigure after moving the deploy host to 2024.2"
-    situation: "Your cloud was deployed with 2023.1 and the deploy host now runs 2024.2; <code>kolla-ansible upgrade</code> has not been run yet. You want to change one keystone option and plan <code>kolla-ansible reconfigure -i multinode -t keystone</code>, expecting nothing else to change because no other keystone setting moved."
+    situation: "Your cloud runs 2024.1 and the deploy host now runs 2024.2; <code>kolla-ansible upgrade</code> has not been run yet. You want to change one keystone option and plan <code>kolla-ansible reconfigure -i multinode -t keystone</code>, expecting nothing else to change because no other keystone setting moved."
     ask: "What would you do?"
     choices:
       - text: "Run it at any time: with no other change, only the host where you changed something restarts."
         verdict: "avoid"
-        why: "The option is common to all hosts, and in any case the first 2024.1 check reports drift on every keystone container: its image (the 2024.2 tag), its unit that 2023.1 wrote (F16) and the rendered <code>keystone.conf</code> (quorum queues, F17). Keystone would be recreated on all its hosts at once on the 2024.2 image, without its upgrade tasks."
-      - text: "Run <code>kolla-ansible upgrade</code> (keystone included) first, in its own window; then plan the reconfigure, check the <code>services.d/keystone.cfg</code> diff first, and expect keystone and, if the rendered frontend changed, HAProxy to restart."
+        why: "The option is common to all hosts, and in any case the image of every keystone container changes (the 2024.2 tag). Keystone would be recreated on all its hosts at once on the 2024.2 image, without its upgrade tasks, and <code>reconfigure</code> cannot be batched with <code>kolla_serial</code> in 2024.2 (F18)."
+      - text: "Run <code>kolla-ansible upgrade</code> (keystone included) first, in its own window; then plan the change, check the <code>services.d/keystone.cfg</code> diff first, and expect keystone and, if the rendered frontend changed, HAProxy to restart."
         verdict: "best"
-        why: "A <code>reconfigure</code> compares the image too, so it would move keystone to the 2024.2 image through the deploy path, without the database upgrade handlers of <code>roles/keystone/tasks/upgrade.yml</code> <span class=\"ev ev-code\">CODE</span>. The upgrade also writes the new units and the quorum setting. The <code>balance</code> line of the keystone frontend is written differently by 2024.2, so the frontend file is expected to change (§3)."
+        why: "A <code>reconfigure</code> compares the image too, so it would move keystone to the 2024.2 image through the deploy path, without the database upgrade handlers of <code>roles/keystone/tasks/upgrade.yml</code> <span class=\"ev ev-code\">CODE</span>. With the default settings the keystone frontend renders as in 2024.1, so the diff should be empty unless something else changed (§3)."
       - text: "Add <code>--limit control01</code> to restart only one host."
         verdict: "risky"
         why: "<code>--limit</code> narrows every play to <code>control01</code>: the other keystone hosts keep the old configuration until a later run, and the loadbalancer hosts are not in the limit, so the frontend change waits too. It does not avoid the restarts or the image change; it only splits them over several runs."
@@ -47,7 +47,7 @@ quiz:
   - q: "Do keystone hosts without drift restart?"
     options: ["Yes, every keystone host restarts", "No: only drifted hosts restart, in parallel unless batched with <code>--limit</code> or <code>deploy -e kolla_serial=N</code>"]
     answer: 1
-    explain: "Without <code>ANSIBLE_SERIAL</code>, a change common to all hosts (globals, <code>keystone.conf</code>, a new image, the first 2024.1 run of a service not yet upgraded) therefore restarts keystone on all keystone hosts at once."
+    explain: "Without batching, a change common to all hosts (globals, <code>keystone.conf</code>, a new image, the first 2024.2 run of a service not yet upgraded) therefore restarts keystone on all keystone hosts at once; <code>reconfigure</code> itself cannot be batched with <code>kolla_serial</code> in 2024.2."
     see: "11-reconfigure-a-single-service"
   - q: "How do you keep HAProxy untouched during a service run?"
     options: ["With <code>--limit</code>", "With <code>--skip-tags haproxy</code>"]
@@ -66,9 +66,9 @@ quiz:
 What `kolla-ansible -t <svc> reconfigure` does in 2024.2 for one API service, with keystone as the command example:
 after the gather-facts and group_by plays, which run on all hosts, the loadbalancer play runs on the loadbalancer hosts
 (the service's frontend, and a staged HAProxy restart if the rendered frontend changed) and the service play on the
-service hosts (the service's containers, all of which restart on every drifted host). As in 2023.1, `common` is its
+service hosts (the service's containers, all of which restart on every drifted host). As in 2024.1, `common` is its
 own play, tagged `common` only, so a service tag does not run it. The page also says what a narrow tag touches
-besides the service, and what changes on the first 2024.1 run of a cloud deployed by 2023.1.
+besides the service, and what changes on the first 2024.2 run of a cloud deployed by 2024.1.
 
 The scenario sections are written for the [assumed deployment](index.md#assumed-deployment); the page uses the
 [conventions of the command sections](index.md#conventions-used-by-the-command-sections), the definition of
@@ -83,10 +83,9 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 > the service's rendered frontend
 >   changed, backups first and the VIP holder last
 > ([§3](#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure)).
-> - **First 2024.1 run on a 2023.1 cloud:** a service that `kolla-ansible upgrade` has not reached drifts on every
->   host: its image tag changes, and the reconfigure skips the role's upgrade tasks; the systemd unit text changed
->   ([F16](../reference/findings.md#f16)); quorum queues are on by default in every service that talks to RabbitMQ
->   ([F17](../reference/findings.md#f17)). Upgrade it first. For keystone the frontend text changes too
+> - **First 2024.2 run on a 2024.1 cloud:** a service that `kolla-ansible upgrade` has not reached drifts on every
+>   host: its image tag changes, and the reconfigure skips the role's upgrade tasks. Upgrade it first. `reconfigure`
+>   runs every play on all its hosts at once ([F18](../reference/findings.md#f18))
 >   ([§3](#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure)).
 > - **Keep HAProxy out:** `--skip-tags haproxy` ([§1.2](#12-avoid-touching-haproxy-during-a-service-run)).
 > - **`genconfig` first:** it re-renders `services.d` too, so a later `-t <svc>` run no longer restarts HAProxy for
@@ -118,7 +117,7 @@ kolla-ansible reconfigure -i multinode -t keystone
     play, tagged `common` only (`site.yml:88-103`). Unlike glance, placement, cinder, heat and neutron, which register
     first (e.g. `roles/glance/tasks/deploy.yml:2`), keystone registers last.
   - **Since 2024.1:** keystone's registration no longer passes a list of roles to create
-    (`roles/keystone/tasks/register.yml:14-19`; 2023.1 passed `keystone_ks_roles`, which no longer exists), and the
+    (`roles/keystone/tasks/register.yml:14-19`; since 2024.1, `keystone_ks_roles` no longer exists), and the
     `admin` endpoint is no longer listed for removal (`roles/keystone/defaults/main.yml:200-202`).
 - **Restarts:**
   - haproxy, on all loadbalancer hosts, only if the frontend changed (staged, see
@@ -126,8 +125,8 @@ kolla-ansible reconfigure -i multinode -t keystone
   - per host (loop-notify): on each keystone host where any keystone container drifted, all keystone containers of
     that host restart (`keystone`, `keystone_ssh` and `keystone_fernet`, all three `enabled: true` unconditionally,
     `roles/keystone/defaults/main.yml:6, :34, :47`; `roles/keystone/tasks/check-containers.yml:2-14`). Hosts without
-    drift do not restart. Drifted hosts restart in parallel, unless batched with `--limit` or `deploy -e kolla_serial=N` (default 0,
-    `tools/kolla-ansible:296, :531`; the keystone play reads `serial: '{{ kolla_serial|default("0") }}'`,
+    drift do not restart. Drifted hosts restart in parallel, unless batched with `--limit` or `deploy -e kolla_serial=N` (`reconfigure` always passes `kolla_serial=0`,
+    `kolla_ansible/cli/commands.py:118-130`; the keystone play reads `serial: '{{ kolla_serial|default("0") }}'`,
     `site.yml:486`), so without it a change common to all hosts (globals, `keystone.conf`, a new image) restarts
     keystone on all keystone hosts at once.
 - **One-shot:** the `bootstrap_keystone` db sync container, once (`run_once`,
@@ -193,10 +192,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
    (`roles/loadbalancer/handlers/main.yml:9-34`); HAProxy stops and starts on all backups together and the play waits
    for `haproxy_monitor_port` (`:54-68`, `:90-118`); then it stops and starts on the VIP holder and waits again
    (`:179-193`, `:224-252`) ([R8](../risk/risk-register.md#r8); [HAProxy +
-   Keepalived](../components/haproxy-keepalived.md#before-and-after-a-run)). **Corrected in 2024.2:** the 2023.1 page
-   said "on
-   all loadbalancer hosts at once"; the handlers stage it, and this order is unchanged from 2023.1 apart from the
-   module rename. Whether the VIP moves meanwhile is [NOT AVAILABLE].
+   Keepalived](../components/haproxy-keepalived.md#before-and-after-a-run)). The handlers stage it, as in 2024.1. Whether the VIP moves meanwhile is [NOT AVAILABLE].
 3. Service play, on the service hosts: Keystone registration (`run_once`) → config → check-containers →
    DB/user creation and the DB-sync container on the first host → flush (e.g. `roles/glance/tasks/deploy.yml:2-15`;
    placement runs its clone step before config, `roles/placement/tasks/deploy.yml:2-14`). Every drifted host restarts
@@ -204,30 +200,21 @@ For an API service such as keystone, glance, cinder, heat or placement:
    is the exception: it registers
    last ([§1.1](#11-reconfigure-a-single-service)).
 
-**First 2024.1 run on a cloud deployed by 2023.1** [CODE]:
+**First 2024.2 run on a cloud deployed by 2024.1** [CODE]:
 
 - If `kolla-ansible upgrade` has not reached the service, its image changes: `openstack_release` defaults to `2024.2`
   (`group_vars/all.yml:798-800`), the check compares the image (`module_utils/kolla_container_worker.py:75`), and the
   handler recreates the container on the 2024.2 image (`module_utils/kolla_docker_worker.py:353-361`), through the
   deploy path, without the role's upgrade tasks (e.g. `roles/keystone/tasks/upgrade.yml:23-31`). Upgrade it first.
-- Every container whose unit no 2024.2 run has recreated or restarted yet drifts: `compare_container` also compares
-  the systemd unit text (`module_utils/kolla_container_worker.py:58-65`,
-  `module_utils/kolla_systemd_worker.py:154-167`),
-  and the 2024.2 unit template differs from the one 2023.1 wrote; with Docker only the start-limit line differs
-  ([F16](../reference/findings.md#f16)). A `kolla-ansible upgrade` that recreated the service's containers already
-  wrote the new units. The services that talk to RabbitMQ
-  also render `rabbit_quorum_queue = true` by default (`group_vars/all.yml:274`; e.g.
-  `roles/keystone/templates/keystone.conf.j2:77-78`, `roles/glance/templates/glance-api.conf.j2:139-140`,
-  `roles/cinder/templates/cinder.conf.j2:94-95`, `roles/heat/templates/heat.conf.j2:89-90`;
-  [F17](../reference/findings.md#f17)). So the first run on a service not yet upgraded restarts it on all its hosts
-  at once, unless batched with `--limit` or `deploy -e kolla_serial=N`.
-- For keystone, the `balance` line of both frontends is now written `balance roundrobin` instead of
-  `balance "roundrobin"` (`roles/keystone/defaults/main.yml:20, :30`), and the template copies it as is
-  (`roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:77-79`): the rendered
-  `services.d/keystone.cfg` changes and HAProxy restarts. With TLS on, every frontend's `bind` line also gains
-  `alpn h2,http/1.1` (`haproxy_enable_http2: "yes"`, `group_vars/all.yml:1039-1040`; template `:2-5`). Whether the
-  frontends of the other services render differently is [NOT AVAILABLE] (not rendered here); the diff of the
-  verification below shows it.
+- With the default settings the keystone files render as in 2024.1 (`memcache_security_strategy` and the OIDC claim
+  delimiter became variables whose defaults are the old values). With `kolla_enable_tls_backend` and ProxySQL, the
+  database connection gains `?ssl_ca=` (`roles/keystone/templates/keystone.conf.j2:19`; `group_vars/all.yml:89`).
+- The keystone frontend text is unchanged from 2024.1; with TLS on, the HAProxy TLS settings of 2024.2 (TLS 1.3 only by
+  default) change `haproxy.cfg` itself ([HAProxy and Keepalived](../components/haproxy-keepalived.md)), and the ProxySQL
+  default removes the database frontend ([R33](../risk/risk-register.md#r33)): an untagged run restarts HAProxy.
+- `reconfigure` runs every play on all its hosts at once in 2024.2 ([F18](../reference/findings.md#f18)): batch with
+  `--limit` or `deploy -e kolla_serial=N`. The 2023.1 → 2024.1 causes (unit text [F16](../reference/findings.md#f16),
+  quorum queues [F17](../reference/findings.md#f17), the keystone `balance` line) are in the 2024.1 study.
 
 - **Interruption:** the service API is unavailable while its containers restart on all drifted hosts at once. A config
   drift goes through a systemd `RestartUnit` of the container's unit, a container drift (image, volumes) through a

@@ -28,9 +28,9 @@ Real `kolla-ansible` (2024.2) invocations with what they select, their scope and
 >   systemd unit text changed ([F16](../reference/findings.md#f16)), RabbitMQ quorum queues are on by default
 >   ([F17](../reference/findings.md#f17)), and `nova_compute` and `cinder_volume` get a new `hostnqn` file. How to see
 >   them before the run:
-> [Predict and inspect a run §2](predict-a-run.md#2-the-first-20241-run-on-a-cloud-deployed-by-20231);
+> [Predict and inspect a run §2](predict-a-run.md#2-the-first-20242-run-on-a-cloud-deployed-by-20241);
 >   what to settle first:
-> [Pre-execution checklist §2](pre-execution-checklist.md#2-first-20241-run-on-a-cloud-deployed-by-20231).
+> [Pre-execution checklist §2](pre-execution-checklist.md#2-first-20242-run-on-a-cloud-deployed-by-20241).
 > - **Recommended pattern:** `genconfig`, then `deploy-containers --limit` batch by batch, with its caveats [CODE]
 >   ([Write config first, apply in controlled batches
 >   §2](controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern)). Since 2024.1: every play sets

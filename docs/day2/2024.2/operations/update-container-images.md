@@ -24,10 +24,9 @@ deployment](index.md#assumed-deployment).
 >   present locally [CODE] ([§1.1](#11-images)). Both still hold in 2024.2, for the Docker worker and for the new
 >   Podman worker.
 > - **Since 2024.1** [CODE]: the module is `kolla_container`, which drives Docker or Podman
->   (`kolla_container_engine`, default `docker`); the common play's config step now pulls the fluentd image when it is
->   absent, so `deploy`, `reconfigure` and `genconfig` can download that image ([§1.1](#11-images)); `prune-images` has
-> a
->   Podman branch ([§1.2](#12-prune-old-images)).
+>   (`kolla_container_engine`, default `docker`); `prune-images` has a Podman branch ([§1.2](#12-prune-old-images)).
+> - **Changed in 2024.2** [CODE]: the common play no longer pulls the fluentd image in its config step; `upgrade`
+>   cannot be batched with `kolla_serial` ([F18](../reference/findings.md#f18)), only with `--limit`.
 
 > [!CAUTION]
 > [R12](../risk/risk-register.md#r12): changing the tag and running `deploy` (instead of `upgrade`) recreates the whole
@@ -41,10 +40,10 @@ deployment](index.md#assumed-deployment).
 kolla-ansible pull -i multinode                         # all enabled images on all hosts
 kolla-ansible pull -i multinode -t nova --limit compute # nova-cell images on computes (common images: add -t common)
 kolla-ansible upgrade -i multinode                      # recreate from new images (after pull)
-ANSIBLE_SERIAL=20 kolla-ansible upgrade -i multinode -t nova
+kolla-ansible upgrade -i multinode -t nova --limit 'compute[0:19]'   # 2024.2: batches only with --limit
 ```
 
-- `pull` runs `site.yml` with `kolla_action=pull` (`tools/kolla-ansible:285, :516-519`). It never changes running
+- `pull` runs `site.yml` with `kolla_action=pull` (`kolla_ansible/cli/commands.py:162-173`). It never changes running
   containers [CODE]: the only task of `service-images-pull` runs `kolla_container` `pull_image` for each enabled
   container mapped to the host and notifies no handler (`roles/service-images-pull/tasks/main.yml:2-18`). With Docker,
   `pull_image` pulls the `repository:tag` and reports changed only when the local image ID of that reference changed
@@ -56,13 +55,9 @@ ANSIBLE_SERIAL=20 kolla-ansible upgrade -i multinode -t nova
   when it is missing (`:353-358, :365-367`). With Podman, `check_image` asks the engine for the local image of that
   name, and both paths go through `ensure_image`, which pulls only an absent image
   (`module_utils/kolla_podman_worker.py:263-276, :614-615, :624-625, :773-775`).
-- **Since 2024.1:** the common play's config step runs `kolla_container` `ensure_image` on the fluentd image
-  when `enable_fluentd` is on (`roles/common/tasks/config.yml:42-51`), to read its labels (`:53-91`).
-  `ensure_image` pulls the image only when it is absent (`module_utils/kolla_docker_worker.py:501-503`,
-  `module_utils/kolla_podman_worker.py:773-775`). So after a tag change, `deploy`, `reconfigure`, `upgrade` and
-  `genconfig` runs that include the common play download the new fluentd image before any handler runs; the running
-  fluentd container does not change at that step [CODE]. In `deploy`, `reconfigure` and `upgrade`, the RabbitMQ version
-  check does the same for the
+- **No longer in 2024.2:** the 2024.1 common config step that ran `kolla_container` `ensure_image` on the fluentd
+  image to read its labels is gone; no role's `config.yml` has a `kolla_container` task [CODE]. In `deploy`,
+  `reconfigure` and `upgrade`, the RabbitMQ version check still pulls ahead of the handlers, for the
   rabbitmq image once the `rabbitmq` container exists: it starts a one-shot container from the configured image
   (`roles/rabbitmq/tasks/version-check.yml:19-37, :76`; `roles/rabbitmq/tasks/reconfigure.yml:2`), and
   `start_container` pulls an absent image first.
@@ -77,9 +72,10 @@ ANSIBLE_SERIAL=20 kolla-ansible upgrade -i multinode -t nova
   in `module_utils/kolla_container_worker.py`, `module_utils/kolla_docker_worker.py` and
   `module_utils/kolla_podman_worker.py` ([Repository architecture
   §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)).
-- `ANSIBLE_SERIAL` reaches only `upgrade` and `reconfigure`, as `-e kolla_serial=…` (`tools/kolla-ansible:294-296,
-  :520-523, :529-532`). With `pull` and `deploy` the plays that set `serial: kolla_serial` run their hosts in one
-  batch (default `"0"`, e.g. `site.yml:95`, `nova.yml:140`); the MariaDB and RabbitMQ restart plays keep their fixed
+- **New in 2024.2:** `upgrade` and `reconfigure` always pass `kolla_serial=0`, after the user's `-e`
+  (`kolla_ansible/cli/commands.py:18-20, :118-130, :257-269`; [F18](../reference/findings.md#f18)), so an upgrade is
+  batched only with `--limit`. With `pull` and `deploy` the plays that set `serial: kolla_serial` run their hosts in one
+  batch unless `-e kolla_serial=N` is given (default `"0"`, e.g. `site.yml:95`, `nova.yml:140`); the MariaDB and RabbitMQ restart plays keep their fixed
   `serial: "33%"` (`mariadb.yml:24`, `rabbitmq.yml:36`).
 
 ### 1.2 Prune old images
@@ -132,13 +128,10 @@ Docker the unit is used when it exists, `docker stop` with the same timeout othe
 through it, except for one-shot containers (`module_utils/kolla_podman_worker.py:673-691`). `graceful_timeout` comes
 from `docker_graceful_timeout: 60` (`group_vars/all.yml:142, :154`).
 
-**Since 2024.1:** the unit text changed from the 2023.1 template (with Docker, only the start-limit line differs:
-`StartLimitInterval=` where 2023.1 wrote `StartLimitIntervalSec=`), and `compare_container` compares the whole unit
-file (`module_utils/kolla_systemd_worker.py:20-39, :154-167`). A container recreated from a new image gets the new
-unit when it is created (`module_utils/kolla_docker_worker.py:334-339`), and a restart rewrites it (`:439-459`); a
-container that no 2024.2 run has created, recreated or restarted yet is reported as changed at its first 2024.1 check
-(Swift `deploy` has none) if its unit was written by 2023.1 code
-([F16](../reference/findings.md#f16)).
+`compare_container` compares the whole unit file (`module_utils/kolla_systemd_worker.py:20-39, :154-167`). A container
+recreated from a new image gets the unit when it is created (`module_utils/kolla_docker_worker.py:334-339`), and a
+restart rewrites it (`:439-459`). The unit template is the same in 2024.2 as in 2024.1, so a cloud on 2024.1 sees no
+unit drift; the 2023.1 → 2024.1 change is [F16](../reference/findings.md#f16).
 
 | Case | Who downloads | What restarts | Source |
 |---|---|---|---|
@@ -146,10 +139,10 @@ container that no 2024.2 run has created, recreated or restarted yet is reported
 | `pull -t nova` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because `common` is a separate play tagged `common` and no role declares it as a dependency (no `roles/*/meta` in 2024.2) | nothing | `site.yml:88-103`, `nova.yml:103-122, :125-147`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-18` (no `notify`) |
 | `deploy -t nova` after that pull (only the nova-compute image rebuilt) | – | nova_compute **recreated**, nova_libvirt + nova_ssh **restarted** on every compute | recreate if the container differs, else restart (`module_utils/kolla_docker_worker.py:341-363`); the check loop notifies `Restart <item> container` (`roles/nova-cell/tasks/check-containers.yml:2-19`); [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | New `openstack_tag`, `pull` | every host: 10 images per compute, 23 per controller, 11 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:60-109`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults (e.g. `roles/mariadb/defaults/main.yml:42-45, :132` for `mariadb_clustercheck`); [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
-| New `openstack_tag`, `deploy` | the fluentd image (common config step) and the rabbitmq image (version check) are pulled lazily if `pull` was not run; the others in the handlers | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, MariaDB (33 % batches), RabbitMQ (33 % batches)… | `openstack_tag` is built from `openstack_release` (`group_vars/all.yml:798-801`) and every `<svc>_tag` defaults to it (e.g. `roles/nova/defaults/main.yml:106`); `module_utils/kolla_docker_worker.py:107-122`; `roles/mariadb/handlers/main.yml:56-63` + `mariadb.yml:18-35`, `roles/rabbitmq/handlers/main.yml:2-6` + `rabbitmq.yml:30-49`; `roles/common/tasks/config.yml:42-51`, `roles/rabbitmq/tasks/version-check.yml:19-37` |
+| New `openstack_tag`, `deploy` | the rabbitmq image (version check) is pulled lazily if `pull` was not run; the others in the handlers | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, MariaDB (33 % batches), RabbitMQ (33 % batches)… | `openstack_tag` is built from `openstack_release` (`group_vars/all.yml:798-801`) and every `<svc>_tag` defaults to it (e.g. `roles/nova/defaults/main.yml:106`); `module_utils/kolla_docker_worker.py:107-122`; `roles/mariadb/handlers/main.yml:56-63` + `mariadb.yml:18-35`, `roles/rabbitmq/handlers/main.yml:2-6` + `rabbitmq.yml:30-49`; `roles/rabbitmq/tasks/version-check.yml:19-37` |
 
 Image counts per host [CODE] (defaults of `group_vars/all.yml:837-958`, groups of `inventory/multinode`); they are the
-same as in 2023.1:
+same as in 2024.1:
 
 - compute (10): fluentd, kolla_toolbox, cron; iscsid (`roles/iscsi/defaults/main.yml:62-67`, Cinder/LVM);
   nova_libvirt, nova_ssh, nova_compute; openvswitch_db, openvswitch_vswitchd; neutron_openvswitch_agent;
@@ -206,18 +199,18 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:164-168`).
     (`roles/neutron/defaults/main.yml:674-686`); none is enabled in the assumed deployment. [NOT AVAILABLE] Whether
     `upgrade head` then applies contract migrations under live old-version servers, and what that does to them.
 - **An OVS image change** recreates `openvswitch_vswitchd` on every OVS host simultaneously (serial 0 unless
-  `ANSIBLE_SERIAL` is set: `site.yml:607-620`). [NOT AVAILABLE] Whether VM networking is interrupted on every compute
+  `deploy -e kolla_serial=N` is used; always 0 for `upgrade` in 2024.2: `site.yml:607-620`). [NOT AVAILABLE] Whether VM networking is interrupted on every compute
   at the same time. Upgrade OVS per batch:
 
   ```bash
-  ANSIBLE_SERIAL=<n> kolla-ansible upgrade -t openvswitch
+  kolla-ansible upgrade -t openvswitch --limit <batch>
   ```
 
-  or use `--limit` batches.
+  repeated per batch (`-e kolla_serial` has no effect on `upgrade` in 2024.2).
 - **Upgrade without a prior pull:** hosts download lazily inside the handler phase (`recreate_or_restart_container`
   pulls *before* stopping: Docker `module_utils/kolla_docker_worker.py:353-359`, Podman
-  `module_utils/kolla_podman_worker.py:614-617`), which lengthens and staggers the restart window. The fluentd and
-  rabbitmq images are pulled earlier, in the config step and in the version check ([§1.1](#11-images)).
+  `module_utils/kolla_podman_worker.py:614-617`), which lengthens and staggers the restart window. The rabbitmq
+  image is pulled earlier, in the version check ([§1.1](#11-images)).
 - **Podman back end:** the code paths above are read in `module_utils/kolla_podman_worker.py`; how they behave on a real
   Podman host is [NOT AVAILABLE] (source only, nothing was run).
 
@@ -238,13 +231,13 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:164-168`).
   [R17](../risk/risk-register.md#r17) (`prune-images`) and [R7](../risk/risk-register.md#r7) (`openvswitch_vswitchd`
   restart or recreate)
 - [Technical findings](../reference/findings.md) — [F4](../reference/findings.md#f4) (same-tag rebuilds are not picked
-  up) and [F16](../reference/findings.md#f16) (the first 2024.1 check of a container whose unit 2023.1 wrote)
+  up) and [F18](../reference/findings.md#f18) (`upgrade` cannot be batched with `kolla_serial`)
 - [Open vSwitch](../components/openvswitch.md) — service card and where to look for the OVS image change of §4
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run, including "Pull
   first"
 - [Write config first, apply in controlled batches
-  §1.2](controlled-batches.md#12-rolling-reconfigure-with-ansible_serial) — which plays `ANSIBLE_SERIAL` runs in
-  batches
+  §1.2](controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure) — which plays `kolla_serial` runs in
+  batches, and why `reconfigure`/`upgrade` ignore it
 - [Stop and destroy](stop-and-destroy.md) — `destroy --include-images`, which removes every Kolla image of the hosts
 - [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) — one-shot
   containers per image: what the environment variables run

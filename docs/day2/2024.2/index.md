@@ -65,7 +65,7 @@ What a cloud deployed by 2023.1 meets on its first 2024.1 run, each with the sec
 - **Restarts without an operator change.** The systemd unit template changed, so the first 2024.1 check reports drift
   for a container whose unit 2023.1 wrote ([F16](reference/findings.md#f16)); RabbitMQ quorum queues are on by default
   and `prechecks` fails while classic queues exist ([F17](reference/findings.md#f17)). How to see both before the run:
-  [Predict and inspect a run §2](operations/predict-a-run.md#2-the-first-20241-run-on-a-cloud-deployed-by-20231).
+  [Predict and inspect a run §2](operations/predict-a-run.md#2-the-first-20242-run-on-a-cloud-deployed-by-20241).
 - **Docker or Podman.** The container module is now `kolla_container`, which drives Docker (the default) or Podman
   ([Repository architecture §6](concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)).
 - **Every play sets `max_fail_percentage`**, default 100, which never stops a play early ([Write config first, apply in

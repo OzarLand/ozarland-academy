@@ -88,7 +88,7 @@ a run and what stays open; the two service cards follow them.
   §2](../operations/controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern)
 - **Command (`nova`):** [Reconfigure Nova
   §1.1](../operations/reconfigure-nova.md#11-reconfigure-nova-control-plane-and-computes), [Write config first, apply in
-  controlled batches §1.2](../operations/controlled-batches.md#12-rolling-reconfigure-with-ansible_serial), [Reconfigure
+  controlled batches §1.2](../operations/controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure), [Reconfigure
   a single service §1.2](../operations/reconfigure-a-service.md#12-avoid-touching-haproxy-during-a-service-run)
 - **Scenario (`nova-api`):** [Reconfigure Nova
   §2](../operations/reconfigure-nova.md#2-execution-sequence-kolla-ansible--t-nova-reconfigure) (plays 1, 3 and 5)

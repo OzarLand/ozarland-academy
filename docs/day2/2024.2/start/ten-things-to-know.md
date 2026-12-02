@@ -84,7 +84,7 @@ the section that gives the evidence; the main citations are repeated here.
    fleet-wide restarts ([Findings F6](../reference/findings.md#f6), [Why a small change creates a large
    workload](../risk/small-change-large-workload.md)). On a cloud deployed by 2023.1, three code changes restart
    containers whose operator config did not change ([Predict and inspect a run
-   §2](../operations/predict-a-run.md#2-the-first-20241-run-on-a-cloud-deployed-by-20231)) [CODE]:
+   §2](../operations/predict-a-run.md#2-the-first-20242-run-on-a-cloud-deployed-by-20241)) [CODE]:
    - **quorum queues on by default** ([F17](../reference/findings.md#f17)): `om_enable_rabbitmq_quorum_queues: true`
      (`group_vars/all.yml:272-274`) writes `rabbit_quorum_queue = true` into 26 templates of 24 roles (e.g.
      `roles/nova-cell/templates/nova.conf.j2:207-216`), and `prechecks` fails while classic queues exist;
@@ -100,7 +100,7 @@ the section that gives the evidence; the main citations are repeated here.
    without
    the role's upgrade tasks. Upgrade first, settle the queue type and list the affected containers ([Pre-execution
    checklist
-   §2](../operations/pre-execution-checklist.md#2-first-20241-run-on-a-cloud-deployed-by-20231)).
+   §2](../operations/pre-execution-checklist.md#2-first-20242-run-on-a-cloud-deployed-by-20241)).
 8. **`deploy` never pulls an image that is already present.** Rebuilt images under the same tag need `pull`
    (`module_utils/kolla_docker_worker.py:365-367`; Podman `module_utils/kolla_podman_worker.py:773-775`). A tag
    change applied with `deploy` recreates the entire fleet at once ([Update container

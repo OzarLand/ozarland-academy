@@ -130,7 +130,7 @@ written. Re-read in kolla `2024.2-eol` [CODE]:
   `docker/base/set_configs.py:551-567`; both files are identical to 2023.1's). Only `swift_rsyncd` fixes `/srv/node`
   ownership at start (kolla `docker/swift/swift-rsyncd/extend_start.sh:3`).
 
-In the same Ussuri pass, sheet E [§11](e-host-bootstrap-ops-playbooks.md#11-toolskolla-ansible-cli) was corrected: like
+In the same Ussuri pass, sheet E [§11](e-host-bootstrap-ops-playbooks.md#11-kolla-ansible-cli) was corrected: like
 `reconfigure`, `upgrade` overrides a user `-e kolla_serial`. This still holds in 2024.2 [CODE]: a user `-e` is added to
 `EXTRA_OPTS` while the options are parsed (`kolla_ansible/ansible.py:53-60,261-263`), and `upgrade` and `reconfigure` then append
 `-e kolla_serial=${ANSIBLE_SERIAL}` after it (`:522`, `:531`; command line at `:604`). Statements that cite a kolla path

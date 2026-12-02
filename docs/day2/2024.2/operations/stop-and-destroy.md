@@ -23,10 +23,10 @@ kolla-ansible stop -i multinode --yes-i-really-really-mean-it -t heat --limit co
 kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on production
 ```
 
-- **Confirmation.** Both refuse to run without `--yes-i-really-really-mean-it` [CODE] (kolla-ansible
-  `tools/kolla-ansible:475-483, :536-544`; the flag is taken only when it appears in the raw arguments, `:342-348`).
+- **Confirmation.** Both refuse to run without `--yes-i-really-really-mean-it`, a required option of each command in
+  the 2024.2 Python CLI [CODE] (`kolla_ansible/cli/commands.py:272-294, :297-338`).
   `stop` runs `site.yml` with `kolla_action=stop`, so `-t` and `--limit` narrow it; `destroy` runs `destroy.yml`
-  (kolla-ansible `tools/kolla-ansible:285, :460, :533-535`).
+  with `kolla_action=destroy` (`kolla_ansible/cli/commands.py:290-294, :328-338`).
 - **What `stop` does.** Each role's `stop.yml` imports `service-stop`, which runs `kolla_container` `stop_container`
   for each enabled container mapped to the host [CODE] (e.g. `roles/heat/tasks/stop.yml:2-6`,
   `roles/service-stop/tasks/main.yml:2-12`; swift lists its containers itself, `roles/swift/tasks/stop.yml:2-11`). The
@@ -60,24 +60,23 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
 - **Since 2024.1: `cleanup-containers` disables the units.** For each Kolla container it disables, stops and, if
   failed, resets `kolla-<name>-container.service`, then removes the containers, their volumes, the `/var/log/kolla`
   link and every `kolla-*-container.service` file (`tools/cleanup-containers:43-67`) [CODE].
-- **Since 2024.1: the inventories passed with `-i` are kept.** `destroy` joins every `-i` value into
-  `-e inventories_comma_separated=…` (`tools/kolla-ansible:462-466, :474`); the role hands it to `cleanup-host` as
-  `kolla_ansible_inventories` (`roles/destroy/tasks/cleanup_host.yml:17`). `cleanup-host` removes every entry of
+- **The inventories of the run are kept (changed in 2024.2).** The role hands the run's inventory sources,
+  `ansible_inventory_sources | join(' ')`, to `cleanup-host` as `kolla_ansible_inventories`
+  (`roles/destroy/tasks/cleanup_host.yml:17`); 2024.1 used a list built by the shell wrapper. `cleanup-host` removes every entry of
   `/etc/kolla` except `passwords.yml`, `globals.yml`, `globals.d`, `kolla-build.conf`, `config`, `certificates` and the
   entries equal to one of those inventory values (`tools/cleanup-host:71, :78-103`) [CODE]. The test is a string
-  comparison with the full path `/etc/kolla/<name>`, so an inventory is kept only when it was passed by that exact path
-  (`-i /etc/kolla/multinode`); a relative `-i multinode` or a path written another way does not match
-  (`tools/cleanup-host:79, :82-87`). The variable has no default in the sources: only the CLI sets it.
+  comparison of each top-level entry `/etc/kolla/<name>` with the inventory paths, which Ansible gives as absolute paths
+  (`tools/cleanup-host:79, :82-87`). An inventory directly under `/etc/kolla` is kept; the CLI default inventory of
+  2024.2, `/etc/kolla/ansible/inventory/all-in-one` (`kolla_ansible/ansible.py:144-152`), does not protect
+  `/etc/kolla/ansible`, which is removed where the deploy host is also a destroyed host [CODE].
 - `destroy` also removes the images with `--include-images` (or `enable_destroy_images: yes`, default `no`) [CODE]
   (kolla-ansible `kolla_ansible/cli/commands.py:332-334`; `roles/destroy/defaults/main.yml:2`, `group_vars/all.yml:986`,
   `roles/destroy/tasks/cleanup_images.yml:3-5`; `tools/cleanup-images --all` removes every image with the
   `kolla_version` label, `tools/cleanup-images:60-63, :94`). With `destroy_include_dev`, it removes the dev-mode
   repositories under `kolla_dev_repos_directory` (`roles/destroy/defaults/main.yml:3`,
   `group_vars/all.yml:54`; kolla-ansible `tools/cleanup-host:105-108`).
-- **`--include-dev`** sets `-e destroy_include_dev=yes` (`kolla_ansible/cli/commands.py:329-331`), but the getopt list declares
-  it as `include-dev:`, with the colon that marks an option taking a value, while its branch reads no value
-  (`tools/kolla-ansible:275, :355-358`). [NOT AVAILABLE] How getopt then parses `--include-dev` on the command line;
-  the same spelling is in 2023.1.
+- **`--include-dev`** sets `-e destroy_include_dev=yes` (`kolla_ansible/cli/commands.py:309-313, :329-331`). It is a
+  plain flag in 2024.2; the 2024.1 getopt declaration that expected a value is gone with the shell wrapper [CODE].
 
 ## Related
 
@@ -88,7 +87,7 @@ kolla-ansible destroy -i multinode --yes-i-really-really-mean-it   # never on pr
 - [Fact sheet E
   §6](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#6-destroy-ansibledestroyyml-role-destroy-toolscleanup-)
   — `destroy` in detail: `destroy.yml`, the `destroy` role and the `tools/cleanup-*` scripts
-- [Fact sheet E §11](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#11-toolskolla-ansible-cli) — the
+- [Fact sheet E §11](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#11-kolla-ansible-cli) — the
   confirmation guard `--yes-i-really-really-mean-it`
 - [Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does) — the row
   `stop` of the action matrix
