@@ -101,7 +101,7 @@ architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteym
 | **Play-level tags** | `common` play: `tags: [common]` (`site.yml:102-103`); `haproxy` play: `tags: [haproxy]` (`site.yml:125-126`). All 10 plays of `nova.yml`, e.g. `tags: [nova, nova-cell, nova-cell-deploy, nova-cell-upgrade]` (`nova.yml:127-131`) | every task of the play, including statically imported roles |
 | **Role-level tags** in `roles:` | `- { role: neutron, tags: neutron, when: … }` (`site.yml:721-724`). memcached has `tags: [memcache, memcached]` (`:435`) | every task of the role (no role has a meta dependency in Wallaby) |
 | **Task-level tags on `include_role`** | haproxy block: `include_role: {name: nova, tasks_from: loadbalancer}` with `tags: [nova, nova-api]` (`site.yml:271-277`) | the include statement only; see [§2.3](#23-include_role--tags-always-inside-the-haproxy-play-code) |
-| **`tags: always`** | gather-facts and group_by plays (`gather-facts.yml:21,50`, `site.yml:85`). `import_role: haproxy-config` in 46 of the 47 `loadbalancer.yml` files. nova-cell's `loadbalancer.yml` reaches it through `import_tasks: proxy_loadbalancer.yml` → looped `include_tasks: cell_proxy_loadbalancer.yml` → `import_role`, with `tags: always` at every level (`roles/nova-cell/tasks/loadbalancer.yml:55,91,127`). | runs regardless of `--tags`, unless the enclosing dynamic include is skipped |
+| **`tags: always`** | gather-facts and group_by plays (`gather-facts.yml:21,50`, `site.yml:85`). `import_role: haproxy-config` in 43 of the 44 `loadbalancer.yml` files. nova-cell's `loadbalancer.yml` reaches it through `import_tasks: proxy_loadbalancer.yml` → looped `include_tasks: cell_proxy_loadbalancer.yml` → `import_role`, with `tags: always` at every level (`roles/nova-cell/tasks/loadbalancer.yml:55,91,127`). | runs regardless of `--tags`, unless the enclosing dynamic include is skipped |
 | **Tags inside roles** | `nova/tasks/stop.yml:7` (`tags: nova`). `service-rabbitmq/tasks/main.yml:43` (`tags: [service-rabbitmq]`) | – |
 | **No longer there** | The Ussuri `tags: common` on the `include_tasks` and `set_fact` of `roles/common/tasks/main.yml`: Wallaby's file is a bare `include_tasks` (`roles/common/tasks/main.yml:1-2`) | – |
 | **Other playbooks** | `kolla-host.yml:10` (`baremetal`), `mariadb_backup.yml:6`, `mariadb_recovery.yml:6` (`mariadb`), `bifrost.yml:6` (`bifrost`) | – |
@@ -158,7 +158,7 @@ The haproxy play's per-service `include_role` statements are dynamic too. Their 
 only select the include statement: the included role's blocks get the `include_role` as parent (ansible-base 2.10.17
 `lib/ansible/playbook/role_include.py:100, :105-107`), which is skipped as in
 [§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code), while `tags: always` matches any `--tags`
-(`lib/ansible/playbook/taggable.py:66-68`). For the work inside to run, 46 of the 47 `loadbalancer.yml` files wrap a
+(`lib/ansible/playbook/taggable.py:66-68`). For the work inside to run, 43 of the 44 `loadbalancer.yml` files wrap a
 single `import_role: haproxy-config` with `tags: always` (e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`). nova-cell's
 file reaches the same role through `import_tasks: proxy_loadbalancer.yml`, a looped `include_tasks:
 cell_proxy_loadbalancer.yml` and then `import_role` (`cell_proxy_loadbalancer.yml:3-12`), with `tags: always` at every

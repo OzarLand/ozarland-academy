@@ -8,7 +8,7 @@ tags: [keystone, reconfigure, serial, one-shot, risk, dependencies, bugs, unknow
 
 This page is the starting point for Keystone, the `keystone` role: the containers `keystone`, `keystone_ssh` and
 `keystone_fernet`, on the control nodes of the example inventory, selected by the tag `keystone`. Keystone is a hard
-deploy-time dependency of the 39 roles that use `service-ks-register`: registration runs `run_once` against the admin
+deploy-time dependency of the 36 roles that use `service-ks-register`: registration runs `run_once` against the admin
 endpoint ([Component dependencies §1](dependencies.md#1-the-shared-substrate-what-every-openstack-service-uses)). The
 lists below say where the study covers how to operate it, its impact, its dependencies and the evidence, what to check
 around a run and what stays open; the service card follows them.

@@ -73,6 +73,10 @@ the service card follows them.
 
 ### Known limits and open points
 
+- New in Wallaby ([fact sheet C §1.7](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#17-dependencies-from-templatesglance-apiconfj2)) [CODE]:
+  `service_type = image`, `heartbeat_in_pthread = false`, `amqp_durable_queues` with
+  `om_enable_rabbitmq_high_availability`, notifications enabled by ceilometer only (Searchlight is gone). Any of these
+  changes `glance-api.conf`, so the first Wallaby run restarts glance-api.
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `glance`: global
   `log_bin_trust_function_creators` toggle on every deploy/reconfigure; file backend = single host; backend switches
   silently when Swift/Ceph is enabled. Status: [CODE].

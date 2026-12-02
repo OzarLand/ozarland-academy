@@ -11,7 +11,10 @@ This page is the starting point for Octavia, the `octavia` role: the containers 
 control nodes of the example inventory, selected by the tag `octavia`. Since Victoria: with `octavia_auto_configure`
 (default `yes`) the role creates the amphora flavor, keypair, security groups and management network itself; the
 amphora image and the certificates stay manual, the latter helped by `kolla-ansible octavia-certificates`
-([F17](../reference/findings.md#f17)). The lists below say where the study
+([F17](../reference/findings.md#f17)). New in Wallaby: `octavia_api` runs under Apache/mod_wsgi with a backend TLS
+option, the four main containers have healthchecks, `octavia_auto_configure` moved to `group_vars/all.yml`, and
+`octavia_network_type: tenant` lets the role create the health-manager interface `o-hm0` on the health-manager hosts
+([fact sheet D §2](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#2-octavia)) [CODE]. The lists below say where the study
 covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open;
 the service card follows them.
 
@@ -42,13 +45,15 @@ study says about running it is in fact sheet D: the plays the tag selects
   `reconfigure` create the amphora flavor, keypair, security groups and lb-mgmt network by their configured names, and
   `octavia.conf` takes their ids from them; the operator's `octavia_amp_*` id variables count only when it is off. The
   amphora image and the certificates are not created. On an upgrade from Ussuri, set `octavia_auto_configure: no`
-  first, as the role's defaults say ([F17](../reference/findings.md#f17)).
+  first, as the comment in `group_vars/all.yml` says ([F17](../reference/findings.md#f17)).
 - [fact sheet D §2.6][sheet-d-26], health-manager network requirements: every octavia host (api, worker and housekeeping
-  too) must have `octavia_network_interface` with an address, or templating fails; Kolla does not create the lb-mgmt
-  interface, bridge or VLAN on the controllers.
+  too) must have `octavia_network_interface` with an address, or templating fails; with the default `provider` network
+  type Kolla does not create the lb-mgmt interface, bridge or VLAN on the controllers; with `tenant` (new in Wallaby) it
+  creates a Neutron port, an OVS internal port `o-hm0` and a host systemd unit on each health-manager host.
 - [fact sheet D §2.3](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#23-task-flow):
   `reconfigure` = `deploy`, so the DB sync, keystone registration and resource creation re-run; `upgrade` does not run
-  `register.yml` and only looks the amphora resources up.
+  `register.yml`; in Wallaby every `config.yml` run (deploy, reconfigure, upgrade, genconfig) looks the amphora resources
+  up when auto-configure is on.
 - [fact sheet C §4.2][sheet-c-42]: enabling or disabling any service that has a horizon plugin (designate, octavia,
   magnum, …) changes the horizon container environment; the horizon container is then recreated on the next
   deploy/reconfigure even if no horizon config changed.

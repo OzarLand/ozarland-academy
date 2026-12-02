@@ -34,7 +34,7 @@ sheets, the Ansible listings, and the method and limits of the study.
 
 | Sheet | Scope |
 |---|---|
-| [Fact sheet A](factsheets/a-infra-lb-ovn.md) | `haproxy` (+ keepalived, the 47 per-service `loadbalancer.yml` includes), `haproxy-config`, `memcached`, `chrony`, `ovn`, `ovs-dpdk`, `service-cert-copy`, `certificates.yml` |
+| [Fact sheet A](factsheets/a-infra-lb-ovn.md) | `haproxy` (+ keepalived, the 44 per-service `loadbalancer.yml` includes), `haproxy-config`, `memcached`, `chrony`, `ovn`, `ovs-dpdk`, `service-cert-copy`, `certificates.yml` |
 | [Fact sheet B](factsheets/b-mariadb-rabbitmq-keystone.md) | Galera bootstrap/recovery/backup and rolling restart; RabbitMQ (incl. outward); Keystone fernet keys and runtime coupling |
 | [Fact sheet C](factsheets/c-glance-placement-cinder-horizon-heat.md) | Glance, Placement, Cinder, Horizon, Heat: per-role flow, bootstrap on reconfigure, dependencies, restart impact |
 | [Fact sheet D](factsheets/d-barbican-octavia-swift-manila-compute-roles.md) | Barbican, Octavia, Swift, Manila: control-plane roles and every role that places containers on compute hosts; templates embedding host lists |

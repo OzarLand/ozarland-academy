@@ -55,6 +55,9 @@ per action
 
 ### Known limits and open points
 
+- New in Wallaby ([fact sheet D §1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#1-barbican)) [CODE]: healthchecks on the three barbican containers
+  (`healthcheck_curl` on the API, `healthcheck_port` on the listener and worker), `service_type = key-manager` in
+  `[keystone_authtoken]`, `heartbeat_in_pthread = false`, and notifications enabled by ceilometer only.
 - [What is not known](../troubleshooting/what-is-not-known.md#storage-and-images): the sources do not establish whether
   a `[barbican]` section rendered before Barbican exists has any effect before encrypted volumes are used.
 - [Execution flow §2.2](../concepts/deployment-execution-flow.md#22-openstack-control-plane-deployment-order): Barbican

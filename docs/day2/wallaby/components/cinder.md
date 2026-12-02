@@ -65,7 +65,7 @@ example is keystone ([Reconfigure a single service
   verification of `-t <svc> reconfigure`: before, `kolla-ansible -t <svc> genconfig`, then `kolla_set_configs --check`
   in each `<svc>` container and a diff of `/etc/kolla/haproxy/services.d/<svc>*.cfg` against the previous version;
   after, `openstack endpoint list --service <name>` is unchanged for each Keystone service the role registers, e.g.
-  `cinderv2` and `cinderv3` for cinder, the API answers through the VIP, the container start times show which hosts
+  `cinderv3` for cinder (in Wallaby the role no longer registers `cinderv2`, and `upgrade` removes it), the API answers through the VIP, the container start times show which hosts
   restarted, and `docker ps --filter name=haproxy` shows whether HAProxy restarted.
 
 ### Known limits and open points
@@ -80,10 +80,16 @@ example is keystone ([Reconfigure a single service
   creation/grants and the DB-sync bootstrap containers of most services [CODE].
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes),
   "Operational notes", nine items: no `host`/`backend_host`/`cluster` set in cinder.conf; cinder-volume restart impact;
-  cinder-backup restart; upgrade restarts every cinder-volume and cinder-backup at once, twice in Wallaby (a second
+  cinder-backup restart; upgrade restarts every cinder-volume and cinder-backup at once, twice since Victoria (a second
   restart lifts the RPC version pin); oddity: backup driver vs. ceph
   files; multipath is never configured; compute-host touchpoints; external Ceph needs cinder-volume and cinder-backup
   hosts in the `storage` group; the sanity check (if enabled) creates a 1 GB volume on every deploy/reconfigure.
+- New in Wallaby ([fact sheet C §3](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#3-cinder)) [CODE]:
+  all four cinder containers get a healthcheck; `cinder_volume` gets an optional tmpfs on `/var/lib/cinder/conversion`
+  (`cinder_enable_conversion_tmpfs`, default `false`); `cinder.conf` sets `service_token_roles_required = true` with
+  `service_token_roles = admin` (the code comment points to OSSA-2023-003) and `service_type = volume`; only `cinderv3`
+  is registered and `upgrade` removes the `cinderv2` service. What cinder then accepts as a service token is [NOT
+  AVAILABLE].
 - [fact sheet C §8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#8-not-available-list),
   "NOT AVAILABLE list", items 5 to 7: NOT AVAILABLE: whether cinder-backup works with default
   `cinder_backup_driver=ceph` and `cinder_backend_ceph=no`; whether the volumes owned by one of several RBD

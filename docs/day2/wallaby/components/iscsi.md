@@ -51,6 +51,8 @@ the study says about running it is in the rows linked under [Impact and risk](#i
 
 ### Known limits and open points
 
+- New in Wallaby ([fact sheet D §5.2](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#52-iscsi-iscsid-tgtd)) [CODE]: the `/sys/fs/cgroup:ro` mount is gone from
+  `iscsid` and `tgtd`; the changed volume list makes the first Wallaby run recreate both containers.
 - [What is not known](../troubleshooting/what-is-not-known.md#storage-and-images), rows `iscsid` and `tgtd`: the sources
   do not establish, for an `iscsid` restart, whether existing sessions are kernel-held and whether attach/detach during
   the window fails; for a `tgtd` restart, whether tgtd loads `targets.conf` itself or keeps targets only in memory, and

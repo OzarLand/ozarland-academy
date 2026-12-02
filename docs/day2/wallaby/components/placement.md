@@ -60,6 +60,9 @@ check around a run and what stays open; the service card follows them.
 
 ### Known limits and open points
 
+- New in Wallaby ([fact sheet C §2.2](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#22-placement_services-ansiblerolesplacementdefaultsmainyml2-26)) [CODE]:
+  `placement-api-wsgi.conf` gains `TimeOut` and `display-name=placement-api`, and `placement.conf` gains
+  `service_type = placement`, so the first Wallaby run restarts placement-api.
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), second row `site.yml`: placement
   haproxy include lacks `when: enable_placement`. Status: [CODE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: Placement's `KOLLA_BOOTSTRAP` runs

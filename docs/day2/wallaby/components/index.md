@@ -41,7 +41,7 @@ service card](#how-to-read-a-service-card)).
 | [MariaDB/Galera](mariadb.md) | role `mariadb`, tag `mariadb` | `mariadb`, `mariadb_clustercheck` | control |
 | [RabbitMQ](rabbitmq.md) | role `rabbitmq`, tag `rabbitmq` | `rabbitmq`, `outward_rabbitmq` | control |
 | [Memcached](memcached.md) | role `memcached`, tags `memcache`, `memcached` | `memcached` | control |
-| [HAProxy + Keepalived](haproxy-keepalived.md) | role `haproxy`, tag `haproxy`; each of the 47 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag | `haproxy`, `keepalived` | network |
+| [HAProxy + Keepalived](haproxy-keepalived.md) | role `haproxy`, tag `haproxy`; each of the 44 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag | `haproxy`, `keepalived` | network |
 | [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`, tag `common` (a play of its own; a service tag no longer runs it) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
 | [Open vSwitch](openvswitch.md) | role `openvswitch`, tag `openvswitch` | `openvswitch_db`, `openvswitch_vswitchd` | compute, network |
 | [OVN](ovn.md) | role `ovn`, tag `ovn` | `ovn_controller`, `ovn_northd`, `ovn_nb_db`, `ovn_sb_db` | compute, control, network |

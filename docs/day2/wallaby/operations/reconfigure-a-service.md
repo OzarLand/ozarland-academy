@@ -116,8 +116,8 @@ never touches OVS (unless `-t openvswitch`). Under `-t haproxy` or a no-tag run,
 are also checked; a service tag touches only its frontend file.
 
 [CODE] `-t haproxy reconfigure` on an unchanged cloud: the haproxy role on the 2 haproxy hosts, without `common` in
-Wallaby (`site.yml:119-129`, `inventory/multinode:102-103`). All 47 frontend `include_role` tasks are evaluated; 12 run
-(placement's, which has no `when`, and the 11 whose `enable_<svc>` is true for this service set) and the other 35 are
+Wallaby (`site.yml:119-129`, `inventory/multinode:102-103`). All 44 frontend `include_role` tasks are evaluated; 12 run
+(placement's, which has no `when`, and the 11 whose `enable_<svc>` is true for this service set) and the other 32 are
 skipped by `when: enable_<svc>` (`site.yml:131-360`). Restarts follow only a task that reports changed ([Tags
 §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); [NOT AVAILABLE] whether
 any task does on an unchanged cloud.
@@ -156,7 +156,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
     glance-api; [Kolla images §3.4](../concepts/kolla-images.md#34-running-it-by-hand-needs-root)) and a diff of
     `/etc/kolla/haproxy/services.d/<svc>*.cfg` against the previous version;
   - after: `openstack endpoint list --service <name>` is unchanged for each Keystone service the role registers (each
-    `name` in `<svc>_ks_services`, e.g. `cinderv2` and `cinderv3` for cinder, `heat` and `heat-cfn` for heat), the API
+    `name` in `<svc>_ks_services`, e.g. `cinderv3` for cinder (only `cinderv3` in Wallaby), `heat` and `heat-cfn` for heat), the API
     answers through the VIP, the container start times show which hosts restarted, and
     `docker ps --filter name=haproxy` shows whether HAProxy restarted.
 

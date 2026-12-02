@@ -61,6 +61,11 @@ include, config, check-containers (no `common` in Wallaby: it is its own play) a
 
 ### Known limits and open points
 
+- New in Wallaby ([fact sheet C §4](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#4-horizon)) [CODE]: the `ENABLE_KARBOR`, `ENABLE_QINLING` and
+  `ENABLE_SEARCHLIGHT` flags are gone from the container environment (so the first Wallaby run recreates horizon);
+  with Keystone federation, `local_settings` enables WebSSO with one choice per identity provider and the Keystone
+  public URL; `horizon_use_keystone_public_url` can point `OPENSTACK_KEYSTONE_URL` at the public endpoint; the Apache
+  `display-name` is now `horizon`.
 - [What is not known](../troubleshooting/what-is-not-known.md#signals-the-container-runtime-and-image-start-behaviour),
   row "Horizon": the sources do not establish how long a start that regenerates the static assets takes.
 - [What is not

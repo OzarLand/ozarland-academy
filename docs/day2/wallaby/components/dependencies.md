@@ -79,10 +79,10 @@ dive](nova-deep-dive.md).
 
 | Shared component | How services reach it | Evidence | Consequence |
 |---|---|---|---|
-| **MariaDB / Galera** | `database_address: "{{ kolla_internal_fqdn }}"`, i.e. through the **internal VIP and HAProxy** | `ansible/group_vars/all.yml:101` | Every DB connection depends on HAProxy and keepalived as well as on Galera. HAProxy sends DB traffic to **one** active backend; the others are `backup` (`roles/mariadb/defaults/main.yml:58`, [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47)) |
+| **MariaDB / Galera** | `database_address: "{{ kolla_internal_fqdn }}"`, i.e. through the **internal VIP and HAProxy** | `ansible/group_vars/all.yml:101` | Every DB connection depends on HAProxy and keepalived as well as on Galera. HAProxy sends DB traffic to **one** active backend; the others are `backup`; in Wallaby the members are the hosts of the default shard, `mariadb_default_database_shard_hosts` (`roles/mariadb/defaults/main.yml:58`, [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47)) |
 | **RabbitMQ** | `rpc_transport_url` / `notify_transport_url` list **every host** of `groups['rabbitmq']` directly. Clients use their own failover, **not** the VIP | `ansible/group_vars/all.yml:214,224` | Adding or removing a RabbitMQ node changes the config of every messaging service, including `nova-compute` and the neutron agents on **every compute** ([Change control-plane membership §2](../operations/change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller)) |
 | **Memcached** | Templates loop `{% for host in groups['memcached'] %}` for `keystone_authtoken` / `[cache]` | e.g. `roles/ceilometer/templates/ceilometer.conf.j2:56`; templates of 37 roles contain this loop, and monasca builds the same list in `roles/monasca/defaults/main.yml:135` | Membership change = config change in about 38 services. [NOT AVAILABLE] Whether a memcached restart empties the token caches and the Horizon sessions kept there ([fact sheet A §3.8](../reference/factsheets/a-infra-lb-ovn.md#38-operationally-notable), [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) item 14) |
-| **Keystone** | `www_authenticate_uri`/`auth_url` → internal/admin VIP endpoints; `service-ks-register` at deploy time | `roles/service-ks-register/tasks/main.yml` (39 roles use it) | Hard deploy-time dependency (registration runs `run_once` against the admin endpoint). Runtime: the services' `[keystone_authtoken]` sections point keystonemiddleware at Keystone, with memcached as token cache (e.g. `roles/nova/templates/nova.conf.j2:111-126`); [NOT AVAILABLE] whether API requests fail while Keystone is down |
+| **Keystone** | `www_authenticate_uri`/`auth_url` → internal/admin VIP endpoints; `service-ks-register` at deploy time | `roles/service-ks-register/tasks/main.yml` (36 roles use it) | Hard deploy-time dependency (registration runs `run_once` against the admin endpoint). Runtime: the services' `[keystone_authtoken]` sections point keystonemiddleware at Keystone, with memcached as token cache (e.g. `roles/nova/templates/nova.conf.j2:111-126`); [NOT AVAILABLE] whether API requests fail while Keystone is down |
 | **HAProxy + keepalived** | Every internal/admin/public endpoint and the DB address resolve to the VIPs | `roles/*/defaults/main.yml` `haproxy:` dicts → `roles/haproxy-config` | A single point of *path* failure for APIs and DB. HAProxy is **restarted, never reloaded**, on all haproxy hosts at once ([fact sheet A §1.8](../reference/factsheets/a-infra-lb-ovn.md#18-operationally-notable-behaviour)) |
 | **fluentd / cron / kolla_toolbox** (`common`) | Deployed on every host (`group: all`) | `roles/common/defaults/main.yml:2-32` | `kolla_toolbox` is a **deploy-time** dependency of every role that touches MySQL, Keystone or RabbitMQ (`kolla_toolbox` module needs it running). fluentd is runtime-optional (logging only) |
 
@@ -110,21 +110,21 @@ flowchart LR
 | Component | Role / play | Hosts (example inventory) | Deploy-time needs | Runtime needs | Who depends on it |
 |---|---|---|---|---|---|
 | **Keepalived** | `haproxy` role, `site.yml:119` | `haproxy` → `network` | `ip_vs` module, sysctl `ip_nonlocal_bind` | VRRP between haproxy hosts (multicast default, router id 51) | Everything addressed by VIP |
-| **HAProxy** | `haproxy` role + 47 `loadbalancer.yml` includes | `haproxy` | facts of **all backend hosts** (backend lists use `hostvars[host].ansible_facts.hostname`) | backends | All APIs, MariaDB (DB address = VIP) |
+| **HAProxy** | `haproxy` role + 44 `loadbalancer.yml` includes | `haproxy` | facts of **all backend hosts** (backend lists use `hostvars[host].ansible_facts.hostname`) | backends | All APIs, MariaDB (DB address = VIP) |
 | **MariaDB/Galera** | `mariadb` role, `site.yml:417` (no `serial`) | `mariadb` → `control` | `kolla_toolbox`; Galera bootstrap logic ([fact sheet B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb)) | HAProxy (clustercheck on port 4569) | Every service with a DB |
 | **RabbitMQ** | `rabbitmq` role, `site.yml:481` (no `serial`) | `rabbitmq` → `control` | erlang cookie, `/etc/hosts` (from `bootstrap-servers`) | – | Every service with RPC/notifications |
 | **Memcached** | `memcached` role, `site.yml:427` (no `common` dependency) | `memcached` → `control` | – | – | Keystone, all keystonemiddleware users, Horizon sessions |
 | **Fluentd** | `common` | all | – | (optional) Elasticsearch/Monasca outputs | Logging only. HAProxy syslogs to fluentd UDP |
 | **Open vSwitch** | `openvswitch` role, `site.yml:669` | `openvswitch` → `network`, `compute`, `manila-share` | kernel module `openvswitch`; `neutron_bridge_name`/`neutron_external_interface` on network nodes (and computes if `computes_need_external_bridge`) | – | neutron-openvswitch-agent, OVN controller, DHCP/L3 agents |
 | **OVN** (if `neutron_plugin_agent: ovn`) | `ovn` role, `site.yml:691` | `ovn-database` → `control`; `ovn-controller` → `compute`, `network` | OVS running (ovn-controller writes OVS external_ids through `docker exec` into the OVS containers) | NB/SB DB cluster (Raft) | neutron-server (ML2/OVN), neutron-ovn-metadata-agent |
-| **Chrony** | `chrony` role, `site.yml:107` (enabled by default) | `chrony-server` → `haproxy`; `chrony` → all physical groups | – | upstream NTP (`pool.ntp.org` by default) | Galera, RabbitMQ, Keystone token expiry, Ceph |
+| **Chrony** | `chrony` role, `site.yml:107` (disabled by default and deprecated in Wallaby, `group_vars/all.yml:611`; host time sync is then checked by the prechecks, [chrony](chrony.md)) | `chrony-server` → `haproxy`; `chrony` → all physical groups | – | upstream NTP (`pool.ntp.org` by default) | Galera, RabbitMQ, Keystone token expiry, Ceph |
 | **iscsid / tgtd** | `iscsi` role, `site.yml:458` | `iscsid` → `compute`, `storage` | only if `enable_iscsid` (cinder LVM/iSCSI or ironic) | – | nova-compute (volume attach), cinder-volume (LVM) |
 
 ### 2.1 Infrastructure dependency graph (runtime)
 
 ```mermaid
 flowchart TB
-  NTP["chrony (all hosts)"] -.time.-> DB & MQ & KS
+  NTP["time sync (host NTP; chrony only if enabled)"] -.time.-> DB & MQ & KS
   KA["keepalived"] -->|VIP| HAP["HAProxy"]
   HAP -->|"tcp 3306 (1 active)"| DB[("MariaDB/Galera")]
   HAP -->|HTTP| KS["Keystone"]

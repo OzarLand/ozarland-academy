@@ -67,6 +67,9 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`.
 
 ### Known limits and open points
 
+- New in Wallaby ([fact sheet C §5.4](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#54-config-files-ansiblerolesheattasksconfigyml)) [CODE]: the heat WSGI
+  files gain `TimeOut` and a fixed `display-name`, and `heat.conf` gains `service_type = orchestration` and
+  `heartbeat_in_pthread` (true for the two APIs), so the first Wallaby run restarts every heat container.
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `heat`: `bootstrap_heat` creates
   `heat_user_domain`/`heat_domain_admin` only when the domain is absent: a changed `heat_domain_admin_password` reaches
   `heat.conf` but never Keystone. Status: [CODE]; impact [NOT AVAILABLE].

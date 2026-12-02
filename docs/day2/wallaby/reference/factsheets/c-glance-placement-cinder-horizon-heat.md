@@ -50,8 +50,8 @@ citation is NOT AVAILABLE.
 
 ### site.yml order (relevant slice)
 
-`common` play (111) → `haproxy` play (136) → … → **glance** (659) → ironic (670) → **cinder** (685) → **placement**
-(699) → `import_playbook: nova.yml` (712) → … → **heat** (782) → **horizon** (795). Placement is therefore (re)deployed before
+`common` play (94) → `haproxy` play (119) → … → **glance** (614) → ironic (625) → **cinder** (640) → **placement**
+(654) → `import_playbook: nova.yml` (667) → … → **heat** (749) → **horizon** (762). Placement is therefore (re)deployed before
 nova, and glance before cinder.
 
 ---
@@ -61,7 +61,7 @@ nova, and glance before cinder.
 ### 1.1 Play
 
 ```yaml
-# ansible/site.yml:659-668
+# ansible/site.yml:614-623
 - name: Apply role glance
   gather_facts: false
   hosts:
@@ -83,7 +83,7 @@ nova, and glance before cinder.
 
 **Critical mapping rule:**
 ```yaml
-# ansible/group_vars/all.yml:896,900-901,905
+# ansible/group_vars/all.yml:908,912-913,917
 glance_backend_file: "{{ not (glance_backend_ceph | bool or glance_backend_swift | bool or glance_backend_vmware | bool) }}"
 glance_backend_swift: "{{ enable_swift | bool }}"
 glance_file_datadir_volume: "glance"
@@ -109,7 +109,7 @@ honour it in `haproxy-config/templates/haproxy_single_service_split.cfg.j2:83-89
 | deploy-containers | `check-containers.yml` only, then handlers (`tasks/deploy-containers.yml:2`) |
 | pull | `service-images-pull`. Only hosts where `host_in_groups` is true pull (`roles/service-images-pull/tasks/main.yml:14`). |
 | stop | `service-stop` with `glance_services` (`tasks/stop.yml:2-6`) |
-| precheck | `service-precheck` (groups exist) plus a free-port check on 9292 when glance_api is not running (`tasks/precheck.yml:1-24`) |
+| precheck | `service-precheck` (groups exist) plus a free-port check on 9292 when glance_api is not running (`tasks/precheck.yml:1-25`) |
 | check | `check.yml`: create/delete a `glance_sanity_check` image, delegated to `groups['glance-api'][0]`, only if `kolla_enable_sanity_glance` (`tasks/check.yml:1-32`). This file **also runs at the end of every deploy/reconfigure** (`deploy.yml:17`). |
 | config | `config.yml` only. Handlers are notified but skipped. |
 
@@ -155,7 +155,7 @@ recursive chown takes at container start with a big NFS-backed `glance_file_data
 | step | where | re-runs on reconfigure? |
 |---|---|---|
 | `mysql_db glance` | `tasks/bootstrap.yml:2-15`, run_once, delegate `groups['glance-api'][0]`, unless `use_preconfigured_databases` | yes (idempotent) |
-| `mysql_user glance` with password and `ALL` on `glance.*` | `bootstrap.yml:17-34` | yes. The task runs `mysql_user` through `kolla_toolbox` (`ansible/library/kolla_toolbox.py:107-109`), whose image installs `ansible==2.9.*` in Wallaby (kolla `docker/kolla-toolbox/Dockerfile.j2:79`). With the default `update_password: always`, each run compares the stored hash with the hash of the given password and resets the password when they differ (ansible-base 2.10.17 `lib/ansible/modules/database/mysql/mysql_user.py:633,698-699,374-403`). |
+| `mysql_user glance` with password and `ALL` on `glance.*` | `bootstrap.yml:17-34` | yes. The task runs `mysql_user` through `kolla_toolbox` (`ansible/library/kolla_toolbox.py:107-109`), whose image installs `ansible==2.10.*` in Wallaby (kolla `docker/kolla-toolbox/Dockerfile.j2:79`). In Ansible 2.10 `mysql_user` is no longer part of ansible-base (it moved to a collection), so whether each run resets the password, and under which comparison, is [NOT AVAILABLE] from the sources read here. |
 | **Set GLOBAL `log_bin_trust_function_creators=1`** | `bootstrap_service.yml:2-16`, uses DB root creds | **yes, on every deploy/reconfigure** |
 | `bootstrap_glance` container, `KOLLA_BOOTSTRAP`: `glance-manage db_sync` then `glance-manage db_load_metadefs` (kolla `docker/glance/glance-api/extend_start.sh:5-9`) | `bootstrap_service.yml:18-36`, delegate `glance_api_hosts[0]` | **yes, so a schema sync runs on every reconfigure** |
 | Set `log_bin_trust_function_creators=0` | `bootstrap_service.yml:38-52` | yes |
@@ -175,23 +175,24 @@ DB/user creation, the dev-mode clone and the sanity check, off by default (`depl
 
 ### 1.7 Dependencies (from `templates/glance-api.conf.j2`)
 
-- **MariaDB** via the VIP (:37-41); **RabbitMQ**: `transport_url = rpc_transport_url` (:30) and notifications (:118-125;
-  topics only if ceilometer or searchlight, `defaults/main.yml:95-97`); since Victoria, `[oslo_messaging_rabbit]` TLS
-  when `om_enable_rabbitmq_tls` (:127-131).
-- **Keystone**: `www_authenticate_uri = keystone_internal_url`, `auth_url = keystone_admin_url` (:43-53). **memcached**:
-  all hosts (:55-57).
+- **MariaDB** via the VIP (:37-41); **RabbitMQ**: `transport_url = rpc_transport_url` (:30) and notifications (:119-126;
+  topics only if ceilometer, `defaults/main.yml:95-97`; Searchlight was removed in Wallaby); since Victoria, `[oslo_messaging_rabbit]` TLS
+  when `om_enable_rabbitmq_tls` (:128-133); new in Wallaby, `heartbeat_in_pthread = false` (:129) and
+  `amqp_durable_queues` with `om_enable_rabbitmq_high_availability` (:134-136).
+- **Keystone**: `www_authenticate_uri = keystone_internal_url`, `auth_url = keystone_admin_url` (:43-54; new in Wallaby,
+  `service_type = image`, :44). **memcached**: all hosts (:56-58).
 - **Cinder**: `cinder_catalog_info = volume:cinder:internalURL` (:28), and `enabled_backends` contains `cinder:cinder`
-  whenever `enable_cinder` (`defaults/main.yml:255-257`; template :17-19). **Oddity:** cinder registers only
-  `cinderv2/volumev2` and `cinderv3/volumev3` (`roles/cinder/defaults/main.yml:274-281`). No `volume/cinder` catalog
+  whenever `enable_cinder` (`defaults/main.yml:255-257`; template :17-19). **Oddity:** in Wallaby cinder registers only
+  `cinderv3/volumev3` (`roles/cinder/defaults/main.yml:274-281`; `cinderv2` is gone). No `volume/cinder` catalog
   entry exists, and the template has no `[cinder]` store section, so the glance cinder store is enabled without a
   matching catalog entry or store section. Whether it works if used is NOT AVAILABLE. Nova, by contrast, uses
   `catalog_info = volumev3:cinderv3:internalURL` (`roles/nova-cell/templates/nova.conf.j2:108`).
-- **Ceph**: `[rbd] rbd_store_user/pool` (:78-83). `show_multiple_locations = True` is set when ceph is the backend
+- **Ceph**: `[rbd] rbd_store_user/pool` (:79-84). `show_multiple_locations = True` is set when ceph is the backend
   (:20-22). It exposes image locations; it is needed for COW clones but it is security-sensitive.
-- **Swift**: `[swift]` section (:85-95) with **`swift_store_auth_insecure = True` hard-coded**. `glance-swift.conf`
+- **Swift**: `[swift]` section (:86-96) with **`swift_store_auth_insecure = True` hard-coded**. `glance-swift.conf`
   authenticates against `openstack_auth.auth_url/v3` (the keystone admin URL) as `service:glance`
   (`templates/glance-swift.conf.j2:1-8`).
-- **Barbican** (:146-151), **osprofiler** (:138-144), **VMware** (:97-104).
+- **Barbican** (:151-156), **osprofiler** (:143-149), **VMware** (:98-105).
 - Cinder iSCSI flag toggles glance-api `privileged`, `/dev` and `iscsi_info` (`defaults/main.yml:10,167-168`). The code
   comment says this is "to support Cinder iSCSI backends" (`defaults/main.yml:166`). How glance uses these mounts is NOT
   AVAILABLE.
@@ -202,8 +203,8 @@ DB/user creation, the dev-mode clone and the sanity check, off by default (`depl
    `glance_backend_file` is the negation of ceph/swift/vmware (`all.yml:908`). Enabling Swift (or `glance_backend_ceph`)
    on a running cloud does three things:
    - removes `file` from `enabled_backends` and drops the `[file]` section (`defaults/main.yml:184-186`; template
-     :17,73-76);
-   - changes `default_backend` (:62-71);
+     :17,74-77);
+   - changes `default_backend` (:63-72);
    - expands `glance_api_hosts` to every `glance-api` host (`all.yml:917`).
 
    NOT AVAILABLE: whether existing images in the file store stay readable after the switch.
@@ -249,7 +250,7 @@ DB/user creation, the dev-mode clone and the sanity check, off by default (`depl
 ### 2.1 Play
 
 ```yaml
-# ansible/site.yml:699-708 (condensed)
+# ansible/site.yml:654-663 (condensed)
 - name: Apply role placement
   hosts: [placement-api, '&enable_placement_True']
   serial: '{{ kolla_serial|default("0") }}'
@@ -268,7 +269,7 @@ DB/user creation, the dev-mode clone and the sanity check, off by default (`depl
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
-| placement-api | `placement_api` | `placement-api` | `True` | Plain Apache/mod_wsgi. No privileged, no host paths beyond config, localtime and logs (:59-63). HAProxy internal and external on 8780, `tls_backend: placement_enable_tls_backend` (:11-25). Since Victoria: healthcheck `healthcheck_curl` on the API port (:10, :45-57), and `KeepAliveTimeout {{ kolla_httpd_keep_alive }}` in `placement-api-wsgi.conf` (`templates/placement-api-wsgi.conf.j2:16`). |
+| placement-api | `placement_api` | `placement-api` | `True` | Plain Apache/mod_wsgi. No privileged, no host paths beyond config, localtime and logs (:59-63). HAProxy internal and external on 8780, `tls_backend: placement_enable_tls_backend` (:11-25). Since Victoria: healthcheck `healthcheck_curl` on the API port (:10, :45-57), and `KeepAliveTimeout {{ kolla_httpd_keep_alive }}` in `placement-api-wsgi.conf` (`templates/placement-api-wsgi.conf.j2:16`). New in Wallaby: `TimeOut {{ kolla_httpd_timeout }}` (:15) and `display-name=placement-api` instead of `%{GROUP}` (:23). |
 
 ### 2.3 Task flow
 
@@ -317,7 +318,8 @@ of placement from nova_api. It spreads a nova secret into the placement containe
 ### 2.7 Dependencies (`templates/placement.conf.j2`)
 
 - MariaDB `[placement_database]` with **`max_overflow = 1000` hard-coded** (:24-29).
-- memcached `[cache]` and `keystone_authtoken` (:31-51); Keystone (:37-47).
+- memcached `[cache]` and `keystone_authtoken` (:31-52); Keystone (:37-48; new in Wallaby, `service_type = placement`,
+  :38).
 - `transport_url = rpc_transport_url` (:13) is configured even though placement does no RPC.
 - Leftovers: `osapi_compute_listen`, `my_ip` (:8-11).
 - **Dead variables:** `placement_notification_topics` / `placement_enabled_notification_topics`
@@ -346,7 +348,7 @@ of placement from nova_api. It spreads a nova secret into the placement containe
 ### 3.1 Play
 
 ```yaml
-# ansible/site.yml:685-697 (condensed)
+# ansible/site.yml:640-652 (condensed)
 - name: Apply role cinder
   hosts: [cinder-api, cinder-backup, cinder-scheduler, cinder-volume, '&enable_cinder_True']
   serial: '{{ kolla_serial|default("0") }}'
@@ -359,14 +361,14 @@ of placement from nova_api. It spreads a nova secret into the placement containe
 - Sample inventory: `cinder-api`/`cinder-scheduler` sit under `[cinder:children] control`.
   **`cinder-volume`/`cinder-backup` sit under `storage`** (`ansible/inventory/multinode:147-148,343-353`).
 
-### 3.2 `cinder_services` (`ansible/roles/cinder/defaults/main.yml:2-52`)
+### 3.2 `cinder_services` (`ansible/roles/cinder/defaults/main.yml:2-53`)
 
 | key | container | group | enabled | flags / host volumes |
 |---|---|---|---|---|
-| cinder-api | `cinder_api` | cinder-api | true | Apache/mod_wsgi on 8776; HAProxy internal and external (:10-24) |
-| cinder-scheduler | `cinder_scheduler` | cinder-scheduler | true | – |
-| cinder-volume | `cinder_volume` | cinder-volume | true | **`privileged: True`, `ipc_mode: host`** (:37-38). Volumes (:107-118): **`/dev/:/dev/`, `/lib/modules:ro`, `/run/:/run/:shared`**, `cinder:/var/lib/cinder`, **`iscsi_info:/etc/iscsi`** (if `enable_iscsid`), **`target_config:/etc/target`** (LVM and `lioadm`). |
-| cinder-backup | `cinder_backup` | cinder-backup | `enable_cinder_backup` | **`privileged: True`** (no ipc host). Volumes (:90-100): `/dev/`, `/lib/modules`, `/run/:shared`, `cinder:/var/lib/cinder`, `iscsi_info`. |
+| cinder-api | `cinder_api` | cinder-api | true | Apache/mod_wsgi on 8776; HAProxy internal and external (:11-25). New in Wallaby: healthcheck `healthcheck_curl` on the API port (:10, :89-100) |
+| cinder-scheduler | `cinder_scheduler` | cinder-scheduler | true | New in Wallaby: healthcheck `healthcheck_port cinder-scheduler <om_rpc_port>` (:33, :102-113) |
+| cinder-volume | `cinder_volume` | cinder-volume | true | **`privileged: True`, `ipc_mode: host`** (:39-40). Volumes (:164-175): **`/dev/:/dev/`, `/lib/modules:ro`, `/run/:/run/:shared`**, `cinder:/var/lib/cinder`, **`iscsi_info:/etc/iscsi`** (if `enable_iscsid`), **`target_config:/etc/target`** (LVM and `lioadm`). New in Wallaby: `tmpfs: cinder_volume_tmpfs`, a tmpfs on `/var/lib/cinder/conversion` only when `cinder_enable_conversion_tmpfs` (default `false`) (:41, :183-187), and a healthcheck `healthcheck_port cinder-volume <om_rpc_port>` (:44, :115-126). |
+| cinder-backup | `cinder_backup` | cinder-backup | `enable_cinder_backup` | **`privileged: True`** (no ipc host). Volumes (:147-157): `/dev/`, `/lib/modules`, `/run/:shared`, `cinder:/var/lib/cinder`, `iscsi_info`. New in Wallaby: healthcheck `healthcheck_port cinder-backup <om_rpc_port>` (:53, :128-139). |
 
 Related: `cinder_target_helper` is `lioadm` on RedHat and `tgtadm` otherwise (`all.yml:952`). With `tgtadm` the targets
 are served by a **separate `tgtd` container** from the `iscsi` role, which also deploys `iscsid` on `compute`,
@@ -377,10 +379,10 @@ are served by a **separate `tgtd` container** from the `iscsi` role, which also 
 | action | flow |
 |---|---|
 | deploy / reconfigure | `register.yml` → `config.yml` → `check-containers.yml` → (clone) → `bootstrap.yml` → flush → `check.yml` (`tasks/deploy.yml:1-16`) |
-| upgrade | `config.yml` **only on `groups['cinder-api'][0]`** (:4-5) → `bootstrap_service.yml` (db sync, new image, old services still running) (:7) → `config.yml` on all (:9) → `check-containers.yml` (:11) → flush, so **every cinder container on every host restarts in this flush (serial 0)**, cinder-volume and cinder-backup included (:13-14); since Victoria, the flush also runs `Wait for cinder services to update service versions`, a 30 s pause, once (`handlers/main.yml:78-88`, `defaults/main.yml:211`) → since Victoria, `reload.yml` restarts **every cinder container a second time** to lift the RPC version pin (:16; `tasks/reload.yml:1-10`) → `KOLLA_OSM` online migrations (:18-36). No `register.yml`. |
+| upgrade | `config.yml` **only on `groups['cinder-api'][0]`** (:4-5) → `bootstrap_service.yml` (db sync, new image, old services still running) (:7) → `config.yml` on all (:9) → `check-containers.yml` (:11) → flush, so **every cinder container on every host restarts in this flush (serial 0)**, cinder-volume and cinder-backup included (:13-14); since Victoria, the flush also runs `Wait for cinder services to update service versions`, a 30 s pause, once (`handlers/main.yml:78-88`, `defaults/main.yml:211`) → since Victoria, `reload.yml` restarts **every cinder container a second time** to lift the RPC version pin (:16; `tasks/reload.yml:1-10`) → `KOLLA_OSM` online migrations (:18-36) → new in Wallaby, `Remove Cinder v2 service`: `os_keystone_service` with `state: absent` for `cinderv2`/`volumev2`, run once through `kolla_toolbox` (:38-52). No `register.yml`. |
 | deploy-containers | check-containers |
 | pull / stop | helpers |
-| precheck | groups; API port free; **at least one backend enabled** unless `skip_cinder_backend_check` (:26-38); **`vgs cinder-volumes`** on cinder-volume hosts if LVM (`tasks/precheck.yml:41-51`) |
+| precheck | groups; API port free; **at least one backend enabled** unless `skip_cinder_backend_check` (:27-39); **`vgs cinder-volumes`** on cinder-volume hosts if LVM (`tasks/precheck.yml:41-51`) |
 | check | create a 1 GB `kolla_test_volume` and delete it, if `kolla_enable_sanity_cinder` (`tasks/check.yml`). This also runs at the end of deploy/reconfigure. |
 | config | `config.yml` |
 
@@ -400,10 +402,11 @@ are served by a **separate `tgtd` container** from the `iscsi` role, which also 
 
 ### 3.5 Handlers (`ansible/roles/cinder/handlers/main.yml`)
 
-Four handlers (api :2-15, scheduler :17-30, volume :32-47, backup :49-63), all recreate_or_restart. The volume handler
-passes `privileged` and `ipc_mode`; the backup handler passes `privileged`. There is no drain logic. Since Victoria, a
+Four handlers (api :2-16, scheduler :18-32, volume :34-51, backup :53-68), all recreate_or_restart, and since Wallaby all
+four pass `healthcheck`. The volume handler passes `privileged`, `ipc_mode` and, new in Wallaby, `tmpfs`; the backup
+handler passes `privileged`. There is no drain logic. Since Victoria, a
 fifth handler listens to the four restarts and, on `upgrade` only, pauses `cinder_rpc_version_startup_delay` (30 s)
-once (`run_once`) (:73-83). Cinder has no container healthcheck in Wallaby.
+once (`run_once`) (:78-88). Cinder containers have a healthcheck since Wallaby (see [§3.2](#32-cinder_services-ansiblerolescinderdefaultsmainyml2-53)).
 
 ### 3.6 Bootstrap
 
@@ -411,29 +414,34 @@ once (`run_once`) (:73-83). Cinder has no container healthcheck in Wallaby.
 - `bootstrap_cinder` (`KOLLA_BOOTSTRAP`: `cinder-manage db sync`, kolla `docker/cinder/cinder-api/extend_start.sh:6-9`),
   run_once on `groups['cinder-api'][0]` (`bootstrap_service.yml:2-20`). **It re-runs on every reconfigure.**
 - Online data migrations (`KOLLA_OSM`) run only in upgrade.
-- Keystone: `cinderv2/volumev2` and `cinderv3/volumev3`, each with 3 `/vN/%(tenant_id)s` endpoints, plus user `cinder`
-  (`defaults/main.yml:274-287`). Registered on deploy/reconfigure, not on upgrade.
+- Keystone: in Wallaby only `cinderv3/volumev3`, with 3 `/v3/%(tenant_id)s` endpoints, plus user `cinder`
+  (`defaults/main.yml:274-287`). Registered on deploy/reconfigure, not on upgrade; the upgrade removes the old
+  `cinderv2` service (`tasks/upgrade.yml:38-52`).
 
 ### 3.7 Dependencies (`templates/cinder.conf.j2`)
 
 - **Glance**: `glance_api_servers` = internal VIP:9292 (:19).
   **`glance_num_retries = {{ groups['glance-api'] | length }}`** (:21) scales with the number of glance hosts. With the
   glance file backend only one glance-api exists, yet retries equal the group size.
-- **Nova**: `[nova]` section authenticates with **`nova_keystone_user`/`nova_keystone_password`** (:89-99), so rotating
+- **Nova**: `[nova]` section authenticates with **`nova_keystone_user`/`nova_keystone_password`** (:93-103), so rotating
   the nova password needs a cinder reconfigure. In the other direction, nova-api and nova-compute use
   **`cinder_keystone_user/password`** (`roles/nova-cell/templates/nova.conf.j2:106-118`,
   `roles/nova/templates/nova.conf.j2:61-73`), so rotating the cinder password needs a reconfigure of all computes.
   Manila also uses the cinder creds (`roles/manila/templates/manila-share.conf.j2:29-30`).
-- MariaDB (:101-105); RabbitMQ RPC and notify (:64-73; topics for ceilometer/vitrage, `defaults/main.yml:179-185`;
-  since Victoria, `[oslo_messaging_rabbit]` TLS, :74-78); Keystone and memcached (:107-121); Barbican (:204-209);
-  osprofiler (:196-202).
-- **Ceph**: `[rbd-1]` with `rbd_secret_uuid = cinder_rbd_secret_uuid` (:137-151). The same UUID is installed into
+- MariaDB (:105-109); RabbitMQ RPC and notify (:64-73; topics for ceilometer/vitrage, `defaults/main.yml:238-244`;
+  since Victoria, `[oslo_messaging_rabbit]` TLS, :77-80; new in Wallaby, `heartbeat_in_pthread` true for cinder-api
+  only, :76, and `amqp_durable_queues` with `om_enable_rabbitmq_high_availability`, :81-83); Keystone and memcached
+  (:111-131); Barbican (:213-218); osprofiler (:205-211).
+- New in Wallaby, `[keystone_authtoken]` sets `service_type = volume`, `service_token_roles_required = true` and
+  `service_token_roles = admin`, with a comment pointing to OSSA-2023-003 (:112-117). What cinder then accepts as a
+  service token is upstream behaviour, [NOT AVAILABLE].
+- **Ceph**: `[rbd-1]` with `rbd_secret_uuid = cinder_rbd_secret_uuid` (:147-160). The same UUID is installed into
   libvirt on computes by `roles/nova-cell/tasks/external_ceph.yml:92,134`, so the two must stay in sync.
 - **Swift** backup: `backup_swift_url` internal (:47-53).
-- **Coordination**: redis or **etcd: only `groups['etcd'][0]`** (:211-220; the comment says multiple endpoints are not
+- **Coordination**: redis or **etcd: only `groups['etcd'][0]`** (:220-229; the comment says multiple endpoints are not
   supported). The etcd lock service is therefore a single point of failure. Default `cinder_coordination_backend` is
   `''` unless redis or etcd is enabled (`all.yml:954`).
-- **LVM/iSCSI**: `target_helper`, `target_protocol = iscsi` (:128-135).
+- **LVM/iSCSI**: `target_helper`, `target_protocol = iscsi` (:138-145).
 
 ### 3.8 Operational notes
 
@@ -449,7 +457,7 @@ once (`run_once`) (:73-83). Cinder has no container healthcheck in Wallaby.
      multi-controller setup (`doc/source/reference/storage/cinder-guide.rst:52-55`).
 2. **cinder-volume restart impact** (upstream cinder and os-brick behaviour, NOT AVAILABLE beyond the code facts):
    - Code facts: with LVM, the LIO config is kept in the `target_config` volume (`defaults/main.yml:173`) or the targets
-     are served by the separate `tgtd` container ([§3.2](#32-cinder_services-ansiblerolescinderdefaultsmainyml2-48));
+     are served by the separate `tgtd` container ([§3.2](#32-cinder_services-ansiblerolescinderdefaultsmainyml2-53));
      with Ceph, the RBD secret is installed into libvirt on computes ([§3.7](#37-dependencies-templatescinderconfj2)).
      NOT AVAILABLE: whether the data path for attached volumes bypasses cinder-volume, and so whether existing
      attachments survive a cinder-volume restart.
@@ -462,8 +470,8 @@ once (`run_once`) (:73-83). Cinder has no container healthcheck in Wallaby.
    the next start. Because of the `cinder_backup_driver` default, see oddity 5.
 4. **Upgrade restarts every cinder-volume and cinder-backup at once, twice** (flush at `upgrade.yml:13-14`, then
    `reload.yml` at `upgrade.yml:16`; serial 0 unless `ANSIBLE_SERIAL` is set). There is no `[upgrade_levels]` pinning in
-   the template. In Ussuri the role restarted the services only in the flush; Wallaby adds the 30 s wait and the second
-   restart "to remove RPC version pin", as the code comment says (`handlers/main.yml:64-83`, `tasks/reload.yml:2`). The
+   the template. In Ussuri the role restarted the services only in the flush; since Victoria it adds the 30 s wait and the second
+   restart "to remove RPC version pin", as the code comment says (`handlers/main.yml:70-88`, `tasks/reload.yml:2`). The
    second restart uses `restart_container`, so it applies to every enabled cinder container of the host whether or not
    it changed (`tasks/reload.yml:6-10`). NOT AVAILABLE: whether 30 s is enough for every service to report its version.
 5. **Oddity: backup driver vs. ceph files.** `cinder_backup_driver: "ceph"` is the default even when
@@ -479,7 +487,7 @@ once (`run_once`) (:73-83). Cinder has no container healthcheck in Wallaby.
    Enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to privileged with `/dev`, so **glance-api is
    recreated** (`roles/glance/defaults/main.yml:10,167-168`).
 8. External Ceph needs cinder-volume and cinder-backup hosts in the `storage` group, otherwise "Cinder and related
-   services relying on this group [will] fail" (`doc/source/reference/storage/external-ceph-guide.rst:73-80`).
+   services relying on this group [will] fail" (`doc/source/reference/storage/external-ceph-guide.rst:72-79`).
 9. The sanity check (if enabled) creates a 1 GB volume on every deploy/reconfigure.
 
 ---
@@ -489,7 +497,7 @@ once (`run_once`) (:73-83). Cinder has no container healthcheck in Wallaby.
 ### 4.1 Play
 
 ```yaml
-# ansible/site.yml:795-804 (condensed)
+# ansible/site.yml:762-771 (condensed)
 - name: Apply role horizon
   hosts: [horizon, '&enable_horizon_True']
   serial: '{{ kolla_serial|default("0") }}'
@@ -498,11 +506,11 @@ once (`run_once`) (:73-83). Cinder has no container healthcheck in Wallaby.
 - LB include: `site.yml:197-201`. `enable_horizon: "{{ enable_openstack_core | bool }}"` (`all.yml:632`).
 - Horizon is the last of these plays.
 
-### 4.2 `horizon_services` (`ansible/roles/horizon/defaults/main.yml:2-74`)
+### 4.2 `horizon_services` (`ansible/roles/horizon/defaults/main.yml:2-73`)
 
 | key | container | group | enabled | flags |
 |---|---|---|---|---|
-| horizon | `horizon` | horizon | true | **`environment`: 25 `ENABLE_<PLUGIN>` flags plus `FORCE_GENERATE`** (:8-34; Victoria dropped `ENABLE_CONGRESS` and `ENABLE_FWAAS`). **Host `/tmp:/tmp` bind** (:119). Settings use `LOCAL_PATH = '/tmp'` (`templates/local_settings.j2:154`). HAProxy uses `balance source` (:47-48, :64-65) and adds http→https redirect frontends when TLS is on (:50-55, :67-72). Since Victoria: both frontends send `/.well-known/acme-challenge/` to an `acme_client` backend built from `acme_client_servers` (:45-46, :62-63, :73-76), the TLS port is `horizon_tls_port` (`group_vars/all.yml:345`), and a healthcheck `healthcheck_curl` on `horizon_listen_port` (:37, :97-109). |
+| horizon | `horizon` | horizon | true | **`environment`: 22 `ENABLE_<PLUGIN>` flags plus `FORCE_GENERATE`** (:8-31; Victoria dropped `ENABLE_CONGRESS` and `ENABLE_FWAAS`, Wallaby `ENABLE_KARBOR`, `ENABLE_QINLING` and `ENABLE_SEARCHLIGHT`). **Host `/tmp:/tmp` bind** (:116). Settings use `LOCAL_PATH = '/tmp'` (`templates/local_settings.j2:154`). HAProxy uses `balance source` (:44-45, :61-62) and adds http→https redirect frontends when TLS is on (:47-52, :64-69). Since Victoria: both frontends send `/.well-known/acme-challenge/` to an `acme_client` backend built from `acme_client_servers` (:42-43, :59-60, :70-73), the TLS port is `horizon_tls_port` (`group_vars/all.yml:345`), and a healthcheck `healthcheck_curl` on `horizon_listen_port` (:34, :95-106). |
 
 Because the plugin flags live in the container environment, and `check-containers` compares `environment`
 (`tasks/check-containers.yml:11`), **enabling or disabling any service that has a horizon plugin** (designate, octavia,
@@ -523,12 +531,12 @@ horizon config changed.
 
 | dest | source | notifies |
 |---|---|---|
-| per-service policy files (`<svc>_policy.json/yaml`) | for each enabled service in the list (:19-50; `congress` is gone since Victoria), `policy_item.yml` looks for `{{node_custom_config}}/horizon/<svc>_<policy file>` (`tasks/policy_item.yml:1-25`) and copies the matches (:120-133) | Restart horizon |
-| `horizon/config.json` | `horizon.json.j2` (:52-64) | Restart horizon |
-| `horizon/horizon.conf` (Apache) | first_found: `horizon/<host>/horizon.conf` → `horizon/horizon.conf` → template (:66-82). This is a **whole-file override**, not a merge. | Restart horizon |
-| `horizon/local_settings` | first_found: `horizon/<host>/local_settings` → `horizon/local_settings` → `local_settings.j2` (:84-100). Whole-file override. | Restart horizon |
-| `horizon/custom_local_settings` | first_found, same pattern; the default template is empty (:102-118). It is imported last by `local_settings` (`local_settings.j2:862-863`). | Restart horizon |
-| certs | service-cert-copy (:135-137) | |
+| per-service policy files (`<svc>_policy.json/yaml`) | for each enabled service in the list (:19-47; `congress` is gone since Victoria, `karbor`, `qinling` and `searchlight` since Wallaby), `policy_item.yml` looks for `{{node_custom_config}}/horizon/<svc>_<policy file>` (`tasks/policy_item.yml:1-25`) and copies the matches (:117-130) | Restart horizon |
+| `horizon/config.json` | `horizon.json.j2` (:49-61) | Restart horizon |
+| `horizon/horizon.conf` (Apache) | first_found: `horizon/<host>/horizon.conf` → `horizon/horizon.conf` → template (:63-79). This is a **whole-file override**, not a merge. | Restart horizon |
+| `horizon/local_settings` | first_found: `horizon/<host>/local_settings` → `horizon/local_settings` → `local_settings.j2` (:81-97). Whole-file override. | Restart horizon |
+| `horizon/custom_local_settings` | first_found, same pattern; the default template is empty (:99-115). It is imported last by `local_settings` (`local_settings.j2:862-863`). | Restart horizon |
+| certs | service-cert-copy (:132-134) | |
 
 ### 4.5 Handlers
 
@@ -545,25 +553,30 @@ Wallaby, `healthcheck`; there is no other logic.
 
 ### 4.7 Dependencies (`templates/local_settings.j2`)
 
-- **Keystone**: `OPENSTACK_KEYSTONE_URL = horizon_keystone_url` = `keystone_internal_url/v3` (`defaults/main.yml:143`;
-  template :209). `OPENSTACK_HOST = kolla_internal_fqdn` (:207). `OPENSTACK_ENDPOINT_TYPE = "internalURL"` (:420), so
+- **Keystone**: `OPENSTACK_KEYSTONE_URL = horizon_keystone_url` = `keystone_internal_url/v3`, or, new in Wallaby,
+  `keystone_public_url/v3` when `horizon_use_keystone_public_url` (default `False`) (`defaults/main.yml:124,150`;
+  template :209). `OPENSTACK_HOST = kolla_internal_fqdn` (:207). `OPENSTACK_ENDPOINT_TYPE = "internalURL"` (:423), so
   Horizon talks to **every** service's internal endpoint from its own container.
 - **memcached**: `SESSION_ENGINE = cache` with all memcached hosts **unless** the DB backend is used (:177-185). With
   the DB backend: `SESSION_ENGINE = db` plus MariaDB (:32-44).
-- **Cinder**: `enable_backup` follows `enable_cinder_backup` (:310). **Murano + Barbican**: `KEY_MANAGER` with murano
-  creds (:845-854).
+- **Cinder**: `enable_backup` follows `enable_cinder_backup` (:313). **Murano + Barbican**: `KEY_MANAGER` with murano
+  creds (:848-857).
+- **Keystone federation (new in Wallaby):** when `enable_keystone_federation` (`all.yml:590`), `WEBSSO_ENABLED = True`,
+  `WEBSSO_KEYSTONE_URL` is the keystone **public** URL, and `WEBSSO_CHOICES` / `WEBSSO_IDP_MAPPING` list one entry per
+  `keystone_identity_providers` item (:212-247).
 - `SECRET_KEY = horizon_secret_key` (:165), which is the same on all nodes.
 - Multi-region `AVAILABLE_REGIONS` (:198-205).
 - TLS: `SECURE_PROXY_SSL_HEADER` and secure cookies when either internal or external TLS is on (:58-62). The Ussuri
   `Header edit Location` rule and its FIXME ("enabling of either tls will break the other if not enabled too") are gone
   from the Wallaby `horizon.conf.j2`, whose VirtualHost now binds to `api_interface_address`
-  (`templates/horizon.conf.j2:16`).
+  (`templates/horizon.conf.j2:16`). New in Wallaby, its `WSGIDaemonProcess` sets `display-name=horizon` instead of
+  `%{GROUP}` (`templates/horizon.conf.j2:23`), so the first Wallaby run changes the file and restarts horizon.
 
 ### 4.8 Operational notes
 
 - Sessions live in memcached unless the DB backend is used (`local_settings.j2:177-185`), HAProxy uses `balance source`
-  ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-77)), and `LOCAL_PATH=/tmp` is the **host's** `/tmp`
-  ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-77)). NOT AVAILABLE: whether a horizon restart or a
+  ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-73)), and `LOCAL_PATH=/tmp` is the **host's** `/tmp`
+  ([§4.2](#42-horizon_services-ansibleroleshorizondefaultsmainyml2-73)). NOT AVAILABLE: whether a horizon restart or a
   **memcached restart** logs users out, what restarting a node does to in-flight requests (including legacy image
   uploads that go through Horizon), and whether those uploads are staged in `LOCAL_PATH`.
 - Image side (kolla `docker/horizon/extend_start.sh`): every start syncs each `ENABLE_<PLUGIN>` dashboard file into
@@ -589,7 +602,7 @@ Wallaby, `healthcheck`; there is no other logic.
 ### 5.1 Play
 
 ```yaml
-# ansible/site.yml:782-794 (condensed)
+# ansible/site.yml:749-760 (condensed)
 - name: Apply role heat
   hosts: [heat-api, heat-api-cfn, heat-engine, '&enable_heat_True']
   serial: '{{ kolla_serial|default("0") }}'
@@ -627,9 +640,12 @@ Wallaby, `healthcheck`; there is no other logic.
 
 **Ussuri oddity, no longer holds since Victoria:** the Ussuri `wsgi-heat-api.conf.j2` set a `python-path` that was not the
 venv path. In Wallaby none of the heat, placement, cinder or keystone WSGI templates sets `python-path` any more
-(`templates/wsgi-heat-api.conf.j2:31`, `roles/placement/templates/placement-api-wsgi.conf.j2:22`), and they all gain
-`KeepAliveTimeout {{ kolla_httpd_keep_alive }}` (`templates/wsgi-heat-api.conf.j2:16`), which changes the file and so
-restarts the API containers on the first Victoria run.
+(`templates/wsgi-heat-api.conf.j2:32`, `roles/placement/templates/placement-api-wsgi.conf.j2:23`), and they all have
+`KeepAliveTimeout {{ kolla_httpd_keep_alive }}` (`templates/wsgi-heat-api.conf.j2:16`). New in Wallaby, the heat and
+placement WSGI files gain `TimeOut {{ kolla_httpd_timeout }}` (`templates/wsgi-heat-api.conf.j2:15`,
+`roles/placement/templates/placement-api-wsgi.conf.j2:15`) and a fixed `display-name` (`heat-api`, `heat-api-cfn`,
+`placement-api`) instead of `%{GROUP}`, which changes the files and so restarts those API containers on the first
+Wallaby run.
 
 ### 5.5 Handlers
 
@@ -667,13 +683,16 @@ Three handlers: heat-api (:2-16), heat-api-cfn (:18-32), heat-engine (:34-48). A
   `defaults/main.yml:158`). `server_keystone_endpoint_type = public` (:23). Instances
   that use wait conditions or software deployments must be able to reach the **external** VIP on 8000 and the public
   keystone endpoint.
-- **All other services:** `[clients] endpoint_type = internalURL` (:99-101). heat-engine calls nova, neutron, cinder,
+- **All other services:** `[clients] endpoint_type = internalURL` (:104-106). heat-engine calls nova, neutron, cinder,
   glance, swift, etc. through their internal catalog endpoints. The real dependency set is whatever the users' templates
   use.
-- Keystone: `keystone_authtoken`, plus `[trustee]` with the heat service user (:68-74), plus `[ec2authtoken]` (:76-77).
+- Keystone: `keystone_authtoken`, plus `[trustee]` with the heat service user (:69-75), plus `[ec2authtoken]` (:77-78). New in Wallaby,
+  `[keystone_authtoken] service_type = orchestration` (:46).
   `stack_domain_admin` = `heat_domain_admin` / `heat_domain_admin_password` (:11-13).
 - MariaDB (:39-43); RabbitMQ RPC (:19) and notifications (ceilometer only, `defaults/main.yml:184-188`); since Victoria,
-  `[oslo_messaging_rabbit]` TLS (:88-92); memcached for authtoken and `[cache]` (:57-65).
+  `[oslo_messaging_rabbit]` TLS (:91-94); new in Wallaby, `heartbeat_in_pthread` true for heat-api and heat-api-cfn
+  (:90) and `amqp_durable_queues` with `om_enable_rabbitmq_high_availability` (:95-97); memcached for authtoken and
+  `[cache]` (:58-66).
 - `num_engine_workers = openstack_service_workers` (≤5) per engine host (:15-17).
 
 ### 5.8 Operational notes

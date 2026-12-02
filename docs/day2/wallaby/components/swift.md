@@ -55,6 +55,8 @@ not `deploy`: `swift` and `bifrost` have their own reconfigure logic ([Repositor
 
 ### Known limits and open points
 
+- New in Wallaby ([fact sheet D §3.4](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#34-task-flow)) [CODE]: `check.yml` is empty, the Victoria sanity check
+  is gone.
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `swift`: no handlers are notified
   (deploy does not apply config/ring changes); `stop.yml` wrong container name; precheck probes rsync port 873 vs 10873.
   Status: [CODE]; runtime effects [NOT AVAILABLE].
