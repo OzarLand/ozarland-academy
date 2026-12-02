@@ -340,3 +340,30 @@ New items found while re-reading the pages. Each one is [CODE] and was written i
 - `check.yml` sanity tasks exist for barbican, keystone, glance and cinder, gated on `kolla_enable_sanity_<service>`
   (`group_vars/all.yml:56-61`, default `no`). Keystone's runs at the end of every deploy (`roles/keystone/tasks/deploy.yml:21`).
   The Zed statements "no sanity check" in the component pages and fact sheets C and D are rewritten. Extends X9.
+
+### X25 — Horizon HAProxy always uses `balance source` (lot 8) [CODE]
+
+- `roles/horizon/defaults/main.yml:45,62` set `balance source` unconditionally; Zed's `roundrobin` variant (with
+  memcached or the DB backend) does not exist. Fact sheet C §4.2 and §4.8 are rewritten.
+
+### X26 — iscsid, tgtd and multipathd still mount the `cinder` volume (lot 8) [CODE]
+
+- `roles/iscsi/defaults/main.yml:40-61` and `roles/multipathd/defaults/main.yml:21-31` mount `cinder:/var/lib/cinder`
+  and `iscsi_info:/etc/iscsi`. The Zed statements "no longer mounts" in fact sheet D §5.2 and §5.3 are reversed.
+
+### X27 — `enable_hacluster` is not derived from Masakari (lot 8) [CODE]
+
+- `group_vars/all.yml:661` sets `enable_hacluster: "no"`, while `enable_masakari_hostmonitor` follows
+  `enable_masakari` (`:704`). Enabling Masakari alone deploys the hostmonitor but no `hacluster_pacemaker_remote` on the
+  computes. Fact sheet D §5.0, §5.6, §5.15 and §7 are rewritten.
+
+### X28 — Skydive is a full role and puts the cloud admin password on every agent (lot 8) [CODE]
+
+- `roles/skydive/templates/skydive-agent.conf.j2:3-5,50-53` writes `openstack_auth` user and password into the agent
+  config on `compute` and `network` hosts when `enable_skydive` is set (default `no`, `group_vars/all.yml:739`). Fact
+  sheet D §5.10 and §6 are rewritten; §5.11 now describes the Monasca agents.
+
+### X29 — The Barbican sanity check passes the admin password on the command line (lot 8) [CODE]
+
+- `roles/barbican/tasks/check.yml:6-10,19-23,33-37` runs `docker exec -t barbican_api openstack --os-password=...`,
+  only under `kolla-ansible check` with `kolla_enable_sanity_barbican`. Extends X24.

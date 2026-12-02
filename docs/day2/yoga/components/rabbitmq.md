@@ -10,7 +10,7 @@ This page is the starting point for RabbitMQ, the `rabbitmq` role: the container
 (the container is named after `project_name`, `roles/rabbitmq/defaults/main.yml:4`; `project_name: outward_rabbitmq`
 for the outward instance, `site.yml:507`), on the control nodes of the example inventory
 (`inventory/multinode:98-102`). Two plays of `site.yml` apply the role, both with the role tag `rabbitmq` and no
-`serial`: one for `rabbitmq` and one for `outward-rabbitmq` (when `enable_outward_rabbitmq`) (`site.yml:480-530`).
+`serial`: one for `rabbitmq` and one for `outward-rabbitmq` (when `enable_outward_rabbitmq`) (`site.yml:480-519`).
 The restarts happen at the role's flush: the handlers restart the first node of the group, then each other node on
 its own (`roles/rabbitmq/handlers/main.yml:6-26`) [CODE]. There is no separate restart or post-configuration play in
 Yoga. The service

@@ -9,7 +9,8 @@ tags: [swift, reconfigure, upgrade, kolla-set-configs, dependencies, bugs, unkno
 This page is the starting point for Swift, the `swift` role: `swift_proxy_server`, `swift_rsyncd` and the account,
 container and object containers (18 in all; the three `*_replication_server` containers start only when
 `swift_replication_interface` differs from `swift_storage_interface`, which it does not by default, so 15 by default:
-`roles/swift/tasks/start.yml:97,176,256`, `roles/swift/defaults/main.yml:66`, `group_vars/all.yml:247-248`), on the
+`roles/swift/tasks/start.yml:97,176,256`, `roles/swift/defaults/main.yml:66`, `group_vars/all.yml:250-252`; in Yoga `swift_storage_interface` defaults to the deprecated
+`storage_interface`), on the
 control and storage nodes of the example inventory, selected by the tag `swift`. The rings are operator-built
 ([Component dependencies §3](dependencies.md#3-control-plane-services)), and `deploy` does not apply swift config or
 ring changes to running containers: no task of the role notifies a handler, and its only handler, `Restart
@@ -63,7 +64,7 @@ not `deploy`: `swift` and `bifrost` have their own reconfigure logic ([Repositor
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `swift`: no handlers are notified
   (deploy does not apply config/ring changes); `stop.yml` wrong container name; precheck probes rsync port 873 vs 10873.
-  Status: [CODE], all three still in Zed (`roles/swift/tasks/stop.yml:23-31`, `roles/swift/tasks/precheck.yml:88`,
+  Status: [CODE], all three still in Yoga (`roles/swift/tasks/stop.yml:23-31`, `roles/swift/tasks/precheck.yml:88`,
   `group_vars/all.yml:543`); runtime effects [NOT AVAILABLE].
 - [What is not
   known](../troubleshooting/what-is-not-known.md#control-plane-haproxy-mariadb-rabbitmq-keystone-memcached-heat): the
@@ -75,7 +76,7 @@ not `deploy`: `swift` and `bifrost` have their own reconfigure logic ([Repositor
 - [fact sheet D §3.8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#38-oddities), "Oddities":
   `enable_swift_recon` is tested without `| bool` (NOT AVAILABLE: whether the template treats that string as true and so
   always enables the recon middleware); the `proxy-logging` and `versioned_writes` filters are defined but not in the
-  proxy pipeline. Both still in Zed: `enable_swift_recon: "no"` (`group_vars/all.yml:744`) is tested as
+  proxy pipeline. Both still in Yoga: `enable_swift_recon: "no"` (`group_vars/all.yml:744`) is tested as
   `{% if enable_swift_recon %}` (`roles/swift/templates/account.conf.j2:15,17`, `container.conf.j2:15,17`,
   `object.conf.j2:19,22`); `roles/swift/templates/proxy-server.conf.j2:13,33,92` [CODE].
 - [fact sheet D

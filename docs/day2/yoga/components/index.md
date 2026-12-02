@@ -1,7 +1,7 @@
 ---
 title: Components
 description: One page per component of the study, with its role, tags, containers and node types, plus the pages on component dependencies and on Nova in depth.
-tags: [keystone, glance, placement, nova, neutron, cinder, horizon, heat, barbican, octavia, swift, manila, mariadb, rabbitmq, memcached, haproxy, keepalived, loadbalancer, proxysql, fluentd, cron, kolla-toolbox, openvswitch, ovn, chrony, iscsi, inventory, tags]
+tags: [keystone, glance, placement, nova, neutron, cinder, horizon, heat, barbican, octavia, swift, manila, mariadb, rabbitmq, memcached, haproxy, keepalived, loadbalancer, fluentd, cron, kolla-toolbox, openvswitch, ovn, chrony, iscsi, inventory, tags]
 ---
 
 # Components
@@ -13,9 +13,9 @@ dependencies](dependencies.md) and [Nova deep dive](nova-deep-dive.md).
 <img src="../assets/images/S3-components.webp" width="1536" height="1024" loading="lazy" alt="LUMO, Ilyan and Noor, in a wheelchair and holding a brass inventory frame, look at two workbenches set with distinct models and brass instruments.">
 
 One row per service card. The columns "Role and tag", "Containers" and "Runs on" restate the card; "Runs on" is the
-card row "Node types running its containers", read with the Zed example `multinode` inventory ([How to read a
-service card](#how-to-read-a-service-card)). MariaDB and RabbitMQ are plain plays of `site.yml` in Zed
-(`site.yml:415-423`, `:443-480`), so their cards carry the play rows like the others [CODE]. Chrony has no card: there is no `chrony` role in Zed.
+card row "Node types running its containers", read with the Yoga example `multinode` inventory ([How to read a
+service card](#how-to-read-a-service-card)). MariaDB and RabbitMQ are plain plays of `site.yml` in Yoga
+(`site.yml:415-423`, `:480-519`), so their cards carry the play rows like the others [CODE]. Chrony has no card: there is no `chrony` role in Yoga.
 
 ## OpenStack services
 
@@ -40,13 +40,13 @@ service card](#how-to-read-a-service-card)). MariaDB and RabbitMQ are plain play
 | Component | Role and tag | Containers | Runs on |
 |---|---|---|---|
 | [MariaDB/Galera](mariadb.md) | role `mariadb`, tag `mariadb` (`site.yml:415-423`) | `mariadb`, `mariadb_clustercheck` | control |
-| [RabbitMQ](rabbitmq.md) | role `rabbitmq`, tag `rabbitmq` (`site.yml:480-530`) | `rabbitmq`, `outward_rabbitmq` | control |
+| [RabbitMQ](rabbitmq.md) | role `rabbitmq`, tag `rabbitmq` (`site.yml:480-519`) | `rabbitmq`, `outward_rabbitmq` | control |
 | [Memcached](memcached.md) | role `memcached`, tags `memcache`, `memcached` | `memcached` | control |
-| [HAProxy + Keepalived](haproxy-keepalived.md) | role `loadbalancer`, tags `haproxy`, `keepalived`, `loadbalancer`; each of the 44 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag | `haproxy`, `proxysql`, `keepalived` | network |
+| [HAProxy + Keepalived](haproxy-keepalived.md) | role `loadbalancer`, tags `haproxy`, `keepalived`, `loadbalancer`; each of the 46 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag | `haproxy`, `keepalived` (no ProxySQL in Yoga) | network |
 | [Common: fluentd, cron, kolla_toolbox](common.md) | role `common`, tag `common` (its own play, `site.yml:92-103`; no other play runs it) | `fluentd`, `kolla_toolbox`, `cron` | compute, control, monitoring, network, storage |
 | [Open vSwitch](openvswitch.md) | role `openvswitch`, tag `openvswitch` | `openvswitch_db`, `openvswitch_vswitchd` | compute, network |
 | [OVN](ovn.md) | roles `ovn-controller` (tags `ovn`, `ovn-controller`) and `ovn-db` (tags `ovn`, `ovn-db`) | `ovn_controller`, `ovn_northd`, `ovn_nb_db`, `ovn_sb_db` | compute, control, network |
-| [Chrony](chrony.md) | none in Zed: no `roles/chrony`, no chrony play in `site.yml` | – | – |
+| [Chrony](chrony.md) | none in Yoga: no `roles/chrony`, no chrony play in `site.yml` | – | – |
 | [iscsid / tgtd](iscsi.md) | role `iscsi`, tag `iscsi` | `iscsid`, `tgtd` | compute, control, storage |
 
 ## Across components
@@ -60,9 +60,10 @@ service card](#how-to-read-a-service-card)). MariaDB and RabbitMQ are plain play
 
 Other roles: the roles that place containers on compute hosts (ceilometer, multipathd, collectd, telegraf, prometheus
 exporters, masakari, zun, kuryr, cyborg, skydive (its `skydive-agent` group holds `compute` and `network`,
-`inventory/multinode:655-657`); nova-hyperv has no role in Zed, and `roles/monasca` only holds `tasks/cleanup.yml`) are in [fact sheet D
+`inventory/multinode:655-657`); nova-hyperv has no role in Yoga; `roles/monasca` is still a full role, off by default, whose `monasca-agent` group
+holds `compute`, `control`, `monitoring`, `network` and `storage`, `inventory/multinode:107-112`) are in [fact sheet D
 §5](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#50-summary-table-compute-side);
-`bootstrap-servers` (in Zed the ansible-collection-kolla roles `baremetal`, `docker`, `packages`, …) and the
+`bootstrap-servers` (in Yoga the ansible-collection-kolla roles `baremetal`, `docker_sdk` and `kolla_user`) and the
 operational playbooks are in [fact sheet
 E](../reference/factsheets/e-host-bootstrap-ops-playbooks.md); every play, container, role and handler is listed in
 [Generated inventory](../reference/generated-inventory.md).
@@ -87,7 +88,7 @@ traced instead.
 ## How to read a service card
 
 For each core service: Kolla role, play in `site.yml`, tags, task flow for `deploy`/`reconfigure`, templates, handlers,
-key variables, and the node types its play touches with the Zed example `multinode` inventory. "Play hosts" = every
+key variables, and the node types its play touches with the Yoga example `multinode` inventory. "Play hosts" = every
 host matched by the play's host patterns (before `enable_*` filtering). "Container hosts" = hosts where at least one
 container of the role is placed (group-based placement; `host_in_groups` expressions are summarised by their groups).
 

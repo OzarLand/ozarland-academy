@@ -725,7 +725,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
   For every other command, `-e kolla_serial=...` works. Plays that **ignore** `kolla_serial` are listed below.
   - `site.yml`: "Group hosts based on configuration", prechecks, and cyborg, whose play reads
     `serial: '{{ serial|default("0") }}'` (`site.yml:964`). The mariadb and rabbitmq plays have no `serial`
-    (`site.yml:415-423,480-530`); their restarts come from the handlers in waves. The two imported gather-facts plays do use `kolla_serial` (`gather-facts.yml:7,31`), as do all `nova.yml`
+    (`site.yml:415-423,480-519`); their restarts come from the handlers in waves. The two imported gather-facts plays do use `kolla_serial` (`gather-facts.yml:7,31`), as do all `nova.yml`
     plays.
   - `destroy.yml`, `mariadb_backup.yml`, `mariadb_recovery.yml`, `post-deploy.yml`, `certificates.yml`, `bifrost.yml`
     (grep `serial:` count 0).

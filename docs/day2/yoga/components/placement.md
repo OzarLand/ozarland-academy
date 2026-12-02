@@ -45,13 +45,13 @@ check around a run and what stays open; the service card follows them.
   service: safe on its own "yes, it is the intended unit; it still runs Keystone registration and DB sync"; batch with
   `ANSIBLE_SERIAL`. Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP.
 - [fact sheet C §2.8][sheet-c-28]: rotating `placement_keystone_password` needs a reconfigure of placement and nova (all
-  computes) and neutron; in Zed cyborg also renders it, when enabled (`enable_cyborg`, default `no`)
+  computes) and neutron; in Yoga cyborg also renders it, when enabled (`enable_cyborg`, default `no`)
   [CODE] (`roles/placement/templates/placement.conf.j2:46`, `roles/nova/templates/nova.conf.j2:180`,
   `roles/nova-cell/templates/nova.conf.j2:217`, `roles/neutron/templates/neutron.conf.j2:190`,
   `roles/cyborg/templates/cyborg.conf.j2:38`; `group_vars/all.yml:652`).
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout, in Zed the 60 s of
+- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout, in Yoga the 60 s of
   `docker_graceful_timeout` passed to every Docker API stop: drain long operations before restarts; raise
   `docker_graceful_timeout` if needed (it applies to the next stop).
 - [Reconfigure a single service

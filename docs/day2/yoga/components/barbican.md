@@ -51,7 +51,7 @@ per action
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
   input entry (`enable_X` for most OpenStack services, e.g. barbican, `roles/common/defaults/main.yml:142-143`): treat
   `enable_*` changes as fleet-wide changes; roll out with `--limit` batches; apply the `common` side deliberately with
-  `-t common`. In Zed `td-agent.conf` and `logrotate.conf` change only when the `common` play runs (an untagged run
+  `-t common`. In Yoga `td-agent.conf` and `logrotate.conf` change only when the `common` play runs (an untagged run
   or `-t common`, `site.yml:92-103`), not under `-t barbican` [CODE].
 - [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code), row
   `enable_barbican: yes` (Barbican not even deployed): `nova.conf` is rewritten everywhere (adds `[barbican]`,
@@ -73,7 +73,7 @@ per action
   containers and no task generates the MKEK or HMAC keys (NOT AVAILABLE: what else an HSM setup needs); running
   `kolla-ansible deploy -t barbican` alone does not run the keystone play, so the `barbican_notifications` topic is not
   enabled in keystone.conf (NOT AVAILABLE: whether barbican-keystone-listener then receives project-deletion events);
-  copying the policy file uses `become: true`. All four still hold in Zed [CODE]: `etc/kolla/passwords.yml:54`;
+  copying the policy file uses `become: true`. All four still hold in Yoga [CODE]: `etc/kolla/passwords.yml:54`;
   `barbican.conf.j2:32-40` sets `library_path`, `mkek_label` and `hmac_label` while no barbican task or volume refers
   to `barbican_library_path` (`group_vars/all.yml:964`); the topic is enabled from the keystone role
   (`roles/keystone/defaults/main.yml:174-175`); `roles/barbican/tasks/config.yml` copies with `become: true`.

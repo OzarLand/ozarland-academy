@@ -53,10 +53,11 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`.
 - [fact sheet C §5.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#58-operational-notes): with
   serial 0, every heat-engine restarts in the same handler flush on any heat.conf change; a memcached or rabbit
   membership change, a password rotation or an `openstack_service_workers` change is enough (`site.yml:780-791`;
-  `roles/heat/templates/heat.conf.j2:12,16,19,46,52`, `roles/heat/defaults/main.yml:184`) [CODE].
+  `roles/heat/templates/heat.conf.j2:12,16,19,60,66`: in Yoga `num_engine_workers` is `openstack_service_workers`
+  itself, there is no `heat_engine_workers`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in Zed: the module stops the
+- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in Yoga: the module stops the
   container through the Docker API with `docker_graceful_timeout`): drain long operations before restarts; raise
   `docker_graceful_timeout` if needed (it applies to the next stop).
 - [Reconfigure a single service
@@ -80,7 +81,7 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": Heat's bootstrap container
   does not re-apply a changed `heat_domain_admin_password` to Keystone [CODE].
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
-  finding that no longer holds as written in Zed. The role handlers pass `docker_common_options`, which carries
+  finding that no longer holds as written in Yoga. The role handlers pass `docker_common_options`, which carries
   `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s) (`group_vars/all.yml:113,148,
   160-161`), and the module stops the container through the Docker API with that timeout
   (`module_utils/kolla_docker_worker.py:803-816,824-836`). On every restart, a service still running 60 s after SIGTERM is killed
@@ -99,9 +100,9 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`.
 - [fact sheet C §5.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#58-operational-notes),
   "Operational notes", four points: heat-engine restarts with stacks in progress (NOT AVAILABLE: upstream heat
   behaviour); with serial 0, every heat-engine restarts in the same handler flush on any heat.conf change; on upgrade
-  the db sync runs while old engines are still active, and all engines restart together after it (Zed:
-  config, check-containers, then `bootstrap_service.yml`, then the flush of handlers, `roles/heat/tasks/upgrade.yml:1-9`
-  [CODE]); Heat does not touch compute hosts.
+  the db sync runs while old engines are still active, and all engines restart together after it (Yoga:
+  config, check-containers, then `bootstrap_service.yml`, the removal of a deprecated heat-engine environment file,
+  then the flush of handlers, `roles/heat/tasks/upgrade.yml:1-16` [CODE]); Heat does not touch compute hosts.
 - [fact sheet C §8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#8-not-available-list), items 8 and
   10: NOT AVAILABLE: heat-engine restart with `CREATE_IN_PROGRESS` stacks: final state and recovery steps; how heat
   behaves after `heat_domain_admin_password` changes, when `heat.conf` gets the new value but Keystone keeps the old

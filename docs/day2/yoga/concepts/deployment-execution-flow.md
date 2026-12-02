@@ -73,7 +73,7 @@ There is **no dependency resolution** in Kolla-Ansible Yoga. Order comes from th
 | Task order inside a role | Fixed sequence: register → config(-host) → check-containers → bootstrap → flush handlers ([§3](#3-inside-a-role-the-standard-deploy-sequence)) | `roles/*/tasks/deploy.yml` |
 | Handler flush points | Restarts happen at `meta: flush_handlers` (end of most `deploy.yml`) or at the end of the play. The loadbalancer role deliberately defers to the end of its play | e.g. `roles/nova/tasks/deploy.yml:8-9`; `roles/loadbalancer/tasks/deploy.yml:8-11` |
 | Restart waves inside the handlers | MariaDB and RabbitMQ handlers `include_tasks: restart_services.yml` in a loop whose `when` keeps one item per host: MariaDB members by their index in the `port_alive` group modulo 4 (up to four waves), RabbitMQ the first host of the group, then each other host on its own. ansible-core 2.12.10 runs each distinct included file to completion before the next | `roles/mariadb/handlers/main.yml:51-78`; `roles/rabbitmq/handlers/main.yml:6-26`; ansible-core `lib/ansible/plugins/strategy/__init__.py:1050-1074` |
-| `serial` / `kolla_serial` | Splits a play into batches; each batch completes the whole play, handlers included, before the next starts | `serial: '{{ kolla_serial\|default("0") }}'` on the gather-facts plays, the common play and every service play, except the mariadb and rabbitmq plays (no `serial`, `site.yml:415-423,480-530`) and cyborg, which reads `serial: '{{ serial\|default("0") }}'` (`site.yml:964`), so `kolla_serial` never batches it. The group_by and prechecks plays have no `serial` key either |
+| `serial` / `kolla_serial` | Splits a play into batches; each batch completes the whole play, handlers included, before the next starts | `serial: '{{ kolla_serial\|default("0") }}'` on the gather-facts plays, the common play and every service play, except the mariadb and rabbitmq plays (no `serial`, `site.yml:415-423,480-519`) and cyborg, which reads `serial: '{{ serial\|default("0") }}'` (`site.yml:964`), so `kolla_serial` never batches it. The group_by and prechecks plays have no `serial` key either |
 
 Conditions only *remove* work, never reorder it:
 
@@ -354,7 +354,7 @@ The bar lengths are illustrative only; no duration is known from the code.
 - **`run_once` tasks run once per batch** ([Tags §2.5](../risk/tags.md#25-run_once-with-serial-code)). Examples: DB
   sync, Keystone registration, compute discovery (`wait_discover_computes.yml` runs for `all_computes_in_batch[0]`).
 - **MariaDB and RabbitMQ are not batched by `kolla_serial`.** Their plays have no `serial` key and run all hosts in
-  one batch (`site.yml:415-423,480-530`). Their handlers restart in waves instead: MariaDB members by index modulo 4,
+  one batch (`site.yml:415-423,480-519`). Their handlers restart in waves instead: MariaDB members by index modulo 4,
   so with three nodes one node per wave (`roles/mariadb/handlers/main.yml:51-78`); RabbitMQ the first node, then the
   others one at a time (`roles/rabbitmq/handlers/main.yml:6-26`). No RabbitMQ node is drained or put into
   maintenance mode before its restart: `restart_services.yml` only recreates or restarts the container and waits

@@ -69,13 +69,13 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   11: both still hold in Yoga. iscsid runs `iscsid -d 8 -f` (`roles/iscsi/templates/iscsid.json.j2:2`); the precheck
   tests that `iscsi_port` (3260, `group_vars/all.yml:377`) is free on the iscsid hosts while no `iscsid` container
   exists yet (`roles/iscsi/tasks/precheck.yml:16-26`) [CODE].
-- New since Ussuri [CODE]: the `iscsid` and `tgtd` containers no longer mount the `cinder` volume or `/sys/fs/cgroup`, and
-  `tgtd` no longer mounts `iscsi_info` (`roles/iscsi/defaults/main.yml:40-59`). The precheck fails on RedHat-family
+- Volumes in Yoga [CODE]: the `iscsid` and `tgtd` containers no longer mount `/sys/fs/cgroup`, but both still mount the
+  `cinder` named volume and `iscsi_info` (`roles/iscsi/defaults/main.yml:40-61`). The precheck fails on RedHat-family
   hosts when `enable_tgtd` is true (`roles/iscsi/tasks/precheck.yml:28-34`); `cinder_target_helper` defaults to
   `lioadm` there (`group_vars/all.yml:986`), so `tgtd` is not enabled by default on those hosts.
 - Ironic without the cinder iSCSI backend [CODE]: the `iscsid` service is enabled for `ironic-conductor` hosts
-  (`roles/iscsi/defaults/main.yml:6, :71-72`), but the play only targets `&enable_iscsid_True` hosts (`site.yml:41,
-  :422`) and `enable_iscsid` no longer includes `enable_ironic` (`group_vars/all.yml:691`), so in that case the play
+  (`roles/iscsi/defaults/main.yml:6, :71-72`), but the play only targets `&enable_iscsid_True` hosts (`site.yml:42,
+  :457-467`) and `enable_iscsid` no longer includes `enable_ironic` (`group_vars/all.yml:691`), so in that case the play
   matches no host and no `iscsid` container is deployed. [NOT AVAILABLE] Whether ironic needs one there.
 - [fact sheet D §8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#8-not-available-list):
   NOT AVAILABLE: what an iscsid, tgtd or multipathd restart does to attached volumes under I/O (session state, path
