@@ -42,14 +42,14 @@ ANSIBLE_SERIAL=20 kolla-ansible -i multinode -t nova upgrade
   `ansible/library/kolla_docker.py:683-717`].
 - `deploy`/`reconfigure` never pull an image that is already present locally, even if the registry has a newer
   build under the same tag: the module looks the `repo:tag` up among the local images and pulls only when it is
-  missing [CODE `module_utils/kolla_docker_worker.py:86-94, :208-223, :664-665, :673-674`].
+  missing [CODE `ansible/library/kolla_docker.py:327-335, :449-464, :905-906, :914-915`].
 - After a `pull` that downloaded something, the next `deploy`, `reconfigure` or `upgrade` **recreates** the affected
   containers. Loop-notify restarts their siblings [CODE `ansible/library/kolla_docker.py:354-381`,
   `ansible/library/kolla_docker.py:449-464, :889-911`; [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)].
-- In Xena `library/kolla_docker.py` only parses the arguments and calls `DockerWorker`
-  (`library/kolla_docker.py:1262-1275`); the logic is in `module_utils/kolla_docker_worker.py`
-  (there is no `kolla_container_worker.py` in Xena). Docker is the only container engine: Xena has no
+- In Xena the whole module is one file: `library/kolla_docker.py` holds the `DockerWorker` class
+  (`library/kolla_docker.py:274`) and `main()`, which calls the requested action on it (`:1262-1275`); there is no
+  `ansible/module_utils/` directory in Xena. Docker is the only container engine: Xena has no
   `kolla_container_engine` variable (grep of `ansible/` is empty).
 
 ## 2. How image pulling and recreation work [CODE]
@@ -97,8 +97,8 @@ Every host that runs at least one container whose image reference changed:
 - **network nodes:** agents, OVS, haproxy, keepalived;
 - **controllers:** everything else.
 
-`pull` itself never restarts anything. It is safe to run in advance; the Xena docs ask for `kolla-ansible pull`
-before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:172-177`).
+`pull` itself never restarts anything. It is safe to run in advance; the Xena docs suggest an optional `kolla-ansible pull`
+before `upgrade`, "safely ahead of time" (kolla-ansible `doc/source/user/operating-kolla.rst:145-155`).
 
 ## 4. Risks
 

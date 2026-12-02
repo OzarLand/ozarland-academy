@@ -155,9 +155,8 @@ For an API service such as keystone, glance, cinder, heat or placement:
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) traces to running VMs
   [CODE]; any other effect on VMs is [NOT AVAILABLE]. In-flight glance or cinder transfers are SIGKILLed after
   `docker_graceful_timeout` (60 s by default; [R24](../risk/risk-register.md#r24)). Of the tags in Tags §3.1, the ones
-  that can restart those containers are `nova`, `nova-cell`, `neutron`, `openvswitch`, `ovn` (the `ovn-controller` and
-  `ovn-db` plays, `site.yml:721-722, :733-734`), `iscsi` and `baremetal` (run by `bootstrap-servers` through
-  `openstack.kolla.baremetal`, `kolla-host.yml:4-10`, not `reconfigure`; Docker restart,
+  that can restart those containers are `nova`, `nova-cell`, `neutron`, `openvswitch`, `ovn` (the single `ovn` play, `site.yml:697-709`), `iscsi` and `baremetal` (run by `bootstrap-servers` through
+  the in-repo `baremetal` role, `kolla-host.yml:4-10`, not `reconfigure`; Docker restart,
   [R14](../risk/risk-register.md#r14)) [CODE]; what those restarts do to running VMs is [NOT AVAILABLE]. Running on
   computes is not the test: `common` runs on every compute (`inventory/multinode:248-258`) but restarts only fluentd,
   kolla_toolbox and cron (`roles/common/defaults/main.yml:4, :13, :25`). The Ussuri example, `chrony`, has no role or
