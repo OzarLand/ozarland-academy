@@ -143,9 +143,10 @@ tag = "2024.1-eom"
 
 [[module.release]]
 id = "2024.2"
-status = "planned"
+status = "available"
 openstack = "2024.2 Dalmatian"
 kolla_ansible = "19.x"
+tag = "2024.2-eol"
 
 [[module.release]]
 id = "2025.1"
