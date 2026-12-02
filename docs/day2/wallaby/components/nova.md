@@ -123,6 +123,14 @@ service cards follow them.
 
 ### Known limits and open points
 
+- New in Wallaby [CODE]: `nova.conf` gains `[service_user] send_service_user_token = true`, `heartbeat_in_pthread`
+  and `[scheduler] max_attempts = 10` (`roles/nova/templates/nova.conf.j2:141,168,207-208`,
+  `roles/nova-cell/templates/nova.conf.j2:188,210,262-263`), and `nova-api-wsgi.conf` gains `TimeOut` and fixed
+  `display-name`s (`roles/nova/templates/nova-api-wsgi.conf.j2:16,36,55`): the first Wallaby run changes these files
+  and restarts the nova containers that use them, `nova_compute` on every compute included. `nova_libvirt` is
+  recreated by its new `cgroupns_mode` and `memlock` ulimit ([F18](../reference/findings.md#f18)), and
+  `nova_spicehtml5proxy` gains a healthcheck.
+
 - [Q1](../troubleshooting/open-questions.md#q1): "Do running VMs survive a `nova_libvirt` restart or recreate?" Status:
   [NOT AVAILABLE].
 - [Nova deep dive §5](nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special), "nova-libvirt: why its restart is

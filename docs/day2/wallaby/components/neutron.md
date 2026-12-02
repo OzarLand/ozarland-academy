@@ -72,6 +72,11 @@ them.
 
 ### Known limits and open points
 
+- New in Wallaby [CODE]: `neutron.conf` gains `service_type = network` in `[keystone_authtoken]` and
+  `heartbeat_in_pthread = false` (`roles/neutron/templates/neutron.conf.j2:111,141`). The file is shared by the server
+  and the agents, so the first Wallaby run changes it on every neutron host, computes included, and restarts the
+  agents there, the OVS agent among them ([Reconfigure Neutron](../operations/reconfigure-neutron.md)).
+
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `neutron`: the Ussuri gap
   (`neutron-dynamic-routing` never migrated by `upgrade`) no longer holds since Victoria, where deploy and upgrade migrate
   the same subprojects; any non-zero rc of `has_offline_migrations` (now checked for the enabled subprojects only)

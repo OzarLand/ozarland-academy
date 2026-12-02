@@ -45,7 +45,7 @@ Details in [§2](#2-add-a-compute-node).
 [CODE] `deploy --limit compute004` (after `bootstrap-servers --limit` and `pull --limit`), read from the plays and
 task files:
 
-- **On compute004:** 11 containers created, one per `compare_container` item of a compute ([Compute scaling
+- **On compute004:** 10 containers created, one per `compare_container` item of a compute ([Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). The number of
   task results is [NOT AVAILABLE].
 - **Elsewhere (via `delegate_to`):**
@@ -74,7 +74,7 @@ task files:
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) — work per
-  compute host, read from the task files: the 11 `compare_container` items of a compute
+  compute host, read from the task files: the 10 `compare_container` items of a compute
 - [Execution flow
   §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences) —
   compute node deployment: what one compute host experiences
