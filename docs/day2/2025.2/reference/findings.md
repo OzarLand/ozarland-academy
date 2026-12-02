@@ -24,10 +24,10 @@ quiz:
     answer: 1
     explain: "F19 <span class=\"ev ev-code\">CODE</span>: <code>Reconfigure</code> and <code>Upgrade</code> set <code>kolla_serial</code> to 0 in their own extra vars, which come after the user's <code>-e</code>, and the later value wins. Use <code>deploy -e kolla_serial=1</code>, which runs the same tasks."
     see: "f19--reconfigure-and-upgrade-cannot-be-batched"
-  - q: "You upgraded a Docker-based cloud on Ubuntu from 2024.1 to 2025.1. A container was left out of the upgrade. What happens at its next 2025.1 <code>deploy</code>, with no other change?"
-    options: ["Nothing: its config and image are unchanged", "Its check reports a change: the unit file lacks <code>PartOf=kolla.target</code>, and its <code>ulimits</code> differ from the new defaults, so it is restarted or recreated"]
+  - q: "You upgraded a Docker-based cloud on Ubuntu from 2025.1 to 2025.2. Every container was recreated by 2025.1 runs before. Does the unit text or the ulimits make a container differ at its first 2025.2 check?"
+    options: ["Yes: the unit file lacks <code>PartOf=kolla.target</code> and the ulimits differ", "No: the unit template and the default dimensions are unchanged since 2025.1; only the image tag and service-specific changes make it differ"]
     answer: 1
-    explain: "F16 <span class=\"ev ev-code\">CODE</span>: <code>compare_container</code> compares the whole unit file text and the container dimensions, ulimits included, and both changed between 2024.1 and 2025.1."
+    explain: "F16 <span class=\"ev ev-code\">CODE</span>: <code>module_utils/kolla_systemd_worker.py</code> and <code>default_container_dimensions</code> are the same in 2025.1 and 2025.2, so a unit or a container that 2025.1 wrote still matches. F16 still bites a unit that 2024.1 wrote and no 2025.1 run replaced."
     see: "f16--the-first-20251-check-restarts-a-container-whose-unit-20241-wrote"
 ---
 
@@ -52,7 +52,7 @@ The study consolidates three things. This page holds the first:
 >   roles), global inputs in per-host files ([F6](#f6)), [F7](#f7) and [F10](#f10) (re-read in ansible-core 2.19.15),
 >   `--limit` not confining actions ([F8](#f8), with more delegated steps), sequential delegated facts ([F9](#f9), now
 >   with a variable to narrow them), [F12](#f12) (only with the agent wrappers turned off, no longer the default), [F15](#f15), the unit-file restart after an upgrade ([F16](#f16),
->   with a new unit text) and quorum queues ([F17](#f17), now the only choice).
+>   only for units that 2024.1 wrote: the unit text is unchanged since 2025.1) and quorum queues ([F17](#f17), now the only choice).
 > - **No longer hold in 2025.2:** loop-notify amplification ([F1](#f1)); the part of [F13](#f13) that put nova-compute
 >   before OVS. **Still no longer hold:** [F3](#f3), [F11](#f11). **Holds again in part:** [F2](#f2) (`-t common` no longer reaches
 >   cron and fluentd). **Narrower:** the
@@ -295,14 +295,15 @@ after it.
 
 ### F16 — The first 2025.1 check restarts a container whose unit 2024.1 wrote
 
-**Holds again in 2025.2** [CODE], with a new unit text, and with Docker outside the Red Hat family also through the
-new default `ulimits`.
+**Still holds in 2025.2, for units that 2024.1 code wrote** [CODE]. 2025.2 brings no new unit text and no new default
+`ulimits`: `module_utils/kolla_systemd_worker.py` and `default_container_dimensions` are unchanged from 2025.1, so a
+unit or a container that a 2025.1 run wrote is not flagged by 2025.2.
 
 | | |
 |---|---|
-| **Finding** | **The systemd unit template changed again, and the unit text is part of the container check.** The 2025.2 template adds `PartOf=kolla.target`. `compare_container` reports a change when `check_unit_change` finds that the unit file on disk differs from the rendered template, whole text compared. So the first 2025.1 check of a container whose unit was written by 2024.1 code reports it as changed, even when nothing else differs, and `service-check-containers` notifies its restart handler, which rewrites the unit, reloads systemd and enables it. **Also new in 2025.1:** the default container dimensions set a `nofile` ulimit on every host with Docker (2024.1 set it only on Red Hat family hosts), and `compare_container` compares ulimits, so with Docker on Debian or Ubuntu such a container differs in its options and is **recreated**. A container that a 2025.2 run creates, recreates or restarts gets the new unit and is not flagged again. One-shot containers have no unit |
+| **Finding** | **The systemd unit template changed again, and the unit text is part of the container check.** The 2025.1 template adds `PartOf=kolla.target`. `compare_container` reports a change when `check_unit_change` finds that the unit file on disk differs from the rendered template, whole text compared. So the first 2025.1 (or later) check of a container whose unit was written by 2024.1 code reports it as changed, even when nothing else differs, and `service-check-containers` notifies its restart handler, which rewrites the unit, reloads systemd and enables it. **Also since 2025.1:** the default container dimensions set a `nofile` ulimit on every host with Docker (2024.1 set it only on Red Hat family hosts), and `compare_container` compares ulimits, so with Docker on Debian or Ubuntu such a container differs in its options and is **recreated**. A container that a 2025.1 or 2025.2 run creates, recreates or restarts gets the new unit and is not flagged again. One-shot containers have no unit |
 | **Evidence** | [CODE] `module_utils/kolla_systemd_worker.py:20-40` (template, `PartOf` at `:27`), `:155-168` (`check_unit_change`: whole text), `:173-186` (`create_unit_file`: write, reload, enable); `module_utils/kolla_container_worker.py:58-65` (`compare_container`), `:274-303, :326-336` (ulimits compared); `module_utils/kolla_podman_worker.py:301-308` (same for Podman), `:219-228, :484-500` (Podman filters the two limits out); `group_vars/all/common.yml:101-124` (default dimensions); `module_utils/kolla_docker_worker.py:352` (`recreate_or_restart_container`), `:450-470` (`restart_container`); ansible-collection-kolla `roles/baremetal/tasks/post-install.yml:44-49` (`kolla.target`, written by `bootstrap-servers` since 2025.2) ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)) |
-| **Why it matters** | After an upgrade from 2024.1, a `deploy`/`reconfigure` that the operator expects to be a no-op restarts every checked container whose unit no 2025.2 run has rewritten yet (for example a role left out of a tagged or `--limit` upgrade), and recreates it with Docker on Debian or Ubuntu. Run that first apply as its own controlled step ([Controlled batches §1.1](../operations/controlled-batches.md#11-compute-changes-in-controlled-batches-recommended-pattern)). Which containers restart on a real platform is left for the community to confirm |
+| **Why it matters** | On a cloud that went from 2024.1 through 2025.1 to 2025.2, only a container that no 2025.1 run touched still has a 2024.1 unit. After an upgrade from 2024.1, a `deploy`/`reconfigure` that the operator expects to be a no-op restarts every checked container whose unit no 2025.1 run has rewritten yet (for example a role left out of a tagged or `--limit` upgrade), and recreates it with Docker on Debian or Ubuntu. Run that first apply as its own controlled step ([Controlled batches §1.1](../operations/controlled-batches.md#11-compute-changes-in-controlled-batches-recommended-pattern)). Which containers restart on a real platform is left for the community to confirm |
 
 <a id="f17"></a>
 

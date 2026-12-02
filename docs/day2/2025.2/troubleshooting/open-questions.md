@@ -19,9 +19,9 @@ Q22 and Q23 are new in 2025.1.
 >   ([Questions](#questions)). [Q1](#q1) asks whether running VMs survive a `nova_libvirt` restart or recreate.
 > - **Since 2025.1:** [Q1](#q1) and [Q3](#q3) gain a part (virtlogd now runs in `nova_libvirt`; `ovs_wrapper` now
 >   runs the Open vSwitch daemons), [Q4](#q4) depends on the new `neutron_agents_wrappers`, [Q16](#q16) narrows
->   because quorum queues are now the only choice, and [Q20](#q20) concerns the step from 2024.1 to 2025.1.
-> - **Since 2025.2:** [Q19](#q19) gains the Redis, Venus, ironic-inspector and clustercheck containers, and
->   [Q21](#q21) now concerns the RabbitMQ step from 4.0 to 4.1.
+>   because quorum queues are now the only choice, and [Q20](#q20) asked about the step from 2024.1 to 2025.1.
+> - **Since 2025.2:** [Q19](#q19) gains the Redis, Venus, ironic-inspector and clustercheck containers,
+>   [Q20](#q20) now concerns the step from 2025.1 to 2025.2, and [Q21](#q21) the RabbitMQ step from 4.0 to 4.1.
 > - **Since 2025.1:** what a `nova_libvirt` restart does to guest console logging now that virtlogd runs in the
 >   container ([Q22](#q22)), and whether the dropped-entry check really restarts a container on every run until it is
 >   recreated ([Q23](#q23)).
@@ -56,7 +56,7 @@ part. Q12 concerned Swift, which 2025.2 no longer deploys. The others are [NOT A
 | [Q17](#q17) | From 2024.1: real order of the staged etcd restarts |
 | [Q18](#q18) | From 2024.1: which step creates the Keystone `service` role |
 | [Q19](#q19) | From 2024.1: containers of removed services left on hosts |
-| [Q20](#q20) | What else drifts on the first 2025.1 run of a 2024.1 cloud |
+| [Q20](#q20) | What else drifts on the first 2025.2 run of a 2025.1 cloud |
 | [Q21](#q21) | RabbitMQ version before the upgrade, and the step to 4.1 |
 | [Q22](#q22) | New in 2025.1: guest console logging across a `nova_libvirt` restart |
 | [Q23](#q23) | New in 2025.1: does a dropped `config.json` entry restart a container on every run? |
@@ -270,15 +270,15 @@ part. Q12 concerned Swift, which 2025.2 no longer deploys. The others are [NOT A
 
 <a id="q20"></a>
 
-### Q20 — What else drifts on the first 2025.1 run of a 2024.1 cloud
+### Q20 — What else drifts on the first 2025.2 run of a 2025.1 cloud
 
-**Re-asked for 2025.2.**
+**Re-asked for 2025.2.** In 2025.1 the question was about the first 2025.1 run of a 2024.1 cloud.
 
 | | |
 |---|---|
-| **Question** | Besides the unit and `ulimits` changes of [F16](../reference/findings.md#f16), what makes containers differ on the first 2025.1 `deploy`, `reconfigure` or `deploy-containers` of a cloud deployed by 2024.1, for a container that the upgrade did not recreate? |
-| **Why it matters** | [F16](../reference/findings.md#f16): the unit text and, with Docker outside the Red Hat family, the default `ulimits` changed, and both are compared [CODE]. Other definitions changed too: the DHCP and L3 agents gain `KOLLA_IMAGE`, `KOLLA_NAME` and `KOLLA_NEUTRON_WRAPPERS` and a `cgroupns_mode` (`roles/neutron/defaults/main.yml:83-116`), and the commands of `nova_libvirt`, the Open vSwitch containers, `mariadb_clustercheck` and `fluentd` changed, which `--check` now reports ([Kolla images §3.1](../concepts/kolla-images.md#31-what-is-compared)) [CODE] |
-| **Status** | [NOT AVAILABLE] Which containers a real upgrade leaves for that first run, and whether the new commands work with an image that the upgrade did not replace (the `nova_libvirt_script_check` one-shot guards only the nova-libvirt case) |
+| **Question** | Besides the image tag, what makes containers differ on the first 2025.2 `deploy`, `reconfigure` or `deploy-containers` of a cloud deployed by 2025.1, for a container that the upgrade did not recreate, and what do those restarts do on a running cloud? |
+| **Why it matters** | The unit text and the default `ulimits` of [F16](../reference/findings.md#f16) are unchanged since 2025.1, so they no longer cause drift [CODE]. Other definitions changed: `keystone`, `neutron_server`, `horizon`, `heat_api`, `heat_api_cfn` and `octavia_api` move to uWSGI (`roles/keystone/defaults/main.yml:302`, `roles/neutron/defaults/main.yml:12`), the DHCP, L3 and OVN metadata agents gain `pid_mode: host`, `cgroupns_mode: host` and `KOLLA_NEUTRON_WRAPPERS` with the new default `neutron_agents_wrappers: "yes"` (`roles/neutron/defaults/main.yml:82-117`, `:154-168`, `:709`), and MariaDB gets a new health check ([Predict and inspect a run §2](../operations/predict-a-run.md#2-the-first-20252-run-on-a-cloud-deployed-by-20251)) [CODE] |
+| **Status** | [NOT AVAILABLE] Which containers a real upgrade leaves for that first run, and what the recreation of the neutron agents with wrappers does to routers, DHCP and metadata; to be confirmed by the community |
 
 <a id="q21"></a>
 

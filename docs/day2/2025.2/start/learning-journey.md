@@ -41,10 +41,10 @@ challenges:
       answer: 0
       explain: "F19 <span class=\"ev ev-code\">CODE</span>: the Python CLI's <code>Reconfigure</code> and <code>Upgrade</code> set <code>kolla_serial</code> to the constant <code>ANSIBLE_SERIAL = 0</code> after the operator's options. <code>deploy -e kolla_serial=4</code> runs the same tasks in batches of four."
       see: "operations/controlled-batches/#12-rolling-runs-with-kolla_serial-not-with-reconfigure"
-    - q: "In 2025.2, what changed in the systemd unit <code>kolla-&lt;name&gt;-container.service</code>, and why does it matter on the first run?"
-      options: ["Nothing changed", "The template adds <code>PartOf=kolla.target</code>; the whole unit text is compared, so a unit written by 2024.1 counts as drift and its container restarts", "The unit now reloads the service instead of restarting it"]
-      answer: 1
-      explain: "F16 <span class=\"ev ev-code\">CODE</span>: <code>compare_container</code> compares the whole unit text, so the first 2025.1 check of a container whose unit 2024.1 wrote reports a change, and the handler restarts it after rewriting the unit."
+    - q: "In 2025.2, what changed in the systemd unit <code>kolla-&lt;name&gt;-container.service</code>, and why does it matter on the first run after 2025.1?"
+      options: ["Nothing: the template is the same as in 2025.1, so a unit that 2025.1 wrote is not drift", "The template adds <code>PartOf=kolla.target</code>, so every unit counts as drift", "The unit now reloads the service instead of restarting it"]
+      answer: 0
+      explain: "F16 <span class=\"ev ev-code\">CODE</span>: <code>module_utils/kolla_systemd_worker.py</code> is unchanged from 2025.1. <code>compare_container</code> compares the whole unit text, so only a unit that 2024.1 wrote and no 2025.1 run replaced still counts as drift. What changed in 2025.2 is who writes <code>kolla.target</code>: <code>bootstrap-servers</code>, no longer the <code>common</code> role."
       see: "concepts/repository-architecture/#6-custom-modules--container-lifecycle-via-kolla_container"
     - q: "You change only the <code>command</code> in a service's <code>config.json</code> and run <code>genconfig</code>, then <code>deploy-containers</code>. Is the new command applied?"
       options: ["No: the check never compares the command", "Yes: in 2025.2 <code>kolla_set_configs --check</code> reports a command that differs from <code>/run_command</code>, so the container restarts", "Only after a host reboot"]
@@ -62,10 +62,10 @@ challenges:
       answer: 1
       explain: "F18 <span class=\"ev ev-code\">CODE</span>: the HAProxy restart comes only from the loadbalancer play's final check, which runs with <code>-t haproxy</code>, <code>-t loadbalancer</code>, <code>-t keepalived</code> or no tag. Until then the change stays pending, and any such run applies it."
       see: "operations/reconfigure-a-service/#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure"
-    - q: "Before the first 2025.1 run, how can you list on a host the containers that will restart because of the changed systemd unit text (F16)?"
-      options: ["<code>kolla_set_configs --check</code> in each container: exit 1 marks them", "<code>grep -L PartOf=kolla.target /etc/systemd/system/kolla-*-container.service</code>: each unit without that line differs from the 2025.2 template", "<code>kolla-ansible genconfig</code>, then a diff of <code>/etc/kolla/</code>"]
-      answer: 1
-      explain: "The 2025.2 template adds <code>PartOf=kolla.target</code> and the whole unit file is compared, so each unit without that line is drift <span class=\"ev ev-code\">CODE</span>. <code>kolla_set_configs --check</code> does not show it, and the unit is not under <code>/etc/kolla/</code>."
+    - q: "Before the first 2025.2 run, how can you see on a controller which API containers will restart because they move to uWSGI?"
+      options: ["<code>kolla-ansible genconfig</code>, then <code>kolla_set_configs --check</code> as root in each container: exit 1 marks them", "<code>grep -L PartOf=kolla.target /etc/systemd/system/kolla-*-container.service</code>", "<code>docker ps</code>: the uWSGI containers show a new name"]
+      answer: 0
+      explain: "The uWSGI move changes the <code>command</code> of <code>config.json</code>, and since 2025.1 the check compares it with <code>/run_command</code> <span class=\"ev ev-code\">CODE</span>. The unit text is unchanged from 2025.1, so the <code>grep</code> lists only units that 2024.1 wrote."
       see: "operations/predict-a-run/#2-the-first-20252-run-on-a-cloud-deployed-by-20251"
     - q: "You run <code>kolla-ansible deploy -i multinode -t nova -e kolla_serial=1</code> with the three <code>multinode</code> controllers. How many times does the <code>run_once</code> API DB sync run?"
       options: ["Once: it is <code>run_once</code>", "Three times: a <code>run_once</code> task runs once per batch of its play, and each batch is one controller", "Never: DB sync runs only on <code>upgrade</code>"]

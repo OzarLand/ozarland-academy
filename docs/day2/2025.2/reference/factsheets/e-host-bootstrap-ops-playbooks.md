@@ -886,22 +886,24 @@ for this sheet [CODE]:
     other plays have no `serial`. The two imported gather-facts plays do use `kolla_serial` (`gather-facts.yml:11,40`),
     as do all `nova.yml` plays and `nova-libvirt-cleanup.yml:8`.
   - `destroy.yml`, `mariadb_backup.yml`, `mariadb_recovery.yml`, `post-deploy.yml`, `certificates.yml`,
-    `octavia-certificates.yml`, `bifrost.yml`, `rabbitmq-reset-state.yml`, `rabbitmq-upgrade.yml` and the new
-    `migrate-container-engine.yml` and `migrate-valkey.yml` (grep `serial:` count 0).
+    `octavia-certificates.yml`, `bifrost.yml`, `rabbitmq-reset-state.yml`, `rabbitmq-upgrade.yml` and
+    `migrate-container-engine.yml` (grep `serial:` count 0; **changed in 2025.2**, the 2025.1 `migrate-valkey.yml` is
+    gone).
 - **The three 2024.1 CLI bugs are gone with the Bash wrapper** [CODE]: `--ask-vault-pass` no longer overwrites the
   verbosity (the vault options are `--vault-id`, `--vault-password-file` and `-J`/`--ask-vault-password`,
   `kolla_ansible/ansible.py:102-124`); `--include-dev` is a plain flag (`kolla_ansible/cli/commands.py:331-335`); and the
   command is run as an argument list, not as an unquoted string (`kolla_ansible/utils.py:174-191`).
 - **Environment check.** The CLI no longer checks the Ansible version itself; the supported range is the
-  `ansible-core>=2.18,!=2.19.0,<2.20` requirement (`requirements.txt:13`) and the prechecks' 2.18–2.19 test
+  `ansible-core>=2.18,!=2.19.0,<2.20` requirement (`requirements.txt:14`) and the prechecks' 2.18–2.19 test
   (`roles/prechecks/vars/main.yml:4-5`).
 - **Confirmation guard.** `stop`, `destroy` and `prune-images` require `--yes-i-really-really-mean-it`
   (`kolla_ansible/cli/commands.py:292, :325, :369`). `bootstrap-servers` (which can restart Docker everywhere),
   `nova-libvirt-cleanup` and the new `migrate-container-engine` (which stops every container,
   [§6.1](#61-migrate-container-engine-new-in-20251)) have **no** confirmation.
 - **Commands, 2025.2 versus 2024.1:** `mariadb_backup` and `mariadb_recovery` are renamed `mariadb-backup` and
-  `mariadb-recovery`; `check`, `migrate-container-engine` and `migrate-valkey` are new; `rabbitmq-upgrade` and
-  `bash-completion` are no longer commands (`setup.cfg:49-76`). `octavia-certificates --check-expiry <days>` passes
+  `mariadb-recovery`; `check` and `migrate-container-engine` are new; `rabbitmq-upgrade` and `bash-completion` are no
+  longer commands (`setup.cfg:49-75`). **Changed in 2025.2:** `migrate-valkey`, new in 2025.1, is gone again (no
+  `MigrateValkey` class in `kolla_ansible/cli/commands.py`). `octavia-certificates --check-expiry <days>` passes
   `-e octavia_certs_check_expiry=yes -e octavia_certs_expiry_limit=<days>` (`kolla_ansible/cli/commands.py:198-228`);
   the role then only reads the three certificates under `{{ node_custom_config }}/octavia/` on the deploy host and
   fails if one expires within that many days (`roles/octavia-certificates/tasks/check_expiry.yml:1-24`).

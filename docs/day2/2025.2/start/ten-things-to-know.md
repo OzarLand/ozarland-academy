@@ -84,20 +84,21 @@ for the community to confirm.
 7. **Global settings land in per-host files, and the first 2025.1 run changes some of them everywhere.** `enable_*`,
    RabbitMQ/memcached membership and passwords end up in compute-side configs, so small central changes cause
    fleet-wide restarts ([F6](../reference/findings.md#f6), [Why a small change creates a large
-   workload](../risk/small-change-large-workload.md)). On a cloud deployed by 2024.1, code changes restart containers
+   workload](../risk/small-change-large-workload.md)). On a cloud deployed by 2025.1, code changes restart containers
    whose operator config did not change ([Predict and inspect a run
    §2](../operations/predict-a-run.md#2-the-first-20252-run-on-a-cloud-deployed-by-20251)) [CODE]:
-   - **the systemd unit text** ([F16](../reference/findings.md#f16)): the 2025.2 template adds `PartOf=kolla.target`
-     (`module_utils/kolla_systemd_worker.py:27`) and the whole unit file is compared (`:155-168`), so the first 2025.1
-     check of a container whose unit 2024.1 wrote reports drift;
-   - **the default ulimits**, with Docker outside the Red Hat family (`group_vars/all/common.yml:101-124`);
-   - **quorum queues only** ([F17](../reference/findings.md#f17)): classic queues must be migrated before the run
-     ([R27](../risk/risk-register.md#r27));
-   - **with OVN, the Southbound relays**, on by default, which move the chassis ([R33](../risk/risk-register.md#r33)).
+   - **uWSGI:** keystone, `neutron-server`, Horizon, Heat and Octavia move to uWSGI by default
+     (`roles/keystone/defaults/main.yml:302`, `roles/neutron/defaults/main.yml:12`), so their command changes;
+   - **the neutron agent wrappers**, now on by default (`roles/neutron/defaults/main.yml:709`), which recreate the
+     DHCP, L3 and OVN metadata agents ([R26](../risk/risk-register.md#r26));
+   - **MariaDB 11.4 and RabbitMQ 4.1**, through their new images ([R9](../risk/risk-register.md#r9),
+     [R28](../risk/risk-register.md#r28)).
 
-   In addition, every service that `kolla-ansible upgrade` has not reached still runs a 2024.1 image:
+   The unit text and the default ulimits of the first 2025.1 run ([F16](../reference/findings.md#f16)) are unchanged
+   since 2025.1 and no longer cause drift. In addition, every service that `kolla-ansible upgrade` has not reached
+   still runs a 2025.1 image:
    `openstack_release` defaults to `2025.2` (`group_vars/all/common.yml:308`), so a `deploy` or `reconfigure` recreates it on
-   the 2025.2 image without the role's upgrade tasks. Upgrade first, migrate the queues and list the affected
+   the 2025.2 image without the role's upgrade tasks. Upgrade first and list the affected
    containers ([Pre-execution checklist
    §2](../operations/pre-execution-checklist.md#2-first-20252-run-on-a-cloud-deployed-by-20251)).
 8. **`deploy` never pulls an image that is already present.** Rebuilt images under the same tag need `pull`

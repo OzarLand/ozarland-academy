@@ -131,9 +131,9 @@ from `docker_graceful_timeout: 60` (`group_vars/all/common.yml:55, :67`).
 **Since 2025.1:** the unit template adds `PartOf=kolla.target`, and `compare_container` compares the whole unit
 file (`module_utils/kolla_systemd_worker.py:20-40, :155-168`). A container recreated from a new image gets the new
 unit when it is created (`module_utils/kolla_docker_worker.py:342-350`), and a restart rewrites it (`:450-470`); a
-container that no 2025.2 run has created, recreated or restarted yet is reported as changed at its first 2025.1 check
-if its unit was written by 2024.1 code ([F16](../reference/findings.md#f16)). With Docker on hosts outside the Red Hat
-family, the new default `nofile` ulimit has the same effect on most containers created by 2024.1
+container whose unit 2024.1 code wrote and that no later run has created, recreated or restarted is reported as
+changed at its next check ([F16](../reference/findings.md#f16)). The unit template and the default ulimits are
+unchanged from 2025.1, so a container that a 2025.1 run wrote is not flagged for them
 ([Predict and inspect a run §2](predict-a-run.md#2-the-first-20252-run-on-a-cloud-deployed-by-20251)).
 
 | Case | Who downloads | What restarts | Source |

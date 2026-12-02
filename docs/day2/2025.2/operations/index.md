@@ -151,9 +151,10 @@ that establishes it. The 2024.1 list had loop-notify as its second item; it is g
 
 - [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) (what each tag executes)
 - [Risk register](../risk/risk-register.md) (risks [R1–R33](../risk/risk-register.md#r1))
-- [Technical findings](../reference/findings.md) (the 2025.2 findings [F18](../reference/findings.md#f18) to
-  [F22](../reference/findings.md#f22), and [F16](../reference/findings.md#f16) and [F17](../reference/findings.md#f17)
-  behind the first 2025.2 run)
+- [Technical findings](../reference/findings.md) (the 2025.1 findings [F18](../reference/findings.md#f18) to
+  [F22](../reference/findings.md#f22), the 2025.2 findings [F23](../reference/findings.md#f23) and
+  [F24](../reference/findings.md#f24), and [F16](../reference/findings.md#f16) and [F17](../reference/findings.md#f17)
+  behind the first 2025.1 run)
 - [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) (nova-libvirt restarts)
 - [Tag index](../risk/tag-index.md) and [What is not known](../troubleshooting/what-is-not-known.md) (tag index,
   everything marked [NOT AVAILABLE])

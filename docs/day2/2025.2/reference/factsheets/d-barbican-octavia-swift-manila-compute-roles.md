@@ -51,8 +51,8 @@ Common facts used throughout:
   octavia, manila, ceilometer, zun, cyborg and masakari templates (for example
   `ansible/roles/barbican/templates/barbican.conf.j2:86-98`), and the `/dev/shm` volume is no longer conditional: the
   first 2025.1 run changes these configs and recreates the containers ([F17](../findings.md#f17)). The systemd unit
-  template changed again (`PartOf=kolla.target`), so the first 2025.1 check of a container whose unit 2024.1 wrote
-  reports a difference ([F16](../findings.md#f16)).
+  template changed in 2025.1 (`PartOf=kolla.target`), so the first 2025.1 check of a container whose unit 2024.1 wrote
+  reported a difference; the template is unchanged in 2025.2 ([F16](../findings.md#f16)).
 
 ---
 

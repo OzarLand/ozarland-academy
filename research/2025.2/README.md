@@ -1,7 +1,8 @@
-# 2025.2 study: in progress
+# 2025.2 study: written (lots 1 to 10)
 
 The 2025.2 (Flamingo, Kolla-Ansible 21.x, tag `21.3.0`) study, re-studied from the 2025.1 study, forward by one
-release.
+release, is written. Lot 10 marks the release "available" in `academy.toml`, with `docs/day2/2025.2.toml` and the
+README table; the default release of the module is unchanged.
 
 ## Method
 
@@ -24,9 +25,8 @@ release.
 
 - Change map written: X1 to X19, impact table of the 69 pages, ten lots, 11 points for the community.
 - Pages carried over (citations of unchanged lines re-pointed mechanically); release identity set.
-- Lot 1 (method, conventions, repository architecture, glossary), lot 2 (listings, generated inventory, service
-  cards, tag index), lot 3 (execution flow, tags, controlled batches, compute scaling, findings): done. New: F23, F24,
-  R34; R25 applies again.
+- Lots 1 to 10 written and committed one by one. The lots added X20 to X22, findings F23 and F24 and risk R34, and
+  corrected the inherited F16 and R26 for the step from 2025.1 ([change-map.md](change-map.md), section 5).
 
 ## Release steps
 

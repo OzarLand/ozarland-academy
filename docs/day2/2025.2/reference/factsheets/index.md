@@ -37,8 +37,8 @@ To go from a service or a tag to the right sheet section, use the [service index
 > - **Eleven corrections to the Ussuri fact sheets**, each restated for 2025.2 below ([Corrections](#corrections)).
 > - **The stop timeout is 60 s in 2025.2 too:** a stop uses `docker_graceful_timeout` (60 s), through each container's
 >   systemd unit written by the `kolla_container` module; the Ussuri effective timeout of 10 s does not apply
->   ([F3](../findings.md#f3)). The unit text changed again in 2025.2 (it gains `PartOf=kolla.target`), which makes the
->   first 2025.1 check restart a container whose unit 2024.1 wrote ([F16](../findings.md#f16)).
+>   ([F3](../findings.md#f3)). The unit text changed in 2025.1 (it gains `PartOf=kolla.target`) and is unchanged in 2025.2,
+>   so only a unit that 2024.1 wrote still makes a check restart its container ([F16](../findings.md#f16)).
 > - **Since 2025.1:** the loop-notify context the sheets did not repeat no longer applies to Kolla's own
 >   restarts ([Tags §2.4][docs-03-loop-notify]), and `upgrade` and `reconfigure` can no longer be batched at all
 >   ([F19](../findings.md#f19)).

@@ -261,8 +261,8 @@ For an API service such as keystone, glance, cinder, heat or placement:
   restart), [R19](../risk/risk-register.md#r19) (Keystone), [R20](../risk/risk-register.md#r20) (glance file backend),
   [R23](../risk/risk-register.md#r23) (`--limit` on a large inventory), [R24](../risk/risk-register.md#r24) (SIGKILL
   after `docker_graceful_timeout`) and [R14](../risk/risk-register.md#r14) (Docker restart by `bootstrap-servers`)
-- [Technical findings](../reference/findings.md) — [F16](../reference/findings.md#f16) (the changed systemd unit
-  template, a cause of drift on the first 2025.2 run) and [F19](../reference/findings.md#f19) (`reconfigure` cannot
+- [Technical findings](../reference/findings.md) — [F16](../reference/findings.md#f16) (the systemd unit
+  template changed in 2025.1, a cause of drift on the first 2025.1 run, unchanged in 2025.2) and [F19](../reference/findings.md#f19) (`reconfigure` cannot
   be batched)
 - [Keystone](../components/keystone.md) — service card and where to look for the service of the §1.1 example
 - [HAProxy + Keepalived](../components/haproxy-keepalived.md) — service card and where to look for HAProxy, including
