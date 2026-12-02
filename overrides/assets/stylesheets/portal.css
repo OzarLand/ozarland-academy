@@ -3495,6 +3495,7 @@ a.portal-cta:focus-visible {
   --oz-module-runbooks: #2c7a43;
   --oz-module-production: #b55a3a;
   --oz-module-okd: #1f3a6b;
+  --oz-module-advanced: #2e7d6e;
   --oz-module-skills: #6e5a9e;
   --oz-module-book: #6b4220;
   --oz-risk-readonly-text: #4b3b69;
@@ -3522,6 +3523,7 @@ a.portal-cta:focus-visible {
   --oz-module-runbooks: #70c78a;
   --oz-module-production: #e0825f;
   --oz-module-okd: #a9bde6;
+  --oz-module-advanced: #8fd3c2;
   --oz-module-skills: #c3b2e6;
   --oz-module-book: #d9a865;
   --oz-risk-readonly-text: #d7c9f0;
@@ -3544,6 +3546,7 @@ a.portal-cta:focus-visible {
 .oz-module--runbooks { --oz-accent: var(--oz-module-runbooks); }
 .oz-module--production { --oz-accent: var(--oz-module-production); }
 .oz-module--okd { --oz-accent: var(--oz-module-okd); }
+.oz-module--advanced { --oz-accent: var(--oz-module-advanced); }
 .oz-module--skills { --oz-accent: var(--oz-module-skills); }
 .oz-module--book { --oz-accent: var(--oz-module-book); }
 
