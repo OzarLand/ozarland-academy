@@ -75,7 +75,7 @@ Short IDs (X1…X14) are used in the impact table (§2). The lots add their own 
 Victoria defined healthchecks for glance, heat, horizon, keystone, neutron, nova, nova-cell and placement. Wallaby adds
 them for haproxy, memcached, openvswitch (db and vswitchd), rabbitmq (`healthcheck_rabbitmq`, a new kolla script),
 keystone-fernet (`fernet-healthcheck.sh`, `fernet-node-sync.sh --check`), nova-spicehtml5proxy, cinder, barbican,
-octavia, manila and most other OpenStack roles (31 roles have `*_healthcheck_test` in `defaults/main.yml`). As in
+octavia, manila and most other OpenStack roles (34 roles have `*_healthcheck_test` in `defaults/main.yml`). As in
 Victoria (F16), `compare_healthcheck` (`ansible/library/kolla_docker.py:603`) makes the first Wallaby run recreate every
 container that gains a healthcheck, even with the same image.
 

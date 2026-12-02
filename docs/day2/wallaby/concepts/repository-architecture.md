@@ -326,7 +326,7 @@ Each role's `defaults/main.yml` defines a `<role>_services` dict with an entry p
 `container_name`, `group` *or* `host_in_groups`, `enabled`, `image`, `volumes`, `dimensions`, `privileged`,
 `pid_mode`/`ipc_mode`, `haproxy`, `healthcheck` (since Victoria for glance, heat, horizon, keystone, neutron, nova,
 nova-cell and placement; in Wallaby also for haproxy, memcached, openvswitch, rabbitmq, cinder, barbican, octavia,
-manila and most other OpenStack roles: 31 roles in all) and, new in Wallaby, `cgroupns_mode` and `tmpfs` where a role
+manila and most other OpenStack roles: 34 roles in all) and, new in Wallaby, `cgroupns_mode` and `tmpfs` where a role
 sets them (`nova_libvirt`, `cinder_volume`). The filter `service_enabled_and_mapped_to_host`
 (`kolla_ansible/filters.py:42-79`) decides placement:
 

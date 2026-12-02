@@ -12,7 +12,7 @@ Labels: **FACT** = read directly from source code (cited): kolla-ansible, the ko
 `docker/...`) or Ansible (cited as ansible-base 2.10.17 `lib/ansible/...`). **NOT AVAILABLE** = these sources do not establish
 it, often because it depends on upstream MariaDB, RabbitMQ, Keystone, HAProxy or Docker behaviour that is not in them.
 
-The supported Ansible range is 2.9 only (`ansible/roles/prechecks/vars/main.yml:4-5`). Statements about handler and
+The supported Ansible range is 2.9 to 2.10 (`ansible/roles/prechecks/vars/main.yml:4-5`); this sheet cites ansible-base 2.10.17. Statements about handler and
 include semantics assume that range and cite the ansible-base 2.10.17 source.
 
 ---

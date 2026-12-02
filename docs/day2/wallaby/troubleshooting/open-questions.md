@@ -13,13 +13,13 @@ why it matters and its status.
 > **Key answers**
 >
 > - **Open questions [Q1–Q14](#q1):** all are [NOT AVAILABLE], except [Q14](#q14), which is answered from the source
->   [CODE], [Q10](#q10), which no longer applies (Ansible 2.9 only), and the control-flow part of [Q6](#q6), which is also answered from the source [CODE]
+>   [CODE], [Q10](#q10), which no longer applies as asked (Ansible 2.9 to 2.10, not 2.8), and the control-flow part of [Q6](#q6), which is also answered from the source [CODE]
 >   ([Questions](#questions)). [Q1](#q1) asks whether running VMs survive a `nova_libvirt` restart or recreate.
 
 ## Summary
 
 These questions cannot be settled by reading the sources, except Q14, which is answered from the kolla image sources
-in its section, and Q10, which no longer applies in Wallaby (Ansible 2.9 only). For Q6,
+in its section, and Q10, which no longer applies as asked in Wallaby (Ansible 2.9 to 2.10). For Q6,
 the ansible-base 2.10.17 code answers whether later waves proceed; the state of the failed node and the availability risk
 stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 
@@ -34,7 +34,7 @@ stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 | [Q7](#q7) | Real timing at scale (SSH, pipelining, fact caching, forks) |
 | [Q8](#q8) | Image sizes and registry throughput |
 | [Q9](#q9) | Check mode (`--check --diff`) usability |
-| [Q10](#q10) | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) (no longer applies: 2.9 only) |
+| [Q10](#q10) | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) (no longer applies as asked: 2.9 to 2.10) |
 | [Q11](#q11) | Fernet key distribution failure modes |
 | [Q12](#q12) | Glance backend switch on enabling Swift |
 | [Q13](#q13) | `bootstrap-servers` re-run effects on a live compute |
@@ -140,7 +140,7 @@ stay [NOT AVAILABLE]. The others are [NOT AVAILABLE].
 |---|---|
 | **Question** | Ansible 2.8 vs 2.9 behaviour for [F1](../reference/findings.md#f1)/[F2](../reference/findings.md#f2) |
 | **Why it matters** | Ussuri allowed Ansible 2.8 and 2.9 |
-| **Status** | **No longer applies in Wallaby** [CODE]: `kolla-ansible` accepts Ansible 2.9 only (`ANSIBLE_VERSION_MIN=2.9`, `ANSIBLE_VERSION_MAX=2.9`, `tools/kolla-ansible:58-59`), and the prechecks require it too (`roles/prechecks/vars/main.yml:4-5`). The Ussuri study had found the code behind F1 and F2 identical in 2.8.20 and 2.10.17; Wallaby is studied with 2.10.17 only ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [§2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
+| **Status** | **No longer applies as asked** [CODE]: `kolla-ansible` accepts Ansible 2.9 and 2.10 in Wallaby (`ANSIBLE_VERSION_MIN=2.9`, `ANSIBLE_VERSION_MAX=2.10`, `tools/kolla-ansible:58-59`), and the prechecks check the same range (`roles/prechecks/vars/main.yml:4-5`); 2.8 is refused. The Victoria study read 2.9.27; this study reads ansible-base 2.10.17, and every 2.9.27 line cited for F1 and F2 is textually unchanged in 2.10.17 (the citations were carried over by line identity, [Method and limits](../reference/method-and-limits.md)). [NOT AVAILABLE] Whether uncited code of 2.9 and 2.10 differs in a way that changes F1/F2 ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code), [§2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
 
 <a id="q11"></a>
 

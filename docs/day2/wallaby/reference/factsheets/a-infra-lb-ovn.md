@@ -10,7 +10,7 @@ Scope: roles `haproxy` (incl. keepalived and the per-service `loadbalancer.yml` 
 `memcached`, `chrony`, `ovn`, `ovs-dpdk`, `service-cert-copy`, and the `certificates.yml` playbook/role.
 
 All paths are relative to the repo root (`$SRC`). Tag `wallaby-eol`, HEAD `9090418`.
-Supported Ansible: 2.9 only (`tools/kolla-ansible:58-59`).
+Supported Ansible: 2.9 to 2.10 (`tools/kolla-ansible:58-59`); this sheet cites ansible-base 2.10.17.
 
 How the evidence was gathered:
 - **Code reading.** Every claim cites `path:line`.

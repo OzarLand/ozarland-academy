@@ -140,7 +140,7 @@ study](reference/method-and-limits.md)).
 | Ansible | 2.10.17 |
 
 - **Source code only.** The study rests only on reading source code: kolla-ansible `wallaby-eol`, the kolla image
-  repository `wallaby-eol`, and the ansible-base 2.10.17 source (Wallaby accepts Ansible 2.9 only). The only Ansible output used is its
+  repository `wallaby-eol`, and the ansible-base 2.10.17 source (Wallaby accepts Ansible 2.9 and 2.10). The only Ansible output used is its
   `--list-tags`/`--list-tasks` parse of the playbooks, which runs nothing against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.
 - **No container or VM behaviour is used as evidence.** Every statement about data-plane or VM impact is
