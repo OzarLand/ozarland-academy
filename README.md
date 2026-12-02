@@ -56,7 +56,7 @@ stages for beginners. The study rests only on reading source code; nothing was r
 of the study](docs/day2/2023.1/reference/method-and-limits.md)).
 
 The module is organised by release of OpenStack and Kolla-Ansible. Each release is a separate study, with its own pages
-under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Six releases are studied today,
+under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Seven releases are studied today,
 Ussuri, 2023.1, 2023.2, 2024.1, 2025.1, 2026.1 and 2026.2:
 
 | Release | OpenStack | Kolla-Ansible | Sources |
