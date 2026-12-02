@@ -56,8 +56,8 @@ stages for beginners. The study rests only on reading source code; nothing was r
 of the study](docs/day2/2023.1/reference/method-and-limits.md)).
 
 The module is organised by release of OpenStack and Kolla-Ansible. Each release is a separate study, with its own pages
-under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Ten releases are studied today,
-Ussuri, Victoria, Zed, 2023.1, 2023.2, 2024.1, 2024.2, 2025.1, 2026.1 and 2026.2:
+under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Eleven releases are studied today,
+Ussuri, Victoria, Zed, 2023.1, 2023.2, 2024.1, 2024.2, 2025.1, 2025.2, 2026.1 and 2026.2:
 
 | Release | OpenStack | Kolla-Ansible | Sources |
 |---|---|---|---|
@@ -69,6 +69,7 @@ Ussuri, Victoria, Zed, 2023.1, 2023.2, 2024.1, 2024.2, 2025.1, 2026.1 and 2026.2
 | `2024.1` | 2024.1 Caracal | 18.x, tag `2024.1-eom` | [docs/day2/2024.1/](docs/day2/2024.1/index.md) |
 | `2024.2` | 2024.2 Dalmatian | 19.x, tag `2024.2-eol` | [docs/day2/2024.2/](docs/day2/2024.2/index.md) |
 | `2025.1` | 2025.1 Epoxy | 20.x, tag `2025.1-eom` | [docs/day2/2025.1/](docs/day2/2025.1/index.md) |
+| `2025.2` | 2025.2 Flamingo | 21.x, tag `21.3.0` | [docs/day2/2025.2/](docs/day2/2025.2/index.md) |
 | `2026.1` | 2026.1 Gazpacho | 22.x, tag `22.2.0` | [docs/day2/2026.1/](docs/day2/2026.1/index.md) |
 | `2026.2` | 2026.2 Hibiscus | 23.x, tag `23.0.0` | [docs/day2/2026.2/](docs/day2/2026.2/index.md) |
 
@@ -196,6 +197,22 @@ The 2025.1 pages were re-studied from the 2024.1 study in the same way: every 20
 2025.1 sources and every statement re-checked against them; [Method and limits](docs/day2/2025.1/reference/method-and-limits.md)
 says what changed, and [research/2025.1/](research/2025.1/README.md) keeps the change map used for the re-study. No lab
 run was made: the points that the code does not settle are left for the community to confirm, through an issue.
+
+### Versions studied: 2025.2
+
+| Component | Version |
+|---|---|
+| OpenStack release | 2025.2 Flamingo (`openstack_release: "2025.2"`, `ansible/group_vars/all/common.yml:308`) |
+| Kolla-Ansible | 21.x series: tag `21.3.0`, commit `50d85c5` (2025.2 is still maintained, so there is no `-eom` tag) |
+| Kolla (images) | tag `21.3.0` of `openstack/kolla`, commit `7fdda0c` |
+| ansible-collection-kolla | branch `stable/2025.2` at commit `30de60c` (the collection has no 2025.2 tag; `requirements.yml` pins the branch) |
+| Ansible | ansible-core 2.19.15 (`requirements.txt` accepts 2.18 to 2.19, except 2.19.0) |
+
+The 2025.2 pages were re-studied from the 2025.1 study in the same way: every 2025.1 citation was looked up in the
+2025.2 sources and every statement re-checked against them. [Method and
+limits](docs/day2/2025.2/reference/method-and-limits.md) says what changed, and [research/2025.2/](research/2025.2/README.md)
+keeps the change map used for the re-study. No lab run was made: the points that the code does not settle are left for
+the community to confirm, through an issue.
 
 ### Versions studied: 2026.1
 
