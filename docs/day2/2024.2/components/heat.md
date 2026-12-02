@@ -130,7 +130,7 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`. For Heat, `reconfigu
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": Heat's bootstrap container
   does not re-apply a changed `heat_domain_admin_password` to Keystone [CODE].
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
-  finding that no longer holds as written, in 2024.2 as in 2023.1. The role handlers pass `docker_common_options`,
+  finding that no longer holds as written, in 2024.2 as in 2024.1. The role handlers pass `docker_common_options`,
   which carries `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s)
   (`group_vars/all.yml:108`, `group_vars/all.yml:142`, `group_vars/all.yml:154-155`), and the container's systemd unit
   stops it with `<engine> stop <name> -t <graceful_timeout>` (`module_utils/kolla_systemd_worker.py:32`). On every

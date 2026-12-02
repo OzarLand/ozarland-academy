@@ -129,20 +129,16 @@ e.g. `:745-746` for `docker_prune`).
    the apt cache on every run (`:67-70`; `cache_valid_time` defaults to 0, ansible-core 2.17.14
    `lib/ansible/modules/apt.py:1215,1381-1384`). None of this restarts containers, but it is not a no-op on a hardened
    production host.
-7. **`kolla_serial` reaches only some commands.** Still holds in 2024.2. The CLI injects
-   `-e kolla_serial=${ANSIBLE_SERIAL}`
-   **only for `upgrade` and `reconfigure`** (`kolla_ansible/cli/commands.py:126,265`). It does this *after* user `-e` options, so
-   a
-   user `-e kolla_serial=30%` is **silently overridden to `0`** for those two commands. You must set the environment
-   variable `ANSIBLE_SERIAL`. For `bootstrap-servers`, `deploy`, `prune-images` and the others, `-e kolla_serial=...`
+7. **`kolla_serial` cannot batch `upgrade` and `reconfigure`.** **Changed in 2024.2** ([F18](../findings.md#f18)): the
+   Python CLI adds `kolla_serial=0` (the constant `ANSIBLE_SERIAL`) **only for `upgrade` and `reconfigure`**
+   (`kolla_ansible/cli/commands.py:18-20,118-130,257-269`), *after* the user's `-e` options, so a user
+   `-e kolla_serial=30%` is **silently overridden to `0`** for those two commands, and the environment variable of
+   2024.1 is no longer read. For `bootstrap-servers`, `deploy`, `prune-images` and the others, `-e kolla_serial=...`
    does work (as the docs suggest: `bootstrap-servers.rst:83`).
-8. **CLI bugs.** Still hold in 2024.2. `--ask-vault-pass` overwrites `VERBOSITY` with `$EXTRA_OPTS --ask-vault-pass`
-   (`kolla_ansible/ansible.py:118-124,255-256`). This drops earlier `-v` flags and duplicates the extra options given so far.
-   `--include-dev` is declared as taking an argument (`include-dev:` at `:277`) but is handled as a flag (`:357-360`).
-   `$CMD` is run unquoted (`:147`), so it is word-split and glob-expanded. Without `-i`, **no inventory is passed at
-   all** (`INVENTORY` set at `:286` is never passed; only `-i` values are appended, `:608-610`), so ansible-core's
-   default inventory source applies (`/etc/ansible/hosts` unless configured, ansible-core 2.17.14
-   `lib/ansible/config/base.yml:706-708`).
+8. **CLI.** The 2024.1 wrapper bugs (`--ask-vault-pass`, `--include-dev`, the unquoted command) are gone with the
+   Python CLI ([§11](#11-kolla-ansible-cli)). **New in 2024.2:** without `-i`, the CLI passes
+   `<configdir>/ansible/inventory/all-in-one` (`kolla_ansible/ansible.py:144-152`), and several `--playbook` values
+   are joined into one argument (`:281`).
 9. **No `ansible.cfg` is shipped for users.** Still holds in 2024.2. The only ones are the CI template
    `tests/templates/ansible.cfg.j2` and a vagrant heredoc. The docs (`doc/source/user/ansible-tuning.rst`) recommend
    pipelining, `forks` (20 as an example), `gathering = smart` with jsonfile fact caching,
@@ -924,7 +920,6 @@ console script built on cliff (`setup.cfg:47`), with one command class per subco
     - **Since 2024.1:** "Max failure percentage", `kolla_max_fail_percentage` and `<service>_max_fail_percentage`,
       undefined by default, "equivalent to a value of 100" (143-162).
   - **Not documented anywhere in `doc/source`:** ControlPersist/`ssh_args`, mitogen, `strategy` (free/linear),
-    `ANSIBLE_SERIAL`
     or `serial` for scale. The only `kolla_serial` mention is `bootstrap-servers.rst:83`. Large-scale guidance amounts
     to
     `--limit` per cell (`doc/source/reference/compute/nova-cells-guide.rst:376-394,426-449`) and the tuning page above.
@@ -998,7 +993,7 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
 | H11 | Does `apparmor_parser -R` fail on an already-unloaded profile (second run)? | **Does not arise** (FACT): the task links the profile into `/etc/apparmor.d/disable/` and is skipped once that link exists | `apparmor_libvirt/tasks/remove-profile.yml:7-22`. Whether `apparmor_parser -R` fails on an unloaded profile remains NOT AVAILABLE, but the role does not run it twice ([§1.3](#13-task-by-task-post-installyml)) |
 | H12 | Do mariadb_backup and mariadb_recovery use a mismatched image tag? | **Does not apply** (FACT) | The backup uses the running mariadb container's image (`roles/mariadb/tasks/backup.yml:21-24`, `group_vars/all.yml:798-801`) ([§9](#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)) |
 | H13 | Is the backend TLS cert regenerated for new hosts? | **Answered from code** (FACT): no | `creates:` guards on the CSR and certificate steps ([§10](#10-certificatesyml-playbook-level)) |
-| H14 | Does `kolla-ansible bootstrap-servers --check --diff --limit X` (or `EXTRA_OPTS="--check --diff"`) preview daemon.json changes safely? | NOT AVAILABLE | The CLI has `--check`/`--diff` (`kolla_ansible/ansible.py:38-44,271-272`). In check mode `copy` reports changed (with a diff) without writing (ansible-core 2.17.14 `lib/ansible/plugins/action/copy.py:283-292`), the systemd module runs no action (`lib/ansible/modules/systemd.py:397,493,566`), and `command` tasks without `creates`/`removes` are skipped (`lib/ansible/modules/command.py:346-353`); the collection modules used by the role (`ufw`, `selinux`, `sysctl`, `authorized_key`, `git_config`) are outside the sources |
+| H14 | Does `kolla-ansible bootstrap-servers --check --diff --limit X` preview daemon.json changes safely? | NOT AVAILABLE | The CLI has `--check`/`--diff` (`kolla_ansible/ansible.py:38-44,271-272`). In check mode `copy` reports changed (with a diff) without writing (ansible-core 2.17.14 `lib/ansible/plugins/action/copy.py:283-292`), the systemd module runs no action (`lib/ansible/modules/systemd.py:397,493,566`), and `command` tasks without `creates`/`removes` are skipped (`lib/ansible/modules/command.py:346-353`); the collection modules used by the role (`ufw`, `selinux`, `sysctl`, `authorized_key`, `git_config`) are outside the sources |
 | H15 | Do running containers see `/etc/hosts` updates? | NOT AVAILABLE | The task edits the host's `/etc/hosts` only ([§3](#3-etchosts-generation)) |
 | H16 | Does the `ansible_[!qt]*` filter break hosts whose api/tunnel interface starts with q or t? | **Answered from code** (FACT): yes | The filter is matched against fact names, and `kolla_address` raises for a missing interface ([§4](#4-ansiblegather-factsyml-confirmed-and-its-cost-model)) |
 | H17 | With Podman, does a change to the `/etc/containers/*.conf.d` drop-ins take effect, and when? | NOT AVAILABLE. **Since 2024.1** | The `podman` role writes them and notifies nothing (`podman/tasks/config.yml:13-53`) ([§2.5](#25-with-kolla_container_engine-podman)) |
@@ -1026,10 +1021,11 @@ commented examples. **Several Docker knobs are not listed in globals.yml at all*
    and
    fill the cache with `kolla-ansible gather-facts` before `--limit` runs. Without them, `--limit` runs gather facts for
    the whole inventory, one host at a time per limited host.
-6. Use `ANSIBLE_SERIAL` (not `-e kolla_serial`) for `reconfigure` and `upgrade`. Always pass `-i`.
+6. Batch with `deploy -e kolla_serial=N` or `--limit`: `reconfigure` and `upgrade` ignore `kolla_serial` in 2024.2. Always pass `-i`.
 7. Never run `destroy` without `--limit`. Exclude the deploy host (`--limit '!localhost'`) unless you want its
    `/etc/kolla`
-   wiped; an inventory under `/etc/kolla` survives only when passed with `-i` as its exact absolute path.
+   wiped; an inventory directly under `/etc/kolla` survives only as an inventory source of the run, and the default
+   `/etc/kolla/ansible/inventory/all-in-one` does not protect `/etc/kolla/ansible`.
 8. With `kolla_container_engine: podman`, set `podman_registry` (and friends) yourself if you need a private registry
    configured on the hosts: kolla-ansible does not map `docker_registry` to them.
 

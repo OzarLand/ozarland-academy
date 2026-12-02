@@ -81,7 +81,7 @@ run](start/ten-things-to-know.md) point to most often:
 - [Reconfigure Nova](operations/reconfigure-nova.md) — what `reconfigure -t nova` runs on the controllers and on every
   compute
 - [Write config first, apply in controlled batches](operations/controlled-batches.md) — `genconfig`, then
-  `deploy-containers --limit` batch by batch, or a rolling `reconfigure` with `ANSIBLE_SERIAL`
+  `deploy-containers --limit` batch by batch, or a rolling `deploy -e kolla_serial=N` (in 2024.2 `reconfigure` cannot be batched)
 - [Update container images](operations/update-container-images.md) — how `pull`, `deploy`, `reconfigure` and `upgrade`
   treat images
 - [Add a compute node](operations/add-a-compute-node.md) — the three commands with `--limit`, and what

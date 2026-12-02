@@ -6,7 +6,7 @@ tags: [haproxy, keepalived, memcached, chrony, ovn, handlers, tags, serial]
 
 # Fact sheet A
 
-Scope: roles `haproxy` (in 2024.2, as in 2023.1, the `loadbalancer` role: haproxy, keepalived, proxysql, new
+Scope: roles `haproxy` (in 2024.2, as in 2024.1, the `loadbalancer` role: haproxy, keepalived, proxysql, new
 `haproxy_ssh`, and the per-service `loadbalancer.yml` fan-out), `haproxy-config`, `memcached`, `chrony` (gone since
 2023.1), `ovn` (the `ovn-controller` and `ovn-db` roles), `ovs-dpdk`, `service-cert-copy`, and the `certificates.yml`
 playbook/role.
@@ -78,7 +78,7 @@ Common mechanics that apply to every role below (all verified in code):
   `docker/letsencrypt/letsencrypt-lego/sync-and-update-certificate.sh:83-89`). That path is outside the
   Kolla-Ansible handlers.
 - **`kolla_serial` is forced for two actions.** Changed in 2024.2: the CLI passes `kolla_serial` only for `upgrade`
-  and `reconfigure` (`kolla_ansible/cli/commands.py:126,265`), always as `ANSIBLE_SERIAL`, a constant `0` = all hosts
+  and `reconfigure` (`kolla_ansible/cli/commands.py:126,265`), always as the constant `ANSIBLE_SERIAL = 0` = all hosts
   at once (`kolla_ansible/cli/commands.py:18-20`), added after the user's `-e` so it wins
   ([F18](../findings.md#f18)). Only the other actions honour `-e kolla_serial=N`.
 - **Since 2024.1, `max_fail_percentage` on every play.** Each play in scope sets

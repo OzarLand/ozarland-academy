@@ -94,7 +94,7 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
   input entry (`enable_X` for most OpenStack services, e.g. barbican: `roles/common/defaults/main.yml:157-158` for the
   fluentd input, `roles/common/tasks/config.yml:163` for logrotate): treat `enable_*` changes as fleet-wide changes;
-  roll out with `--limit` batches; apply the `common` side deliberately with `-t common`. In 2024.2, as in 2023.1,
+  roll out with `--limit` batches; apply the `common` side deliberately with `-t common`. In 2024.2, as in 2024.1,
   `td-agent.conf` and `logrotate.conf` change only when the `common` play runs (an untagged run or `-t common`,
   `site.yml:88-103`), not under `-t barbican` [CODE].
 - [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code), row

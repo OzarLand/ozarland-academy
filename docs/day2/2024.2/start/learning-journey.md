@@ -5,11 +5,11 @@ description: "A guided path for beginners through the Kolla-Ansible 2024.2 study
 tags: [learning, beginner]
 challenges:
   discover:
-    - q: "A cloud deployed by 2023.1 never set <code>om_enable_rabbitmq_quorum_queues</code>. Why does its first 2024.1 run restart the messaging services, computes included, with no operator change?"
-      options: ["Because 2024.2 recreates every container to move RabbitMQ to a new image", "Because the default is now <code>true</code>, which writes <code>rabbit_quorum_queue = true</code> into the service configs: a changed file, so a restart", "Because <code>prechecks</code> converts the classic queues and then restarts the services"]
+    - q: "A 2024.1 cloud never set <code>enable_proxysql</code>. What does its first 2024.2 <code>deploy</code> change in front of the database, with no operator change?"
+      options: ["Nothing: an unset option keeps the 2024.1 behaviour", "The default is now <code>yes</code>: ProxySQL is deployed on the loadbalancer hosts and the HAProxy database frontend is removed", "<code>prechecks</code> converts HAProxy to ProxySQL and stops there"]
       answer: 1
-      explain: "<code>om_enable_rabbitmq_quorum_queues</code> now defaults to <code>true</code> and writes <code>rabbit_quorum_queue = true</code> into 26 templates of 24 roles, nova-cell's <code>nova.conf</code> included, so those services restart <span class=\"ev ev-code\">CODE</span>. <code>prechecks</code> changes nothing: it fails while classic queues exist. Settle the queue type before that run."
-      see: "start/ten-things-to-know/"
+      explain: "<code>enable_proxysql</code> now defaults to <code>yes</code>, so the run deploys <code>proxysql</code>, removes <code>services.d/mariadb.cfg</code> (HAProxy restarts) and leaves the old <code>mariadb_clustercheck</code> containers running, unmanaged (R33) <span class=\"ev ev-code\">CODE</span>. Decide before that run."
+      see: "operations/pre-execution-checklist/#2-first-20242-run-on-a-cloud-deployed-by-20241"
     - q: "Where do the notified restart handlers of most roles run, and which role deliberately waits?"
       options: ["At the <code>meta: flush_handlers</code> at the end of the role's <code>deploy.yml</code> (or else at the end of the play); the loadbalancer role defers to the end of its play", "Right after each task that notifies them, in every role", "Only at the very end of the whole <code>site.yml</code> run, after the last play"]
       answer: 0
@@ -31,7 +31,7 @@ challenges:
       explain: "The portal can tell what Kolla will do given the inputs: tasks and restarts. What that does to VMs and APIs depends on the environment and is mostly <span class=\"ev ev-na\">NOT AVAILABLE</span> in these sources: no run was used as evidence."
       see: "start/find-it-fast/#start-from-a-situation"
   understand:
-    - q: "You set <code>kolla_max_fail_percentage: 30</code> and run <code>reconfigure</code> with <code>ANSIBLE_SERIAL=4</code>. One host fails in each of the first three batches. Does the play stop?"
+    - q: "You set <code>kolla_max_fail_percentage: 30</code> and run <code>deploy -e kolla_serial=4</code>. One host fails in each of the first three batches. Does the play stop?"
       options: ["Yes: three failed hosts against a batch of four is 75%, above 30%", "No: ansible-core compares the hosts failed in the current batch with the batch size (1 of 4, 25%, each time); the failed list is cleared at each batch", "No: <code>max_fail_percentage</code> is ignored whenever <code>serial</code> is set"]
       answer: 1
       explain: "Since 2024.1, every play sets <code>max_fail_percentage</code> (default 100, which never stops a play early). ansible-core 2.17.14 compares the hosts failed in the current batch with the batch size and clears the failed-host list at the start of each batch, so failures do not add up across batches <span class=\"ev ev-code\">CODE</span>."
@@ -57,17 +57,17 @@ challenges:
       explain: "Still holds in 2024.2: every run that includes the <code>compute</code> group executes the full per-host chain on every compute, even with no change: config re-rendering and comparison, container config checks, sysctl and modules, discovery <span class=\"ev ev-code\">CODE</span>. Nothing restarts, and the work is still paid on every host."
       see: "concepts/compute-scaling-and-performance/#5-why-a-small-change-becomes-a-large-workload"
   practise:
-    - q: "Before the first 2024.1 run on a cloud deployed by 2023.1, why run <code>kolla-ansible prechecks</code> without <code>-t</code>?"
-      options: ["Because the HA/quorum check is in the untagged <code>prechecks</code> play, and the queue-type check in the rabbitmq precheck, which runs only under the <code>rabbitmq</code> and <code>rabbitmq-ha-precheck</code> tags: a run tagged with other services skips both", "Because a tagged <code>prechecks</code> restarts the tagged services", "Because <code>-t</code> makes <code>prechecks</code> migrate the queues"]
+    - q: "Before the first 2024.2 run on a cloud deployed by 2024.1, why run <code>kolla-ansible prechecks</code> without <code>-t</code>?"
+      options: ["Because the HA/quorum check is in the untagged <code>prechecks</code> play, and the new Cinder cluster check is in the cinder precheck: a run tagged with other services skips them", "Because a tagged <code>prechecks</code> restarts the tagged services", "Because <code>-t</code> makes <code>prechecks</code> change the configuration"]
       answer: 0
-      explain: "The check that fails when <code>om_enable_rabbitmq_high_availability</code> and <code>om_enable_rabbitmq_quorum_queues</code> are equal is in the <code>prechecks</code> role, an untagged play that any tagged run skips (<code>roles/prechecks/tasks/service_checks.yml:67-72</code>). The assertion that every queue except <code>reply_</code> and <code>_fanout</code> ones is a quorum queue is in <code>roles/rabbitmq/tasks/precheck.yml</code>, under the <code>rabbitmq</code> and <code>rabbitmq-ha-precheck</code> tags, so a run tagged with other services skips it too <span class=\"ev ev-code\">CODE</span>."
+      explain: "The check that fails when <code>om_enable_rabbitmq_high_availability</code> and <code>om_enable_rabbitmq_quorum_queues</code> are equal is in the <code>prechecks</code> role, an untagged play that any tagged run skips (<code>roles/prechecks/tasks/service_checks.yml:67-72</code>); the 2024.2 check that a multi-host <code>cinder-volume</code> has a <code>cinder_cluster_name</code> is in <code>roles/cinder/tasks/precheck.yml</code>, so a run tagged with other services skips it too <span class=\"ev ev-code\">CODE</span>."
       see: "operations/pre-execution-checklist/#2-first-20242-run-on-a-cloud-deployed-by-20241"
-    - q: "Before the first 2024.1 run, how can you list on a host the containers that will restart because of the changed systemd unit text (F16)?"
-      options: ["<code>kolla_set_configs --check</code> in each container: exit 1 marks them", "<code>grep -l StartLimitIntervalSec /etc/systemd/system/kolla-*-container.service</code>: the 2024.2 template has no such key, so each listed unit differs from it", "<code>kolla-ansible genconfig</code>, then a diff of <code>/etc/kolla/</code>"]
+    - q: "Before the first 2024.2 run, how can you see that both Open vSwitch containers will restart on every compute?"
+      options: ["<code>kolla_set_configs --check</code> in each container: exit 1 marks them", "Render with <code>genconfig -t openvswitch</code> and diff <code>/etc/kolla/openvswitch-*/config.json</code>: the command is now <code>ovs_wrapper …</code>, so the <code>config.json</code> task notifies the restart", "<code>docker ps</code>"]
       answer: 1
-      explain: "The 2024.2 template writes <code>StartLimitInterval=</code> and compares the whole unit file, so each unit still holding <code>StartLimitIntervalSec=</code> is drift <span class=\"ev ev-code\">CODE</span>. <code>kolla_set_configs --check</code> does not show it, and the unit is not under <code>/etc/kolla/</code>."
+      explain: "The 2024.2 templates change the Open vSwitch command; the changed <code>config.json</code> notifies the handlers whatever the check in the running 2024.1 container says (R32) <span class=\"ev ev-code\">CODE</span>."
       see: "operations/predict-a-run/#2-the-first-20242-run-on-a-cloud-deployed-by-20241"
-    - q: "You run <code>ANSIBLE_SERIAL=1 kolla-ansible reconfigure -i multinode -t nova</code> with the three <code>multinode</code> controllers. How many times do <code>nova_api_bootstrap</code> (API DB sync) and <code>nova_cell_bootstrap</code> (cell DB sync) run?"
+    - q: "You run <code>kolla-ansible deploy -i multinode -t nova -e kolla_serial=1</code> with the three <code>multinode</code> controllers. How many times do <code>nova_api_bootstrap</code> (API DB sync) and <code>nova_cell_bootstrap</code> (cell DB sync) run?"
       options: ["Once each: both are <code>run_once</code>", "Three times each: every controller runs both", "3 and 1: the API DB sync is <code>run_once</code> in a controller play batched one host at a time; the cell DB sync is gated on the first nova-conductor"]
       answer: 2
       explain: "A <code>run_once</code> task runs once per batch of its own play, so with <code>kolla_serial=1</code> the API DB sync runs once per controller. The cell DB sync is not <code>run_once</code>: it is gated on the first nova-conductor and runs once at any serial value <span class=\"ev ev-code\">CODE</span>."
@@ -124,12 +124,12 @@ challenges:
       answer: 2
       explain: "Still holds in 2024.2 (F8): <code>--limit</code> does not confine actions <span class=\"ev ev-code\">CODE</span>. With a compute host as the limit, <code>control01</code> runs the Neutron DB create/grant, the <code>bootstrap_neutron</code> container and cell discovery, so \"only the new compute\" still executes DB-sync containers on a controller."
       see: "reference/findings/#f8"
-    - q: "Kolla-Ansible 2024.2 also accepts ansible-core 2.15. If you run it with 2.15, do the study's statements about Ansible behaviour (loop-notify, <code>run_once</code> with <code>serial</code>, <code>max_fail_percentage</code>) still hold?"
-      options: ["Yes: the study validated them with lab runs on both versions", "Not established: only ansible-core 2.17.14 was read, so the behaviour of 2.15 is not available", "No: the study shows that 2.15 has no loop-notify"]
+    - q: "Kolla-Ansible 2024.2 also accepts ansible-core 2.16. If you run it with 2.16, do the study's statements about Ansible behaviour (loop-notify, <code>run_once</code> with <code>serial</code>, <code>max_fail_percentage</code>) still hold?"
+      options: ["Yes: the study validated them with lab runs on both versions", "Not established: only ansible-core 2.17.14 was read, so the behaviour of 2.16 is not available", "No: the study shows that 2.16 has no loop-notify"]
       answer: 1
-      explain: "Only one ansible-core version was read: Kolla-Ansible 2024.2 accepts 2.16 to 2.17, and the behaviour of 2.15 is <span class=\"ev ev-na\">NOT AVAILABLE</span>. The study rests only on reading source code, with no runtime or lab evidence."
+      explain: "Only one ansible-core version was read: Kolla-Ansible 2024.2 accepts 2.16 to 2.17, and the behaviour of 2.16 is <span class=\"ev ev-na\">NOT AVAILABLE</span>. The study rests only on reading source code, with no runtime or lab evidence."
       see: "reference/method-and-limits/#limits-of-this-study"
-    - q: "Since 2024.1, the openvswitch post-config also sets <code>external_ids:hostname</code>, and a change of it notifies the <code>openvswitch_vswitchd</code> restart. Does the first 2024.1 run restart <code>openvswitch_vswitchd</code> on every compute?"
+    - q: "Since 2024.1, the openvswitch post-config also sets <code>external_ids:hostname</code>, and a change of it notifies the <code>openvswitch_vswitchd</code> restart. Did the first 2024.1 run restart <code>openvswitch_vswitchd</code> on every compute for that reason?"
       options: ["Yes, always, because the key is new", "No, never, because post-config runs only on new hosts", "Not established: whether the run reports the new key as changed depends on the <code>openvswitch_db</code> module, whose code is not in the studied sources"]
       answer: 2
       explain: "The notify is <span class=\"ev ev-code\">CODE</span>, but whether the first 2024.1 run reports <code>external_ids:hostname</code> changed, and so restarts <code>openvswitch_vswitchd</code>, is <span class=\"ev ev-na\">NOT AVAILABLE</span>: the <code>openvswitch_db</code> module is not in these sources."
@@ -146,15 +146,15 @@ from the easiest to the most detailed. You do not need to read everything at onc
 ## Where this journey starts
 
 This study reads the sources of one tag, Kolla-Ansible 2024.2. It describes what the move to 2024.2 does to a cloud
-that 2023.1 deployed, so several early questions and quiz items, and the "first 2024.1 run" items of [Ten things to
+that 2024.1 deployed, so several early questions and quiz items, and the "first 2024.2 run" items of [Ten things to
 know](ten-things-to-know.md), start from such a cloud. If your first cloud is new, for example the 2026.1 lab of the
-Academy's [Quick lab](../../../lab/variants/openstack-cloud/), you have no 2023.1 cloud and no earlier run to compare
+Academy's [Quick lab](../../../lab/variants/openstack-cloud/), you have no 2024.1 cloud and no earlier run to compare
 with: those items are not about your cloud, and the study does not cover 2026.1.
 
 You can still learn from it. The five stages teach how Kolla-Ansible is built and how a command becomes tasks,
 restarts and risks. Start with [Conventions](conventions.md) to read the evidence labels. Then read
 [Repository architecture](../concepts/repository-architecture.md) and [Deployment execution
-flow](../concepts/deployment-execution-flow.md). Skip the "cloud deployed by 2023.1" parts on a first pass.
+flow](../concepts/deployment-execution-flow.md). Skip the "cloud deployed by 2024.1" parts on a first pass.
 
 Every statement here is code read in the 2024.2 sources, so the study gives no timings and no observed behaviour. The
 lab page gives the timings that were measured on 2026.1 ([Quick lab](../../../lab/variants/openstack-cloud/), section

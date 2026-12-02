@@ -25,7 +25,7 @@ the service card follows them.
 No operation page gives a command line for the `horizon` tag. With defaults, `-t horizon` runs the loadbalancer horizon
 include (`site.yml:188-192`), config, check-containers and, if anything changed, the horizon restart handler
 (`roles/horizon/tasks/deploy.yml:2-14`; [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), paragraph
-below the table). It does not run `common`: as in 2023.1, `common` is its own play, tagged `common` only
+below the table). It does not run `common`: as in 2024.1, `common` is its own play, tagged `common` only
 (`site.yml:88-103`) [CODE]. `upgrade` runs the same files, with `bootstrap_service.yml` (no DB creation) instead of
 `bootstrap.yml`, again only with `horizon_backend_database` (`roles/horizon/tasks/upgrade.yml:2-14`) [CODE].
 
@@ -96,7 +96,7 @@ below the table). It does not run `common`: as in 2023.1, `common` is its own pl
 - **HAProxy frontends** [CODE]: since 2024.1, the external frontends take `horizon_external_fqdn` (default
   `kolla_external_fqdn`, `group_vars/all.yml:478`) and the redirect frontends get an ACME challenge rule
   (`roles/horizon/defaults/main.yml:41-69`). The backend balances `roundrobin` when memcached or the DB backend is
-  enabled, else `source` (`:59`), as in 2023.1.
+  enabled, else `source` (`:59`), as in 2024.1.
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: one loadbalancer host at a time for haproxy changes (`--limit`, or `deploy -e kolla_serial=1`; `reconfigure` forces 0, [R31](../risk/risk-register.md#r31));
   `--skip-tags haproxy` when you don't intend to change frontends.
 - [R24](../risk/risk-register.md#r24), container stop timeout: in 2024.2 the stop goes through the container's systemd

@@ -89,7 +89,7 @@ The scenario section is written for the [assumed deployment](index.md#assumed-de
   `roles/keystone/templates/keystone.conf.j2:51`); `keystone_fernet` also gets a new crontab and push script (see
   [§1.1](#11-remove-or-replace-a-controller)). With the default serial 0 these restarts happen on all keystone hosts at
   once (`site.yml:488`, `roles/keystone/handlers/main.yml:45-75`).
-- **Plus, under `-t etcd` (when enabled):** the etcd play has no `serial` (`site.yml:470-481`), so `ANSIBLE_SERIAL`
+- **Plus, under `-t etcd` (when enabled):** the etcd play has no `serial` (`site.yml:470-481`), so `kolla_serial`
   does not batch it. The new member is added and started; then the existing members are restarted by the handlers, the
   non-leaders in `% 4` waves and the leader last (`roles/etcd/handlers/main.yml:40-65`). The bootstrap fact that
   notifies these handlers is reported changed on every etcd host of the play (`roles/etcd/tasks/bootstrap.yml:16-25`),
@@ -112,10 +112,10 @@ as such, and batch the compute side.
 - [MariaDB/Galera](../components/mariadb.md) — service card and where to look; Galera membership changes restart all
   DB nodes
 - [Keystone](../components/keystone.md) — Fernet keys, rotation schedule and key distribution
-- [Tags §2.5](../risk/tags.md#25-run_once-with-serial-code) — why the etcd play is not batched by `ANSIBLE_SERIAL`
+- [Tags §2.5](../risk/tags.md#25-run_once-with-serial-code) — why the etcd play is not batched by `kolla_serial`
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Write config first, apply in controlled batches](controlled-batches.md) — how to apply in batches (`genconfig`,
-  then `deploy-containers --limit`; `ANSIBLE_SERIAL`); its examples use the nova tags
+  then `deploy-containers --limit`; `deploy -e kolla_serial=N`); its examples use the nova tags
 - [Why a small change creates a large workload](../risk/small-change-large-workload.md) — one extra controller changes
   the transport URL in every messaging service everywhere
 

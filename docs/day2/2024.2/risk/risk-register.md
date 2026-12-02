@@ -594,7 +594,7 @@ RabbitMQ version check first ([R28](#r28)).
 
 ### R24 — Effective container stop timeout is 10 s
 
-**No longer holds as written in 2024.2** [CODE], as in 2023.1: containers (except one-shot ones) run under a systemd
+**No longer holds as written in 2024.2** [CODE], as in 2024.1: containers (except one-shot ones) run under a systemd
 unit `kolla-<name>-container.service` whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
 (`docker` or `podman`), and `graceful_timeout` comes from `docker_common_options`, i.e. `docker_graceful_timeout`
 (60 s). The 10 s value remains only as the module default when no `graceful_timeout` is passed, which plays using
@@ -616,7 +616,7 @@ unit `kolla-<name>-container.service` whose `ExecStop` is `/usr/bin/<engine> sto
 
 ### R25 — `-t common` believed to reconfigure fluentd/cron
 
-**Does not apply to 2024.2** [CODE], as in 2023.1: `common` is the `Apply role common` play in `site.yml`, with
+**Does not apply to 2024.2** [CODE], as in 2024.1: `common` is the `Apply role common` play in `site.yml`, with
 play-level `tags: common`, so `-t common` runs its tasks on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox`
 hosts ([F2](../reference/findings.md#f2)). There is still no `chrony` role (the Ussuri workaround `-t chrony`).
 

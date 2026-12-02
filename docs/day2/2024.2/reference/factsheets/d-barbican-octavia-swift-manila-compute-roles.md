@@ -912,7 +912,7 @@ Status against 2024.2 in each item.
 11. iscsid runs at debug `-d 8` (`iscsi/templates/iscsid.json.j2:2`). The precheck tests port 3260 on iscsid hosts, now
     on `tgtd_interface_address` (`iscsi/tasks/precheck.yml:18-28`). Both still present.
 12. multipathd has no meta and no dimensions (`multipathd/defaults/main.yml:2-10`); config overrides are first-found
-    (`multipathd/tasks/config.yml:22-36`). Still as in 2023.1.
+    (`multipathd/tasks/config.yml:22-36`). Still as in 2024.1.
 13. nova-hyperv: **does not apply**, the role does not exist in 2024.2 (5.13).
 14. Security spread onto compute: DB credentials (zun `zun.conf.j2:21-22`, cyborg `cyborg.conf.j2:12-13`);
     unauthenticated docker TCP 2375 for zun (`all.yml:127`); cadvisor with rw `/var/run` (docker.sock)

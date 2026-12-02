@@ -65,7 +65,7 @@ How the sheets were checked:
 **Erratum (sheets A, B and E, and any statement that `docker stop` honours `docker_graceful_timeout: 60`).**
 **Ussuri:** the effective stop timeout of every `kolla_docker` stop/restart was **10 s**, because the argument spec set
 `default=10` and a non-`None` module parameter overrode `common_options`. **2024.2: the erratum still does not apply**
-[CODE], as in 2023.1. `kolla_docker` is replaced by `kolla_container`, whose `graceful_timeout` and `client_timeout`
+[CODE], as in 2024.1. `kolla_docker` is replaced by `kolla_container`, whose `graceful_timeout` and `client_timeout`
 are declared without a default (`library/kolla_container.py:313,335`); the merge takes the `common_options` values and
 falls back to 10 and 120 only when those are absent (`:361-391`, fallback values at `:370-371`):
 `docker_graceful_timeout: 60` and `docker_client_timeout: 120` (`group_vars/all.yml:108,142,154-155`). Containers other
@@ -127,13 +127,14 @@ written. Re-read in kolla `2024.2-eol` [CODE]:
   `docker/horizon/extend_start.sh:32-46,215-258`;
   [Kolla images §5.2](../../concepts/kolla-images.md#52-horizon-static-assets));
 - sheet D: swift config and rings are copied into a container only at its start (kolla `docker/base/start.sh:11`,
-  `docker/base/set_configs.py:551-567`; both files are identical to 2023.1's). Only `swift_rsyncd` fixes `/srv/node`
+  `docker/base/set_configs.py:551-567`; 2024.2 adds a development-mode step to `start.sh` and a command check to
+  `set_configs.py`, which do not change this). Only `swift_rsyncd` fixes `/srv/node`
   ownership at start (kolla `docker/swift/swift-rsyncd/extend_start.sh:3`).
 
 In the same Ussuri pass, sheet E [§11](e-host-bootstrap-ops-playbooks.md#11-kolla-ansible-cli) was corrected: like
-`reconfigure`, `upgrade` overrides a user `-e kolla_serial`. This still holds in 2024.2 [CODE]: a user `-e` is added to
-`EXTRA_OPTS` while the options are parsed (`kolla_ansible/ansible.py:53-60,261-263`), and `upgrade` and `reconfigure` then append
-`-e kolla_serial=${ANSIBLE_SERIAL}` after it (`:522`, `:531`; command line at `:604`). Statements that cite a kolla path
+`reconfigure`, `upgrade` overrides a user `-e kolla_serial`. This still holds in 2024.2, in another form [CODE]: the Python CLI puts the user's `-e` options before the command's
+own extra vars (`kolla_ansible/ansible.py:261-266`), and `upgrade` and `reconfigure` add `kolla_serial=0` there
+(`kolla_ansible/cli/commands.py:18-20,118-130,257-269`; [F18](../findings.md#f18)). Statements that cite a kolla path
 (kolla `docker/...`, relative to the root of the kolla image repository at `2024.2-eol`) are [CODE]. Other image-side
 statements in the sheets are **NOT AVAILABLE**. See [Kolla images](../../concepts/kolla-images.md).
 
@@ -156,7 +157,7 @@ errata](#verification-and-errata), above:
 
 - **Fact sheets [A](a-infra-lb-ovn.md), [B](b-mariadb-rabbitmq-keystone.md) and [E](e-host-bootstrap-ops-playbooks.md)**
   (and any sentence elsewhere) stating that `docker stop` uses `docker_graceful_timeout` = 60 s were wrong for Ussuri,
-  where the effective timeout was 10 s. **In 2024.2 the 60 s statement is right**, as in 2023.1, and
+  where the effective timeout was 10 s. **In 2024.2 the 60 s statement is right**, as in 2024.1, and
   `docker_client_timeout` is a working knob ([F3](../findings.md#f3)). A statement of 10 s, such as the one [fact sheet
   C](c-glance-placement-cinder-horizon-heat.md) made for Ussuri, does not hold for 2024.2.
 - **[Fact sheet A](a-infra-lb-ovn.md)**, "no reload path anywhere": true for handlers, but `nova_scheduler` receives a
@@ -186,8 +187,8 @@ errata](#verification-and-errata), above:
     `FORCE_GENERATE=yes`), not run on every start.
   - The glance bootstrap also runs `glance-manage db_load_metadefs`.
 - **[Fact sheet E](e-host-bootstrap-ops-playbooks.md)**, "For every other command, `-e kolla_serial=...` works":
-  `upgrade` overrides it like `reconfigure` does (`kolla_ansible/cli/commands.py:126,265`); use `ANSIBLE_SERIAL`. Still holds in
-  2024.2.
+  `upgrade` overrides it like `reconfigure` does (`kolla_ansible/cli/commands.py:126,265`). Still holds in 2024.2, where
+  neither can be batched with `kolla_serial` at all ([F18](../findings.md#f18)).
 
 ## Related
 
