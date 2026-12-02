@@ -52,13 +52,11 @@ kolla-ansible -i multinode -t openvswitch reconfigure --limit compute042  # OVS 
 1. the loadbalancer play (neutron-server frontend; `site.yml:259-263`);
 2. the neutron play on `neutron-server`, every agent group, **every compute** and `manila-share` (`site.yml:711-730`).
 
-Per host the steps are: the ML2 plugin check (container facts for `neutron_openvswitch_agent`/`ovn_controller` and
-the OVN DB volumes; it fails the host if the running agent type does not match `neutron_plugin_agent`), register
-(run_once), config-host (`ip6_tables` module on L3/linuxbridge/OVS agent hosts; sysctl on L3 hosts: `net.ipv4.ip_forward`, which
+Per host the steps are: register (run_once; Xena has no ML2 plugin check that compares the running agent type with
+`neutron_plugin_agent`), config-host (`ip6_tables` module on L3/linuxbridge/OVS agent hosts; sysctl on L3 hosts: `net.ipv4.ip_forward`, which
 the default `KOLLA_UNSET` removes from Kolla's sysctl file, `rp_filter`, skipped by the default `KOLLA_SKIP`, and the
 neighbour-table thresholds), config,
-check-containers, bootstrap, flush (`roles/neutron/tasks/deploy.yml`; `neutron_plugin_agent_check.yml:2-33`;
-`config-host.yml:2-41`). `common` no longer runs under `-t neutron`: it is its own play, tagged `common` only
+check-containers, bootstrap, flush (`roles/neutron/tasks/deploy.yml:2-21`; `config-host.yml:2-41`). `common` no longer runs under `-t neutron`: it is its own play, tagged `common` only
 (`site.yml:91-102`). The bootstrap step always runs the Neutron DB and user/grant tasks (`mysql_db`/`mysql_user` via
 kolla_toolbox, run_once, delegated to neutron-server[0], skipped only with `use_preconfigured_databases`,
 `roles/neutron/tasks/bootstrap.yml:2-34`) [CODE], so MariaDB must be reachable.
@@ -91,7 +89,7 @@ What a no-op `upgrade head` does to a running neutron-server is [NOT AVAILABLE].
 | neutron-dhcp-agent | stop/start | [NOT AVAILABLE] Whether dnsmasq processes die with the container, whether VMs renewing leases in the window fail to renew, and whether new ports wait for the agent to come back |
 | neutron-metadata-agent | stop/start | [NOT AVAILABLE] Whether metadata requests (cloud-init) fail during the window |
 | Open vSwitch | **not touched** by `-t neutron` (separate play/tag) | – |
-| OVN (if `neutron_plugin_agent: ovn`) | `-t neutron` touches neutron-server and `neutron-ovn-metadata-agent`. In Xena the `ovn` role is split: `-t ovn` runs both the `ovn-controller` and the `ovn-db` plays (`site.yml:721-722, :733-734`). The `ovn-controller` role re-applies `br-int` and 9 `external_ids` keys on every ovn-controller host, including `ovn-cms-options`, through the `openvswitch_bridge`/`openvswitch_db` modules instead of the Ussuri `ovs-vsctl` commands (`roles/ovn-controller/tasks/setup-ovs.yml:2-38`); whether those report changed on an unchanged host is [NOT AVAILABLE] (the modules are not in these sources) ([fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable)) | ovn-controller restart is not triggered by `-t neutron` |
+| OVN (if `neutron_plugin_agent: ovn`) | `-t neutron` touches neutron-server and `neutron-ovn-metadata-agent`. In Xena `-t ovn` runs the single `ovn` play (`site.yml:697-709`). Its bootstrap re-applies `br-int` and 7 `external_ids` keys on every ovn-controller host, including `ovn-cms-options`, through the `openvswitch_bridge`/`openvswitch_db` modules instead of the Ussuri `ovs-vsctl` commands (`roles/ovn/tasks/bootstrap.yml:2-36`); whether those report changed on an unchanged host is [NOT AVAILABLE] (the modules are not in these sources) ([fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable)) | ovn-controller restart is not triggered by `-t neutron` |
 
 ## 5. Risks and verification
 

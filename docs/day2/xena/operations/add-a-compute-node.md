@@ -37,9 +37,9 @@ Details in [§2](#2-add-a-compute-node).
   limit, but `delegate_to` works: Ansible looks the delegated host up in the whole inventory [CODE ansible-core 2.11.12
   `lib/ansible/vars/manager.py:607-627`, `lib/ansible/inventory/manager.py:194-195`].
 - `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited; in Xena
-  the file is written by the `pre-install.yml` tasks of the `openstack.kolla.baremetal` role of
-  ansible-collection-kolla, on the play hosts only, when `customize_etc_hosts` is true: ansible-collection-kolla
-  `roles/baremetal/tasks/main.yml:2`, `roles/baremetal/tasks/pre-install.yml:27-45`; `kolla-host.yml:3-9`). Live
+  the file is written by the `pre-install.yml` tasks of Kolla-Ansible's own `baremetal` role, on the play hosts only,
+  when `customize_etc_hosts` is true: `roles/baremetal/tasks/main.yml:2`, `bootstrap-servers.yml:2`,
+  `roles/baremetal/tasks/pre-install.yml:27-45`; `kolla-host.yml:4-10`). Live
   migration with `libvirt_tls` (hostname-based) and RabbitMQ name resolution may need a full `bootstrap-servers` run
   later ([fact sheet E §3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#3-etchosts-generation)).
 
