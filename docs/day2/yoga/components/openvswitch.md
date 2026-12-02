@@ -71,7 +71,7 @@ check around a run and what stays open; the service card follows them.
   fixed in Zed (`pull` imports `service-images-pull`, which reads `ovsdpdk_services` through
   `kolla_role_name: "ovsdpdk"`; `roles/ovs-dpdk/tasks/pull.yml:2-3`, `vars/main.yml:4`,
   `roles/service-images-pull/tasks/main.yml:14`); the NIC mapping file is still written once (`gen_config` only if the
-  file is absent, `roles/ovs-dpdk/files/ovs-dpdkctl.sh:350-353`); the 300 s wait handler still has no port
+  file is absent, `tools/ovs-dpdkctl.sh:350-353`); the 300 s wait handler still has no port
   (`roles/ovs-dpdk/handlers/main.yml:88-92`), but the notify that should reach it is spelled `wait for dpdk tunnel ip`
   while the handler is named `Wait for dpdk tunnel ip` (`roles/ovs-dpdk/handlers/main.yml:21, :88`), so whether the wait
   runs at all, or the run fails on the missing handler, is [NOT AVAILABLE]; see [fact sheet A

@@ -34,7 +34,7 @@ Common mechanics that apply to every role below (all verified in code):
   (`library/kolla_docker.py:349-379`; `ansible/group_vars/all.yml:145,157`). The Ussuri 10 s effective timeout no
   longer applies ([R24](../../risk/risk-register.md#r24)). **There is no "reload" path anywhere in scope.** The haproxy
   image ships a reload helper, `kolla_ensure_haproxy_latest_config` (kolla `docker/haproxy/haproxy/Dockerfile.j2:17,21`,
-  `docker/haproxy/haproxy/ensure_latest_config.sh:5-14`), but kolla-ansible Zed never calls it (grep finds no
+  `docker/haproxy/ensure_latest_config.sh:5-14`), but kolla-ansible Zed never calls it (grep finds no
   caller). The helper would not reload haproxy here anyway: it signals `haproxy-systemd-wrapper` (`:11`), which
   `haproxy_run.sh` does not start (`roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:9`).
 - **`kolla_serial` is only set for two actions.** The CLI passes it only for `upgrade` and `reconfigure`
@@ -892,9 +892,9 @@ role tag `ovs-dpdk`.
   - `modprobe` of the DPDK driver.
   - Install and enable the `ovs-dpdkctl` systemd unit (`bind_nics` on boot).
   - Rewrite the ifcfg or interfaces file for the bridge every run, and on RedHat start `ovs-dpdk-bridge`
-    (`ovs-dpdkctl.sh:218-258, 270-318, 350-367`).
+    (`tools/ovs-dpdkctl.sh:218-258, 270-318, 350-367`).
 - **"Binds the interface to the target driver"** (48-59). `ovs-dpdkctl.sh bind_nics` unbinds and rebinds the NICs listed
-  in `port_mappings` when their current driver differs (`roles/ovs-dpdk/files/ovs-dpdkctl.sh:116-127`).
+  in `port_mappings` when their current driver differs (`tools/ovs-dpdkctl.sh:116-127`).
   - **This runs even under `kolla-ansible genconfig`.**
 
 ### 6.4 Config files
@@ -933,7 +933,7 @@ role tag `ovs-dpdk`.
 ### 6.6 Bootstrap
 
 OVS DB init (`ovs-dpdkctl.sh init`: `other_config:dpdk-*`, bridges, DPDK ports,
-`roles/ovs-dpdk/files/ovs-dpdkctl.sh:164-216`) runs **only
+`tools/ovs-dpdkctl.sh:164-216`) runs **only
 from handlers**, i.e. when `ovsdpdk-db` restarts. It is not re-asserted on a plain reconfigure.
 
 ### 6.7 Dependencies

@@ -47,7 +47,7 @@ How the sheets were checked:
     (`roles/glance/tasks/bootstrap_service.yml:2,11,38,47`);
   - Docker restart gate in `bootstrap-servers`: moved to ansible-collection-kolla. `daemon.json` and the registry CA
     notify `Restart docker` (ansible-collection-kolla `roles/docker/tasks/config.yml:35-46,97-106`), which always
-    restarts the daemon; there is no `docker_systemd_reload` option in Zed (`roles/docker/handlers/main.yml:10-15`);
+    restarts the daemon; there is no `docker_systemd_reload` option in Zed (`roles/baremetal/tasks/post-install.yml:188-193`);
   - keepalived priority from inventory index: still there, now in the loadbalancer role
     (`roles/loadbalancer/templates/keepalived/keepalived.conf.j2:13`);
   - compute-side memcached lists: still there (`roles/ceilometer/templates/ceilometer.conf.j2:56`).
@@ -95,8 +95,8 @@ looped `include_tasks: cell_proxy_loadbalancer.yml`, then `import_role: loadbala
 **Erratum (image-side statements, kolla read later).** The kolla image sources were read after the Ussuri sheets were
 written. Re-read in kolla `zed-eol` [CODE]:
 - sheet A: keepalived's `/check_alive.sh` does query the haproxy stats socket (kolla
-  `docker/keepalived/check_alive.sh:37`). The haproxy image ships a reload helper (kolla
-  `docker/haproxy/haproxy/ensure_latest_config.sh:5-12`) that no file under kolla-ansible Zed `ansible/` calls;
+  `docker/keepalived/check_alive.sh:6`). The haproxy image ships a reload helper (kolla
+  `docker/haproxy/ensure_latest_config.sh:5-12`) that no file under kolla-ansible Zed `ansible/` calls;
 - sheet B: the broker's `.erlang.cookie` file is written only by the RabbitMQ bootstrap container, never on a normal
   broker start (kolla `docker/rabbitmq/extend_start.sh:7-18`);
 - sheet C: the placement bootstrap container also runs `db online_data_migrations`, on every deploy and reconfigure

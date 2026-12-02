@@ -82,7 +82,7 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   failover, the guest view); for tgtd, whether the LVM targets come back without a cinder-volume restart.
 - [R14](../risk/risk-register.md#r14): a `bootstrap-servers` re-run on a live host removes host packages: `open-iscsi`
   on Debian/Ubuntu always, `iscsi-initiator-utils` on RedHat only with the libvirt container (ansible-collection-kolla
-  `roles/packages/defaults/main.yml:24-33`) [CODE].
+  `roles/baremetal/defaults/main.yml:85-94`) [CODE].
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), item 19: the iSCSI initiator name is stable per
   `iscsi_info` volume across restart and recreate [CODE]. [NOT AVAILABLE] Whether removing the volume produces a new IQN
   at the next start, and whether that breaks backend ACLs keyed on the old one.

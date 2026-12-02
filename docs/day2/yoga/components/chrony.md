@@ -87,7 +87,7 @@ links to it still resolve; each says what still applies.
   removes or checks it (no `chrony` reference in `ansible/` outside the precheck that looks at host services).
 - [R14](../risk/risk-register.md#r14): a `bootstrap-servers` re-run on a live host still removes host packages
   (`open-iscsi`, `libvirt*`, …), but `chrony` is no longer among them (ansible-collection-kolla
-  `roles/packages/defaults/main.yml:24-33`).
+  `roles/baremetal/defaults/main.yml:85-94`).
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), [Open
   questions](../troubleshooting/open-questions.md) and [Findings](../reference/findings.md) have no entry on chrony.
 

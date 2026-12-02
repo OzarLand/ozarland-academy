@@ -531,7 +531,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
   `tasks/config-host.yml:1-10`) → config → check-containers → flush (`tasks/deploy.yml`, `upgrade.yml` = deploy).
 - **Host interaction:** bootstrap-servers **removes host `open-iscsi`** on Debian/Ubuntu always, and
   `iscsi-initiator-utils` on RedHat only when `enable_nova_libvirt_container` (ansible-collection-kolla
-  `roles/packages/defaults/main.yml:24-33`). **NOT AVAILABLE:** whether computes then have no iscsid at all when
+  `roles/baremetal/defaults/main.yml:85-94`). **NOT AVAILABLE:** whether computes then have no iscsid at all when
   `enable_iscsid` is false (no cinder iSCSI backend, for example a third-party iSCSI SAN).
 - **VM impact (NOT AVAILABLE):** whether iSCSI sessions survive an iscsid restart, and whether session recovery or
   re-login after a path or portal failure, and os-brick attach/detach from nova-compute, fail or stall while iscsid is
@@ -630,7 +630,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
     (`libvirtd.conf.j2:1-3`; default `libvirt_tls: false`, `nova-cell/defaults/main.yml:524`). **NOT AVAILABLE:**
     whether masakari-instancemonitor connects to libvirt with these defaults.
 - **Bug:** "Copying over existing policy file" uses `dest: "{{ node_config_directory }}/{{ item }}/..."` with
-  `with_dict` (`tasks/config.yml:34-47`, dest at `:37`). When a custom policy exists, the dest path renders a dict.
+  `with_dict` (`tasks/config.yml:25-38`, dest at `:37`). When a custom policy exists, the dest path renders a dict.
 - Bootstrap (DB sync) runs on every deploy/reconfigure (`tasks/deploy.yml`, `bootstrap_service.yml`).
 
 ### 5.7 zun (zun-compute, zun-cni-daemon)

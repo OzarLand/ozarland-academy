@@ -99,7 +99,7 @@ tasks are counted at run time; the sources do not give them [NOT AVAILABLE].
 - Where two figures are given, the higher one is compute001, the first host of the nova-cell play (`nova.yml:117-120`).
   It also runs the delegated `run_once` steps: compute discovery on the first conductor, control01 (3 invocations:
   `roles/nova-cell/tasks/wait_discover_computes.yml:8-42`, `get_cell_settings.yml:2-21`, `discover_computes.yml:14-21`)
-  and one `stat` of `vendordata.json` on the deploy host (`roles/nova-cell/tasks/config.yml:43-48`).
+  and one `stat` of `vendordata.json` on the deploy host (`roles/nova/tasks/config.yml:34-39`).
 - The `common` role is no longer part of a `-t nova` run: it has its own play, tagged `common` only (`site.yml:92-103`),
   and the nova-cell role has no `meta` dependency on it. Its 18 invocations per host (3 config directories, 8
   templates, 2 ownership fixes, 3 `compare_container`, the `kolla_logs` volume and its link:
@@ -182,7 +182,7 @@ Scope legend:
 | nova-libvirt restart | nova-cell handler | computes | Cond (any nova-compute drift) | C | `retries: 5`; readiness check and SASL user re-creation after it (`roles/nova-cell/handlers/main.yml:92-142`) | Avoid compute-side drift; batch |
 | Fluentd/cron/toolbox restart | common handlers | all hosts of the `common` play, only when that play runs | Cond (any service enabled/disabled) | N | – | Batch fleet-wide changes |
 | `/etc/hosts` block | ansible-collection-kolla `roles/baremetal/tasks/pre-install.yml:27-45` (`bootstrap-servers`, with `customize_etc_hosts`) | all | H, content O(N) | **N²** templating | loops over every `baremetal` host | Run `bootstrap-servers` only when adding hosts |
-| Docker daemon restart | ansible-collection-kolla `roles/docker/handlers/main.yml:10-15`, notified by `roles/docker/tasks/config.yml:45-46` (`daemon.json`) | all | Cond | N simultaneous | always `restarted` (Zed's collection has no `docker_systemd_reload`); whether every container on the host stops is [NOT AVAILABLE] ([R14](../risk/risk-register.md#r14)) | `-e kolla_serial=…` with `bootstrap-servers` (`kolla-host.yml:6`) |
+| Docker daemon restart | ansible-collection-kolla `roles/baremetal/tasks/post-install.yml:188-193`, notified by `roles/docker/tasks/config.yml:45-46` (`daemon.json`) | all | Cond | N simultaneous | always `restarted` (Zed's collection has no `docker_systemd_reload`); whether every container on the host stops is [NOT AVAILABLE] ([R14](../risk/risk-register.md#r14)) | `-e kolla_serial=…` with `bootstrap-servers` (`kolla-host.yml:6`) |
 | SSH connection setup | Ansible ssh connection plugin | all | H (handshake once per host, again after 60 s idle) | invocations × SSH round trips | ansible-core already multiplexes connections without any `ansible.cfg` (default `ssh_args = -C -o ControlMaster=auto -o ControlPersist=60s`: ansible-core 2.13.13 `lib/ansible/plugins/connection/ssh.py:72-74`). Kolla ships no `ansible.cfg`, so `pipelining` stays off and each invocation still makes several round trips (tmp dir, transfer, exec, cleanup) | `pipelining = True` (requires no `requiretty`). On large fleets, a longer persistence such as `ssh_args = -C -o ControlMaster=auto -o ControlPersist=30m` |
 | Certificate distribution | `service-cert-copy` (when `kolla_copy_ca_into_containers`) | every service config dir | C×S | per service | `copy` per service dir | Only enable when needed |
 

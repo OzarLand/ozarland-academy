@@ -376,7 +376,7 @@ whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docke
 | **Likelihood** | Medium |
 | **Severity** | Critical |
 | **Precautions** | Run only with `--limit` on new hosts, or `-e kolla_serial=1`; diff `daemon.json` first |
-| **Evidence** | `kolla-host.yml:4-10`; `tools/kolla-ansible:477-481`; ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-9`, `roles/baremetal/tasks/install.yml:2-38`, `roles/baremetal/tasks/post-install.yml:203-209`, `roles/baremetal/defaults/main.yml:47-52`, `roles/packages/tasks/main.yml:15-22`, `roles/packages/defaults/main.yml:24-33`, `roles/docker/tasks/config.yml:35-46`, `roles/docker/handlers/main.yml:2-15`; `group_vars/all.yml:122`, `module_utils/kolla_docker_worker.py:585-595`; [fact sheet E §1–2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) (Ussuri) |
+| **Evidence** | `kolla-host.yml:4-10`; `tools/kolla-ansible:477-481`; ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-9`, `roles/baremetal/tasks/install.yml:2-38`, `roles/baremetal/tasks/post-install.yml:203-209`, `roles/baremetal/defaults/main.yml:47-52`, `roles/packages/tasks/main.yml:15-22`, `roles/baremetal/defaults/main.yml:85-94`, `roles/docker/tasks/config.yml:35-46`, `roles/docker/handlers/main.yml:2-15`; `group_vars/all.yml:122`, `module_utils/kolla_docker_worker.py:585-595`; [fact sheet E §1–2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) (Ussuri) |
 
 <a id="r15"></a>
 
