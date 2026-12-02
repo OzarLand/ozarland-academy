@@ -56,13 +56,14 @@ stages for beginners. The study rests only on reading source code; nothing was r
 of the study](docs/day2/2023.1/reference/method-and-limits.md)).
 
 The module is organised by release of OpenStack and Kolla-Ansible. Each release is a separate study, with its own pages
-under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Eight releases are studied today,
-Ussuri, Victoria, 2023.1, 2023.2, 2024.1, 2025.1, 2026.1 and 2026.2:
+under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Nine releases are studied today,
+Ussuri, Victoria, Zed, 2023.1, 2023.2, 2024.1, 2025.1, 2026.1 and 2026.2:
 
 | Release | OpenStack | Kolla-Ansible | Sources |
 |---|---|---|---|
 | `ussuri` | Ussuri | 10.x, tag `ussuri-eol` | [docs/day2/ussuri/](docs/day2/ussuri/index.md) |
 | `victoria` | Victoria | 11.x, tag `victoria-eol` | [docs/day2/victoria/](docs/day2/victoria/index.md) |
+| `zed` | Zed | 15.x, tag `zed-eol` | [docs/day2/zed/](docs/day2/zed/index.md) |
 | `2023.1` | 2023.1 Antelope | 16.x, tag `2023.1-eol` | [docs/day2/2023.1/](docs/day2/2023.1/index.md) |
 | `2023.2` | 2023.2 Bobcat | 17.x, tag `2023.2-eol` | [docs/day2/2023.2/](docs/day2/2023.2/index.md) |
 | `2024.1` | 2024.1 Caracal | 18.x, tag `2024.1-eom` | [docs/day2/2024.1/](docs/day2/2024.1/index.md) |
@@ -103,6 +104,22 @@ unchanged between `ussuri-eol` and `victoria-eol` were carried over mechanically
 changed lines and the cross-cutting changes were re-read by hand in the Victoria sources. [Method and
 limits](docs/day2/victoria/reference/method-and-limits.md) says what changed, and
 [research/victoria/](research/victoria/README.md) holds the change map.
+
+### Versions studied: Zed
+
+| Component | Version |
+|---|---|
+| OpenStack release | Zed (`openstack_release: "zed"`, `ansible/group_vars/all.yml:578`) |
+| Kolla-Ansible | 15.x series: tag `zed-eol`, commit `b1527cd` (a `zed-eom` tag also exists; `zed-eol`, the last state of the branch, is the one studied) |
+| Kolla (images) | tag `zed-eol` of `openstack/kolla`, commit `ea0bfb6` |
+| ansible-collection-kolla | tag `zed-eol`, commit `7802f5f` (`requirements.yml` pins `unmaintained/zed`) |
+| Ansible | ansible-core 2.13.13 (`tools/kolla-ansible:10-11` accepts 2.12 to 2.13) |
+
+The Zed pages were re-studied backwards from the 2023.1 study, one release later: citations whose lines are unchanged
+in the Zed sources were carried over and checked by line identity, and every other citation and every difference
+between the two releases was re-read in the Zed sources. [Method and limits](docs/day2/zed/reference/method-and-limits.md)
+says what changed, and [research/zed/](research/zed/README.md) keeps the change map used for the re-study. No lab run
+was made: the points that the code does not settle are left for the community to confirm, through an issue.
 
 ### Versions studied: 2023.1
 
