@@ -7,7 +7,7 @@ tags: [haproxy, keepalived, tags, handlers, serial, inventory, risk, dependencie
 # HAProxy + Keepalived
 
 This page is the starting point for HAProxy and keepalived, the `haproxy` role: the containers `haproxy` and
-`keepalived`, on the network nodes of the example inventory, selected by the tag `haproxy`. The same play holds the 47
+`keepalived`, on the network nodes of the example inventory, selected by the tag `haproxy`. The same play holds the 44
 per-service `loadbalancer` includes, and each of them also carries its service tag. The lists below say where the study
 covers how to operate it, its impact, its dependencies and the evidence, what to check around a run and what stays open;
 the service card follows them.
@@ -86,8 +86,14 @@ the service card follows them.
   inventory order; stale frontends are never removed; (E) and (F) of Ussuri no longer hold; things that run on every
   deploy, reconfigure and upgrade; non-local bind is needed; VRRP router id collisions.
 - [fact sheet A](../reference/factsheets/a-infra-lb-ovn.md) §2.2:
-  the per-service files now use the split frontend/backend template by default, so the first Victoria run rewrites them
-  all.
+  the per-service files use the split frontend/backend template by default since Victoria, and new in Wallaby a file
+  `/etc/kolla/config/haproxy-config/[<host>/]<service-key>.cfg` replaces the template for that service only
+  (`roles/haproxy-config/tasks/main.yml:6-7`) [CODE].
+- New in Wallaby: `haproxy` has a Docker healthcheck on its monitor port (`roles/haproxy/defaults/main.yml:51-62`), so the
+  first Wallaby deploy or reconfigure recreates it on every haproxy host, backups first
+  ([F16](../reference/findings.md#f16)); `keepalived` has none. With `kolla_externally_managed_cert: yes`
+  (`roles/haproxy/defaults/main.yml:95`) the prechecks and the role neither check nor copy the HAProxy certificates
+  (`roles/haproxy/tasks/config.yml:94-129`) [CODE].
 - [fact sheet A §2.4](../reference/factsheets/a-infra-lb-ovn.md#24-notable), "Notable" for the `haproxy-config` role:
   stale files are not removed; the file of a service whose `enabled` is false is left as it was; file name; facts are
   required; precedence.

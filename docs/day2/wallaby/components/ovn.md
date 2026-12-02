@@ -41,8 +41,9 @@ study says about running it is in the rows linked under [Impact and risk](#impac
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `ovn`: safe
   on its own "check manual `ovn-cms-options` first"; prerequisite: Open vSwitch.
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (E): any manual
-  `ovn-cms-options` value, such as availability-zone hints, is overwritten or removed on every reconfigure; the impact
-  of that loss is NOT AVAILABLE.
+  `ovn-cms-options` value, such as availability-zone hints, is overwritten or removed on every deploy and reconfigure,
+  and since Wallaby `ovn-bridge-mappings` and `ovn-chassis-mac-mappings` are also removed from hosts outside their
+  groups; the impact of that loss is NOT AVAILABLE.
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (A): any change to
   `ovn-nb-db`/`ovn-sb-db` restarts every member at once under serial 0. Mitigation: `ANSIBLE_SERIAL` gives a rolling
   restart, at the cost of making every play serial.
@@ -63,12 +64,16 @@ study says about running it is in the rows linked under [Impact and risk](#impac
   one-shot branch.
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), "Operationally notable",
   items (A) to (H): the whole DB cluster restarts at once; whether the seed host is a single point of failure for
-  re-deploys is NOT AVAILABLE; ovn-controller restarts; bootstrap cost scales with computes; gateway options are
-  clobbered; security; OVN + DPDK cannot work in this release (inference from code); missing inventory groups are not
+  re-deploys is NOT AVAILABLE; ovn-controller restarts; bootstrap cost scales with computes; gateway options and
+  mappings are managed in both directions; security; OVN + DPDK cannot work in this release (inference from code); missing inventory groups are not
   caught.
-- [fact sheet A §5.3](../reference/factsheets/a-infra-lb-ovn.md#53-task-flow): since Victoria, the bootstrap also sets
-  `ovn-chassis-mac-mappings` on every compute, from `ovn_base_mac` with a MAC seeded by host and bridge name
-  (`roles/ovn/tasks/bootstrap.yml:39-45`, `roles/ovn/defaults/main.yml:90`) [CODE].
+- [fact sheet A §5.3](../reference/factsheets/a-infra-lb-ovn.md#53-task-flow): new in Wallaby, the chassis bootstrap
+  runs `openvswitch_bridge` and `openvswitch_db` modules inside `kolla_toolbox` instead of `docker exec
+  openvswitch_vswitchd ovs-vsctl`, only on `ovn-controller` hosts, and no longer on `upgrade`
+  (`roles/ovn/tasks/bootstrap.yml:2-36`, `roles/ovn/tasks/deploy.yml:6-7`, `roles/ovn/tasks/upgrade.yml:2-7`) [CODE].
+  It still sets `ovn-chassis-mac-mappings` on every compute from `ovn_base_mac` with a MAC seeded by host and bridge
+  name (`roles/ovn/tasks/bootstrap.yml:15,34`, `roles/ovn/defaults/main.yml:90`); `random_mac` is a
+  `community.general` filter under Ansible 2.10, so whether the value is stable across runs is [NOT AVAILABLE].
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (C): the OVN manifests
   have no `config_files`, so `kolla_set_configs --check` always exits 0: a command-line change written by `genconfig` is
   applied neither by `deploy-containers` nor by a later run, until the container restarts for another reason.

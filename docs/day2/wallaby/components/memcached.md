@@ -56,6 +56,10 @@ open; the service card follows them.
 
 ### Known limits and open points
 
+- New in Wallaby: `memcached` has a Docker healthcheck (`healthcheck_listen memcached <port>`,
+  `roles/memcached/defaults/main.yml:10,38-49`), so the first Wallaby deploy or reconfigure recreates it on every
+  memcached host at once, even with the same image [CODE] ([F16](../reference/findings.md#f16)).
+
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `kolla images`:
   `kolla_set_configs --check` compares only `config_files` entries ([F14](../reference/findings.md#f14)): changes
   confined to `config.json` (`command`, `permissions`; all of memcached's settings) are never detected. Status: [CODE].

@@ -59,6 +59,12 @@ check around a run and what stays open; the service card follows them.
 
 ### Known limits and open points
 
+- New in Wallaby: `openvswitch_db` (`healthcheck_socket` on `db.sock`) and `openvswitch_vswitchd` (`ovs-appctl
+  version`) have Docker healthchecks (`roles/openvswitch/defaults/main.yml:58-78`), compared by `compare_container`, so
+  the first Wallaby deploy or reconfigure recreates both containers on every OVS host, computes included, even with the
+  same image [CODE] ([F16](../reference/findings.md#f16), [R7](../risk/risk-register.md#r7)). What that does to VM
+  networking is [NOT AVAILABLE] ([Q3](../troubleshooting/open-questions.md#q3)).
+
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `openvswitch`: `Set system-id`
   always reports changed. Status: [CODE].
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `ovs-dpdk`: `pull` looks up a
