@@ -309,7 +309,7 @@ stops applying to them after the upgrade; such options belong in `neutron/openvs
 | **Likelihood** | Certain |
 | **Severity** | Critical |
 | **Precautions** | Use `pull` then `upgrade` (Victoria docs); per-service tags; `ANSIBLE_SERIAL` |
-| **Evidence** | `kolla_docker.py:410-425,819-841` (new image → recreate); `doc/source/user/operating-kolla.rst:119-142`; `roles/neutron/tasks/deploy.yml:18-21`, `roles/neutron/tasks/bootstrap_service.yml:2-22`, `roles/neutron/tasks/rolling_upgrade.yml:13-88`; kolla `docker/neutron/neutron-server/extend_start.sh:5-12`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:204`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
+| **Evidence** | `kolla_docker.py:410-425,819-841` (new image → recreate); `doc/source/user/operating-kolla.rst:135-159`; `roles/neutron/tasks/deploy.yml:18-21`, `roles/neutron/tasks/bootstrap_service.yml:2-22`, `roles/neutron/tasks/rolling_upgrade.yml:13-88`; kolla `docker/neutron/neutron-server/extend_start.sh:5-12`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:204`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
 
 <a id="r13"></a>
 

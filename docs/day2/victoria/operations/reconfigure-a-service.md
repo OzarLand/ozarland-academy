@@ -5,7 +5,7 @@ tags: [keystone, glance, placement, cinder, heat, haproxy, reconfigure, tags, lo
 remember:
   - "A changed <code>services.d/&lt;svc&gt;*.cfg</code> restarts HAProxy on all haproxy hosts at once; add <code>--skip-tags haproxy</code> when frontends are not meant to change."
   - "On each drifted host all the service's containers restart, all such hosts in parallel unless <code>ANSIBLE_SERIAL</code> is set: a change common to all hosts then restarts the service on all its hosts at once."
-  - "Even a narrow tag also touches the service's HAProxy frontends, Keystone registration, DB sync and <code>common</code> on every host of the service play."
+  - "Even a narrow tag also touches the service's HAProxy frontends, Keystone registration and DB sync; in Victoria it no longer runs <code>common</code>."
   - "The service API is unavailable while its containers restart (up to 10 s stop, then start) on all its hosts at once."
   - "Before: <code>-t &lt;svc&gt; genconfig</code>, then <code>kolla_set_configs --check</code> with <code>-u root</code> in each container and a diff of the <code>services.d</code> file."
 impact: [restarts-on-drift]
@@ -46,8 +46,8 @@ quiz:
 
 What `kolla-ansible -t <svc> reconfigure` does for one API service, with keystone as the command example: after the
 gather-facts and group_by plays, which run on all hosts, the haproxy play runs on the haproxy hosts (the service's
-frontend, and a HAProxy restart if the rendered frontend changed) and the service play on the service hosts (`common`,
-then the service's containers, all of which restart on every drifted host). The page also says what a narrow tag touches
+frontend, and a HAProxy restart if the rendered frontend changed) and the service play on the service hosts (the
+service's containers, all of which restart on every drifted host). The page also says what a narrow tag touches
 besides the service.
 
 The scenario sections are written for the [assumed deployment](index.md#assumed-deployment); the page uses the
@@ -70,7 +70,7 @@ kolla-ansible -i multinode -t keystone reconfigure
 
 - **Scope:**
   - haproxy play: keystone frontend only, on haproxy hosts;
-  - keystone play: `common` on keystone hosts, then config, check-containers, bootstrap (db sync), a handler flush
+  - keystone play (no `common` in Victoria): config, check-containers, bootstrap (db sync), a handler flush
     (restarts happen here), Fernet key distribution, Keystone registration and the sanity check
     (`roles/keystone/tasks/deploy.yml`; the sanity check is off by default, `kolla_enable_sanity_checks`). Unlike
     glance, placement, neutron and nova, keystone registers last.
@@ -102,9 +102,9 @@ Even with a narrow tag, the code guarantees that the run also touches:
 | Implicit effect | Mechanism | Evidence |
 |---|---|---|
 | **HAProxy frontends of the service, on all haproxy hosts**, and a HAProxy restart if the rendered frontend changed | haproxy play includes `<svc>/loadbalancer.yml` under the same tag; `haproxy-config` is `tags: always`; handlers ignore tags | `site.yml:136-392`; [fact sheet A §1.9](../reference/factsheets/a-infra-lb-ovn.md#19-what-exactly-happens-in-the-haproxy-play-for--t-service-and--t-haproxy); [Tags §2.2–2.3](../risk/tags.md#22-handlers-ignore-tags-code) |
-| **`common` on every host of the service play** (fluentd/cron/toolbox config + container check, restarts if drift) | meta dependency inherits the tag; first-play rule | `roles/nova/meta/main.yml:3`, `roles/common/tasks/main.yml:1-10`; [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
+| ~~`common` on every host of the service play~~: **no longer in Victoria**. `common` is a play of its own tagged `common`, and no role has a meta dependency on it, so a service tag does not touch fluentd, cron or kolla_toolbox | the common play carries only the `common` tag | `site.yml:111-122`, `roles/common/tasks/main.yml:1-2`; [Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
 | **Keystone registration** (service, endpoints, user, role) | `register.yml` in `deploy.yml`/`reconfigure.yml` | `service-ks-register` |
-| **DB creation/grants and DB schema sync** for most services (Neutron's DB sync: `deploy` only by default, [Reconfigure Neutron §2](reconfigure-neutron.md#2-execution-and-targets)) | `bootstrap.yml` imported by `deploy.yml` | [CODE] 11 one-shot container runs on a no-change redeploy of this service set (cell0 mapped; MariaDB, RabbitMQ and Fernet keys already bootstrapped): 8 DB-sync bootstraps (keystone, glance, placement, nova API, nova cell, neutron, cinder, heat) + map_cell0 + 2× list_cells, counted from each role's `bootstrap_service.yml` (nova: [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)) |
+| **DB creation/grants and DB schema sync** for most services (Neutron's DB sync too, on deploy and reconfigure in Victoria, [Reconfigure Neutron §2](reconfigure-neutron.md#2-execution-and-targets)) | `bootstrap.yml` imported by `deploy.yml` | [CODE] 11 one-shot container runs on a no-change redeploy of this service set (cell0 mapped; MariaDB, RabbitMQ and Fernet keys already bootstrapped): 8 DB-sync bootstraps (keystone, glance, placement, nova API, nova cell, neutron, cinder, heat) + map_cell0 + 2× list_cells, counted from each role's `bootstrap_service.yml` (nova: [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)) |
 | **RabbitMQ user/vhost** (nova-cell only) | `service-rabbitmq` | `nova-cell/tasks/rabbitmq.yml` |
 | **Global MariaDB variable toggle** (`-t glance`) | `log_bin_trust_function_creators` 1→0 | [fact sheet C §1](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#1-glance) |
 | **Fernet key redistribution** (`-t keystone`) | `distribute_fernet.yml` | [fact sheet B §3.6](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#36-fernet-key-lifecycle-fact-unless-marked) (re-run on reconfigure: [§3.7](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#37-bootstrap-db-and-registration-what-re-runs-on-reconfigure)) |
@@ -115,10 +115,10 @@ What a service tag does **not** do: it never touches MariaDB, RabbitMQ or memcac
 never touches OVS (unless `-t openvswitch`). Under `-t haproxy` or a no-tag run, HAProxy and keepalived *containers*
 are also checked; a service tag touches only its frontend file.
 
-[CODE] `-t haproxy reconfigure` on an unchanged cloud: `common` + haproxy role on the 2 haproxy hosts
-(`site.yml:136-146`, `inventory/multinode:99-100`). All 49 frontend `include_role` tasks are evaluated; 12 run
-(placement's, which has no `when`, and the 11 whose `enable_<svc>` is true for this service set) and the other 37 are
-skipped by `when: enable_<svc>` (`site.yml:148-389`). Restarts follow only a task that reports changed ([Tags
+[CODE] `-t haproxy reconfigure` on an unchanged cloud: the haproxy role on the 2 haproxy hosts, without `common` in
+Victoria (`site.yml:136-146`, `inventory/multinode:99-100`). All 47 frontend `include_role` tasks are evaluated; 12 run
+(placement's, which has no `when`, and the 11 whose `enable_<svc>` is true for this service set) and the other 35 are
+skipped by `when: enable_<svc>` (`site.yml:148-392`). Restarts follow only a task that reports changed ([Tags
 §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); [NOT AVAILABLE] whether
 any task does on an unchanged cloud.
 
@@ -127,11 +127,11 @@ any task does on an unchanged cloud.
 For an API service such as keystone, glance, cinder, heat or placement:
 
 1. The gather-facts and group_by plays run on all hosts (`tags: always`).
-2. haproxy play, on the haproxy hosts: only the `<svc>` include runs and renders `services.d/<svc>*.cfg`. `common` (a
-   meta dependency of the haproxy role) and the haproxy role's own tasks do not carry the `<svc>` tag, so they are
+2. haproxy play, on the haproxy hosts: only the `<svc>` include runs and renders `services.d/<svc>*.cfg`. The haproxy
+   role's own tasks do not carry the `<svc>` tag, so they are
    skipped [CODE] ([Tags §2.3](../risk/tags.md#23-include_role--tags-always-inside-the-haproxy-play-code)). HAProxy
    restarts on all haproxy hosts at once if that file changed ([R8](../risk/risk-register.md#r8)).
-3. Service play, on the service hosts: `common` → Keystone registration (`run_once`) → config → check-containers →
+3. Service play, on the service hosts: Keystone registration (`run_once`) → config → check-containers →
    DB/user creation and the DB-sync container on the first host → flush. Every drifted host restarts all of the
    service's containers (loop-notify), all such hosts in parallel unless `ANSIBLE_SERIAL` batches the play. Keystone is
    the exception: it registers last

@@ -4,7 +4,7 @@ description: The eight checks to make before every production run of kolla-ansib
 tags: [genconfig, kolla-set-configs, loop-notify, serial, pull, limit, mariadb-backup, risk]
 remember:
   - "Before every production run: know the diff, the restart set and the batch size; pull first; health gates and workload gates; scope; rollback material."
-  - "Run <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code>: it writes config without restarting containers, except unguarded nova-hyperv handlers, so keep Hyper-V hosts out of the <code>--limit</code>."
+  - "Run <code>kolla-ansible genconfig</code> with the same tags and <code>--limit</code>: it writes config without restarting containers: every container restart handler is guarded by <code>kolla_action</code>."
   - "Loop-notify: if one container of a role changes on a host, every container of that role on that host restarts."
   - "<code>ANSIBLE_SERIAL</code> covers <code>reconfigure</code>/<code>upgrade</code> and <code>-e kolla_serial=N</code> covers <code>deploy</code>; mariadb and rabbitmq ignore it."
   - "Check Galera, RabbitMQ, compute services, network agents and HAProxy backends before the run and after each batch, with no migrations, resizes or uploads in flight."
@@ -47,8 +47,8 @@ quiz:
     explain: "They ignore it and always run all hosts in one batch (step 3)."
   - q: "What does <code>-t common</code> do?"
     options: ["Nothing: it is a no-op", "It runs the common role (fluentd, kolla-toolbox, cron) in its own play"]
-    answer: 0
-    explain: "Never use <code>-t common</code> expecting it to do something <span class=\"ev ev-code\">CODE</span> (step 7)."
+    answer: 1
+    explain: "In Victoria <code>common</code> is its own play tagged <code>common</code>, so <code>-t common</code> renders and restarts fluentd, cron and kolla_toolbox on the hosts of its groups, and a service tag no longer does <span class=\"ev ev-code\">CODE</span> (step 7)."
 ---
 
 # Pre-execution checklist
@@ -65,10 +65,8 @@ What to check before running `kolla-ansible` against a production cloud. The che
    - Run `kolla-ansible genconfig` with the same tags and `--limit`. This writes config but does not restart any
      Docker container: every container restart handler has `when: kolla_action != "config"`, and the handlers
      without that guard are no-ops, steps chained to guarded handlers, or bootstrap, check-containers or upgrade
-     steps that genconfig never notifies. Exception: the deprecated nova-hyperv role's handlers
-     (`roles/nova-hyperv/handlers/main.yml:2-15`) are unguarded and are notified directly by its `config.yml`, so
-     with `enable_hyperv` genconfig can restart the Windows nova-compute, neutron-hyperv-agent and FreeRDP-WebConnect
-     services; keep Hyper-V hosts out of the `--limit`.
+     steps that genconfig never notifies. The Ussuri exception, the nova-hyperv role's unguarded handlers, is gone
+     with the role in Victoria.
    - Then diff `/etc/kolla/<service>/` against the previous version. Keep `/etc/kolla` under version control on
      every host, or snapshot it before the run.
    - On each container, `docker exec -u root <c> /usr/local/bin/kolla_set_configs --check` tells you whether it *will*
@@ -100,7 +98,8 @@ What to check before running `kolla-ansible` against a production cloud. The che
 7. **Scope.**
    - Prefer `--limit` and the narrowest tag.
    - Add `--skip-tags haproxy` when the frontends are not meant to change.
-   - Never use `-t common` expecting it to do something.
+   - Use `-t common` (with `ANSIBLE_SERIAL` for batches) to push a fluentd, cron or kolla_toolbox change: in Victoria
+     no service tag runs `common` any more (`site.yml:111-122`).
 8. **Rollback material.**
    - Previous `/etc/kolla/config`, `globals.yml`, `passwords.yml` and inventory under git.
    - Previous image tags still present locally (do not `prune-images` before you are done).
