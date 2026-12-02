@@ -1,4 +1,4 @@
-# Yoga study: work in progress
+# Yoga study: written (lots 1 to 10)
 
 The Yoga (Kolla-Ansible 14.x, tag `yoga-eol`) study is re-studied from the Zed study, **one release later than
 Yoga**: the pages are re-studied backwards, removing or rewording what Zed added and putting back what it removed.
@@ -20,6 +20,10 @@ Yoga**: the pages are re-studied backwards, removing or rewording what Zed added
 ## Progress
 
 - Change map written (2026-12-02): X1 to X17, impact table of the 69 pages, ten lots, seven points for the community.
+- Lots 1 to 10 written and committed one by one (2026-12-02). The lots added X18 to X31 ([change-map.md](change-map.md),
+  section 5); no new finding, risk or open question: F1–F15, R1–R25 and Q1–Q14 keep their numbers, and the items that
+  do not hold in Yoga say so. Lot 10 marks the release "available" in `academy.toml` with `docs/day2/yoga.toml` and
+  the README; the default release of the module is unchanged.
 
 ## Release steps
 

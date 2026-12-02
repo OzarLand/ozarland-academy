@@ -367,3 +367,18 @@ New items found while re-reading the pages. Each one is [CODE] and was written i
 
 - `roles/barbican/tasks/check.yml:6-10,19-23,33-37` runs `docker exec -t barbican_api openstack --os-password=...`,
   only under `kolla-ansible check` with `kolla_enable_sanity_barbican`. Extends X24.
+
+### X30 — `docker_custom_option` still exists, deprecated, and lands in the drop-in (lot 9) [CODE]
+
+- `roles/baremetal/defaults/main.yml:55` (collection) defines `docker_custom_option: ""`; `post-install.yml:31-35` only
+  warns that it is deprecated, and `post-install.yml:124-147` writes it into `docker.service.d/kolla.conf`. As with
+  the proxy settings (X18), no Kolla task restarts Docker for it. Zed had removed the variable. Fact sheet E §0, §2.2
+  and §13, the troubleshooting index and the known-bugs row `baremetal` are rewritten.
+
+### X31 — Mis-pointed citations found in lots 9 and 10 [CODE]
+
+- Some carried or hand-fixed citations pointed at the wrong lines although the lines exist (so the citation checker
+  accepted them): `kolla_docker_worker.py` image lookup and compare (`:86-94`, `:208-223`, `:135`, `:113-119`), the
+  mariadb and rabbitmq plays (`site.yml:415-423,480-519`), the loadbalancer handlers (`:9-32`, `:49-76`, `:128-155`
+  for HAProxy; `:34-47`, `:78-100`, `:115-126`, `:157-177` for keepalived). They are fixed; the method page says
+  that others may remain.
