@@ -22,7 +22,8 @@ the tag `rabbitmq`: apply the role (no `serial`), restart the hosts the handler 
   check allows (`roles/rabbitmq/tasks/version-check.yml:46-66`).
 - **TLS precheck:** the RabbitMQ certificate and key prechecks no longer fall back to `kolla_tls_backend_cert` and
   `kolla_tls_backend_key` (`roles/rabbitmq/tasks/precheck.yml:80-106`), so a cloud that relied on the backend
-  certificate for RabbitMQ TLS fails the precheck until it provides `rabbitmq-cert.pem` and `rabbitmq-key.pem`.
+  certificate for RabbitMQ TLS fails the precheck until it provides `rabbitmq-cert.pem` and `rabbitmq-key.pem`. The
+  fallback is restored by `bf500bb` on `stable/2025.2` after the tag.
 - **CA copy:** the CA bundle goes into the container only with `kolla_copy_ca_into_containers`
   (`roles/rabbitmq/templates/rabbitmq.json.j2:51-57`; 2025.1 followed `rabbitmq_copy_certs`).
 

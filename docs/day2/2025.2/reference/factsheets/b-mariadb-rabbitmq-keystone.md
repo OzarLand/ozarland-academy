@@ -349,7 +349,8 @@ batch node 0 restarts.
    (`recover_cluster.yml:19-25`), starts all non-bootstrap nodes at once (concurrent SST/IST load on the single
    bootstrap node, `:183-217`). **Changed in 2025.2:** it now waits until every other node is `Synced` (30 x 10 s)
    before it restarts the bootstrap node (`:218-237`, `:255-270`), the case the 2025.1 sheet left open. NOT AVAILABLE:
-   what happens when a joiner needs more than the 300 s budget. **Since 2025.1:** `migrate-container-engine` goes through the same path on every MariaDB node (1.3).
+   what happens when a joiner needs more than the 300 s budget. After the tag, `c2a77b3` on `stable/2025.2` starts the
+   other nodes one at a time (not studied). **Since 2025.1:** `migrate-container-engine` goes through the same path on every MariaDB node (1.3).
 6. **No longer holds in 2025.2:** the recovery bug of 2024.1. "Restart slave/master MariaDB container(s)" now loop over
    `mariadb_services | select_services_enabled_and_mapped_to_host` (`recover_cluster.yml:194,266`), so recovery no
    longer tries to start a disabled `mariadb_clustercheck`.
@@ -473,7 +474,7 @@ volume get the new cookie.
 | **deploy-containers** | `check-containers.yml` only. Handlers at the end of the role play, then the restart play | `roles/rabbitmq/tasks/deploy-containers.yml` |
 | **pull** | `service-images-pull` | `roles/rabbitmq/tasks/pull.yml` |
 | **stop** | `service-stop`: all nodes **at once** | `roles/rabbitmq/tasks/stop.yml` |
-| **precheck** | group check, free ports, and `getent ahostsv4/6 <hostname>` for every rabbit host, failing unless every line resolves to that host's api IP (nodename `rabbit@<hostname>`); TLS files when TLS is on; **changed in 2025.2**, no longer accepting `kolla_tls_backend_cert`/`_key` as a fallback. When a `rabbitmq` container exists: list the queues and assert that every queue except `reply_` and `_fanout` ones is a quorum queue, that `reply_` (and `_fanout` without stream fanout) queues are quorum, and that `_fanout` queues are streams while stream fanout is on. **Since 2025.1:** these asserts no longer depend on any switch, the `ha-all` policy assert is gone, and the `prechecks` role no longer compares HA and quorum ([F17](../findings.md#f17)) | `roles/rabbitmq/tasks/precheck.yml:1-162` (`:62-78`, `:80-106`, `:108-162`) |
+| **precheck** | group check, free ports, and `getent ahostsv4/6 <hostname>` for every rabbit host, failing unless every line resolves to that host's api IP (nodename `rabbit@<hostname>`); TLS files when TLS is on; **changed in 2025.2**, no longer accepting `kolla_tls_backend_cert`/`_key` as a fallback (restored by `bf500bb` after the tag). When a `rabbitmq` container exists: list the queues and assert that every queue except `reply_` and `_fanout` ones is a quorum queue, that `reply_` (and `_fanout` without stream fanout) queues are quorum, and that `_fanout` queues are streams while stream fanout is on. **Since 2025.1:** these asserts no longer depend on any switch, the `ha-all` policy assert is gone, and the `prechecks` role no longer compares HA and quorum ([F17](../findings.md#f17)) | `roles/rabbitmq/tasks/precheck.yml:1-162` (`:62-78`, `:80-106`, `:108-162`) |
 | **check** | **Since 2025.1:** `check.yml` = `service-check` (container missing or not running fails; in 21.3.0 not `unhealthy`, [F23](../findings.md#f23)), run by `kolla-ansible check` | `roles/rabbitmq/tasks/check.yml:2-4`; `kolla_ansible/cli/commands.py:495` |
 | **config** | `config.yml`. Nothing notifies | `roles/rabbitmq/tasks/config.yml:1-106` |
 

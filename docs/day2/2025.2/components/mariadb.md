@@ -37,7 +37,8 @@ points](#known-limits-and-open-points)).
 - **Recovery:** `mariadb-recovery` no longer runs `SET GLOBAL wsrep_provider_options='pc.bootstrap=yes'`; it renders
   `pc.bootstrap=yes` into the bootstrap host's `galera.cnf`, waits for every other node to be `Synced` (30 tries 10 s
   apart) before it restarts the bootstrap host, and removes the option again
-  (`roles/mariadb/tasks/recover_cluster.yml:114-128`, `:218-253`; `roles/mariadb/templates/galera.cnf.j2:34`).
+  (`roles/mariadb/tasks/recover_cluster.yml:114-128`, `:218-253`; `roles/mariadb/templates/galera.cnf.j2:34`). On `stable/2025.2`, after the tag, `c2a77b3` restarts the other nodes
+  one at a time instead of all at once (named here, not studied).
 - **Backup:** `mariadb_backup_target` has no effect any more: the backup always reads `mariadb_backup_host`, connecting
   to that host's own address (`roles/mariadb/templates/backup.my.cnf.j2:5-6`, `roles/mariadb/defaults/main.yml:83`).
   The backup user is always `backup_shard_<id>` and the shard root user `root_shard_<id>`
@@ -101,7 +102,8 @@ check around a run and what stays open; the service card follows them.
   loadbalancer role then removes the HAProxy `mariadb.cfg` (`roles/loadbalancer/tasks/config.yml:51-60`) [CODE].
   ProxySQL gets one writer per shard (`max_writers: 1`), with weight 100 for the first host of the shard and 10 for the
   others (`roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:80-116`); **changed in 2025.2**, the Galera hostgroups
-  set `writer_is_also_reader: 0`, so the backup writers no longer take reads (`:114`) [CODE]; which node ProxySQL actually writes
+  set `writer_is_also_reader: 0`, so the backup writers no longer take reads (`:114`), a
+  regression from 2025.1 that `78847e8` reverts on `stable/2025.2` after the tag [CODE]; which node ProxySQL actually writes
   to is [NOT AVAILABLE]. The backend port is `mariadb_port` (`:90`), which defaults to `database_port`
   (`group_vars/all/database.yml:7`, `group_vars/all/mariadb.yml:17`).
 - **Users:** the shard root user is `root_shard_<id>` and the backup user `backup_shard_<id>`

@@ -74,7 +74,8 @@ evidence, what to check around a run and what stays open; the service card follo
 >   is covered on [MariaDB/Galera](mariadb.md).
 > - **ProxySQL settings:** `proxysql_version` is gone and the image is always `proxysql`, with no `-3` suffix
 >   (`roles/loadbalancer/defaults/main.yml:50`); the Galera hostgroups render `writer_is_also_reader: 0`, so the backup
->   writers no longer serve reads (2025.1: 2; `roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:113`); with
+>   writers no longer serve reads (2025.1: 2; `roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:114`; reverted
+>   by `78847e8` on `stable/2025.2` after the tag); with
 >   `openstack_logging_debug`, `verbose_query_error` is on (`roles/loadbalancer/defaults/main.yml:221`,
 >   `proxysql.yaml.j2:70-72`). The separate `proxysql-ca.pem` is gone: with internal database TLS, ProxySQL gets
 >   `ca-certificates/root.crt` (`roles/loadbalancer/templates/proxysql/proxysql.json.j2:53-59`).
