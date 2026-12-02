@@ -894,13 +894,10 @@ role tag `ovs-dpdk`.
 ### 6.5 Handlers (`ansible/roles/ovs-dpdk/handlers/main.yml`), in definition order
 
 1. `Restart ovsdpdk-db container` (2-22). It **notifies 6 handlers** (16-22): wait db, bridges indexed, **Restart
-   vswitchd**, bridges named, `wait for dpdk tunnel ip`, `OVS-DPDK gather facts`.
-   - **Likely BUG (new in this reading).** The notify name `wait for dpdk tunnel ip` (21) does not match the handler
-     `Wait for dpdk tunnel ip` (88): ansible-core 2.12 compares handler names exactly
-     (`lib/ansible/plugins/strategy/__init__.py:519-526`), and a notify that matches no handler and no `listen` topic
-     raises "The requested handler … was not found" while `ERROR_ON_MISSING_HANDLER` is true, its default
-     (`strategy/__init__.py:661-667`; `lib/ansible/config/base.yml:1295-1302`; kolla-ansible ships no `ansible.cfg`
-     that changes it). What a changed `Restart ovsdpdk-db container` then does to the run is NOT AVAILABLE.
+   vswitchd**, bridges named, `wait for dpdk tunnel ip`, `ovs-dpdk gather facts`.
+   - In Yoga the notify names match the handler names exactly, lower case included (`wait for dpdk tunnel ip`, 21 and
+     88; `ovs-dpdk gather facts`, 22 and 94). The Zed study found a case mismatch here (`Wait for …`); it does not
+     exist in Yoga.
 2. `Waiting the ovs db service to be ready` (24-34). `docker exec ovsdpdk_db ovs-vsctl --no-wait show`, retries 30 delay
    2.
 3. `Ensuring ovsdpdk bridges are properly setup indexed` (36-52). `ovs-dpdkctl.sh init`, only if
@@ -908,13 +905,13 @@ role tag `ovs-dpdk`.
 4. `Restart ovsdpdk-vswitchd container` (54-68).
 5. `Ensuring ovsdpdk bridges are properly setup named` (70-86). `init`, when the policy is `named` (the default,
    `defaults/main.yml:54`).
-6. **`Wait for dpdk tunnel ip`** (88-92). `wait_for: host: <dpdk_tunnel_interface_address> timeout: 300 sleep: 5`, with
+6. **`wait for dpdk tunnel ip`** (88-92). `wait_for: host: <dpdk_tunnel_interface_address> timeout: 300 sleep: 5`, with
    **no port and no path**.
    - `wait_for` then just does `time.sleep(timeout)` (ansible-core 2.12.10
      `lib/ansible/modules/wait_for.py:531-532`).
-   - So, if it runs, **every DB restart costs a fixed 300 s sleep** per batch. Because of the name mismatch above, no
-     notify in the tree reaches it.
-7. `OVS-DPDK gather facts` (94-102). `setup` re-gathers facts.
+   - So **every DB restart costs a fixed 300 s sleep** per batch: the `Restart ovsdpdk-db container` handler notifies
+     it (21).
+7. `ovs-dpdk gather facts` (94-102). `setup` re-gathers facts.
 
 ### 6.6 Bootstrap
 
@@ -925,16 +922,15 @@ from handlers**, i.e. when `ovsdpdk-db` restarts. It is not re-asserted on a pla
 ### 6.7 Dependencies
 
 - neutron (openvswitch agent with `ovs_datapath: netdev`, `group_vars/all.yml:754`).
-- Hugepages (`ovs_hugepage_mountpoint`, `defaults/main.yml:48`).
-- `dpdk_tunnel_interface` (defaults to `neutron_external_interface`, `group_vars/all.yml:258`) and its address (270).
+- Hugepages (`ovs_hugepage_mountpoint`, `defaults/main.yml:47`).
+- `dpdk_tunnel_interface` (defaults to `neutron_external_interface`, `group_vars/all.yml:258`) and its address (279).
 - `neutron_plugin_agent == 'openvswitch'`.
 
 ### 6.8 Operationally notable
 
 - **Any `ovsdpdk-db` restart also restarts `ovs-vswitchd`.** That means an image change or config.json drift.
   - NOT AVAILABLE: whether this is a data-plane outage for all VMs on that host (vhost-user reconnect).
-  - It happens **on all DPDK computes in parallel**; the Ussuri mandatory 5-minute sleep depends on the handler name
-    mismatch of 6.5.
+  - It happens **on all DPDK computes in parallel**, followed by the mandatory 5-minute sleep of 6.5.
 - **NIC rebinding and unit installation run on every deploy, reconfigure, upgrade and genconfig.** They are idempotent
   only as long as the driver already matches.
 - **Sticky configuration.** `ovs-dpdkctl.conf` is never regenerated, so mapping changes require deleting it manually.
@@ -1044,7 +1040,7 @@ In Yoga `roles/certificates/tasks/main.yml:2-8`: `generate-root.yml` → `genera
 | ovn-nb/sb-db | config.json (IPs, bootstrap args), image | all DB hosts | NB/SB API down; quorum re-election: NOT AVAILABLE |
 | ovn-northd | NB/SB host list, image | all northd hosts | logical-flow processing pause: NOT AVAILABLE |
 | ovn-controller | image, drift | **all computes and network nodes** | data-plane blip per chassis: NOT AVAILABLE |
-| ovsdpdk-db → vswitchd | image, drift (db restart always notifies the vswitchd restart) | **all DPDK hosts** | VM data-plane outage: NOT AVAILABLE; the 300 s sleep handler is not reached (6.5) |
+| ovsdpdk-db → vswitchd | image, drift (db restart always notifies the vswitchd restart) | **all DPDK hosts** | VM data-plane outage: NOT AVAILABLE; then a fixed 300 s sleep (6.5) |
 
 Things that run on **every** reconfigure, regardless of changes:
 - loadbalancer config-host (sysctl/modprobe) and the template set, plus 46 service includes (`-t haproxy` or no tags).

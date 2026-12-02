@@ -74,7 +74,7 @@ Short IDs (X1…X17) are used in the impact table (§2). The lots add their own 
 
 - MariaDB: no container healthcheck (`mariadb_healthcheck` absent from `ansible/roles/mariadb/defaults/main.yml`);
   on hosts whose distribution version is not EL9, the `mariadb-clustercheck` service gets an xinetd file
-  (`ansible/roles/mariadb/tasks/config.yml:85-100`). The restart handlers and their four waves are the same as in Zed
+  (`ansible/roles/mariadb/tasks/config.yml:85-99`). The restart handlers and their four waves are the same as in Zed
   (`ansible/roles/mariadb/handlers/main.yml`), apart from `docker exec` (X5).
 - RabbitMQ: `restart_services.yml:22` runs `rabbitmqctl wait` without `--timeout 60`; RabbitMQ 3.9 in the image (kolla
   `docker/rabbitmq/Dockerfile.j2:24`, Zed 3.10). The rest of the role (first host then one at a time, full-stop

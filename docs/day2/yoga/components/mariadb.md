@@ -8,7 +8,8 @@ tags: [mariadb, mariadb-backup, mariadb-recovery, serial, inventory, risk, depen
 
 This page is the starting point for MariaDB/Galera, the `mariadb` role: the containers `mariadb` and
 `mariadb_clustercheck` (the latter only with `enable_mariadb_clustercheck`, default `{{ enable_haproxy }}`,
-`roles/mariadb/defaults/main.yml:39,119`), on the control nodes of the example inventory (`inventory/multinode:95-96`),
+`roles/mariadb/defaults/main.yml:39,119`; in Yoga `mariadb` has no container healthcheck, and on hosts whose distribution
+version is not EL9 the clustercheck gets an xinetd file, `roles/mariadb/tasks/config.yml:85-99`), on the control nodes of the example inventory (`inventory/multinode:95-96`),
 selected by the tag `mariadb`. One play of `site.yml` applies the role, with the role tag `mariadb` and no `serial`
 (`site.yml:415-423`). The restarts happen at the role's flush: the handlers include `restart_services.yml` in waves,
 the running members by their index modulo 4, then the new members the same way, and the bootstrap host on its own
@@ -75,17 +76,17 @@ and what stays open; the service card follows them.
 ### Known limits and open points
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `mariadb`: the restart waves
-  have no `any_errors_fatal`; recovery stops healthy nodes; clustercheck started even when disabled. Status in Zed
+  have no `any_errors_fatal`; recovery stops healthy nodes; clustercheck started even when disabled. Status in Yoga
   [CODE]: the mariadb play sets neither `any_errors_fatal` nor `max_fail_percentage` (`site.yml:415-423`). A node that
   fails its port or WSREP wait (`roles/mariadb/tasks/restart_services.yml:16-40`) marks only its own host failed, and
-  the later waves still restart their nodes, because all waves were decided when the handler ran (ansible-core 2.13.13
-  `lib/ansible/plugins/strategy/__init__.py:1080-1084, :1096-1127`; [R9](../risk/risk-register.md#r9)). Clustercheck: in deploy and reconfigure, the config and check tasks notify
+  the later waves still restart their nodes, because all waves were decided when the handler ran (ansible-core 2.12.10
+  `lib/ansible/plugins/strategy/__init__.py:1025-1029, :1041-1072`; [R9](../risk/risk-register.md#r9)). Clustercheck: in deploy and reconfigure, the config and check tasks notify
   `restart mariadb-clustercheck` only for enabled items (`roles/mariadb/tasks/config.yml:42-53`,
   `check-containers.yml:11-16`); only recovery still starts it when disabled (`recover_cluster.yml:168-181,198-211`
   loop over `mariadb_services` with no `enabled` check). Whether the failed node is then still joining, and how large
   the quorum and availability risk is, [NOT AVAILABLE].
 - [Q6](../troubleshooting/open-questions.md#q6): "MariaDB rolling restart under load with a failure in wave 1: do later
-  waves proceed?" Status in Zed: control flow answered from the source [CODE], as in the row above: the later waves
+  waves proceed?" Status in Yoga: control flow answered from the source [CODE], as in the row above: the later waves
   proceed after a failure in wave 1. [NOT AVAILABLE] Whether the
   failed node is then still joining, whether that can leave a single Synced node acting as donor, and so how large the
   quorum and availability risk is.
@@ -103,7 +104,7 @@ and what stays open; the service card follows them.
   of the recursive chown on large trees (the MariaDB datadir among them).
 - [fact sheet B
   §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities),
-  "Operationally notable behaviour, risks and oddities", eleven items. Checked against Zed [CODE]: reconfigure with
+  "Operationally notable behaviour, risks and oddities", eleven items. Checked against Yoga [CODE]: reconfigure with
   a galera.cnf change (restarted by the handlers in waves by index modulo 4, one node per wave with three nodes,
   `roles/mariadb/handlers/main.yml:51-78`); clustercheck restart is not rolling (the handler runs in the role
   play, on all notified hosts at once, `handlers/main.yml:84-100`); WSREP-sync wait is only about 60 s (10 × 6 s,

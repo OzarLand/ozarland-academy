@@ -72,9 +72,9 @@ check around a run and what stays open; the service card follows them.
   while the role defines `ovsdpdk_services`; `roles/ovs-dpdk/tasks/pull.yml:2-3`, `vars/main.yml:2`,
   `roles/service-images-pull/tasks/main.yml:14`, `roles/ovs-dpdk/defaults/main.yml:6`; the fix is in Zed); the NIC mapping file is still written once (`gen_config` only if the
   file is absent, `tools/ovs-dpdkctl.sh:350-353`); the 300 s wait handler still has no port
-  (`roles/ovs-dpdk/handlers/main.yml:88-92`), but the notify that should reach it is spelled `wait for dpdk tunnel ip`
-  while the handler is named `Wait for dpdk tunnel ip` (`roles/ovs-dpdk/handlers/main.yml:21, :88`), so whether the wait
-  runs at all, or the run fails on the missing handler, is [NOT AVAILABLE]; see [fact sheet A
+  (`roles/ovs-dpdk/handlers/main.yml:88-92`), and in Yoga the notify `wait for dpdk tunnel ip` matches the handler name
+  exactly (`roles/ovs-dpdk/handlers/main.yml:21, :88`), so every `ovsdpdk-db` restart is followed by a fixed 300 s
+  sleep; see [fact sheet A
   §6](../reference/factsheets/a-infra-lb-ovn.md#6-ovs-dpdk-role). Status: [CODE].
 - [Q3](../troubleshooting/open-questions.md#q3): "Data-plane loss during an `openvswitch_vswitchd` restart or recreate".
   Status: [NOT AVAILABLE].
