@@ -94,7 +94,7 @@ the 2025.1 study, R34 is new in this one.
 >   only, on every affected compute, all at once with the default serial 0; `nova_libvirt` restarts only when its own
 >   files, image or container definition change, as on the first 2025.2 run ([R26](#r26)). Whether live migrations in
 >   flight fail and whether running VMs keep running are [NOT AVAILABLE].
-> - **Network data plane:** [R6](#r6) (with `enable_neutron_agent_ha: yes`, the L3 agent wrapper runs
+> - **Network data plane:** [R6](#r6) (with `enable_neutron_agent_ha: yes` and the agent wrappers off, no longer the default, the L3 agent wrapper runs
 >   `neutron-netns-cleanup --force --agent-type l3` before the agent starts), [R7](#r7) and, new, [R33](#r33) (the OVN
 >   chassis move to the Southbound relays); whether VM traffic is interrupted is [NOT AVAILABLE].
 > - **Since 2025.1:** `migrate-container-engine` ([R31](#r31)); `reconfigure` and `upgrade` cannot be batched with
@@ -125,7 +125,7 @@ the 2025.1 study, R34 is new in this one.
 | [R3](#r3) | Changing RabbitMQ membership, password or port | Certain | High |
 | [R4](#r4) | Changing memcached membership | Certain | High |
 | [R5](#r5) | `ml2_conf.ini` override meant for neutron-server | Certain (neutron-server hosts only) | Medium |
-| [R6](#r6) | `neutron_l3_agent` restart with `enable_neutron_agent_ha: yes` | Certain (if HA flag) | High |
+| [R6](#r6) | `neutron_l3_agent` restart with `enable_neutron_agent_ha: yes` | Certain (if HA flag, wrappers off) | High |
 | [R7](#r7) | `openvswitch_vswitchd` restart or recreate | Certain on image change | Critical |
 | [R8](#r8) | HAProxy, ProxySQL or keepalived config change | Certain if changed | High |
 | [R9](#r9) | MariaDB config change or image change | Certain if changed | High |
@@ -258,18 +258,19 @@ loop-notify.
 
 ### R6 — `neutron_l3_agent` restart with `enable_neutron_agent_ha: yes`
 
-**Still applies to 2025.2** [CODE]; `neutron_l3_agent_failover_delay` (default `0`) can stagger the restarts
-([F12](../reference/findings.md#f12)). New in 2025.1, `neutron_agents_wrappers` runs keepalived, haproxy and dnsmasq
-in child containers ([Neutron](../components/neutron.md)).
+**Applies to 2025.2 only with `neutron_agents_wrappers: "no"`** [CODE]: the wrappers, new in 2025.1, are on by default
+in 2025.2 (`roles/neutron/defaults/main.yml:709`), and then the wrapper skips the cleanup and keepalived, haproxy and
+dnsmasq run in child containers ([Neutron](../components/neutron.md)). `neutron_l3_agent_failover_delay` (default `0`)
+can stagger the restarts ([F12](../reference/findings.md#f12)).
 
 | | |
 |---|---|
-| **Operation / trigger** | Any restart of `neutron_l3_agent` with `enable_neutron_agent_ha: yes` (default `no`) |
+| **Operation / trigger** | Any restart of `neutron_l3_agent` with `enable_neutron_agent_ha: yes` (default `no`) and `neutron_agents_wrappers: "no"` (default `"yes"` in 2025.2) |
 | **What actually happens** | the wrapper runs `neutron-netns-cleanup --force --agent-type l3` **before** the agent starts (the wrapper's comment: "Remove all l3 related netns in case of multiple active routers in l3 high available mode"), then `neutron-l3-agent` starts [CODE]. The handler first starts stopped agents, then restarts running agents in a loop over the hosts with a running L3 agent, pausing `neutron_l3_agent_failover_delay` seconds between items (default `0`: no spacing) [CODE]. [NOT AVAILABLE] What the command deletes: it is neutron code, which is not in these sources ([F12](../reference/findings.md#f12)) |
 | **Blast radius** | network nodes (and computes with `enable_neutron_dvr`) |
 | **VM impact** | [NOT AVAILABLE] whether north-south and floating-IP traffic of the routers on that node stops, whether and when `neutron-l3-agent` rebuilds the namespaces, and whether HA routers fail over |
 | **API impact** | none |
-| **Likelihood** | Certain (if HA flag) |
+| **Likelihood** | Certain (if HA flag and wrappers off) |
 | **Severity** | High |
 | **Precautions** | Restart network nodes one at a time; fail routers over first; set `neutron_l3_agent_failover_delay` to space the restarts |
 | **Evidence** | `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:6-22`; `group_vars/all/neutron.yml:7,10`; `roles/neutron/handlers/main.yml:112-179` (delay at `:151`, `:178`), `roles/neutron/defaults/main.yml:98-115`, `:689` |

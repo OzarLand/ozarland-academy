@@ -51,7 +51,7 @@ The study consolidates three things. This page holds the first:
 > - **Still hold in 2025.2:** same-tag image rebuilds ([F4](#f4)), `reconfigure` = `deploy` ([F5](#f5), now 54 of 55
 >   roles), global inputs in per-host files ([F6](#f6)), [F7](#f7) and [F10](#f10) (re-read in ansible-core 2.19.15),
 >   `--limit` not confining actions ([F8](#f8), with more delegated steps), sequential delegated facts ([F9](#f9), now
->   with a variable to narrow them), [F12](#f12), [F15](#f15), the unit-file restart after an upgrade ([F16](#f16),
+>   with a variable to narrow them), [F12](#f12) (only with the agent wrappers turned off, no longer the default), [F15](#f15), the unit-file restart after an upgrade ([F16](#f16),
 >   with a new unit text) and quorum queues ([F17](#f17), now the only choice).
 > - **No longer hold in 2025.2:** loop-notify amplification ([F1](#f1)); the part of [F13](#f13) that put nova-compute
 >   before OVS. **Still no longer hold:** [F3](#f3), [F11](#f11). **Holds again in part:** [F2](#f2) (`-t common` no longer reaches
@@ -244,11 +244,12 @@ under a systemd unit whose `ExecStop` carries the graceful timeout, for Docker a
 
 ### F12 — The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start when `enable_neutron_agent_ha: yes`
 
-**Still holds in 2025.2** [CODE], unless the new agent wrappers are on.
+**No longer holds with the 2025.2 defaults** [CODE]: `neutron_agents_wrappers` is now `"yes"` by default
+(`roles/neutron/defaults/main.yml:709`), which skips the cleanup; it still holds when an operator sets it to `"no"`.
 
 | | |
 |---|---|
-| **Finding** | **The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start** when `enable_neutron_agent_ha: yes` (default `no`); its comment says this removes all L3 namespaces (what the command does is neutron code: [NOT AVAILABLE]). **Since 2025.1:** the cleanup is skipped when `neutron_agents_wrappers` is on (default `no`) |
+| **Finding** | **The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start** when `enable_neutron_agent_ha: yes` (default `no`); its comment says this removes all L3 namespaces (what the command does is neutron code: [NOT AVAILABLE]). **Since 2025.1:** the cleanup is skipped when `neutron_agents_wrappers` is on (default `no` in 2025.1, `yes` in 2025.2) |
 | **Evidence** | [CODE] `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`; `group_vars/all/neutron.yml:10`; `roles/neutron/defaults/main.yml:709` |
 | **Why it matters** | [NOT AVAILABLE] Whether an L3 agent restart interrupts router traffic on that node ([Q4](../troubleshooting/open-questions.md#q4)). `neutron_l3_agent_failover_delay` (default `0`, `roles/neutron/defaults/main.yml:689`) spaces the restarts of running L3 agents across hosts when set above `0`; with the default they are not spaced (`roles/neutron/handlers/main.yml:112-179`) ([R6](../risk/risk-register.md#r6)) |
 

@@ -116,7 +116,10 @@ since 2024.1, so the play line numbers below are the same.
 
 Cells: `nova_cell_name` is empty by default (a single cell named `''`, the pre-Train layout). For multi-cell, every
 `nova_cell_*_group` variable points at a per-cell group (`roles/nova-cell/defaults/main.yml:117-152`). `enable_cells`
-then deploys `nova_super_conductor` at the API level.
+then deploys `nova_super_conductor` at the API level. **Changed in 2025.2** [CODE]: with `nova_cell_name` set, the cell
+database user is `nova_<cell>` instead of `nova` (`roles/nova-cell/defaults/main.yml:161`), and the ProxySQL users and
+rules for the cells are built per conductor host (`:188-222`). A multi-cell cloud therefore gets a new database user
+for each named cell at its first 2025.2 run; what happens to the old `nova` grants is [NOT AVAILABLE].
 
 **The `nova-metadata` group and the plays** [CODE]. The "Apply role nova" play targets `nova-api`, `nova-scheduler` and
 `nova-super-conductor` (`nova.yml:103-122`), not `nova-metadata`. A container is deployed on a host only if that host
@@ -135,7 +138,7 @@ What must work **while Kolla runs** the nova plays:
 
 | Dependency | Used by | Evidence | Failure mode |
 |---|---|---|---|
-| MariaDB (through the VIP, ProxySQL by default) + `kolla_toolbox` on the first `nova-api` host (`run_once`) and the first `nova-conductor` host | `mysql_db` / `mysql_user` through `kolla_toolbox`, logged in as the shard root user (`root_shard_<id>` with ProxySQL, the default, `database_user` otherwise) | `roles/nova/tasks/bootstrap.yml:2-49`; `roles/nova-cell/tasks/bootstrap.yml:2-37`; `roles/nova-cell/defaults/main.yml:187`; `group_vars/all/proxysql.yml:2` | play aborts; cell play has `any_errors_fatal: true` (`nova.yml:79`) |
+| MariaDB (through the VIP and ProxySQL, the only internal path in 2025.2) + `kolla_toolbox` on the first `nova-api` host (`run_once`) and the first `nova-conductor` host | `mysql_db` / `mysql_user` through `kolla_toolbox`, logged in as the shard root user (`root_shard_<id>`) | `roles/nova/tasks/bootstrap.yml:2-49`; `roles/nova-cell/tasks/bootstrap.yml:2-37`; `roles/nova-cell/defaults/main.yml:187`; `group_vars/all/proxysql.yml:2` | play aborts; cell play has `any_errors_fatal: true` (`nova.yml:79`) |
 | RabbitMQ (first host of `nova_cell_rpc_group_name`) | vhost/user creation via `service-rabbitmq`, delegated | `roles/nova-cell/tasks/rabbitmq.yml:2-29` | cell bootstrap fails, all hosts fail |
 | Keystone, through `keystone_internal_url` (`openstack_auth.auth_url`, `group_vars/all/keystone.yml:11`, `group_vars/all/common.yml:297-303`) | `service-ks-register`: service `nova` (`nova_legacy` only with `nova_enable_nova_legacy_service`, default `false`), user `nova` with role `admin` in project `service`, and role `service` granted to `nova` in project `service` | `roles/nova/tasks/register.yml:2-8`; `roles/nova/defaults/main.yml:257-281` | retries 5 × 10 s, then fail (`roles/service-ks-register/defaults/main.yml:37-40`) |
 | **Nova API, through `kolla_toolbox` on the first conductor (new in 2025.1)** | the `compute_id` task lists every hypervisor for each compute, during `config.yml` (so also in `genconfig`) | `roles/nova-cell/tasks/config.yml:53-110` ([F20](../reference/findings.md#f20)) | the task has no `failed_when`: the host fails |
@@ -207,7 +210,7 @@ restart of `nova_compute` on every compute during the next run that executes the
 | `libvirt_tls`, `libvirt_enable_sasl`, `migration_interface`, `nova_backend`, Ceph settings (**changed in 2025.1:** `nova_cell_ceph_backend` with `cluster`, `vms.user/pool` and `volumes.user/pool`, from `ceph_cluster`, `ceph_nova_user`, `ceph_cinder_user`; `roles/nova-cell/defaults/main.yml:90-97`) | `nova.conf.d/libvirt.conf.j2`, `libvirtd.conf.j2`, `qemu.conf.j2`, `external_ceph.yml` | change the libvirt **and** compute containers |
 | The host name (`ansible_facts.hostname`) | `hostnqn` file, `nqn.2014-08.org.nvmexpress:uuid:<hostname | to_uuid>`, written to `/etc/kolla/nova-compute/hostnqn` and copied to `/etc/nvme/hostnqn` (`roles/nova-cell/tasks/config.yml:217-226`, `templates/nova-compute.json.j2:58-63`) | per host. `to_uuid` is a name-based UUID (ansible-core 2.19.15 `lib/ansible/plugins/filter/core.py:336-344`). What Nova does with the file is [NOT AVAILABLE] |
 | **Since 2025.1: the hypervisor list** (`ansible_facts.nodename`) | `compute_id` file, copied to `/var/lib/nova/compute_id` (`roles/nova-cell/tasks/config.yml:53-110`, `templates/nova-compute.json.j2:9-14`) | the id of the hypervisor whose name equals the node name, or `nodename | to_uuid` when none matches; the run fails when several match ([F20](../reference/findings.md#f20)). [NOT AVAILABLE] What Nova does when the file differs from the id it already uses |
-| Operator overrides | `/etc/kolla/config/global.conf`, `nova.conf`, `nova/nova-compute.conf`, `nova/<host>/nova.conf`, `nova/<host>/nova-compute.conf`; **new in 2025.1:** `qemu.conf.j2` and `libvirtd.conf.j2` can be replaced per host or globally under `/etc/kolla/config/nova/` | merge order in `roles/nova-cell/tasks/config.yml:120-136`; `:150-180` |
+| Operator overrides | `/etc/kolla/config/global.conf`, `nova.conf`, `nova/nova-compute.conf`, `nova/<host>/nova.conf`, `nova/<host>/nova-compute.conf`; **changed in 21.3.0:** `qemu.conf.j2` and `libvirtd.conf.j2` placed under `/etc/kolla/config/nova/` (honoured in 2025.1) are ignored; the role templates are always used ([F24](../reference/findings.md#f24), [R34](../risk/risk-register.md#r34)) | merge order in `roles/nova-cell/tasks/config.yml:120-137`; libvirt files `:150-162` |
 
 Inputs that do **not** reach the nova containers on compute hosts: the memcached membership (no memcache settings in
 the nova-cell template; it does reach computes through `neutron.conf` of the Neutron agents and `ceilometer.conf`,
@@ -241,9 +244,9 @@ compare reports changed (`roles/nova-cell/tasks/check-containers.yml:2-3`, `role
 | Trigger | Restarted on computes | Restarted on controllers | Evidence |
 |---|---|---|---|
 | Change of `nova-compute`'s `nova.conf` / `config.json` / `hostnqn` / `compute_id` / image | **`nova_compute` only**, then nothing else (the SASL handlers follow only a libvirt restart) | – | [CODE] `roles/nova-cell/tasks/config.yml:112-136`; `roles/service-check-containers/tasks/main.yml:4-41`; `roles/nova-cell/handlers/main.yml:143-158` |
-| **First 2025.1 run on a compute deployed by 2024.1** | **all three, each for its own reasons:** `nova_compute` (new `nova.conf` lines, the new `compute_id` source in `config.json`, unit text); `nova_libvirt` (new command, `qemu.conf` `stdio_handler = "logd"`, new `max_workers`/`max_client_requests` in `libvirtd.conf`, unit text; with Ceph also the secret XML); `nova_ssh` (unit text) | every nova container (unit text; `nova.conf`); `nova_api` gets uWSGI files; `nova_metadata` is created | [CODE] `roles/nova-cell/templates/nova-libvirt.json.j2:2`; `templates/qemu.conf.j2:1`; `templates/libvirtd.conf.j2:36-37`; `roles/nova-cell/defaults/main.yml:618-619`; [F16](../reference/findings.md#f16); [F17](../reference/findings.md#f17). In an upgrade the new images recreate the containers anyway ([§7](#7-upgrade-path-specifics)) |
+| **First 2025.2 run on a compute deployed by 2025.1** | by default only through the new images (`upgrade`); the rendered `nova.conf` of a compute only changes with internal database TLS (`?ssl_ca=`) or when it used VMware, which is removed; `nova_libvirt` also changes where the operator kept `qemu.conf.j2` or `libvirtd.conf.j2` overrides ([F24](../reference/findings.md#f24)) | the API, scheduler and conductor images; `nova.conf` gains `?ssl_ca=` only with internal database TLS | [CODE] `roles/nova-cell/templates/nova.conf.j2:138`, `:146`; `roles/nova/templates/nova.conf.j2:94`, `:101`; `roles/nova-cell/tasks/config.yml:150-162`. The unit template and default dimensions are unchanged since 2025.1 (`module_utils/kolla_systemd_worker.py:20-40`, `group_vars/all/common.yml:101-124`). In an upgrade the new images recreate the containers anyway ([§7](#7-upgrade-path-specifics)) |
 | Change of `/etc/kolla/config/nova.conf` or a global flag | `nova_compute` on every compute | every nova container that reads `nova.conf` | [CODE] only the nova and nova-cell roles merge `/etc/kolla/config/nova.conf` (`roles/nova/tasks/config.yml:56-69`, `roles/nova-cell/tasks/config.yml:120-136`) |
-| Change of `qemu.conf`, `libvirtd.conf`, libvirt TLS or SASL files | `nova_libvirt` (and `nova_compute` for the files it also gets), then "Checking libvirt container is ready" and "Create libvirt SASL user" | – | `roles/nova-cell/tasks/config.yml:150-205`; `roles/nova-cell/tasks/config-libvirt-tls.yml:2-27`; `roles/nova-cell/handlers/main.yml:86-133` |
+| Change of `qemu.conf`, `libvirtd.conf`, libvirt TLS or SASL files | `nova_libvirt` (and `nova_compute` for the files it also gets), then "Checking libvirt container is ready" and "Create libvirt SASL user" | – | `roles/nova-cell/tasks/config.yml:150-186`; `roles/nova-cell/tasks/config-libvirt-tls.yml:2-27`; `roles/nova-cell/handlers/main.yml:86-133` |
 | Host name change | `nova_compute` on that compute (new `hostnqn`; new `compute_id` if no hypervisor matches the new name) | – | [CODE] `roles/nova-cell/tasks/config.yml:53-110,217-226` |
 | Scheduler-only override | – | **`nova_scheduler` only** (2024.1 also restarted `nova_api` by loop-notify) | [CODE] `roles/nova/tasks/config.yml:56-69`; [Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code) |
 | New image for nova-compute (after `pull`) | `nova_compute` recreated | – | [CODE] `compare_image` makes the compare report changed (`module_utils/kolla_docker_worker.py:107-121`, `module_utils/kolla_container_worker.py:58-65`); `recreate_or_restart_container` recreates it, pulling first if needed (`module_utils/kolla_docker_worker.py:352-374`) |
@@ -263,7 +266,7 @@ Ordered by necessity. What Kolla configures is [CODE] (templates cited in
 [§2.2](#22-runtime-dependencies-what-nova-needs-to-operate)); upstream Nova behaviour is not in these sources and is
 marked [NOT AVAILABLE]:
 
-1. **MariaDB (through ProxySQL on the VIP by default in 2025.2, `enable_proxysql: "yes"`, `group_vars/all/proxysql.yml:2`)**
+1. **MariaDB (through ProxySQL on the VIP, the only internal path in 2025.2; `enable_proxysql` follows `enable_mariadb`, `group_vars/all/proxysql.yml:2`)**
    with the `nova_api`, `nova_cell0` and `nova` (cell) schemas migrated. [NOT AVAILABLE] Whether API, scheduler and
    conductor fail without it, and whether computes keep running VMs and whether their state reporting through the
    conductor fails.
@@ -401,7 +404,7 @@ Facts [CODE]:
   `tools/kolla-libvirt-guests-docker.service` (and a podman variant, with `virt-guest-shutdown.target`) is for host
   shutdown: on stop it stops `nova_compute`, then runs `libvirt-guests.sh shutdown` inside `nova_libvirt`
   (`tools/kolla-libvirt-guests-docker.service:15-19`). Only the standalone playbook `tools/setup-compute-libvirt.yml`
-  installs it (`tools/setup-compute-libvirt.yml:5-24`), and `setup.cfg` `data_files` leaves these files out of a pip install (`setup.cfg:28-40`).
+  installs it (`tools/setup-compute-libvirt.yml:5-24`), and `setup.cfg` `data_files` leaves these files out of a pip install (`setup.cfg:27-39`).
 - **`kolla-ansible nova-libvirt-cleanup`** is now a CLI command (`setup.cfg:73`, `kolla_ansible/cli/commands.py:484-490`)
   that runs `ansible/nova-libvirt-cleanup.yml`, the `nova-cell` tasks `libvirt-cleanup.yml`, meant for removing a
   *disabled* `nova_libvirt` container; by default it fails if VMs are running and keeps the volumes
@@ -414,7 +417,7 @@ What happens to running VMs is **not established by these sources** [NOT AVAILAB
   survival depend on QEMU's cgroup membership at stop time.
 - [NOT AVAILABLE: libvirt and systemd behaviour] Where libvirtd puts QEMU processes (host `machine.slice` through
   systemd-machined, or cgroups written directly), and so whether QEMU survives the stop of the container. [CODE] Four
-  settings give the container the host's view: the host `/run` bind mount (`defaults/main.yml:385`), `pid_mode: host`
+  settings give the container the host's view: the host `/run` bind mount (`roles/nova-cell/defaults/main.yml:415`), `pid_mode: host`
   (`:10`), `cgroupns_mode: host` (`:11`) and `/sys/fs/cgroup` mounted rw (`:418`).
 - **Since 2025.1** [NOT AVAILABLE: libvirt and QEMU semantics]: what happens to the console output of guests started
   before a `nova_libvirt` restart, now that it goes through the virtlogd of the old container, and whether a restarted

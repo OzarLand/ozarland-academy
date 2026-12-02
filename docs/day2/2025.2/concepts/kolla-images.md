@@ -67,8 +67,8 @@ matched against Kolla-Ansible `21.3.0` (`50d85c5`). The images were read, not bu
 >   image, and which Kolla-Ansible task sets them ([§4](#4-one-shot-containers-what-the-environment-variables-run)).
 >   Swift is gone from both repositories.
 > - **Per-image start behaviour:** the table in [§5](#5-per-image-start-behaviour). Changed in 2025.1: Open vSwitch
->   runs under `ovs_wrapper` (Kolla-Ansible's own `start-ovs` scripts are gone), HAProxy is `exec`'d, nova-libvirt starts `virtlogd` beside `libvirtd`, and the opt-in
->   `neutron_agents_wrappers` runs dnsmasq, haproxy, keepalived and radvd of the DHCP and L3 agents in child
+>   runs under `ovs_wrapper` (Kolla-Ansible's own `start-ovs` scripts are gone), HAProxy is `exec`'d, nova-libvirt starts `virtlogd` beside `libvirtd`, and
+>   `neutron_agents_wrappers` (opt-in in 2025.1, on by default in 2025.2) runs dnsmasq, haproxy, keepalived and radvd of the DHCP and L3 agents in child
 >   containers. The nova-libvirt start path is still passive towards running guests
 >   ([§5.1](#51-nova-libvirt-the-start-path-is-passive)).
 > - **Day-2 consequences:** 20 items ([§6](#6-day-2-consequences)). **What is not available from the sources:**
@@ -366,7 +366,7 @@ Neutron agents, changed in 2025.1 [CODE]:
   wrappers replace `dnsmasq`, `haproxy`, `keepalived`, `neutron-keepalived-state-change` and `radvd` in
   `/usr/local/bin` with scripts that start each process in a child container of the agent's image, through the host's
   Docker or Podman socket (`docker/neutron/neutron-base/copy-wrappers:2-9`, `docker/neutron/neutron-base/dnsmasq:13-40`).
-  Kolla-Ansible sets `KOLLA_NEUTRON_WRAPPERS` from `neutron_agents_wrappers`, default `no`; when it is on, the two
+  Kolla-Ansible sets `KOLLA_NEUTRON_WRAPPERS` from `neutron_agents_wrappers`, default `yes` in 2025.2 (`no` in 2025.1); when it is on, the two
   agents also get host PID and cgroup namespaces and the engine socket
   (`roles/neutron/defaults/main.yml:83,93-97,99,107,116,538-540,709`). [NOT AVAILABLE] How the child containers behave
   across an agent restart; they are not in Kolla-Ansible's inventory of containers.
@@ -697,7 +697,7 @@ mode 755.
 | neutron-base | – | Log dir; iptables backend, skipped on CentOS and Rocky and when `update-alternatives --display iptables` fails: `update-alternatives --set` to the `-legacy` binaries when `KOLLA_LEGACY_IPTABLES` is `"true"`, otherwise `--auto` (unset counts as `false`) (kolla `docker/neutron/neutron-base/extend_start.sh:3-34`) | Changed in 2025.2: `neutron_legacy_iptables` is gone and no agent gets `KOLLA_LEGACY_IPTABLES` any more (grep of `roles/neutron/defaults/main.yml`), so the image always takes `--auto`. A host that ran the agents with the legacy backend in 2025.1 switches back; whether rules in the old backend are migrated is [NOT AVAILABLE] |
 | neutron-server | neutron | neutron-base step; no branch taken; exec `neutron-server` | – |
 | neutron-openvswitch-agent | neutron | neutron-base step; nothing to OVS bridges or flows | [NOT AVAILABLE] Whether and how the agent resyncs flows after a restart: agent behaviour, not in these sources |
-| neutron-dhcp-agent | neutron | Its own `kolla_extend_start` replaces neutron-base's: creates `/var/log/kolla/neutron` if missing and `dnsmasq.log` (owner `neutron:kolla`); new in 2025.1, copies or removes the agent wrappers ([§2.5](#25-the-extend_start-chain)); then sources the empty `kolla_neutron_extend_start` (kolla `docker/neutron/neutron-dhcp-agent/extend_start.sh:1-17`, `Dockerfile.j2:17`) | With `neutron_agents_wrappers` (default `no`), dnsmasq runs in child containers. [NOT AVAILABLE] Otherwise, whether dnsmasq children die with the container and whether `qdhcp-` namespaces persist on the shared `/run/netns` |
+| neutron-dhcp-agent | neutron | Its own `kolla_extend_start` replaces neutron-base's: creates `/var/log/kolla/neutron` if missing and `dnsmasq.log` (owner `neutron:kolla`); new in 2025.1, copies or removes the agent wrappers ([§2.5](#25-the-extend_start-chain)); then sources the empty `kolla_neutron_extend_start` (kolla `docker/neutron/neutron-dhcp-agent/extend_start.sh:1-17`, `Dockerfile.j2:17`) | With `neutron_agents_wrappers` (default `yes` in 2025.2), dnsmasq runs in child containers. [NOT AVAILABLE] Otherwise, whether dnsmasq children die with the container and whether `qdhcp-` namespaces persist on the shared `/run/netns` |
 | neutron-l3-agent | neutron | Changed in 2025.1: its own `kolla_extend_start` (log dir, iptables backend, agent wrappers; kolla `docker/neutron/neutron-l3-agent/extend_start.sh:2-39`); the command is Kolla-Ansible's wrapper ([§5.3](#53-neutron-l3-agent-the-wrapper)) | Namespace cleanup on every start with `enable_neutron_agent_ha`, unless `neutron_agents_wrappers` is on ([Risk register R6](../risk/risk-register.md#r6)) |
 | neutron-metadata-agent (also the OVN metadata agent) | neutron | neutron-base step; recursive chown of `/var/lib/neutron/kolla`, the socket volume shared with the L3 and DHCP agents (`roles/neutron/templates/neutron-metadata-agent.json.j2:35-39`) | 2025.2 still runs the OVN metadata agent from this image (`roles/neutron/defaults/main.yml:300`) |
 | neutron-sriov-agent | neutron | neutron-base step | – |
@@ -780,7 +780,7 @@ The command is Kolla-Ansible's `/usr/local/bin/neutron-l3-agent-wrapper.sh`
 (`roles/neutron/templates/neutron-l3-agent.json.j2:2-9`) [CODE]. It sets errexit. With `enable_neutron_agent_ha`
 (default `no`, `group_vars/all/neutron.yml:10`) it first runs `neutron-netns-cleanup --force --agent-type l3`, with the
 fwaas driver file added when `enable_neutron_fwaas` (the wrapper's comment: "Remove all l3 related netns"), unless,
-new in 2025.1, `neutron_agents_wrappers` is on (default `no`, `roles/neutron/defaults/main.yml:709`); it then runs
+new in 2025.1, `neutron_agents_wrappers` is on (default `yes` in 2025.2, `roles/neutron/defaults/main.yml:709`); it then runs
 `neutron-l3-agent` without `exec` (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-22`). The cleanup runs on
 every container start: handler restart, recreate, systemd restart, reboot. A cleanup failure aborts the start. [NOT AVAILABLE] What the
 command deletes: it is neutron code, which is not in these sources ([F12](../reference/findings.md#f12)).

@@ -62,8 +62,9 @@ Details in [§2](#2-add-a-compute-node).
 task files:
 
 - **On compute004:** 10 containers created, one per `compare_container` item of a compute: fluentd, kolla_toolbox,
-  cron (`common`), iscsid (with Cinder and its iSCSI backend), openvswitch_db, openvswitch_vswitchd,
-  neutron_openvswitch_agent, nova_libvirt, nova_ssh, nova_compute (`roles/common/defaults/main.yml:3-32`;
+  cron (in 2025.2 the `fluentd`, `common` and `cron` plays, `site.yml:87-129`), iscsid (with Cinder and its iSCSI
+  backend), openvswitch_db, openvswitch_vswitchd, neutron_openvswitch_agent, nova_libvirt, nova_ssh, nova_compute
+  (`roles/fluentd/defaults/main.yml:2-11`, `roles/common/defaults/main.yml:2-14`, `roles/cron/defaults/main.yml:2-11`;
   `roles/iscsi/defaults/main.yml:3-6, :62-67`, `group_vars/all/iscsi.yml:2`, play `site.yml:489-502`;
   `roles/openvswitch/defaults/main.yml:3-35`; `roles/neutron/defaults/main.yml:60-81`;
   `roles/nova-cell/defaults/main.yml:5-23, :55-66`; groups in `inventory/multinode`). The count is the same as in

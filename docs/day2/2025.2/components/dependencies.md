@@ -68,7 +68,7 @@ order in `site.yml`, a variable, a template, or a `delegate_to`.
 >   their deploy-time actions ([§3](#3-control-plane-services)); infrastructure components
 >   ([§2](#2-infrastructure-components)); networking containers and their placement
 >   ([§4](#4-networking-components-ml2ovs-default-ml2ovn-optional)).
-> - **L3 agent:** with `enable_neutron_agent_ha: yes` and the default `neutron_agents_wrappers: "no"`, the L3 agent
+> - **L3 agent:** with `enable_neutron_agent_ha: yes` and `neutron_agents_wrappers: "no"` (no longer the default in 2025.2), the L3 agent
 >   wrapper runs `neutron-netns-cleanup --force --agent-type l3` before the agent starts, on every restart or recreate of
 >   `neutron_l3_agent` on that host [CODE]; what that command deletes, and the DHCP and router outage per agent
 >   restart, are [NOT AVAILABLE] ([§4](#4-networking-components-ml2ovs-default-ml2ovn-optional)).
@@ -265,14 +265,14 @@ Runtime facts [CODE]:
 - **The L3 agent wrapper runs a namespace cleanup on start.** With `enable_neutron_agent_ha: yes` (default `no`,
   `group_vars/all/neutron.yml:10`), its start wrapper runs `neutron-netns-cleanup --force --agent-type l3` *before* starting
   the agent, on every restart or recreate of `neutron_l3_agent` on such a host (the wrapper's comment: "Remove all l3
-  related netns"). **Since 2025.1:** it does so only when `neutron_agents_wrappers` is off, which is the default
+  related netns"). **Since 2025.1:** it does so only when `neutron_agents_wrappers` is off, which in 2025.2 is no longer the default
   (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`; `roles/neutron/defaults/main.yml:709`). [NOT
   AVAILABLE] What the command deletes: it is neutron code, which is not in these sources
   ([F12](../reference/findings.md#f12)); whether and when `neutron-l3-agent` rebuilds the namespaces ([Risk register
   R6](../risk/risk-register.md#r6)).
-- **Agent containers do not share the host PID namespace by default.** With the default `neutron_agents_wrappers: "no"`
-  they have no `pid_mode` (`roles/neutron/defaults/main.yml:82-117`). Processes they spawn (dnsmasq, keepalived, haproxy
-  for metadata) live in the container's PID namespace. **Since 2025.1:** with `neutron_agents_wrappers: "yes"` the DHCP
+- **Agent containers share the host PID namespace by default in 2025.2.** With `neutron_agents_wrappers: "no"` (the
+  2025.1 default) they have no `pid_mode` (`roles/neutron/defaults/main.yml:82-117`). Processes they spawn (dnsmasq, keepalived, haproxy
+  for metadata) live in the container's PID namespace. With `neutron_agents_wrappers: "yes"`, the 2025.2 default (`roles/neutron/defaults/main.yml:709`), the DHCP
   and L3 agents run those processes in child containers, with `pid_mode: host` and `cgroupns_mode: host`
   ([Neutron](neutron.md)). [NOT AVAILABLE] Whether, without wrappers, the spawned processes die with the container and
   are respawned by the agent on start. For the L3 agent, its wrapper starts `neutron-l3-agent` without `exec`, and

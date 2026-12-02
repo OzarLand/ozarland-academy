@@ -6,15 +6,34 @@ tags: [neutron, reconfigure, upgrade, limit, one-shot, risk, dependencies, bugs,
 
 # Neutron
 
-This page is the starting point for Neutron, the `neutron` role: `neutron_server` and fourteen other containers (the
-agents, `ironic_neutron_agent` and `neutron_tls_proxy`, `roles/neutron/defaults/main.yml:2-216`), on the compute,
+This page is the starting point for Neutron, the `neutron` role: `neutron_server` and sixteen other containers (the
+agents, `ironic_neutron_agent`, and three server-side workers new in 2025.2, `roles/neutron/defaults/main.yml:2-216`), on the compute,
 control and network nodes of the example inventory, selected by the tag `neutron`. The neutron play includes every
 compute and `manila-share` (`site.yml:689-711`). Open vSwitch is not touched by `-t neutron`: it has a separate play
 and tag, which in 2025.2 runs before the nova and neutron plays (`site.yml:625-639`; [Open vSwitch](openvswitch.md);
 [Reconfigure Neutron](../operations/reconfigure-neutron.md)). `common` is not run by `-t neutron`: it is its own play,
 tagged `common` (`site.yml:87-100`).
 
-**Since 2025.1** [CODE]:
+**Changed in 2025.2** [CODE]:
+
+- **Three new server-side containers.** `neutron_rpc_server`, `neutron_periodic_worker` and, with
+  `neutron_plugin_agent: ovn` only, `neutron_ovn_maintenance_worker` (`roles/neutron/defaults/main.yml:33-59`), each
+  in its own inventory group, children of `control` in the example inventory (`ansible/inventory/multinode:273-287`).
+  The role reads `groups['neutron-rpc-server']` and the two others with no default (`roles/neutron/defaults/main.yml:38`,
+  `:47`, `:56`), so an inventory carried over from 2025.1 needs the three groups. [NOT AVAILABLE] What a run reports
+  when they are missing; to be confirmed by the community.
+- **`neutron-server` runs under uWSGI** (`wsgi: "neutron.wsgi.api:application"`,
+  `roles/neutron/defaults/main.yml:12`), with no provider variable, and the `neutron_tls_proxy` service is gone. The
+  upgrade stops and removes the `neutron_tls_proxy` container and its config directory on the `neutron-server` hosts
+  (`roles/neutron/tasks/upgrade.yml:3-17`) before the ML2 plugin check (`:19`).
+- **Agent wrappers on by default:** `neutron_agents_wrappers: "yes"` (`roles/neutron/defaults/main.yml:709`; `"no"`
+  in 2025.1). With the defaults, the first 2025.2 run therefore gives the DHCP and L3 agents `pid_mode: host`,
+  `cgroupns_mode: host` and `KOLLA_NEUTRON_WRAPPERS: "true"` (`roles/neutron/defaults/main.yml:82-117`), and the OVN
+  metadata agent the same switch (`:154-168`), so these containers are recreated, and dnsmasq, haproxy, keepalived and
+  radvd move to child containers. Set `neutron_agents_wrappers: "no"` to keep the 2025.1 layout. [NOT AVAILABLE] What
+  this first run does to routers, DHCP and metadata on the network nodes; to be confirmed by the community.
+
+**Changed in 2025.1, still true in 2025.2** [CODE]:
 
 - **Linux Bridge is gone.** The `neutron-linuxbridge-agent` service, its template, handler and the `linuxbridge`
   branch of `neutron.conf` are removed (`roles/neutron/defaults/main.yml:2-216`, `roles/neutron/tasks/config.yml:61-95`;
@@ -40,8 +59,8 @@ tagged `common` (`site.yml:87-100`).
   (default `physnet1`, `physnet2`, … per bridge, `group_vars/all/neutron.yml:38`). With the defaults the flat networks and
   bridge mappings are unchanged, but `network_vlan_ranges`, hard-coded `physnet1` in 2024.1, now lists one name per
   bridge (`roles/neutron/templates/ml2_conf.ini.j2:18`, `:27`; `roles/neutron/templates/openvswitch_agent.ini.j2:18-19`).
-- **Agent wrappers, new and off by default:** with `neutron_agents_wrappers: "yes"` (default `"no"`,
-  `roles/neutron/defaults/main.yml:709`) the DHCP and L3 agents run dnsmasq, haproxy, keepalived and radvd in child
+- **Agent wrappers, new in 2025.1 (off by default there, on by default in 2025.2):** with
+  `neutron_agents_wrappers: "yes"` (`roles/neutron/defaults/main.yml:709`) the DHCP and L3 agents run dnsmasq, haproxy, keepalived and radvd in child
   containers through the container engine socket, with `pid_mode: host` and `cgroupns_mode: host`
   (`roles/neutron/defaults/main.yml:82-117`, `:529-553`; kolla `docker/neutron/neutron-l3-agent/extend_start.sh:31-37`),
   and the L3 wrapper skips `neutron-netns-cleanup` (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`).
@@ -49,7 +68,7 @@ tagged `common` (`site.yml:87-100`).
   `roles/neutron/templates/ml2_conf.ini.j2:40`), while the OVN metadata and OVN agents follow the new SB relays
   ([OVN](ovn.md)).
 - **Upgrade:** `upgrade.yml` no longer re-runs the Keystone registration; the `service` role grant is done by
-  `register.yml` on deploy and reconfigure (`roles/neutron/tasks/upgrade.yml:1-8`,
+  `register.yml` on deploy and reconfigure (`roles/neutron/tasks/upgrade.yml:1-25`,
   `roles/neutron/tasks/register.yml:2-8`, `roles/neutron/defaults/main.yml:906-909`).
 - **Still holds in 2025.2:** `bootstrap_neutron` on every deploy and reconfigure ([F5](../reference/findings.md#f5));
   the L3 agent handler chain with `neutron_l3_agent_failover_delay` (`roles/neutron/handlers/main.yml:112-179`); the
@@ -75,8 +94,8 @@ check around a run and what stays open; the service card follows them.
   §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `neutron`
 - **Risks:** [R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7);
   membership changes: [R3](../risk/risk-register.md#r3), [R4](../risk/risk-register.md#r4)
-- **First 2025.1 run after 2024.1:** [Reconfigure Neutron §3](../operations/reconfigure-neutron.md#3-what-restarts-code),
-  paragraph "First run of the 2025.2 code"; [F16](../reference/findings.md#f16), [F17](../reference/findings.md#f17)
+- **First 2025.2 run after 2025.1:** [Reconfigure Neutron §3](../operations/reconfigure-neutron.md#3-what-restarts-code),
+  paragraph "First run of the 2025.2 code" (agent wrappers on, new server-side containers, `neutron_tls_proxy`)
 
 ### Dependencies
 
@@ -220,7 +239,8 @@ check around a run and what stays open; the service card follows them.
   neutron-server and neutron-infoblox-ipam-agent (`roles/neutron/tasks/config.yml:125-158`) [CODE].
 - [F12](../reference/findings.md#f12), "The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at
   start" when `enable_neutron_agent_ha: yes`; **changed in 2025.1**, not when `neutron_agents_wrappers` is on
-  (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`) [CODE]; [NOT AVAILABLE] whether an L3 agent restart
+  (`roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:5-16`), and **no longer holds with the 2025.2 defaults**,
+  which turn the wrappers on (`roles/neutron/defaults/main.yml:709`) [CODE]; [NOT AVAILABLE] whether an L3 agent restart
   interrupts router traffic on that node.
 - [F13](../reference/findings.md#f13), "The Nova deploy order": **partly no longer holds** [CODE]: Open vSwitch now
   comes before `nova.yml`, the neutron play still after it (`site.yml:625`, `site.yml:687`, `site.yml:689`); [NOT
@@ -229,7 +249,8 @@ check around a run and what stays open; the service card follows them.
   and the rolling `upgrade` migrate the same enabled subprojects (`roles/neutron/defaults/main.yml:714-724, :763, :769`)
   [CODE].
 - [Component dependencies §4](dependencies.md#4-networking-components-ml2ovs-default-ml2ovn-optional), "Runtime
-  facts" [CODE]: the L3 agent wrapper runs a namespace cleanup on start (unless the agent wrappers are on);
+  facts" [CODE]: the L3 agent wrapper runs a namespace cleanup on start unless the agent wrappers are on (they are by
+  default in 2025.2);
   `/run/netns` is shared with the host (`roles/neutron/defaults/main.yml:534`, `:547`, `:589`).
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 8 and 12: the contract-step traps of the
   Neutron upgrade [CODE]; the L3 agent wrapper does not `exec` the agent, and [NOT AVAILABLE] whether SIGTERM then

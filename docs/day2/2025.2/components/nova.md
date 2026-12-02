@@ -15,7 +15,18 @@ This page is the starting point for Nova, which is split into two roles: `nova` 
 [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)). `nova.yml` is the same file as in 2024.1, and
 `site.yml` imports it after the Open vSwitch and OVN plays and before the neutron play (`site.yml:625-689`) [CODE].
 
-**Since 2025.1** [CODE]:
+**Changed in 2025.2** [CODE]:
+
+- **Operator `qemu.conf` and `libvirtd.conf` templates are ignored by 21.3.0:** the two files are rendered from the
+  role templates only (`roles/nova-cell/tasks/config.yml:150-162`); fixed on `stable/2025.2` after the tag
+  ([F24](../reference/findings.md#f24), [R34](../risk/risk-register.md#r34), [Nova deep
+  dive](nova-deep-dive.md)).
+- **A named cell gets its own database user**, `nova_<cell name>` (`roles/nova-cell/defaults/main.yml:161`), with
+  its ProxySQL user and rule ([Nova deep dive](nova-deep-dive.md)).
+- **VMware is gone** from the nova roles (no file under `roles/nova` or `roles/nova-cell` mentions it; release note
+  `drop-vmware-support-6303715d3fb80946.yaml`).
+
+**Changed in 2025.1, still true in 2025.2** [CODE]:
 
 - **The metadata API has its own container.** The nova role defines a `nova-metadata` service: container
   `nova_metadata`, group `nova-metadata`, the nova-api image, WSGI module `nova.wsgi.metadata:application`, and the
@@ -118,9 +129,9 @@ check around a run and what stays open; the two service cards follow them.
   [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows
   `nova-cell`
 - **Risks (`nova-cell`):** [R1](../risk/risk-register.md#r1)
-- **First 2025.1 run after 2024.1:** [F16](../reference/findings.md#f16) (changed systemd unit text and `ulimits`),
-  [F17](../reference/findings.md#f17) (queue settings), [F20](../reference/findings.md#f20) (`compute_id`), and the
-  row "First 2025.1 run on a compute deployed by 2024.1" of [Nova deep dive
+- **First 2025.2 run after 2025.1:** by default only the new images; operator `qemu.conf.j2` / `libvirtd.conf.j2`
+  overrides are dropped ([F24](../reference/findings.md#f24)); the row "First 2025.2 run on a compute deployed by
+  2025.1" of [Nova deep dive
   §2.4](nova-deep-dive.md#24-operational-dependencies-what-restarts-what)
 - **What the tag executes (`nova-bootstrap`, `nova-reload`, `nova-online-data-migrations` (with their `-api-`/`-cell-`
   variants) and `nova-refresh-scheduler-cell-cache`):** [Tags
@@ -165,8 +176,8 @@ check around a run and what stays open; the two service cards follow them.
   `nova`: MariaDB, RabbitMQ, memcached, Keystone, Placement, Glance, Neutron registered; of `nova-api`: as `nova`; of
   `nova-cell`: the API DB and cell0 mapping (`nova-api`/`nova`), RabbitMQ. In 2025.2 the Nova API must also answer for
   every compute, since `config.yml` reads the hypervisor list ([F20](../reference/findings.md#f20)).
-- **Before an upgrade from 2024.1:** add the `nova-metadata` group to the inventory (in the example inventory,
-  `[nova-metadata:children]` with `nova`), and run `kolla-ansible pull` first: no task of the Nova upgrade pulls
+- **Before an upgrade from 2025.1:** keep the `nova-metadata` group in the inventory (added for 2025.1; in the
+  example inventory `[nova-metadata:children]` with `nova`), and run `kolla-ansible pull` first: no task of the Nova upgrade pulls
   images, and a restart handler pulls a missing image just before it stops the old container
   (`roles/nova/tasks/upgrade.yml:1-58`, `roles/nova-cell/tasks/upgrade.yml:1-16`,
   `module_utils/kolla_docker_worker.py:364-372`) [CODE]. A `nova_libvirt` image without `kolla_nova_libvirt_start`
@@ -269,10 +280,10 @@ check around a run and what stays open; the two service cards follow them.
 - [F15](../reference/findings.md#f15), "What the bootstrap containers run differs per image": Nova's bootstrap
   containers run with `KOLLA_UPGRADE` (schema sync, no online data migrations outside `upgrade`) [CODE], as in Q14
   above.
-- [F16](../reference/findings.md#f16), holds again in 2025.2: the first 2025.1 check of a Nova container whose unit
-  2024.1 wrote reports drift, so on a compute `nova_compute`, `nova_libvirt` and `nova_ssh` all restart at that first
-  run, each through its own check (`module_utils/kolla_systemd_worker.py:155-168`,
-  `module_utils/kolla_container_worker.py:58-65`) [CODE].
+- [F16](../reference/findings.md#f16), **no longer holds for an upgrade from 2025.1**: the unit template and the default
+  dimensions are the same in 2025.1 and 2025.2 (`module_utils/kolla_systemd_worker.py:20-40`,
+  `group_vars/all/common.yml:101-124`), so the unit check (`module_utils/kolla_systemd_worker.py:155-168`) reports no
+  drift from them [CODE].
 - [F17](../reference/findings.md#f17): quorum queues, transient quorum queues and the queue manager are always on; what
   oslo.messaging does with existing classic queues is [NOT AVAILABLE].
 - [F20](../reference/findings.md#f20), new in 2025.1: every compute lists all hypervisors through the first conductor;
