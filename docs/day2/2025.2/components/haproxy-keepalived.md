@@ -10,11 +10,12 @@ This page is the starting point for HAProxy and keepalived in 2025.2. The `loadb
 role loadbalancer" play to the `loadbalancer` group (the network nodes of the example inventory,
 `inventory/multinode:84-85`), restricted to `enable_loadbalancer_True`, with play tags `haproxy`, `keepalived` and
 `loadbalancer` and a `max_fail_percentage` (`site.yml:131-146`). It runs the containers `haproxy`, `keepalived`
-(`enable_keepalived`, default: follows `enable_haproxy`), `proxysql` (`enable_proxysql`, **default `yes` in 2025.2**)
+(`enable_keepalived`, default: follows `enable_haproxy`), `proxysql` (`enable_proxysql`, **in 2025.2 it follows `enable_mariadb`**)
 and `haproxy_ssh` (only with `enable_letsencrypt`, default `no`) (`roles/loadbalancer/defaults/main.yml:2-36`,
-`group_vars/all.yml:836-837, :958, :913`). The same play holds 38 per-service `include_role … tasks_from:
-loadbalancer` tasks (39 in 2024.1: swift is gone), run only for `deploy`, `reconfigure`, `upgrade` and `config`
-(`site.yml:147-348`); each of them also carries its service tag. A service's `loadbalancer.yml` imports
+`group_vars/all/haproxy.yml:2`, `group_vars/all/keepalived.yml:2`, `group_vars/all/proxysql.yml:2`,
+`group_vars/all/letsencrypt.yml:2`). The same play holds 37 per-service `include_role … tasks_from:
+loadbalancer` tasks (38 in 2025.1: venus is gone), run only for `deploy`, `reconfigure`, `upgrade` and `config`
+(`site.yml:148-339`); each of them also carries its service tag. A service's `loadbalancer.yml` imports
 `loadbalancer-config`, which renders the HAProxy frontend through `haproxy-config` and, with `enable_proxysql`, the
 ProxySQL users and rules through `proxysql-config` (`roles/loadbalancer-config/tasks/main.yml:2-8`). The `hacluster`
 role is a separate play and is not covered here; nor is the `letsencrypt` play (`site.yml:364-376`), except where it
@@ -30,11 +31,10 @@ evidence, what to check around a run and what stays open; the service card follo
 >   runs once, at the end of the loadbalancer play (`site.yml:340-345`), which carries only the play tags. So
 >   **`-t <service>` rewrites the service's frontend file but no longer restarts HAProxy**; the new frontend applies at
 >   the next run of the play with `-t haproxy`, `-t loadbalancer` or no tag ([F18](../reference/findings.md#f18)).
-> - **ProxySQL on by default:** `enable_proxysql: "yes"` (`group_vars/all/proxysql.yml:2`), so the `mariadb` HAProxy frontend
->   is skipped and database traffic goes through ProxySQL on the internal VIP
->   (`roles/loadbalancer-config/defaults/main.yml:2`). New ProxySQL tuning defaults, and on single-node database shards
->   a 10-second `shun_on_failures` delay (`roles/loadbalancer/defaults/main.yml:203-237`). The upgrade from a 2024.1
->   cloud that ran without ProxySQL is covered on [MariaDB/Galera](mariadb.md).
+> - **ProxySQL on by default:** the `mariadb` HAProxy frontend is skipped when ProxySQL is on and database traffic goes
+>   through ProxySQL on the internal VIP (`roles/loadbalancer-config/defaults/main.yml:2`). ProxySQL tuning defaults,
+>   and on single-node database shards a 10-second `shun_on_failures` delay
+>   (`roles/loadbalancer/defaults/main.yml:203-236`).
 > - **TLS 1.3 only by default:** `kolla_haproxy_ssl_settings: "modern"` (`group_vars/all/haproxy.yml:24`) renders
 >   `no-tlsv12` on the bind and server sides (`group_vars/all/haproxy.yml:26, :40-44`,
 >   `roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:16-18`). `intermediate` or `legacy` restore older
@@ -49,7 +49,7 @@ evidence, what to check around a run and what stays open; the service card follo
 >   keepalived image gains the MariaDB client (kolla `docker/keepalived/Dockerfile.j2:10-20`). The check-script tasks
 >   no longer notify keepalived (`roles/loadbalancer/tasks/config.yml:62-93`).
 > - **Certificates:** the PEM copies moved to `copy-certs.yml`, which runs when `loadbalancer_copy_certs` is true and
->   follows `letsencrypt_managed_certs` (`roles/loadbalancer/tasks/config.yml:168-170`,
+>   follows `letsencrypt_managed_certs` (`roles/loadbalancer/tasks/config.yml:169-171`,
 >   `roles/loadbalancer/tasks/copy-certs.yml:2-32`, `roles/loadbalancer/defaults/main.yml:203`,
 >   `group_vars/all/letsencrypt.yml:11`). The certificate rotation for Let's Encrypt is unchanged in principle, under a new
 >   script name, `update-loadbalancer-cert` (kolla `docker/letsencrypt/letsencrypt-lego/sync-and-update-certificate.sh:84, :89`,
@@ -62,6 +62,29 @@ evidence, what to check around a run and what stays open; the service card follo
 >   back stops the play on every host. The loadbalancer handlers keep their `kolla_action != "config"` guards.
 > - **Since 2024.1, unchanged:** the `haproxy_ssh` container for Let's Encrypt, HAProxy's own Prometheus metrics on
 >   port 9101, `haproxy_threads`, HTTP/2 on TLS binds.
+
+> [!NOTE]
+> **Changed in 2025.2** [CODE]
+>
+> - **ProxySQL is the only internal database path:** `enable_proxysql` follows `enable_mariadb`
+>   (`group_vars/all/proxysql.yml:2`; 2025.1 `"yes"`) and `mariadb_loadbalancer` is fixed to `proxysql`
+>   (`group_vars/all/mariadb.yml:32`). The `mariadb` HAProxy frontend is still skipped whenever ProxySQL is on
+>   (`roles/loadbalancer-config/defaults/main.yml:2`); HAProxy remains only for an external load balancer
+>   (`external_haproxy_members`, `roles/mariadb/defaults/main.yml:34`). The move of a cloud that ran without ProxySQL
+>   is covered on [MariaDB/Galera](mariadb.md).
+> - **ProxySQL settings:** `proxysql_version` is gone and the image is always `proxysql`, with no `-3` suffix
+>   (`roles/loadbalancer/defaults/main.yml:50`); the Galera hostgroups render `writer_is_also_reader: 0`, so the backup
+>   writers no longer serve reads (2025.1: 2; `roles/loadbalancer/templates/proxysql/proxysql.yaml.j2:113`); with
+>   `openstack_logging_debug`, `verbose_query_error` is on (`roles/loadbalancer/defaults/main.yml:221`,
+>   `proxysql.yaml.j2:70-72`). The separate `proxysql-ca.pem` is gone: with internal database TLS, ProxySQL gets
+>   `ca-certificates/root.crt` (`roles/loadbalancer/templates/proxysql/proxysql.json.j2:53-59`).
+> - **Frontends:** 37 per-service includes (venus is gone, `site.yml:148-339`); the upgrade removes the stale
+>   `neutron-tls-proxy.cfg` and `ironic-inspector.cfg` (`roles/loadbalancer/tasks/upgrade.yml:22-37`). Horizon listens on
+>   port 8080 behind HAProxy (`group_vars/all/horizon.yml:48`), so firewall or monitoring rules for the old backend
+>   port need a look.
+> - **Image names and CA bundle:** the four images are built from `docker_image_url`
+>   (`roles/loadbalancer/defaults/main.yml:42-54`, `group_vars/all/common.yml:31`); on EL images the backend CA bundle is
+>   `ca-bundle.crt` (`group_vars/all/haproxy.yml:18`).
 
 ## Where to look
 
@@ -149,7 +172,7 @@ evidence, what to check around a run and what stays open; the service card follo
   with `docker ps --filter name=haproxy` that HAProxy restarted ([F18](../reference/findings.md#f18)) [CODE].
 - **Upgrade from 2023.1 (still in the 2025.2 role):** `upgrade` stops and removes `prometheus_haproxy_exporter` before
   the deploy tasks
-  (`roles/loadbalancer/tasks/upgrade.yml:4-21`); `deploy` and `reconfigure` do not
+  (`roles/loadbalancer/tasks/upgrade.yml:4-19`, `:39`); `deploy` and `reconfigure` do not
   (`roles/loadbalancer/tasks/deploy.yml:2-6`, `reconfigure.yml:2`). The old exporter listened on the same port 9101
   that HAProxy's own `listen metrics` now binds
   (`group_vars/all/prometheus.yml:50`, `roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:46-51`) [CODE]; what happens if
@@ -166,8 +189,9 @@ evidence, what to check around a run and what stays open; the service card follo
   `docker/haproxy/haproxy/Dockerfile.j2:17`, is never called from `ansible/`, [Kolla images
   §5](../concepts/kolla-images.md#5-per-image-start-behaviour)); only Let's Encrypt certificates are reloaded without a restart, through the admin socket (above). Stale `services.d` files are still never removed (`haproxy-config` only templates,
   `roles/haproxy-config/tasks/main.yml:2-21`; the only removal is `mariadb.cfg` when ProxySQL is enabled,
-  `roles/loadbalancer/tasks/config.yml:51-60`, which now applies by default); keepalived priority still comes from inventory order; `upgrade` is
-  still the `deploy` task flow, now preceded by the exporter removal (`roles/loadbalancer/tasks/upgrade.yml:39`).
+  `roles/loadbalancer/tasks/config.yml:51-60`, which applies whenever MariaDB is enabled); keepalived priority still comes from inventory order; `upgrade` is
+  still the `deploy` task flow, preceded by the exporter removal and, new in 2025.2, by the removal of the
+  `neutron-tls-proxy.cfg` and `ironic-inspector.cfg` frontends (`roles/loadbalancer/tasks/upgrade.yml:22-37`, `:39`).
   Status: [CODE].
 - **Stale files, since 2024.1:** turning `haproxy_single_external_frontend` off leaves
   `services.d/external-frontend.cfg` in place (it is only templated when the option is on, `roles/loadbalancer/tasks/config.yml:131-141`), and HAProxy loads every

@@ -127,8 +127,9 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   the container's log file owned by `openvswitch` when it is not readable (kolla `docker/ovn/ovn-base/extend_start.sh:13`,
   `docker/ovn/ovn-controller/extend_start.sh:3-6`) [CODE]. Kolla-Ansible's manifests, the new relay one included, set
   `/var/log/kolla/openvswitch` to `root:root`, recursively (`roles/ovn-db/templates/ovn-sb-db-relay.json.j2:11-16`)
-  [CODE]; what the two ownerships do to logging is [NOT AVAILABLE]. On CentOS Stream 10 and Rocky 10 images the OVN
-  packages are `ovn25.03` (kolla `docker/ovn/ovn-base/Dockerfile.j2:11-19`).
+  [CODE]; what the two ownerships do to logging is [NOT AVAILABLE]. On RPM-based images the OVN
+  packages are `ovn${KOLLA_RPM_OVN_VERSION}`, set to `25.03` in the base image (kolla
+  `docker/ovn/ovn-base/Dockerfile.j2:10-13`, `docker/base/Dockerfile.j2:43`).
 - [Reconfigure a single service
   §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure): `ovn` is
   one of the tags that can restart the containers that Tags §3.1 traces to running VMs [CODE]; what those restarts do to

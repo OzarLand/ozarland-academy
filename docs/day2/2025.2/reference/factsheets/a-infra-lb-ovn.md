@@ -33,7 +33,8 @@ How the evidence was gathered:
 >   ([1.9](#19-what-exactly-happens-in-the-haproxy-play-for--t-service-and--t-haproxy), [F18](../findings.md#f18)).
 > - **Since 2025.1, load balancer:** ProxySQL on by default, TLS 1.3 only by default, `haproxy_run.sh` `exec`s
 >   HAProxy, the keepalived ProxySQL check logs in with the admin password, the PEM copies moved to `copy-certs.yml`,
->   and a backup that does not come back now stops the play on every host (`group_vars/all.yml:441, :958`;
+>   and a backup that does not come back now stops the play on every host (`group_vars/all/haproxy.yml:24`,
+>   `group_vars/all/proxysql.yml:2`;
 >   `roles/loadbalancer/templates/haproxy/haproxy_run.sh.j2:42`;
 >   `roles/loadbalancer/handlers/main.yml:119, :154`) ([1.2](#12-haproxy_services-ussuri-now-loadbalancer_services),
 >   [1.5](#15-handlers-ansibleroleshaproxyhandlersmainyml-definition-order--run-order-see-common-mechanics)).
@@ -127,8 +128,8 @@ Common mechanics that apply to every role below (all verified in code):
 ## 1. `haproxy` role (haproxy + keepalived)
 
 **Still holds in 2025.2:** this role is `loadbalancer` (`ansible/roles/loadbalancer/`). It runs `haproxy`, `keepalived`
-and, with `enable_proxysql`, `proxysql`; **changed in 2025.1:** `enable_proxysql` defaults to `yes`
-(`group_vars/all/proxysql.yml:2`). With `enable_letsencrypt` (default `no`, `group_vars/all/letsencrypt.yml:2`) it also runs
+and, with `enable_proxysql`, `proxysql`; **changed in 2025.2:** `enable_proxysql` follows `enable_mariadb`
+(`group_vars/all/proxysql.yml:2`; 2025.1 `yes`). With `enable_letsencrypt` (default `no`, `group_vars/all/letsencrypt.yml:2`) it also runs
 `haproxy_ssh`. ProxySQL and `haproxy_ssh` are described here only where they change the haproxy/keepalived behaviour;
 the database side of ProxySQL is on [MariaDB/Galera](../../components/mariadb.md).
 
@@ -155,13 +156,14 @@ the database side of ProxySQL is on [MariaDB/Galera](../../components/mariadb.md
 ### 1.2 `haproxy_services` (Ussuri; now `loadbalancer_services`)
 
 Since 2023.1 the dict is `loadbalancer_services` (`roles/loadbalancer/defaults/main.yml:2-36`); in 2025.2 only the
-image names changed (they gain `docker_image_name_prefix`, and the ProxySQL image a `-3` suffix when
-`proxysql_version` is 3, `roles/loadbalancer/defaults/main.yml:42-56, :238`).
+image names changed: they are built from `docker_image_url`, which carries `docker_image_name_prefix`, and the ProxySQL
+image has no version suffix any more, `proxysql_version` being gone (`roles/loadbalancer/defaults/main.yml:42-56`;
+`group_vars/all/common.yml:31`).
 
 | key | container | group | enabled | privileged | notable volumes |
 |---|---|---|---|---|---|
 | haproxy | `haproxy` | loadbalancer | `true` | **True** | `/etc/kolla/haproxy/:/var/lib/kolla/config_files/:ro`, named volume `haproxy_socket:/var/lib/kolla/haproxy/`, named volume `letsencrypt_certificates:/etc/haproxy/certificates` (116-121) |
-| proxysql | `proxysql` | loadbalancer | `enable_proxysql` (**default `yes`**) | False | `kolla_logs`, `proxysql:/var/lib/proxysql/`, `proxysql_socket:/var/lib/kolla/proxysql/` (123-129) |
+| proxysql | `proxysql` | loadbalancer | `enable_proxysql` (**default: follows `enable_mariadb`**) | False | `kolla_logs`, `proxysql:/var/lib/proxysql/`, `proxysql_socket:/var/lib/kolla/proxysql/` (123-129) |
 | keepalived | `keepalived` | loadbalancer | `enable_keepalived` | **True** | `/lib/modules:/lib/modules:ro`, `haproxy_socket` when `enable_haproxy`, `proxysql_socket` when `enable_proxysql` (130-136) |
 | haproxy-ssh | `haproxy_ssh` | loadbalancer | `enable_letsencrypt` | not set (False) | `haproxy_socket`, and with letsencrypt `letsencrypt:/etc/letsencrypt` and `letsencrypt_certificates:/etc/haproxy/certificates` (137-143); no `_extra_volumes` |
 
@@ -201,7 +203,7 @@ image names changed (they gain `docker_image_name_prefix`, and the ProxySQL imag
 | deploy-containers | `check-containers.yml` (`roles/loadbalancer/tasks/deploy-containers.yml:2`) | the loadbalancer block is **not** run (`site.yml:348`) |
 | pull | `service-images-pull` (`roles/loadbalancer/tasks/pull.yml:2-3`): pulls the images of `loadbalancer_services` (`project_name: "loadbalancer"`, `roles/loadbalancer/vars/main.yml:2`) | `haproxy_ssh` only where enabled |
 | stop | `service-stop` with `loadbalancer_services` (`roles/loadbalancer/tasks/stop.yml:2-6`) | stops **haproxy, keepalived (and proxysql, haproxy_ssh) on all loadbalancer hosts**, so no API frontend runs; whether the VIP is then released is NOT AVAILABLE. `skip_stop_containers` can exclude them (`ansible/roles/service-stop/tasks/main.yml:11-12`). |
-| precheck | `precheck.yml` (760 lines, 57 named top-level tasks) | `service-precheck` group validation (2-6). Container facts (8-18) and grouping by running container (20-45). Whole-batch detection for the VIP checks (47-56, which skip when `--limit`/serial does not cover all loadbalancer hosts). Cert existence on localhost (57-95), skipped for the certificates that Let's Encrypt manages (`letsencrypt_managed_certs`, 74, 93). External VIP iface present/active (96-109). VIPs not pingable (111-123, only when keepalived runs nowhere). Free ports for stats, monitor, ProxySQL admin and, **new**, the ProxySQL Prometheus exporter (125-213). VIP in the same subnet as `api_interface` (215-228). `show stat` through the socket (230-241). Then one "free port" check per service on the VIP (from 242), skipped when that frontend already exists in `haproxy_stat`, and firewalld checks at the end when `enable_external_api_firewalld` (741-760). |
+| precheck | `precheck.yml` (747 lines, 56 named top-level tasks; the Ironic Inspector port check is gone) | `service-precheck` group validation (2-6). Container facts (8-18) and grouping by running container (20-45). Whole-batch detection for the VIP checks (47-56, which skip when `--limit`/serial does not cover all loadbalancer hosts). Cert existence on localhost (57-95), skipped for the certificates that Let's Encrypt manages (`letsencrypt_managed_certs`, 74, 93). External VIP iface present/active (96-109). VIPs not pingable (111-123, only when keepalived runs nowhere). Free ports for stats, monitor, ProxySQL admin and, **new**, the ProxySQL Prometheus exporter (125-213). VIP in the same subnet as `api_interface` (215-228). `show stat` through the socket (230-241). Then one "free port" check per service on the VIP (from 242), skipped when that frontend already exists in `haproxy_stat`, and firewalld checks at the end when `enable_external_api_firewalld` (728-747). |
 | check | **new in 2025.1:** `check.yml` imports `service-check` (`roles/loadbalancer/tasks/check.yml:2-4`) | see [`kolla-ansible check`](../../operations/command-quick-lookup.md) |
 | config (genconfig) | `config.yml` only (no `config-host.yml`). The loadbalancer block **does** run (`'config'` is in the list, `site.yml:348`), but its final `check-containers` include does not (`site.yml:345`). | No config task notifies, and the loadbalancer handlers keep `when: kolla_action != "config"` (`roles/loadbalancer/handlers/main.yml:16-17`, …, `:346-347`), so nothing restarts. The next run of the play with a compare detects the drift through `kolla_set_configs --check` and restarts ([F14](../findings.md#f14)). |
 
@@ -224,25 +226,24 @@ image names changed (they gain `docker_image_name_prefix`, and the ProxySQL imag
 
 ### 1.4 Config files generated (`ansible/roles/haproxy/tasks/config.yml`)
 
-In 2025.2: `roles/loadbalancer/tasks/config.yml` (17 entries: 16 named tasks and the `copy-certs.yml` include). **Changed
-in 2025.2:** no task notifies; the column "detected by" names the container whose `compare_container` sees the
+In 2025.2: `roles/loadbalancer/tasks/config.yml` (16 entries: 15 named tasks and the `copy-certs.yml` include; the 2025.1 `proxysql-ca.pem` check is gone). **Since
+2025.1:** no task notifies; the column "detected by" names the container whose `compare_container` sees the
 change, through its `config.json` entries (1.3).
 
 | dest (host) | source / override order | detected by |
 |---|---|---|
-| `/etc/kolla/{haproxy,proxysql,keepalived,haproxy-ssh}/` dirs (2-10), `/etc/kolla/haproxy/services.d/` (12-22), `proxysql/{users,rules}` (24-37), `keepalived/checks/` (39-49) | n/a | none |
-| `stat` of `{{kolla_certificates_dir}}/proxysql-ca.pem` on localhost, run once (51-61, new) | n/a | none |
-| removes `/etc/kolla/haproxy/services.d/mariadb.cfg` when ProxySQL is enabled (63-72) | n/a | none (a removed source file is not compared, see 1.8 (D)) |
-| `/etc/kolla/keepalived/checks/check_alive_<svc>.sh` (74-105) | removed for disabled services, templated for enabled ones; both only with `keepalived_track_script_enabled` | keepalived (`/checks`) |
-| `/etc/kolla/<svc>/config.json` (107-113) | `templates/<svc>/<svc>.json.j2` | the same container |
-| `/etc/kolla/haproxy/haproxy.cfg` (115-127) | first_found: `{{node_custom_config}}/haproxy/<inventory_hostname>/haproxy_main.cfg` → `{{node_custom_config}}/haproxy/haproxy_main.cfg` → `haproxy/haproxy_main.cfg.j2` | haproxy |
-| `/etc/kolla/proxysql/proxysql.yaml` (129-141) | same pattern under `{{node_custom_config}}/proxysql/` | proxysql |
-| `/etc/kolla/haproxy/services.d/external-frontend.cfg` (143-153) | `haproxy/haproxy_external_frontend.cfg.j2`, only when `haproxy_single_external_frontend` (default `false`, `group_vars/all/haproxy.yml:20`) | haproxy |
-| `/etc/kolla/haproxy/services.d/*.cfg` (155-165) | `with_fileglob: {{node_custom_config}}/haproxy/services.d/*.cfg` (operator custom frontends) | haproxy |
-| `/etc/kolla/keepalived/keepalived.conf` (167-179) | first_found: `…/keepalived/<host>/keepalived.conf` → `…/keepalived/keepalived.conf` → `keepalived/keepalived.conf.j2` | keepalived |
-| `include_tasks: copy-certs.yml` (181-183), only when `loadbalancer_copy_certs` (`roles/loadbalancer/defaults/main.yml:203`: any of CA copy, external, internal or backend TLS, or database TLS) | **moved in 2025.1** from `config.yml`: `haproxy.pem` from `kolla_external_fqdn_cert` (`/etc/kolla/certificates/haproxy.pem`, `group_vars/all/haproxy.yml:14`) when `kolla_enable_tls_external` and Let's Encrypt does not manage the external certificate (`roles/loadbalancer/tasks/copy-certs.yml:2-16`); `haproxy-internal.pem` from `kolla_internal_fqdn_cert` (1062), same logic for internal (18-32); new ProxySQL `proxysql-{ca,cert,key}.pem` with `database_enable_tls_internal` (34-70); then `service-cert-copy` for the CA bundle (72-77, section 7) | haproxy, proxysql; the CA bundle: every container of the role |
-| `/etc/kolla/haproxy/haproxy_run.sh` (185-197), `/etc/kolla/proxysql/proxysql_run.sh` (199-211) | first_found: `…/<svc>/<host>/<svc>_run.sh` → `…/<svc>/<svc>_run.sh` → template | haproxy / proxysql |
-| `/etc/kolla/haproxy-ssh/{sshd_config,id_rsa.pub}` (213-224) | templates, mode 0600, only where `haproxy-ssh` is enabled | haproxy-ssh |
+| `/etc/kolla/{haproxy,proxysql,keepalived,haproxy-ssh}/` dirs (2-11), `/etc/kolla/haproxy/services.d/` (12-23), `proxysql/{users,rules}` (24-38), `keepalived/checks/` (39-50) | n/a | none |
+| removes `/etc/kolla/haproxy/services.d/mariadb.cfg` when ProxySQL is enabled, so whenever MariaDB is (51-61) | n/a | none (a removed source file is not compared, see 1.8 (D)) |
+| `/etc/kolla/keepalived/checks/check_alive_<svc>.sh` (62-94) | removed for disabled services, templated for enabled ones; both only with `keepalived_track_script_enabled` | keepalived (`/checks`) |
+| `/etc/kolla/<svc>/config.json` (95-102) | `templates/<svc>/<svc>.json.j2` | the same container |
+| `/etc/kolla/haproxy/haproxy.cfg` (103-116) | first_found: `{{node_custom_config}}/haproxy/<inventory_hostname>/haproxy_main.cfg` → `{{node_custom_config}}/haproxy/haproxy_main.cfg` → `haproxy/haproxy_main.cfg.j2` | haproxy |
+| `/etc/kolla/proxysql/proxysql.yaml` (117-130) | same pattern under `{{node_custom_config}}/proxysql/` | proxysql |
+| `/etc/kolla/haproxy/services.d/external-frontend.cfg` (131-142) | `haproxy/haproxy_external_frontend.cfg.j2`, only when `haproxy_single_external_frontend` (default `false`, `group_vars/all/haproxy.yml:20`) | haproxy |
+| `/etc/kolla/haproxy/services.d/*.cfg` (143-154) | `with_fileglob: {{node_custom_config}}/haproxy/services.d/*.cfg` (operator custom frontends) | haproxy |
+| `/etc/kolla/keepalived/keepalived.conf` (155-168) | first_found: `…/keepalived/<host>/keepalived.conf` → `…/keepalived/keepalived.conf` → `keepalived/keepalived.conf.j2` | keepalived |
+| `include_tasks: copy-certs.yml` (169-172), only when `loadbalancer_copy_certs` (`roles/loadbalancer/defaults/main.yml:203`: any of CA copy, external, internal or backend TLS, or database TLS) | **moved in 2025.1** from `config.yml`: `haproxy.pem` from `kolla_external_fqdn_cert` (`/etc/kolla/certificates/haproxy.pem`, `group_vars/all/haproxy.yml:14`) when `kolla_enable_tls_external` and Let's Encrypt does not manage the external certificate (`roles/loadbalancer/tasks/copy-certs.yml:2-16`); `haproxy-internal.pem` from `kolla_internal_fqdn_cert` (`group_vars/all/haproxy.yml:15`), same logic for internal (18-32); ProxySQL `proxysql-{cert,key}.pem` with `database_enable_tls_internal` (34-58; the separate `proxysql-ca.pem` of 2025.1 is gone, ProxySQL uses the CA bundle's `root.crt`, `roles/loadbalancer/templates/proxysql/proxysql.json.j2:53-59`); then `service-cert-copy` for the CA bundle (60-65, section 7) | haproxy, proxysql; the CA bundle: every container of the role |
+| `/etc/kolla/haproxy/haproxy_run.sh` (173-186), `/etc/kolla/proxysql/proxysql_run.sh` (187-200) | first_found: `…/<svc>/<host>/<svc>_run.sh` → `…/<svc>/<svc>_run.sh` → template | haproxy / proxysql |
+| `/etc/kolla/haproxy-ssh/{sshd_config,id_rsa.pub}` (201-212) | templates, mode 0600, only where `haproxy-ssh` is enabled | haproxy-ssh |
 | `/etc/kolla/haproxy/services.d/<service-key>.cfg` | written by **haproxy-config** (section 2) from each service role's `loadbalancer.yml` | haproxy, at the final compare (`site.yml:340-345`) |
 | `/etc/kolla/haproxy/external-frontend-map` | written by **haproxy-config** with `blockinfile`, one block per service key, only with `haproxy_single_external_frontend` (`roles/haproxy-config/tasks/main.yml:23-49`) | haproxy, at the final compare |
 
@@ -356,8 +357,9 @@ None.
   `groups[<svc group>]` and `hostvars[host].ansible_facts.hostname`, so facts are needed for all backend hosts (handled
   by `ansible/gather-facts.yml`, including the `--limit` path).
   - `database_address: "{{ kolla_internal_fqdn }}"` (`group_vars/all/common.yml:361`, `group_vars/all/database.yml:5`) and `kolla_internal_fqdn` = the VIP
-    (55). So **all DB traffic goes through the load balancer**, which in 2025.2 is ProxySQL by default
-    (`group_vars/all.yml:554, :958`).
+    (55). So **all DB traffic goes through the load balancer**, which in 2025.2 is always ProxySQL
+    (`mariadb_loadbalancer: proxysql`, `group_vars/all/mariadb.yml:32`; `enable_proxysql` follows `enable_mariadb`,
+    `group_vars/all/proxysql.yml:2`).
 - **chrony.** Not a dependency: 2025.2 has no chrony role (section 4).
 - **Logging.** `syslog_server: "{{ api_interface_address }}"` (`roles/loadbalancer/defaults/main.yml:58`) and
   `syslog_udp_port` (fluentd) (`group_vars/all/fluentd.yml:6`). This needs fluentd from the `common` play.
@@ -584,7 +586,7 @@ Since 2024.1 the role has three tasks. **Since 2025.1:** none of them notifies a
   `/etc/kolla/haproxy/external-frontend-map`, when `haproxy_single_external_frontend`; it no longer notifies. The split template then skips the external HTTP frontends (148-152), and the
   loadbalancer role writes the shared `external_frontend` (1.4). Every `<svc>_public_port` then becomes
   `haproxy_single_external_frontend_public_port`, 443 with external TLS, else 80 (e.g. `group_vars/all/aodh.yml:10`,
-  `:1068`).
+  `group_vars/all/haproxy.yml:21`).
 - **Firewalld.** "Configuring firewall for {{ project_name }}" opens each external service port in
   `external_api_firewalld_zone` when `enable_external_api_firewalld`, skipped for `kolla_action == "config"` (51-67).
 - **Extras and health checks.**
