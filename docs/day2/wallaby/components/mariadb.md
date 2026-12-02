@@ -67,6 +67,14 @@ and what stays open; the service card follows them.
 
 ### Known limits and open points
 
+- New in Wallaby [CODE]: the role works on a shard group (`mariadb_shard_group`, default `mariadb_shard_0` with every
+  `mariadb` host, `group_vars/all.yml:384-388`; `roles/mariadb/tasks/main.yml:2-7`); `register.yml` creates the
+  passwordless monitor user `haproxy` on every deploy and reconfigure, directly on the first node rather than through
+  the VIP (`roles/mariadb/tasks/register.yml:18-32`); new nodes now start in four waves like existing members
+  (`roles/mariadb/handlers/main.yml:65-78`); `wsrep-notify.sh` is used only without clustercheck and outside Debian, so
+  with the defaults `galera.cnf` changes and the first Wallaby run restarts every node in the rolling waves ([fact
+  sheet B §1.4-1.6](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#14-config-files-generated-ansiblerolesmariadbtasksconfigyml)).
+
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `mariadb`: the restart waves have
   no `any_errors_fatal`; recovery stops healthy nodes; clustercheck started even when disabled. Status: [CODE]: a node
   that fails its WSREP wait marks only its own host failed, and the next wave still restarts its nodes

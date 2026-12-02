@@ -184,7 +184,9 @@ Copy, per `config_files` entry (`ConfigFile.copy`, `:133-160`):
   one is skipped silently (`:135-141`).
 - A `dest` ending in `/` means `dest/<basename of source>` (`:147-148`).
 - Unless `merge` is set, the destination is deleted first, a whole tree for a directory, then parent directories are
-  created (`:149-151`). No Kolla-Ansible `config.json` template uses `merge` (grep of `roles/*/templates/*.json.j2`).
+  created (`:149-151`). The only Kolla-Ansible `config.json` entries with `merge` are the two OpenID Connect directories of keystone, new in
+  Wallaby and rendered only with OpenID federation (`roles/keystone/templates/keystone.json.j2:56-71`; grep of
+  `roles/*/templates/*.json.j2`).
 - Directory sources are copied recursively. Every directory and file gets the entry's `owner` and `perm` (so
   directories get the file mode), or the source's mode and owner with `preserve_properties` (`:86-100,116-131`).
 - An `OSError` during the copy is logged and re-raised: exit 2 (`:152-160,426-428`).

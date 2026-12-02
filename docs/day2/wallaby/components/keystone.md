@@ -73,6 +73,14 @@ around a run and what stays open; the service card follows them.
 
 ### Known limits and open points
 
+- New in Wallaby [CODE]: `keystone_fernet` has a Docker healthcheck that checks key `0` and runs an `rsync --dry-run`
+  to every other keystone host (`roles/keystone/templates/fernet-healthcheck.sh.j2:6`), so the first Wallaby run
+  recreates it; `wsgi-keystone.conf` gains `TimeOut` and new `display-name`s, which restarts `keystone`; and OpenID
+  Connect federation (`enable_keystone_federation`, off unless identity providers are configured,
+  `group_vars/all.yml:590`) adds `register_identity_providers.yml` to every deploy and reconfigure
+  (`roles/keystone/tasks/deploy.yml:22-25`) ([fact sheet B
+  §3.2-3.4](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#32-keystone)).
+
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `keystone`: fernet cron generator
   hour calculation; precheck vs generator expiry limits; push script stops at the first unreachable peer. Status:
   [CODE].

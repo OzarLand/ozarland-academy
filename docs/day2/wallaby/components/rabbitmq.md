@@ -82,8 +82,12 @@ evidence, what to check around a run and what stays open; the service card follo
   outage of the message bus; uncontrolled full stop; scaling the rabbitmq group changes `transport_url` in about 36
   services; password change; the `kolla-ansible pull` bug with outward rabbitmq enabled; `check.yml` is empty, and
   `rabbitmq_hostname` is dead code; the precheck does N² lookups; and, since Victoria, the
-  `rabbitmq_remove_ha_all_policy` switch and the `enabled_plugins`/TLS changes that restart every broker on the first
-  Victoria run.
+  `rabbitmq_remove_ha_all_policy` switch and the `enabled_plugins`/TLS changes.
+- New in Wallaby: the brokers have a Docker healthcheck (`healthcheck_rabbitmq`, `roles/rabbitmq/defaults/main.yml:19,57-69`),
+  so the first Wallaby deploy or reconfigure recreates every broker through the rolling handlers, even with the same
+  image ([F16](../reference/findings.md#f16)); and `om_enable_rabbitmq_high_availability` (default `false`,
+  `group_vars/all.yml:231`) narrows the `ha-all` policy and turns on durable queues in the services when set
+  (`roles/rabbitmq/templates/definitions.json.j2:19-24`) [CODE].
 - [Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences), items 9 and 10: the RabbitMQ cookie is fixed at
   bootstrap [CODE; consequences NOT AVAILABLE]; recursive chown on data volumes at every start, the RabbitMQ mnesia
   directory among them [CODE].
