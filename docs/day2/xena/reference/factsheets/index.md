@@ -87,8 +87,8 @@ list (`roles/monasca/defaults/main.yml:124`). The list still includes `neutron.c
 which the neutron agents on compute hosts also read, so a memcached membership change reaches computes.
 
 **Erratum (sheet A, "`tags: always` on the `import_role: haproxy-config` in every `loadbalancer.yml`").** In Xena
-there are 46 `loadbalancer.yml` files, and each imports `haproxy-config` with `tags: always`; there is no
-`loadbalancer-config` layer. 45 do it directly (e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`; ceph-rgw writes
+there are 45 `loadbalancer.yml` files, and each imports `haproxy-config` with `tags: always`; there is no
+`loadbalancer-config` layer. 44 do it directly (e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`; ceph-rgw writes
 `role:` instead of `name:`, `roles/ceph-rgw/tasks/loadbalancer.yml:2-7`). `roles/nova-cell/tasks/loadbalancer.yml`
 reaches it through a chain: `import_tasks: proxy_loadbalancer.yml`, then a looped
 `include_tasks: cell_proxy_loadbalancer.yml`, then `import_role: haproxy-config`
@@ -148,8 +148,8 @@ errata](#verification-and-errata), above:
 - **[Fact sheet B §3.10][sheet-b-310]**, memcached counts: in Xena, 30 roles use `memcache_secret_key`, and 33 embed
   the memcached host list (Yoga: 29 and 33; Ussuri: 35 and 38).
 - **[Fact sheet A](a-infra-lb-ovn.md)**, `tags: always` on `import_role: haproxy-config` "in every `loadbalancer.yml`":
-  in Xena the import is of `haproxy-config` itself (Yoga added a `loadbalancer-config` layer); 45 of 46 files do it
-  directly; nova-cell reaches it through a chain of includes.
+  in Xena the import is of `haproxy-config` itself (Yoga added a `loadbalancer-config` layer); 44 of the 45 files do it
+  directly (ceph-rgw through `role:`, the others through `name:`); nova-cell reaches it through a chain of includes.
 - **[Fact sheet B](b-mariadb-rabbitmq-keystone.md)**, "Graceful stop" row: it stated 60 s, corrected to 10 s for
   Ussuri; 60 s is the Xena value ([F3](../findings.md#f3)).
 - **[Fact sheet B](b-mariadb-rabbitmq-keystone.md)**, Erlang cookie: the kolla image writes `.erlang.cookie` only in the

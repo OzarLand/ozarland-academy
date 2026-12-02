@@ -56,14 +56,15 @@ stages for beginners. The study rests only on reading source code; nothing was r
 of the study](docs/day2/2023.1/reference/method-and-limits.md)).
 
 The module is organised by release of OpenStack and Kolla-Ansible. Each release is a separate study, with its own pages
-under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Thirteen releases are studied today,
-Ussuri, Victoria, Wallaby, Yoga, Zed, 2023.1, 2023.2, 2024.1, 2024.2, 2025.1, 2025.2, 2026.1 and 2026.2:
+under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Fourteen releases are studied today,
+Ussuri, Victoria, Wallaby, Xena, Yoga, Zed, 2023.1, 2023.2, 2024.1, 2024.2, 2025.1, 2025.2, 2026.1 and 2026.2:
 
 | Release | OpenStack | Kolla-Ansible | Sources |
 |---|---|---|---|
 | `ussuri` | Ussuri | 10.x, tag `ussuri-eol` | [docs/day2/ussuri/](docs/day2/ussuri/index.md) |
 | `victoria` | Victoria | 11.x, tag `victoria-eol` | [docs/day2/victoria/](docs/day2/victoria/index.md) |
 | `wallaby` | Wallaby | 12.x, tag `wallaby-eol` | [docs/day2/wallaby/](docs/day2/wallaby/index.md) |
+| `xena` | Xena | 13.x, tag `xena-eol` | [docs/day2/xena/](docs/day2/xena/index.md) |
 | `yoga` | Yoga | 14.x, tag `yoga-eol` | [docs/day2/yoga/](docs/day2/yoga/index.md) |
 | `zed` | Zed | 15.x, tag `zed-eol` | [docs/day2/zed/](docs/day2/zed/index.md) |
 | `2023.1` | 2023.1 Antelope | 16.x, tag `2023.1-eol` | [docs/day2/2023.1/](docs/day2/2023.1/index.md) |
@@ -124,6 +125,23 @@ The Wallaby pages were re-studied from the Victoria study: citations of lines un
 changes were re-read by hand; [Method and limits](docs/day2/wallaby/reference/method-and-limits.md) says what changed,
 and [research/wallaby/](research/wallaby/README.md) keeps the change map used for the re-study. No lab run was made: the
 points that the code does not settle are left for the community to confirm, through an issue.
+
+### Versions studied: Xena
+
+| Component | Version |
+|---|---|
+| OpenStack release | Xena (`openstack_release: "xena"`, `ansible/group_vars/all.yml:545`) |
+| Kolla-Ansible | 13.x series: tag `xena-eol`, commit `1eb757f` |
+| Kolla (images) | tag `xena-eol` of `openstack/kolla`, commit `1a4981f` |
+| ansible-collection-kolla | none: the collection does not exist for this release (`bootstrap-servers` is the `baremetal` role) |
+| Ansible | ansible-core 2.11.12 (`tools/kolla-ansible` accepts 2.10 to 2.11) |
+
+The Xena pages were re-studied backwards from the Yoga study, one release later: citations of lines unchanged between
+`yoga-eol` and `xena-eol` were carried over mechanically and checked by line identity, and the changed lines and the
+cross-cutting changes were re-read by hand in the Xena sources; [Method and
+limits](docs/day2/xena/reference/method-and-limits.md) says what changed, and [research/xena/](research/xena/README.md)
+keeps the change map used for the re-study. No lab run was made: the points that the code does not settle are left for
+the community to confirm, through an issue.
 
 ### Versions studied: Yoga
 

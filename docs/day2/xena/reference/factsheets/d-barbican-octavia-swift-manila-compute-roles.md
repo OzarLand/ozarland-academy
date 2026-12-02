@@ -487,7 +487,7 @@ masakari-instancemonitor (`multinode:736-737`), ovn-controller-compute (`multino
 | monasca (`enable_monasca` no, `all.yml:679`) | `monasca_agent_collector` (pid host, `/sys` and `/dev/disk` ro), `monasca_agent_statsd`, `monasca_agent_forwarder` | monasca handlers | Per-host, plus the monasca agent credentials | none known; see 5.11 |
 | chrony | **no role in Xena** (see 5.12) | – | – | – |
 | nova-hyperv | **no role in Xena** (see 5.13) | – | – | – |
-| (cross-ref) ovn-controller | `ovn_controller` | ovn-controller role | **Global**: `ovn-remote` = SB host list | out of scope |
+| (cross-ref) ovn-controller | `ovn_controller` | `ovn` role | **Global**: `ovn-remote` = SB host list | out of scope |
 
 ### 5.1 ceilometer
 

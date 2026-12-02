@@ -1,6 +1,6 @@
 ---
 title: Chrony
-description: Chrony in Xena - the chrony role, play, groups and image are removed; a chrony-cleanup command removes the old container, and host time sync is only checked by the prechecks.
+description: Chrony in Xena - no chrony role, play or image; a chrony-cleanup command removes the old container, and prechecks only check host time sync.
 tags: [chrony, fluentd, cron, kolla-toolbox, tags, risk, dependencies, unknowns]
 ---
 

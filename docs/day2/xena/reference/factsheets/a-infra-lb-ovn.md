@@ -382,7 +382,7 @@ How the tags combine (the mechanics):
 tasks: they are all play tags, `site.yml:110-113`).
 - **Changed since Ussuri:** `common` does not run. The loadbalancer role runs `reconfigure.yml` → `deploy.yml`:
   config-host, config.yml (all files in 1.4), check-containers.
-- **All 46** `include_role` statements match, through the inherited play tags. Every enabled service's
+- **All 45** `include_role` statements match, through the inherited play tags. Every enabled service's
   `services.d/*.cfg` is re-rendered.
   - `placement`'s include has **no `when`** (`site.yml:264-267`). `placement-api.cfg` is always written, and is empty
     if `enable_placement` is false (`ansible/roles/placement/defaults/main.yml:7,13,20`).

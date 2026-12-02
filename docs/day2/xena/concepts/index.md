@@ -18,8 +18,8 @@ vocabulary that the other pages build on.
 
 - **[Repository architecture](repository-architecture.md)** — How the machine is built: which entry points exist, how a
   CLI command becomes an `ansible-playbook` run, how `site.yml` is laid out, what every service role has in common,
-  which custom modules actually touch the hosts, and what ansible-collection-kolla (pulled by `requirements.yml`)
-  contributes.
+  which custom modules actually touch the hosts, and what the in-repo `baremetal` role (Xena has no
+  ansible-collection-kolla) contributes.
 - **[Deployment execution flow](deployment-execution-flow.md)** — How Kolla-Ansible Xena decides what runs when: play
   order, the steps inside each role, handler flush points, batching, and how `deploy`, `reconfigure`, `upgrade`,
   `deploy-containers`, `genconfig`, `pull` and `stop` differ.

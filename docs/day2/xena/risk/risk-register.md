@@ -126,14 +126,14 @@ study; each entry says whether the risk still applies to Xena, with the code tha
 | | |
 |---|---|
 | **Operation / trigger** | Any config change touching **nova-compute** (override, global flag, password, RabbitMQ list) followed by `deploy`/`reconfigure` with a nova tag or no tag |
-| **What actually happens** | `nova_compute` **and `nova_libvirt` and `nova_ssh`** restart on every affected compute, **all at once** (serial 0). The cause is the loop-notify behaviour: `Check nova-cell containers` loops over `nova_cell_services` with `notify: "Restart {{ item.key }} container"`, and ansible-core notifies every item's handler when the task as a whole is changed. `nova_libvirt` is a container only when `enable_nova_libvirt_container` is true, which is the default for `nova_compute_virt_type` `kvm`/`qemu`; with a host libvirt (other virt types) there is no `nova_libvirt` restart |
+| **What actually happens** | `nova_compute` **and `nova_libvirt` and `nova_ssh`** restart on every affected compute, **all at once** (serial 0). The cause is the loop-notify behaviour: `Check nova-cell containers` loops over `nova_cell_services` with `notify: "Restart {{ item.key }} container"`, and ansible-core notifies every item's handler when the task as a whole is changed. In Xena libvirt always runs in the `nova_libvirt` container, enabled when `nova_compute_virt_type` is `kvm` (the default) or `qemu`; with other virt types there is no `nova_libvirt` container and so no restart |
 | **Blast radius** | all computes |
 | **VM impact** | libvirtd restart (container `nova_libvirt`, retried up to 5 times: "when guests running, nova_libvirt will raise error even though it is removed"); [NOT AVAILABLE] whether live migrations in flight fail and whether running VMs keep running |
 | **API impact** | nova-compute restarts on each host; [NOT AVAILABLE] how long it is down |
 | **Likelihood** | High |
 | **Severity** | High |
 | **Precautions** | `genconfig` + `diff`, then `deploy-containers --limit` in batches, or `ANSIBLE_SERIAL`; drain live migrations first; validate libvirt restart behaviour in staging |
-| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-21`, `roles/nova-cell/defaults/main.yml:3-63`, `roles/nova-cell/handlers/main.yml:74-160`, `group_vars/all.yml:724,1062`, `nova.yml:117-136` (`serial: '{{ kolla_serial\|default("0") }}'`); ansible-core 2.11.12 `lib/ansible/executor/playbook_executor.py:296-298` (serial 0 = one batch), `lib/ansible/executor/task_executor.py:128` and `lib/ansible/plugins/strategy/__init__.py:611-618` (one changed item marks the loop changed, then every item's `_ansible_notify` is processed); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
+| **Evidence** | `roles/nova-cell/tasks/check-containers.yml:2-21`, `roles/nova-cell/defaults/main.yml:3-63`, `roles/nova-cell/handlers/main.yml:74-160`, `roles/nova-cell/defaults/main.yml:6`, `group_vars/all.yml:1029`, `nova.yml:117-136` (`serial: '{{ kolla_serial\|default("0") }}'`); ansible-core 2.11.12 `lib/ansible/executor/playbook_executor.py:296-298` (serial 0 = one batch), `lib/ansible/executor/task_executor.py:128` and `lib/ansible/plugins/strategy/__init__.py:611-618` (one changed item marks the loop changed, then every item's `_ansible_notify` is processed); [Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code); [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) |
 
 <a id="r2"></a>
 
@@ -338,7 +338,7 @@ arrives in 2023.1.
 | **Likelihood** | Certain |
 | **Severity** | Critical |
 | **Precautions** | Use `pull` then `upgrade` (Xena docs); per-service tags; `ANSIBLE_SERIAL` |
-| **Evidence** | `ansible/library/kolla_docker.py:354-381`, `ansible/library/kolla_docker.py:449-465,889-911` (new image → recreate); `doc/source/user/operating-kolla.rst:163-200`; `roles/neutron/tasks/deploy.yml:18-21`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:566-572,613,618`, `roles/neutron/tasks/upgrade.yml`, `roles/neutron/tasks/rolling_upgrade.yml:13-88`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:263`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
+| **Evidence** | `ansible/library/kolla_docker.py:354-381`, `ansible/library/kolla_docker.py:449-465,889-911` (new image → recreate); `doc/source/user/operating-kolla.rst:145-170`; `roles/neutron/tasks/deploy.yml:18-21`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:566-572,613,618`, `roles/neutron/tasks/upgrade.yml`, `roles/neutron/tasks/rolling_upgrade.yml:13-88`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:263`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
 
 <a id="r13"></a>
 
@@ -362,21 +362,21 @@ arrives in 2023.1.
 
 ### R14 — `bootstrap-servers` re-run on a live host
 
-**Still applies to Xena** [CODE]; the work comes from ansible-collection-kolla (`openstack.kolla.baremetal`, whose
-`pre-install.yml` writes `/etc/hosts` and the Docker repository, `install.yml` installs and removes packages, and
-`post-install.yml` imports `kolla_user` and `docker_sdk`, writes `daemon.json` and restarts Docker).
+**Still applies to Xena** [CODE]; the work comes from kolla-ansible's own `baremetal` role, whose
+`pre-install.yml` writes `/etc/hosts` and the Docker repository, `install.yml` installs Docker, the Docker SDK and other
+packages and removes some, and `post-install.yml` creates the `kolla` user, writes `daemon.json` and restarts Docker.
 
 | | |
 |---|---|
 | **Operation / trigger** | `bootstrap-servers` re-run on a live host |
-| **What actually happens** | can **restart the Docker daemon** (when the `daemon.json` write reports changed; a change of the systemd drop-in alone restarts nothing) → [NOT AVAILABLE] whether every container on the host stops and whether Docker's `unless-stopped` restart policy brings them back; **all hosts at once** by default. Also disables firewalld/ufw (`disable_firewall: True`), sets SELinux permissive, and removes host packages: on Debian `lxd`, `lxc`, `open-iscsi` and, with the libvirt container, `libvirt-bin`; on RedHat, with the libvirt container, `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`. `chrony` is not removed |
+| **What actually happens** | can **restart the Docker daemon** (when the `daemon.json` write reports changed; a change of the systemd drop-in alone restarts nothing) → [NOT AVAILABLE] whether every container on the host stops and whether Docker's `unless-stopped` restart policy brings them back; **all hosts at once** by default. Also disables firewalld/ufw (`disable_firewall: True`), sets SELinux permissive, and removes host packages with no condition: on Debian `lxd`, `lxc`, `libvirt-bin`, `open-iscsi`; on RedHat `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`. `chrony` is not removed |
 | **Blast radius** | per host / fleet |
 | **VM impact** | a Docker restart affects `nova_libvirt` and OVS → see R1/R7 |
 | **API impact** | yes |
 | **Likelihood** | Medium |
 | **Severity** | Critical |
 | **Precautions** | Run only with `--limit` on new hosts, or `-e kolla_serial=1`; diff `daemon.json` first |
-| **Evidence** | `kolla-host.yml:4-10`; `tools/kolla-ansible:425-429`; ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-16`, `roles/baremetal/tasks/install.yml:9-38` (firewall), `:173-185` (package removals), `roles/baremetal/tasks/post-install.yml:139-145,235-241` (daemon.json, restart), `:250-257` (SELinux), `roles/baremetal/defaults/main.yml:47-52,85-94`; `group_vars/all.yml:122`, `ansible/library/kolla_docker.py:826-836`; [fact sheet E §1–2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) |
+| **Evidence** | `kolla-host.yml:4-10`; `tools/kolla-ansible:425-429`; `roles/baremetal/tasks/main.yml:2`, `roles/baremetal/tasks/bootstrap-servers.yml:1-16`, `roles/baremetal/tasks/install.yml:9-38` (firewall), `:173-185` (package removals), `roles/baremetal/tasks/post-install.yml:139-145,235-241` (daemon.json, restart), `:250-257` (SELinux), `roles/baremetal/defaults/main.yml:48-53,86-95`; `group_vars/all.yml:122`, `ansible/library/kolla_docker.py:826-836`; [fact sheet E §1–2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) |
 
 <a id="r15"></a>
 

@@ -123,10 +123,10 @@ Under `-t haproxy` or a no-tag run, the loadbalancer role's containers (HAProxy 
 
 [CODE] `-t haproxy reconfigure` on an unchanged cloud: the loadbalancer role on the 2 loadbalancer hosts
 (`site.yml:104-116`, `inventory/multinode:92-93`); `common` does not run (its play is tagged `common` only,
-`site.yml:91-102`). All 46 frontend `include_role` tasks are evaluated; 12 run (placement's, which has no `when`, and
+`site.yml:91-102`). All 45 frontend `include_role` tasks are evaluated; 12 run (placement's, which has no `when`, and
 the 11 whose condition is true for this service set: cinder, glance, heat, horizon, keystone, mariadb, memcached,
-neutron, nova, nova-cell, rabbitmq) and the other 34 are skipped by their `when: enable_<svc>`
-(`site.yml:119-349`; defaults in `group_vars/all.yml`). Restarts follow only a task that reports changed ([Tags
+neutron, nova, nova-cell, rabbitmq) and the other 33 are skipped by their `when: enable_<svc>`
+(`site.yml:118-352`; defaults in `group_vars/all.yml`). Restarts follow only a task that reports changed ([Tags
 §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); [NOT AVAILABLE] whether
 any task does on an unchanged cloud.
 

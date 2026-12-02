@@ -104,9 +104,10 @@ tag = "wallaby-eol"
 
 [[module.release]]
 id = "xena"
-status = "planned"
+status = "available"
 openstack = "Xena"
 kolla_ansible = "13.x"
+tag = "xena-eol"
 
 [[module.release]]
 id = "yoga"

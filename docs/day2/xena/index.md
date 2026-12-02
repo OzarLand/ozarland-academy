@@ -139,11 +139,11 @@ of the study](reference/method-and-limits.md)).
 | OpenStack release | Xena (`openstack_release: "xena"`, `ansible/group_vars/all.yml:545`) |
 | Kolla-Ansible | 13.x series, the Xena series: tag `xena-eol`, commit `1eb757f` (tag `xena-eom`: commit `2e552b2`) |
 | Kolla (images) | tag `xena-eol` of `openstack/kolla`, commit `1a4981f` |
-| ansible-collection-kolla | tag `xena-eol`, commit `88bb722` (pinned by `requirements.yml`: `unmaintained/xena`) |
+| ansible-collection-kolla | does not exist for Xena: `bootstrap-servers` applies kolla-ansible's own `baremetal` role |
 | Ansible | ansible-core 2.11.12 (`tools/kolla-ansible:58-59` accepts 2.10 to 2.11) |
 
 - **Source code only.** The study rests only on reading source code: kolla-ansible `xena-eol`, the kolla image
-  repository `xena-eol`, ansible-collection-kolla `xena-eol` and the ansible-core 2.11.12 source. The only Ansible
+  repository `xena-eol` and the ansible-core 2.11.12 source. The only Ansible
   output used is its `--list-tags`/`--list-tasks` parse of the playbooks, which runs nothing against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.
 - **No container or VM behaviour is used as evidence.** Every statement about data-plane or VM impact is

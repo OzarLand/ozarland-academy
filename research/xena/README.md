@@ -1,4 +1,4 @@
-# Xena study: in progress
+# Xena study
 
 The Xena (Kolla-Ansible 13.x, tag `xena-eol`) study is re-studied from the Yoga study, **one release later than
 Xena**: the pages are re-studied backwards, removing or rewording what Yoga added and putting back what it removed.
@@ -20,6 +20,8 @@ Xena**: the pages are re-studied backwards, removing or rewording what Yoga adde
 ## Progress
 
 - Change map written (2026-12-02): X1 to X18, impact table of the 69 pages, ten lots, five points for the community.
+- Lots 1 to 10 done (2026-12-02): every page re-read; X19 to X21 added in change-map section 5; citation checker:
+  0 problems over 3617 citations. Release registered: `academy.toml` (`available`, `xena-eol`), README, `docs/day2/xena.toml`.
 
 ## Release steps
 
