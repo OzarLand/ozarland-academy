@@ -110,7 +110,7 @@ sequenceDiagram
 
 - **Tasks:** yes. The nova-cell play targets the whole `compute` group (`nova.yml:117-135`). The Ussuri count of
   remote module invocations per compute (46, 53 on the first compute) included the `common` tasks, which no longer run
-  under `-t nova`; read from the Zed task files, the count is 25 per compute and 29 on compute001 ([Compute scaling
+  under `-t nova`; read from the Yoga task files, the count is 25 per compute and 28 on compute001 ([Compute scaling
   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). Its number of
   task results is [NOT AVAILABLE].
 - **Restarts:** only where drift is detected. But most Nova-related changes are global ([Component dependencies

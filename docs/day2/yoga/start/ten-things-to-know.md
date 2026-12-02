@@ -3,7 +3,7 @@ title: Ten things to know before a production run
 description: Ten things to know before running Kolla-Ansible Zed on production, most of them with the section that gives the evidence.
 tags: [reconfigure, deploy, loop-notify, serial, tags, limit, images, kolla-set-configs, genconfig, handlers, risk]
 remember:
-  - "<code>reconfigure</code> is <code>deploy</code> for 57 of the 59 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code>."
+  - "<code>reconfigure</code> is <code>deploy</code> for 63 of the 65 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code>."
   - "Config is applied by a full stop/start, never a reload, and the stop timeout is 60 s."
   - "One changed container restarts all containers of its role on that host."
   - "Without batching, handlers restart a service on every host of the play at once; <code>deploy</code> ignores <code>ANSIBLE_SERIAL</code> and needs <code>-e kolla_serial=N</code>."
@@ -12,7 +12,7 @@ quiz:
   - q: "What is the only lightweight path to apply config?"
     options: ["<code>reconfigure</code>", "<code>deploy</code> with a service tag", "<code>genconfig</code> followed by <code>deploy-containers</code>"]
     answer: 2
-    explain: "<code>reconfigure</code> is <code>deploy</code> for 57 of the 59 roles that have a <code>reconfigure.yml</code>. The only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code>."
+    explain: "<code>reconfigure</code> is <code>deploy</code> for 63 of the 65 roles that have a <code>reconfigure.yml</code>. The only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code>."
   - q: "Without batching, how do handlers restart a service?"
     options: ["On every host of the play at once", "One host at a time"]
     answer: 0
@@ -28,7 +28,7 @@ quiz:
 Ten things to know before running Kolla-Ansible Zed on production. Most items link to the section that gives the
 evidence.
 
-1. **`reconfigure` is `deploy`** for 57 of the 59 roles that have a `reconfigure.yml` (swift and bifrost are the
+1. **`reconfigure` is `deploy`** for 63 of the 65 roles that have a `reconfigure.yml` (swift and bifrost are the
    exceptions). It re-runs Keystone registration, DB creation and the DB-sync bootstrap containers for most services,
    Neutron's included in Zed. The only lightweight path is `genconfig` followed by `deploy-containers` ([Execution
    flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)).
