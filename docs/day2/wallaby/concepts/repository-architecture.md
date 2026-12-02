@@ -234,7 +234,7 @@ roles/<svc>/
   use `--list-tasks` to see what a tag will do in Kolla-Ansible.
 - **Tags reach the role's tasks only through inheritance.** The included tasks inherit the *role and play* tags (e.g.
   `nova`), not tags written on the `include_tasks` statement itself (see [Tags
-  §2](../risk/tags.md#2-ansible-29-semantics-that-kolla-relies-on)). An include is not statically loaded, so the block
+  §2](../risk/tags.md#2-ansible-210-semantics-that-kolla-relies-on)). An include is not statically loaded, so the block
   of included tasks skips the include's tags and inherits those of the role and the play (ansible
   2.10.17 `lib/ansible/playbook/task_include.py:56`, `lib/ansible/playbook/block.py:311-314,329-360`).
 

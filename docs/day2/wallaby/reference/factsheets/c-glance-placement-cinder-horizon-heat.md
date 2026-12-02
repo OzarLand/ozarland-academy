@@ -8,8 +8,10 @@ tags: [glance, placement, cinder, horizon, heat, reconfigure, one-shot]
 
 All paths are relative to the repo root (`$SRC`). Every claim comes from reading source code only: kolla-ansible at the
 tag `wallaby-eol`, the kolla images repo, and, for Ansible semantics, the Ansible source (cited as ansible-base 2.10.17
-`lib/ansible/...:N`; the kolla-toolbox image of Wallaby installs Ansible 2.9 too, so modules run inside it are cited
-from the same 2.10.17 source).
+`lib/ansible/...:N`; the kolla-toolbox image of Wallaby installs the `ansible==2.10.*` package, kolla
+`docker/kolla-toolbox/Dockerfile.j2:79`. The modules it runs that moved to collections in Ansible 2.10, such as
+`mysql_user`, `mysql_db` and the OpenStack `os_*` modules, are not in the ansible-base tree, so their behaviour is
+[NOT AVAILABLE] unless the Kolla code settles it).
 - **FACT** (the default, not written out): shown by the cited source lines.
 - **NOT AVAILABLE**: the sources do not establish it, for example upstream OpenStack runtime behaviour, durations, or
   what a restart does to work in progress.

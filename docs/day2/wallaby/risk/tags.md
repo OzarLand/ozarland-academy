@@ -87,7 +87,7 @@ architecture §3–4](../concepts/repository-architecture.md#3-anatomy-of-siteym
 > - which plays carry or inherit the tag;
 > - the haproxy play's per-service includes;
 > - handlers, which are **never filtered by tags**;
-> - Ansible 2.9's loop-notify semantics.
+> - Ansible 2.10's loop-notify semantics.
 >
 > Everything below is read from the source; nothing was run against a host. The evidence labels **[CODE]** and
 > **[NOT AVAILABLE]** are defined once, in [Evidence labels](../start/conventions.md#evidence-labels).
@@ -115,11 +115,11 @@ play.
 
 ---
 
-## 2. Ansible 2.9 semantics that Kolla relies on
+## 2. Ansible 2.10 semantics that Kolla relies on
 
 ### 2.1 Dynamic `include_tasks` and tag inheritance [CODE]
 
-Every role starts with `include_tasks: "{{ kolla_action }}.yml"` (dynamic). In Ansible 2.9, tasks inside a
+Every role starts with `include_tasks: "{{ kolla_action }}.yml"` (dynamic). In ansible-base 2.10, tasks inside a
 dynamically included file:
 
 - **do inherit** the tags of the enclosing *role* and *play*: `nova`, `neutron`, `common`, `haproxy`, …;
@@ -156,7 +156,7 @@ for every notified host with no tag check (`lib/ansible/plugins/strategy/__init_
 
 The haproxy play's per-service `include_role` statements are dynamic too. Their own tags (`keystone`, `nova`, …)
 only select the include statement: the included role's blocks get the `include_role` as parent (ansible-base 2.10.17
-`lib/ansible/playbook/role_include.py:99, :104-106`), which is skipped as in
+`lib/ansible/playbook/role_include.py:100, :105-107`), which is skipped as in
 [§2.1](#21-dynamic-include_tasks-and-tag-inheritance-code), while `tags: always` matches any `--tags`
 (`lib/ansible/playbook/taggable.py:66-68`). For the work inside to run, 46 of the 47 `loadbalancer.yml` files wrap a
 single `import_role: haproxy-config` with `tags: always` (e.g. `roles/keystone/tasks/loadbalancer.yml:2-7`). nova-cell's
@@ -189,7 +189,7 @@ only nova-compute's `nova.conf` (`roles/nova-cell/tasks/config.yml:56-75`; `defa
 `kolla_set_configs --check` in `nova_compute` then exits 1 (kolla `docker/base/set_configs.py:33-36`, `:55-56`,
 `:168-173`, `:233-237`, `:423-425`), so the `Check nova-cell containers` loop reports changed
 (`library/kolla_docker.py:354-360`, `:652-653`; `roles/nova-cell/tasks/check-containers.yml:2-22`). Its executed items
-on a compute host with the defaults (`group_vars/all.yml:682, :726, :966`) are `nova-libvirt`, `nova-ssh` and
+on a compute host with the defaults (`group_vars/all.yml:686, :728, :978`) are `nova-libvirt`, `nova-ssh` and
 `nova-compute` (`roles/nova-cell/defaults/main.yml:3-60`), so the handlers restart `nova_compute`, **`nova_libvirt` and
 `nova_ssh`** on every compute host.
 
@@ -199,14 +199,15 @@ controller are `nova-api` and `nova-scheduler` (`roles/nova/tasks/config.yml:51-
 
 Impact analysis in [Operations](../operations/index.md).
 
-Wallaby supports only Ansible 2.9 (`tools/kolla-ansible:58-59`), so 2.10.17 is the only version read. Newer Ansible
-is irrelevant to Victoria and is not covered.
+Wallaby accepts Ansible 2.9 and 2.10 (`tools/kolla-ansible:58-59`); this study reads ansible-base 2.10.17, the last
+patch release of the highest accepted minor. Ansible 2.9 is not re-read here (the Victoria study read 2.9.27), and
+newer Ansible is refused by Wallaby and is not covered.
 
 ### 2.5 `run_once` with `serial` [CODE]
 
 With `kolla_serial` > 0, a `run_once` task runs once **per batch**, not once per play: each batch is a separate run of
 the play (ansible-base 2.10.17 `lib/ansible/executor/playbook_executor.py:161-169`), and `run_once` only ends the host loop
-inside that run (`lib/ansible/plugins/strategy/linear.py:288, :315-316`). This applies to bootstrap containers, Keystone
+inside that run (`lib/ansible/plugins/strategy/linear.py:290, :317-318`). This applies to bootstrap containers, Keystone
 registration and DB creation. It is not harmful for idempotent steps, but it multiplies the number of DB-sync containers
 and Keystone API calls ([fact sheet C, cross-cutting table][sheet-c-0]).
 
@@ -229,9 +230,10 @@ lists only `include_tasks` placeholders for each role: the listing walks only th
 2.10.17 `lib/ansible/cli/playbook.py:181-186`), while dynamic includes are loaded at run time
 (`lib/ansible/plugins/strategy/linear.py:362`). The roles' `config.yml` and `check-containers.yml` are invisible ([list-tasks-nova.txt](../reference/listings/list-tasks-nova.txt)). Plays whose host pattern depends on the
 `group_by` groups (`&enable_nova_True`) also resolve to **0 hosts** at list time. Those groups are created at run time
-(`[WARNING]: Could not match supplied host pattern, ignoring: enable_nova_True`, listing line 5), and an `&` pattern
+(`[WARNING]: Could not match supplied host pattern, ignoring: enable_nova_True`, listing line 48), and an `&` pattern
 keeps only the hosts that match it (`lib/ansible/inventory/manager.py:437-439`). `--check` is no substitute:
-`kolla_docker` does not declare check-mode support, so Ansible skips it under `--check` [CODE]
+`kolla_docker` does not declare check-mode support, so Ansible skips it under `--check` [CODE], even though Wallaby's
+wrapper now offers `--check` and `--diff` (`tools/kolla-ansible:270-278`)
 (`kolla_docker.py:1208-1212`; ansible-base 2.10.17 `lib/ansible/module_utils/basic.py:1585-1586`), and whether such a run is
 usable is [NOT AVAILABLE] ([Predict and inspect a run](../operations/predict-a-run.md), [Open questions
 Q9](../troubleshooting/open-questions.md#q9)). To predict restarts, use `genconfig` plus `kolla_set_configs --check`
@@ -247,12 +249,12 @@ notifies it reports *changed* ([§2.4](#24-loop-notify-one-changed-item-notifies
 The notifying tasks are the config tasks and `check-containers`, whose `compare_container` reports *changed* only when
 the container is missing, is not running, differs from the task in a compared parameter (image, volumes, environment,
 dimensions, command, privileges, healthcheck, …), or `kolla_set_configs --check` exits 1 or 137 or meets a Docker client error
-(`kolla_docker.py:326-350, :480-484, :543-578`) [CODE]. [NOT AVAILABLE] Whether, on an unchanged cloud and apart
+(`kolla_docker.py:348-381, :530-534, :627-662`) [CODE]. [NOT AVAILABLE] Whether, on an unchanged cloud and apart
 from the exception below, every task that notifies a restart handler reports *ok*, so that nothing restarts.
 
 The kolla source shows one exception: `kolla_set_configs --check` exits 1 on every run for a `config_files` entry with
 `preserve_properties` and no `perm`, and in practice for a directory source that contains subdirectories (kolla
-`docker/base/set_configs.py:173-178, :193-204`; [Kolla images
+`docker/base/set_configs.py:174-179, :194-205`; [Kolla images
 §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)). So
 `prometheus_server` restarts on every deploy/reconfigure whenever `{{ node_custom_config }}/prometheus/extras/` holds
 files already copied into the container (`roles/prometheus/templates/prometheus-server.json.j2:14-19`). A newly added
@@ -286,7 +288,7 @@ changed ([§2.2](#22-handlers-ignore-tags-code)).
 | `mariadb` | haproxy mariadb include, mariadb play (no serial) | cluster lookup, config, check, rolling restart handlers | mariadb hosts | mariadb (modulo-4 waves), clustercheck | – | [B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb) |
 | `rabbitmq` | haproxy include, **both** rabbitmq plays (`rabbitmq` and `outward-rabbitmq` share the tag) | haproxy-config for the `rabbitmq_management` frontend; config (`config.json`, `rabbitmq-env.conf`, `rabbitmq.conf`, `erl_inetrc`, `advanced.config`, `definitions.json`, `enabled_plugins`; TLS certificates when `rabbitmq_enable_tls`), check-containers, volume creation and, only for a new volume, the `rabbitmq_bootstrap` container; flush | rabbitmq hosts | rabbitmq (one by one) | – | [B §2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#2-rabbitmq-ansiblerolesrabbitmq-used-twice) |
 | `memcached` / `memcache` | memcached play (`memcache` does **not** select the haproxy include) | config dir + `config.json`, check-containers. No flush: the restart handler runs at the end of the play. `memcached` also selects the haproxy include, which renders a frontend only with `enable_haproxy_memcached` (default `no`) | memcached hosts | memcached (all at once) | – | [NOT AVAILABLE] whether the restart empties the token cache and the Horizon sessions kept there ([Kolla images §6](../concepts/kolla-images.md#6-day-2-consequences) item 14) |
-| `chrony` | chrony play (`enable_chrony: "yes"` by default, `group_vars/all.yml:608`) | chrony config, check-containers on all hosts; no `common` in Wallaby | **all hosts** | chrony | – | No longer a way to push common config; use `-t common` ([§4](#4-practical-consequences)) |
+| `chrony` | chrony play, which matches no host by default in Wallaby (`enable_chrony: "no"`, `group_vars/all.yml:611`; the role is deprecated) | when enabled: chrony config, check-containers on all hosts; no `common` in Wallaby | **all hosts** when enabled, none by default | chrony | – | No longer a way to push common config; use `-t common` ([§4](#4-practical-consequences)). `chrony-cleanup` (also tagged `chrony`) removes the container where `enable_chrony` is false |
 | `iscsi` | iscsi play | config-host (load and persist `configfs`), config dirs + `config.json`, check-containers, flush | iscsid (compute + storage), tgtd | iscsid, tgtd | – | Volume attach path on computes ([D §5.2](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#52-iscsi-iscsid-tgtd)) |
 | `service-rabbitmq` | the RabbitMQ user/vhost blocks inside roles | **nothing** on its own (inside dynamic includes) | – | – | – | Not usable as a selector |
 | `baremetal` | `kolla-host.yml` only | host preparation | all | **Docker daemon restart if `daemon.json` changed** | packages, users, `/etc/hosts` | [E §1–3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) |

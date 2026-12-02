@@ -68,7 +68,7 @@ There is **no dependency resolution** in Kolla-Ansible Wallaby. Order comes from
 | Play order in `site.yml` / `nova.yml` | Services are applied strictly in file order. Ansible's default `linear` strategy runs play N on all its hosts (per batch) before play N+1. `common` is one of these plays (`site.yml:94-105`); in Ussuri it was a meta dependency of every service role | `ansible/site.yml`, generated list in [Generated inventory §1](../reference/generated-inventory.md#1-plays-executed-by-siteyml-in-order) |
 | Task order inside a role | Fixed sequence: register → config(-host) → check-containers → bootstrap → flush handlers ([§3](#3-inside-a-role-the-standard-deploy-sequence)) | `roles/*/tasks/deploy.yml` |
 | Handler flush points | Restarts happen at `meta: flush_handlers` (end of most `deploy.yml`) or at the end of the play. haproxy deliberately defers to the end of its play | e.g. `roles/nova/tasks/deploy.yml:8-9`; haproxy `deploy.yml:8-11` |
-| `serial` / `kolla_serial` | Splits a play into batches; each batch completes the whole play, handlers included, before the next starts | `serial: '{{ kolla_serial\|default("0") }}'` on every service play except mariadb, rabbitmq and outward rabbitmq (no `serial` key) and cyborg, which reads `serial: '{{ serial\|default("0") }}'` (`site.yml:948`), so `kolla_serial` never batches it. The group_by, CentOS-check and prechecks plays have no `serial` key either |
+| `serial` / `kolla_serial` | Splits a play into batches; each batch completes the whole play, handlers included, before the next starts | `serial: '{{ kolla_serial\|default("0") }}'` on every service play except mariadb, rabbitmq and outward rabbitmq (no `serial` key) and cyborg, which reads `serial: '{{ serial\|default("0") }}'` (`site.yml:948`), so `kolla_serial` never batches it. The group_by and prechecks plays have no `serial` key either (the Victoria CentOS-check play is gone) |
 
 Conditions only *remove* work, never reorder it:
 
@@ -85,12 +85,12 @@ Conditions only *remove* work, never reorder it:
 
 ```mermaid
 flowchart TB
-  F["gather-facts (all hosts; delegated when --limit)"] --> G["group_by: distribution, kolla_action, enable_* flags"]
+  F["gather-facts (all hosts; delegated when --limit)"] --> G["group_by: kolla_action, enable_* flags"]
   G --> P["prechecks (only kolla_action=precheck)"]
   P --> CO["common (fluentd, kolla_toolbox, cron) on the cron, fluentd, kolla-logs, kolla-toolbox hosts"]
-  CO --> CH["chrony"]
-  CH --> HA["haproxy + keepalived<br/>+ 47 per-service loadbalancer includes<br/>(handlers flushed at END of this play)"]
-  HA --> MON["collectd → zookeeper → elasticsearch → influxdb → telegraf → redis → kibana"]
+  CO --> CH["chrony (enable_chrony: no by default)"]
+  CH --> HA["haproxy + keepalived<br/>+ 44 per-service loadbalancer includes<br/>(handlers flushed at END of this play)"]
+  HA --> MON["collectd → zookeeper → influxdb → telegraf → redis"]
   MON --> DB["mariadb (no serial; rolling restart inside handlers)"]
   DB --> MC["memcached"]
   MC --> PR["prometheus → iscsi → multipathd"]
@@ -106,10 +106,10 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  KS["keystone"] --> KF["kafka → storm → karbor"] --> SW["swift"] --> GL["glance"] --> IR["ironic"] --> CI["cinder"] --> PL["placement"] --> NOVA["nova.yml (2.3)"]
+  KS["keystone"] --> KF["elasticsearch → kibana → kafka → storm"] --> SW["swift"] --> GL["glance"] --> IR["ironic"] --> CI["cinder"] --> PL["placement"] --> NOVA["nova.yml (2.3)"]
   NOVA --> NET["openvswitch / ovs-dpdk → ovn → neutron → kuryr (2.5)"]
-  NET --> HE["heat"] --> HO["horizon"] --> MISC["murano → solum → magnum → mistral → qinling → sahara → panko"]
-  MISC --> MA["manila"] --> TEL["gnocchi → ceilometer → monasca → aodh"] --> BA["barbican"] --> MORE["cyborg → tempest → designate → rally → vmtp → trove → watcher → grafana → cloudkitty → freezer → senlin → searchlight → tacker"]
+  NET --> HAC["hacluster"] --> HE["heat"] --> HO["horizon"] --> MISC["murano → solum → magnum → mistral → sahara → panko"]
+  MISC --> MA["manila"] --> TEL["gnocchi → ceilometer → monasca → aodh"] --> BA["barbican"] --> MORE["cyborg → tempest → designate → rally → vmtp → trove → watcher → grafana → cloudkitty → freezer → senlin → tacker"]
   MORE --> OC["octavia"] --> TAIL["zun → skydive → vitrage → blazar → masakari"]
 ```
 
@@ -124,8 +124,9 @@ Notable order facts [CODE]:
   plays run before the barbican play (`site.yml:640,667,928`). On a first deploy they therefore start configured
   with a `[barbican]` section before Barbican exists. [NOT AVAILABLE] Whether this has any effect before encrypted
   volumes are used.
-- **Octavia is near the end.** Its amphora resources (image, flavor, network, security group, keypair, certificates) are
-  not created by Kolla in Wallaby; they are manual ([fact sheet
+- **Octavia is near the end.** With `octavia_auto_configure` (default `yes`, `group_vars/all.yml:1213`) its `deploy`
+  creates the amphora flavor, network, security groups and keypair ([F17](../reference/findings.md#f17)); the amphora
+  image and the certificates stay manual ([fact sheet
   D](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md)).
 
 ### 2.3 Nova deployment (`ansible/nova.yml`)
@@ -325,7 +326,7 @@ gantt
 
 | Aspect | Initial `deploy` (empty hosts) | `reconfigure` on a running cloud |
 |---|---|---|
-| Containers | All `create+start`: the container check finds no container, and the restart handler then starts a new one [CODE `kolla_docker.py:354-360,889-899`]. Exception: on the bootstrap host (`groups['mariadb'][0]`), mariadb runs first as the one-shot `bootstrap_mariadb`, then its handlers start it with `--wsrep-new-cluster` and run `recreate_or_restart_container` on it (`roles/mariadb/tasks/bootstrap.yml:4-7`, `bootstrap_cluster.yml:2-23`, `roles/mariadb/handlers/main.yml:2-20,80-82`, `tasks/restart_services.yml:2-13`). [NOT AVAILABLE] Container counts, which depend on the inventory and the enable flags | Restart (config) or recreate (image or params) **only if** drift is detected; otherwise none [CODE `kolla_docker.py:354-360,889-911`] |
+| Containers | All `create+start`: the container check finds no container, and the restart handler then starts a new one [CODE `kolla_docker.py:354-360,889-899`]. Exception: on the bootstrap host (`groups[mariadb_shard_group][0]`, the first host of the shard, by default of the `mariadb` group), mariadb runs first as the one-shot `bootstrap_mariadb`, then its handlers start it with `--wsrep-new-cluster` and run `recreate_or_restart_container` on it (`roles/mariadb/tasks/bootstrap.yml:4-7`, `bootstrap_cluster.yml:2-23`, `roles/mariadb/handlers/main.yml:2-20,80-82`, `tasks/restart_services.yml:2-13`). [NOT AVAILABLE] Container counts, which depend on the inventory and the enable flags | Restart (config) or recreate (image or params) **only if** drift is detected; otherwise none [CODE `kolla_docker.py:354-360,889-911`] |
 | One-shot containers | DB bootstrap for every service, MariaDB and RabbitMQ bootstrap, fernet key generation, cell creation | DB sync containers **still run** for keystone, glance, cinder, placement, nova (API and cell DB sync, plus map_cell0 and list_cells ×2), heat, plus barbican, octavia and others [CODE: in these roles `reconfigure.yml` imports `deploy.yml` and the bootstrap containers have no `kolla_action` guard, e.g. `roles/keystone/tasks/bootstrap_service.yml:32-49`; nova: `nova.yml:45-51,81-87`, `roles/nova/tasks/map_cell0.yml:2-23`, `list_cells` from `roles/nova-cell/tasks/create_cells.yml:2` and `discover_computes.yml:5`]. MariaDB/RabbitMQ bootstrap are not re-run |
 | Handler order effects | Every handler fires | Only notified handlers fire, but loop-notify widens them to all containers of the role on that host ([Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) |
 | Neutron DB sync (`bootstrap_neutron`) | runs | **runs** in Wallaby (no condition, `roles/neutron/tasks/bootstrap_service.yml:1-21`); in Ussuri it was skipped by default. The DB/user/grant tasks run too |

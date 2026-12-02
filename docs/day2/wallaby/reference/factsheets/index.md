@@ -102,7 +102,7 @@ keystone, cinder and horizon bootstrap commands and glance's recursive chown of 
 a kolla path (kolla `docker/...`, relative to the root of the kolla image repository at `wallaby-eol`) are [CODE]. Other
 image-side statements in the sheets are **NOT AVAILABLE**. See [Kolla images](../../concepts/kolla-images.md).
 
-**Context the sheets do not repeat.** The sheets were written before the Ansible 2.9 source was read for looped tasks:
+**Context the sheets do not repeat.** The sheets were written before the Ansible source was read for looped tasks:
 when any item changes, Ansible notifies the handlers of *every* executed loop item. Every executed item carries the
 task's `notify`, skipped items return before it is set, the task counts as changed when any item changed, and the
 strategy then notifies the handlers named by each item (ansible-base 2.10.17

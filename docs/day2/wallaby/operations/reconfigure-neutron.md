@@ -67,7 +67,7 @@ in `NEUTRON_BOOTSTRAP_SERVICES` (`roles/neutron/tasks/bootstrap_service.yml:2-21
 |---|---|---|
 | `/etc/kolla/config/neutron/ml2_conf.ini` (meant for the server) | neutron_server (controllers), and `neutron_infoblox_ipam_agent` where enabled; plus, by loop-notify, the other neutron containers on the hosts where `neutron_server` restarts. Unlike Ussuri ([F11](../reference/findings.md#f11), no longer holds since Victoria), `openvswitch_agent.ini` and `linuxbridge_agent.ini` no longer merge `ml2_conf.ini`, so the agents on computes are not touched; an override that relied on that merge stops reaching the agents | `roles/neutron/tasks/config.yml:145-165, :167-199`; `roles/neutron/tasks/check-containers.yml:2-19`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | `/etc/kolla/config/neutron.conf` | every neutron container on every host | `roles/neutron/tasks/config.yml:87-123` |
-| RabbitMQ/memcached membership change | every neutron container (transport URL) | `group_vars/all.yml:214`; `roles/neutron/templates/neutron.conf.j2:61, :123`; [Change control-plane membership §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller) |
+| RabbitMQ/memcached membership change | every neutron container (transport URL) | `group_vars/all.yml:214`; `roles/neutron/templates/neutron.conf.j2:61, :126`; [Change control-plane membership §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller) |
 
 ## 4. Impact on networking
 

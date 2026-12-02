@@ -36,7 +36,7 @@ evidence.
    `docker_graceful_timeout` is silently ignored ([Repository architecture
    §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker)). The only signal
    Kolla sends is a `SIGHUP` to `nova_scheduler`, which refreshes its cell cache.
-3. **One changed container restarts all containers of its role on that host** (Ansible 2.9 loop-notify). With the
+3. **One changed container restarts all containers of its role on that host** (Ansible loop-notify). With the
    default Nova settings, a nova-compute config change restarts **nova_libvirt** on every compute ([Tags
    §2.4][readme-03-loop-notify]).
 4. **Without batching, handlers restart a service on every host of the play at once.** Batching is `ANSIBLE_SERIAL` for

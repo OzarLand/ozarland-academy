@@ -44,7 +44,7 @@ Common mechanics that apply to every role below (all verified in code):
     for all results before the next handler (ansible-base 2.10.17 `lib/ansible/plugins/strategy/__init__.py:992-1000`,
     `:1032-1048`). A notify sent by a handler is recorded while its results are processed (`:619-634`, `:785`;
     `lib/ansible/playbook/handler.py:47-51`), so a handler defined later and notified that way runs in the same flush.
-- **Handlers are not tag-filtered in Ansible 2.9.**
+- **Handlers are not tag-filtered in Ansible 2.10.**
   - Tags filter only the play's compiled task blocks and dynamically included blocks (ansible-base 2.10.17
     `lib/ansible/executor/play_iterator.py:186-189`, `lib/ansible/plugins/strategy/linear.py:373`). `run_handlers`
     has no tag check (`lib/ansible/plugins/strategy/__init__.py:985-1000`). So under `-t <service>` the handler
@@ -306,7 +306,7 @@ How the tags combine (the mechanics):
    the role, dependency chain and play values (ansible-base 2.10.17 `lib/ansible/playbook/taggable.py:31`,
    `lib/ansible/playbook/block.py:329-358`).
 2. **Include tags.** The `include_role` statement for keystone has tags `{keystone, haproxy}`.
-3. **Dynamic include boundary.** `include_role` is *dynamic*. Ansible 2.9 does not pass the include's own tags to the
+3. **Dynamic include boundary.** `include_role` is *dynamic*. Ansible 2.10 does not pass the include's own tags to the
    included tasks: when the parent is not `statically_loaded`, `Task._get_parent_attribute` skips to the grandparent
    (ansible-base 2.10.17 `lib/ansible/playbook/task.py:482-488`; the same for blocks, `lib/ansible/playbook/block.py:309-314`;
    an include is not statically loaded, `lib/ansible/playbook/task_include.py:56`). So the tasks inside

@@ -172,7 +172,7 @@ For an API service such as keystone, glance, cinder, heat or placement:
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
 - [Predict and inspect a run](predict-a-run.md) — `genconfig` and the exit codes of `kolla_set_configs --check`, used
   in the verification of §3
-- [Tags §2](../risk/tags.md#2-ansible-29-semantics-that-kolla-relies-on) — the Ansible 2.9 semantics behind the
+- [Tags §2](../risk/tags.md#2-ansible-210-semantics-that-kolla-relies-on) — the Ansible 2.9 semantics behind the
   implicit effects: tag inheritance, handlers that ignore tags, the haproxy play, loop-notify
 - [Command quick lookup by tag](command-quick-lookup.md) — hosts touched, possible restarts and one-shot containers
   per tag
