@@ -6,19 +6,19 @@ tags: [reconfigure, deploy, upgrade, genconfig, deploy-containers, pull, loop-no
 
 # Operations
 
-What Kolla-Ansible Zed commands do when they run against a live platform, read from the source of the **unmodified
-`site.yml`**, its roles and ansible-core 2.13.13. Nothing was run against a host.
+What Kolla-Ansible Yoga commands do when they run against a live platform, read from the source of the **unmodified
+`site.yml`**, its roles and ansible-core 2.12.10. Nothing was run against a host.
 
 <img src="../assets/images/S3-predict-a-run.webp" width="1536" height="1024" loading="lazy" alt="LUMO holds a parchment beside a small brass server model on a workbench while Jo, carrying a crate, waits before touching anything.">
 
-Real `kolla-ansible` (Zed) invocations with what they select, their scope and their impact.
+Real `kolla-ansible` (Yoga) invocations with what they select, their scope and their impact.
 
 > [!NOTE]
 > **Key answers**
 >
 > - **A service tag also touches** the HAProxy frontends of the service, Keystone registration, for most services DB
 >   creation and schema sync (Neutron's DB sync now on every `deploy` and `reconfigure`), and hosts outside `--limit`.
->   It no longer touches `common`: Zed roles have no `meta` dependency on it ([Reconfigure a single service
+>   It does not touch `common`: Yoga roles have no `meta` dependency on it ([Reconfigure a single service
 >   §2](reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects)). A controller membership change is
 >   a fleet-wide restart event for every messaging consumer ([Change control-plane membership
 >   §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller)); what adding a
@@ -29,8 +29,8 @@ Real `kolla-ansible` (Zed) invocations with what they select, their scope and th
 >   large workload: [Why a small change creates a large workload](../risk/small-change-large-workload.md).
 > - **Leave HAProxy alone:** `--skip-tags haproxy` ([Reconfigure a single service
 >   §1.2](reconfigure-a-service.md#12-avoid-touching-haproxy-during-a-service-run)). **Push `common` changes:**
->   `-t common`, which in Zed runs the common play (`site.yml:92-103`); the Ussuri workaround `-t chrony` selects
->   nothing, the chrony role no longer exists ([Apply `common` changes (fluentd, cron, kolla_toolbox)
+>   `-t common`, which in Yoga runs the common play (`site.yml:92-103`); the Ussuri workaround `-t chrony` selects
+>   nothing, Yoga has no chrony role ([Apply `common` changes (fluentd, cron, kolla_toolbox)
 >   §1.1](apply-common-changes.md#11-apply-common-changes-fluentd-cron-kolla_toolbox)).
 > - **Add a compute:** `bootstrap-servers`, `pull` and `deploy`, each with `--limit` ([Add a compute node
 >   §1.1](add-a-compute-node.md#11-add-a-compute-node)). **Per-tag quick lookup** of hosts touched, possible restarts
@@ -72,7 +72,7 @@ The examples assume:
 
 - the inventory is `/etc/kolla/multinode` (adapt `-i`);
 - `globals.yml` and `passwords.yml` are in `/etc/kolla`;
-- Ansible is ansible-core 2.13 (`tools/kolla-ansible:10-11` accepts 2.12 to 2.13).
+- Ansible is ansible-core 2.12 (`tools/kolla-ansible:71-72` accepts 2.11 to 2.12).
 
 Conventions:
 
@@ -107,8 +107,8 @@ Three mechanisms explain almost every surprise on the operation pages, so they a
 that establishes it:
 
 1. **Config drift ⇒ full container stop/start.** It is never a reload. The stop timeout is `docker_graceful_timeout`,
-   **60 s** by default, passed through `docker_common_options` (`group_vars/all.yml:144, :157`); Ussuri's was
-   effectively 10 s. In Zed a restart is a Docker API `stop` with that timeout followed by a `start`; there are no
+   **60 s** by default, passed through `docker_common_options` (`group_vars/all.yml:145, :157`); Ussuri's was
+   effectively 10 s. In Yoga a restart is a Docker API `stop` with that timeout followed by a `start`; there are no
    systemd units (`module_utils/kolla_docker_worker.py:803-816, :824-836`) ([Repository
    architecture
    §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker)).

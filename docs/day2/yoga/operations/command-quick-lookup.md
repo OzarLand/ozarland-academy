@@ -9,11 +9,11 @@ impact: [restarts-on-drift, writes-config, pulls-images]
 
 One row per command: the hosts it touches with the default inventory, the containers that can restart, the one-shot
 containers it runs and what drives its duration. Thirteen rows are `-t <tag> reconfigure` (the `-t chrony` row is kept
-to record that the tag no longer exists in Zed); the last four are `reconfigure` without a tag, `deploy-containers`,
+to record that the tag does not exist in Yoga); the last four are `reconfigure` without a tag, `deploy-containers`,
 `genconfig` and `pull`.
 
-In Zed no row brings the `common` containers along except `-t common` and `reconfigure` without a tag: `common` is a
-play of its own, tagged `common`, and no role depends on it any more (`site.yml:92-103`; no `roles/*/meta`). "haproxy"
+In Yoga no row brings the `common` containers along except `-t common` and `reconfigure` without a tag: `common` is a
+play of its own, tagged `common`, and no role depends on it (`site.yml:92-103`; no `roles/*/meta`). "haproxy"
 below is the `loadbalancer` group, reached through the per-service `include_role … tasks_from: loadbalancer` of the
 loadbalancer play, which runs only for `deploy`, `reconfigure`, `upgrade` and `config` (`site.yml:105-358`).
 
@@ -29,10 +29,10 @@ also say what the examples assume: "Can restart" is the **Restarts** convention,
 | `-t nova reconfigure` | haproxy, control, **all computes** | all nova incl. **libvirt**, haproxy | 5 runs (those of `nova-api` and `nova-cell` below) | number of computes |
 | `-t nova-api reconfigure` | haproxy, control | nova-api, scheduler, haproxy | 2 (API DB sync, `map_cell0`: `roles/nova/tasks/map_cell0.yml:2-23`) | small |
 | `-t nova-cell reconfigure` | haproxy (console-proxy frontends), control (conductor, consoles), **all computes** | conductor, consoles, compute, libvirt, ssh; haproxy if a console-proxy frontend changed | 3 (cell DB sync, `list_cells` ×2: cell lookup and discovery; `discover_hosts` itself is a `docker exec` into `nova_conductor`) | number of computes |
-| `-t neutron reconfigure` | haproxy, control, network, **all computes** | server, all agents, haproxy | `bootstrap_neutron` (`neutron-db-manage upgrade head` for neutron and each enabled subproject): in Zed it runs on every deploy **and reconfigure**, whatever `neutron_enable_rolling_upgrade` (`roles/neutron/tasks/reconfigure.yml:2`, `deploy.yml:20`, `bootstrap.yml:36`, `bootstrap_service.yml:1-21`, no `when`) | number of computes |
+| `-t neutron reconfigure` | haproxy, control, network, **all computes** | server, all agents, haproxy | `bootstrap_neutron` (`neutron-db-manage upgrade head` for neutron and each enabled subproject): in Yoga it runs on every deploy **and reconfigure**, whatever `neutron_enable_rolling_upgrade` (`roles/neutron/tasks/reconfigure.yml:2`, `deploy.yml:20`, `bootstrap.yml:36`, `bootstrap_service.yml:1-21`, no `when`) | number of computes |
 | `-t openvswitch reconfigure` | network, **all computes** | openvswitch_db/vswitchd | – | number of computes |
 | `-t haproxy reconfigure` | haproxy | haproxy, keepalived (backup hosts before the master, `roles/loadbalancer/handlers/main.yml`) | – | small |
-| `-t chrony reconfigure` | none: no `chrony` role or play in Zed (only the `always`-tagged plays run) | – | – | – |
+| `-t chrony reconfigure` | none: no `chrony` role or play in Yoga (only the `always`-tagged plays run) | – | – | – |
 | `-t common reconfigure` | **all hosts** of the `common` group (`site.yml:92-103`) | fluentd, cron, kolla_toolbox (all three on drift, loop-notify) | – | number of hosts |
 | `-t mariadb reconfigure` | haproxy, mariadb | mariadb (restart handler in four waves by position modulo 4: one host per wave with 3 nodes, `roles/mariadb/handlers/main.yml:51-78`), clustercheck (all at once), haproxy | – | Galera sync |
 | `-t rabbitmq reconfigure` | haproxy, rabbitmq (+outward) | rabbitmq one by one, first host first, no drain (`roles/rabbitmq/handlers/main.yml:6-26`, `roles/rabbitmq/tasks/restart_services.yml:2-22`), haproxy | – (the bootstrap container runs only on a new volume: `roles/rabbitmq/tasks/bootstrap.yml:26`) | broker start |

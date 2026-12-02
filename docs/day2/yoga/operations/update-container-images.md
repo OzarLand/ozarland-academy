@@ -47,9 +47,10 @@ ANSIBLE_SERIAL=20 kolla-ansible -i multinode -t nova upgrade
   containers. Loop-notify restarts their siblings [CODE `module_utils/kolla_docker_worker.py:113-140`,
   `module_utils/kolla_docker_worker.py:208-223, :648-670`; [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)].
-- In Zed `library/kolla_docker.py` only parses the arguments and calls `DockerWorker`
+- In Yoga `library/kolla_docker.py` only parses the arguments and calls `DockerWorker`
   (`library/kolla_docker.py:397-410`); the logic is in `module_utils/kolla_docker_worker.py`
-  (there is no `kolla_container_worker.py` in Zed). `kolla_container_engine` defaults to `docker` (`group_vars/all.yml:100`).
+  (there is no `kolla_container_worker.py` in Yoga). Docker is the only container engine: Yoga has no
+  `kolla_container_engine` variable (grep of `ansible/` is empty).
 
 ## 2. How image pulling and recreation work [CODE]
 
@@ -63,12 +64,12 @@ flowchart LR
 ```
 
 The stop is a Docker API `stop` with `graceful_timeout` (`module_utils/kolla_docker_worker.py:803-816`); there are no
-systemd units in Zed. `graceful_timeout` comes from `docker_graceful_timeout: 60` (`group_vars/all.yml:145, :157`).
+systemd units in Yoga. `graceful_timeout` comes from `docker_graceful_timeout: 60` (`group_vars/all.yml:145, :157`).
 
 | Case | Who downloads | What restarts | Source |
 |---|---|---|---|
 | Same tag, rebuilt image, `deploy` without `pull` | nobody (image already present) | nothing | the local tag still resolves to the image the container runs (`module_utils/kolla_docker_worker.py:82-90, :118-133`) |
-| `-t nova pull` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because `common` is a separate play tagged `common` and no role declares it as a dependency any more (no `roles/*/meta` in Zed) | nothing | `site.yml:92-103`, `nova.yml:99-114, :117-135`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-16` (no `notify`) |
+| `-t nova pull` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because `common` is a separate play tagged `common` and no role declares it as a dependency (no `roles/*/meta` in Yoga) | nothing | `site.yml:92-103`, `nova.yml:99-114, :117-135`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-16` (no `notify`) |
 | `-t nova deploy` after that pull (only the nova-compute image rebuilt) | – | nova_compute **recreated**, nova_libvirt + nova_ssh **restarted** on every compute | recreate if the container differs, else restart (`module_utils/kolla_docker_worker.py:648-670`); [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | New `openstack_tag`, `pull` | every host: 10 images per compute, 23 per controller, 11 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:38-87`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults (e.g. `roles/mariadb/defaults/main.yml:36-39, :119` for `mariadb_clustercheck`); [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
 | New `openstack_tag`, `deploy` | – | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, MariaDB (in waves of the restart handler, one node at a time up to 4 nodes), RabbitMQ (first host, then one at a time)… | every `<svc>_tag` defaults to `openstack_tag` (e.g. `roles/nova/defaults/main.yml:79`); `module_utils/kolla_docker_worker.py:208-223`; `roles/mariadb/handlers/main.yml:51-78`, `roles/rabbitmq/handlers/main.yml:6-26` |
@@ -77,7 +78,7 @@ Image counts per host [CODE] (defaults of `group_vars/all.yml:621-742`, groups o
 
 - compute (10): fluentd, kolla_toolbox, cron; iscsid (`roles/iscsi/defaults/main.yml:65-70`, Cinder/LVM);
   nova_libvirt, nova_ssh, nova_compute; openvswitch_db, openvswitch_vswitchd; neutron_openvswitch_agent;
-- network node (11): fluentd, kolla_toolbox, cron; haproxy, keepalived (`proxysql` off, `group_vars/all.yml:742`);
+- network node (11): fluentd, kolla_toolbox, cron; haproxy, keepalived (Yoga has no ProxySQL);
   openvswitch_db, openvswitch_vswitchd; neutron_openvswitch_agent, neutron_dhcp_agent, neutron_l3_agent,
   neutron_metadata_agent;
 - controller (23): fluentd, kolla_toolbox, cron; mariadb, mariadb_clustercheck; rabbitmq; memcached; keystone,
@@ -85,7 +86,7 @@ Image counts per host [CODE] (defaults of `group_vars/all.yml:621-742`, groups o
   nova_novncproxy (`nova_super_conductor` off: `enable_cells: "no"`, `group_vars/all.yml:639`); neutron_server;
   cinder_api, cinder_scheduler; heat_api, heat_api_cfn, heat_engine; horizon.
 
-The Ussuri counts (11, 24, 12) included `chrony`, whose role no longer exists in Zed.
+The Ussuri counts (11, 24, 12) included `chrony`, which has no role in Yoga.
 
 ## 3. Which nodes download
 
@@ -96,7 +97,7 @@ Every host that runs at least one container whose image reference changed:
 - **network nodes:** agents, OVS, haproxy, keepalived;
 - **controllers:** everything else.
 
-`pull` itself never restarts anything. It is safe to run in advance; the Zed docs ask for `kolla-ansible pull`
+`pull` itself never restarts anything. It is safe to run in advance; the Yoga docs ask for `kolla-ansible pull`
 before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:172-177`).
 
 ## 4. Risks

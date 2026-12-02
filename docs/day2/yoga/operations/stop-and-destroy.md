@@ -20,8 +20,8 @@ kolla-ansible -i multinode stop --yes-i-really-really-mean-it -t heat --limit co
 kolla-ansible -i multinode destroy --yes-i-really-really-mean-it   # never on production
 ```
 
-- Both refuse to run without `--yes-i-really-really-mean-it` [CODE] (kolla-ansible `tools/kolla-ansible:452-470,
-  :519-531`). `stop` runs `site.yml` with `kolla_action=stop`, so `-t` and `--limit` narrow it; `destroy` runs
+- Both refuse to run without `--yes-i-really-really-mean-it` [CODE] (kolla-ansible `tools/kolla-ansible:458-476,
+  :525-537`). `stop` runs `site.yml` with `kolla_action=stop`, so `-t` and `--limit` narrow it; `destroy` runs
   `destroy.yml` (kolla-ansible `tools/kolla-ansible:277, :460, :527`).
 - `stop` honours `skip_stop_containers` (e.g. `-e '{"skip_stop_containers": ["nova_libvirt"]}'`) [CODE]
   (`roles/service-stop/tasks/main.yml:10-12`, default `[]` in `group_vars/all.yml:803`).
