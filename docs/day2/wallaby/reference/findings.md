@@ -1,6 +1,6 @@
 ---
 title: Technical findings
-description: The headline findings of the Kolla-Ansible wallaby-eol study, F1 to F20, with evidence and why each matters; F2 and F11 no longer hold, F18 to F20 are new in Wallaby.
+description: The headline findings of the Kolla-Ansible wallaby-eol study, F1 to F20, with evidence and why each matters; F18 to F20 are new in Wallaby.
 tags: [evidence, loop-notify, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, docker]
 remember:
   - "Restart blast radius is per role-on-host, not per container: a nova-compute-only change restarts <code>nova_libvirt</code> and <code>nova_ssh</code>. <span class=\"ev ev-code\">CODE</span>"

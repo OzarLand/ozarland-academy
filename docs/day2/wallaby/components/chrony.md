@@ -1,6 +1,6 @@
 ---
 title: Chrony
-description: Where the study covers chrony (role chrony), deprecated and off by default in Wallaby, the timesync precheck that replaces it, chrony-cleanup, and its open points.
+description: Where the study covers chrony (role chrony), deprecated and off by default in Wallaby, the timesync precheck that replaces it and chrony-cleanup.
 tags: [chrony, tags, prechecks, risk, dependencies, unknowns]
 ---
 

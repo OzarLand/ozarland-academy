@@ -79,7 +79,7 @@ around a run and what stays open; the service card follows them.
   Connect federation (`enable_keystone_federation`, off unless identity providers are configured,
   `group_vars/all.yml:590`) adds `register_identity_providers.yml` to every deploy and reconfigure
   (`roles/keystone/tasks/deploy.yml:22-25`) ([fact sheet B
-  §3.2-3.4](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#32-keystone)).
+  §3.2-3.4](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#32-keystone_services-ansibleroleskeystonedefaultsmainyml2-59)).
 
 - [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `keystone`: fernet cron generator
   hour calculation; precheck vs generator expiry limits; push script stops at the first unreachable peer. Status:

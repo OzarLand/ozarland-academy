@@ -1,15 +1,15 @@
-# Settings of the release "victoria" of the module "day2" (registered in academy.toml).
+# Settings of the release "wallaby" of the module "day2" (registered in academy.toml).
 #
 # tools/site/releases.py merges this [project] table over the shared
 # zensical.base.toml to produce the configuration given to Zensical: tables
 # are merged, lists and plain values replace those of the base. It then sets
-# what follows from the path of the site, day2/victoria: docs_dir
-# (docs/day2/victoria), site_dir (site/day2/victoria), site_url (<portal address>day2/victoria/)
-# and edit_uri (blob/main/docs/day2/victoria/). edit_uri may be set here to
+# what follows from the path of the site, day2/wallaby: docs_dir
+# (docs/day2/wallaby), site_dir (site/day2/wallaby), site_url (<portal address>day2/wallaby/)
+# and edit_uri (blob/main/docs/day2/wallaby/). edit_uri may be set here to
 # override it; docs_dir, site_dir and site_url may not.
 
 [project]
-site_description = "Source-code study of Kolla-Ansible victoria-eol for Day-2 operations: procedures, impact, risks and reference."
+site_description = "Source-code study of Kolla-Ansible wallaby-eol for Day-2 operations: procedures, impact, risks and reference."
 
 # Page titles come from each page's front matter; only sections are named here.
 nav = [

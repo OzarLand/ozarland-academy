@@ -121,4 +121,4 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 - [Kolla images §5.2](../concepts/kolla-images.md#52-horizon-static-assets) — when a start regenerates the static assets
 - [Components](index.md) — the other component pages
 
-[sheet-c-42]: ../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#42-horizon_services-ansibleroleshorizondefaultsmainyml2-77
+[sheet-c-42]: ../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#42-horizon_services-ansibleroleshorizondefaultsmainyml2-73

@@ -134,7 +134,7 @@ study](reference/method-and-limits.md)).
 
 | Component | Version |
 |---|---|
-| OpenStack release | Wallaby (`openstack_release: "wallaby"`, `ansible/group_vars/all.yml:541`) |
+| OpenStack release | Wallaby (`openstack_release: "wallaby"`, `ansible/group_vars/all.yml:543`) |
 | Kolla-Ansible | 11.x series, the Wallaby series: tag `wallaby-eol`, commit `9090418`. The last numbered release tag of the series in `openstack/kolla-ansible` is `11.4.0`; `wallaby-eol` is a later commit (2022-12-07) |
 | Kolla (images) | tag `wallaby-eol` of `openstack/kolla` |
 | Ansible | 2.10.17 |

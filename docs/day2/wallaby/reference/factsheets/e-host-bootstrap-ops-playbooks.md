@@ -93,7 +93,7 @@ systemd, Galera or libvirt behaviour that is not in them.
     and
     `rm -rf`s `/etc/kolla/*` except six names (`tools/cleanup-host:5-23,76-94`). `prune-images` calls `docker_prune`
     on kolla-labelled images (`prune_images.yml:2-8`); in Ansible 2.10 that module lives in a collection, so which
-    images it removes is NOT AVAILABLE here ([§7](#7-prune-images)).
+    images it removes is NOT AVAILABLE here ([§7](#7-prune-images-ansibleprune-imagesyml-role-prune-images)).
 
 ---
 
