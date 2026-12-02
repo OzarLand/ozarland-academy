@@ -166,7 +166,7 @@ recursive chown takes at container start with a big NFS-backed `glance_file_data
 | **Set GLOBAL `log_bin_trust_function_creators=1`** | `bootstrap_service.yml:2-16`, logged in as `database_user` (the DB root user; Xena has no ProxySQL shard user, `bootstrap_service.yml:9`), unless `use_preconfigured_databases` | **yes, on every deploy/reconfigure** |
 | `bootstrap_glance` container, `KOLLA_BOOTSTRAP`: `glance-manage db_sync` then `glance-manage db_load_metadefs` (kolla `docker/glance/glance-api/extend_start.sh:5-9`) | `bootstrap_service.yml:18-36`, delegate `glance_api_hosts[0]` | **yes, so a schema sync runs on every reconfigure** |
 | Set `log_bin_trust_function_creators=0` | `bootstrap_service.yml:38-52` | yes |
-| Keystone: service `glance`/`image`, 2 endpoints (internal, public), user `glance` (admin in `service`) | `tasks/register.yml`; `defaults/main.yml:77-90` | yes (deploy/reconfigure); **not** on upgrade |
+| Keystone: service `glance`/`image`, 3 endpoints (admin, internal, public), user `glance` (admin in `service`) | `tasks/register.yml`; `defaults/main.yml:77-90` | yes (deploy/reconfigure); **not** on upgrade |
 
 **Oddity / risk:** the enable/db_sync/disable sequence is not wrapped in `block/always`. If the bootstrap container
 fails, the global MariaDB variable stays at `1`. Whether this leftover state has security consequences is NOT AVAILABLE.
@@ -321,8 +321,8 @@ container and is notified on change.
 - `bootstrap_placement` with `KOLLA_BOOTSTRAP` (kolla image: `placement-manage db sync` then
   `placement-manage db online_data_migrations`, kolla `docker/placement/placement-api/extend_start.sh:5-9`) runs once,
   delegated to `groups['placement-api'][0]` (`bootstrap_service.yml:2-20`). **It re-runs on every reconfigure.**
-- Keystone registration (service `placement`, 2 endpoints, internal and public, user `placement`,
-  `defaults/main.yml:111-123`) happens in deploy, reconfigure **and upgrade** (`upgrade.yml:2`), unlike glance and heat.
+- Keystone registration (service `placement`, 3 endpoints, admin, internal and public, user `placement`,
+  `defaults/main.yml:111-124`) happens in deploy, reconfigure **and upgrade** (`upgrade.yml:2`), unlike glance and heat.
 - Online data migrations: the separate `KOLLA_OSM` container runs **only** in upgrade (`upgrade.yml:16-34`). Because the
   bootstrap container above also runs `db online_data_migrations`, placement OSM also runs on every deploy/reconfigure
   (`deploy.yml:11`, `reconfigure.yml:2`) and twice in upgrade (bootstrap at `upgrade.yml:11`, then `KOLLA_OSM`).
@@ -431,9 +431,8 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
 - `bootstrap_cinder` (`KOLLA_BOOTSTRAP`: `cinder-manage db sync`, kolla `docker/cinder/cinder-api/extend_start.sh:6-9`),
   run_once on `groups['cinder-api'][0]` (`bootstrap_service.yml:2-20`). **It re-runs on every reconfigure.**
 - Online data migrations (`KOLLA_OSM`) run only in upgrade.
-- Keystone: in Xena only `cinderv3/volumev3`, with 2 `/v3/%(tenant_id)s` endpoints (internal, public); user `cinder`
-  (admin in `service`); a `service` role, granted to the cinder user in the `service` project
-  (`defaults/main.yml:192-196,274-291`; `tasks/register.yml:2-7`). Services and endpoints are registered on
+- Keystone: in Xena only `cinderv3/volumev3`, with 3 endpoints (admin, internal, public); user `cinder` (admin in
+  `service`); no `service` role (`defaults/main.yml:274-287`; `tasks/register.yml:2-7`). Services and endpoints are registered on
   deploy/reconfigure, not on upgrade.
 
 ### 3.7 Dependencies (`templates/cinder.conf.j2`)
@@ -449,7 +448,7 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
 - MariaDB (:102-106); RabbitMQ RPC (:61) and notify (:63-70; topics for ceilometer/vitrage,
   `defaults/main.yml:238-244`); Keystone and memcached (:108-127; `auth_url` is the admin URL, :115); Barbican (:218-223); osprofiler (:210-216).
 - **Ceph**: `[rbd-1]` with `rbd_secret_uuid = cinder_rbd_secret_uuid` (:143-156). The same UUID is installed into
-  libvirt on computes by `roles/nova-cell/tasks/external_ceph.yml:152,177`, so the two must stay in sync.
+  libvirt on computes by `roles/nova-cell/tasks/external_ceph.yml:92,133`, so the two must stay in sync.
 - **Swift** backup: `backup_swift_url` internal (:44-50).
 - **Coordination**: redis or etcd (:225-233). In Xena the etcd URL is
   `etcd3+<internal_protocol>://{{ kolla_internal_fqdn }}:{{ etcd_client_port }}` (:232), and the etcd role defines an
@@ -560,9 +559,8 @@ horizon config changed.
 | `horizon/config.json` | `horizon.json.j2` (:49-61) | Restart horizon |
 | `horizon/horizon.conf` (Apache) | first_found: `horizon/<host>/horizon.conf` → `horizon/horizon.conf` → template (:63-79). This is a **whole-file override**, not a merge. | Restart horizon |
 | `horizon/local_settings` | first_found: `horizon/<host>/local_settings` → `horizon/local_settings` → `local_settings.j2` (:81-97). Whole-file override. | Restart horizon |
-| `horizon/custom_local_settings` | first_found, same pattern; the default template is empty (:99-115). It is imported last by `local_settings` (`local_settings.j2:862-863`). | Restart horizon |
-| custom themes (new since Ussuri) | `{{node_custom_config}}/horizon/themes/<name>` for each `horizon_custom_themes` entry (default `[]`, `defaults/main.yml:78`) (:132-146) | Restart horizon |
-| certs | `copy-certs.yml` (:148-150) | |
+| `horizon/custom_local_settings` | first_found, same pattern; the default template is empty (:99-115). It is imported last by `local_settings` (`local_settings.j2:863`). | Restart horizon |
+| certs | `copy-certs.yml` (:132-134) | |
 
 ### 4.5 Handlers
 
@@ -605,15 +603,15 @@ logic.
   in-flight requests (including legacy image uploads that go through Horizon), and whether those uploads are staged in
   `LOCAL_PATH`.
 - Image side (kolla `docker/horizon/extend_start.sh`): every start syncs each `ENABLE_<PLUGIN>` dashboard file into
-  `openstack_dashboard/local/enabled` (`:32-46,266-286`). `manage.py collectstatic --noinput --clear` and
+  `openstack_dashboard/local/enabled` (`:51-65,295-316`). `manage.py collectstatic --noinput --clear` and
   `compress --force` run **only** when `/var/lib/kolla/.settings.md5sum.txt` is missing, the md5 of `local_settings` +
   `custom_local_settings` + `local_settings.d` differs from it, a plugin file was just copied in or removed, or
-  `FORCE_GENERATE=yes` (`:38-45,247-264,288-292`). kolla-ansible sets `FORCE_GENERATE=yes` only when `horizon_dev_mode`
+  `FORCE_GENERATE=yes` (`:57-63,276-293,318-322`). kolla-ansible sets `FORCE_GENERATE=yes` only when `horizon_dev_mode`
   is on, and `no` otherwise (`defaults/main.yml:31,141`). The settings set `COMPRESS_OFFLINE = True`
-  (`local_settings.j2:13`). `/var/lib/kolla` is not a volume (`defaults/main.yml:110-117`), so the hash file lives in
+  (`local_settings.j2:13`). `/var/lib/kolla` is not a volume (`roles/horizon/defaults/main.yml:108-117`), so the hash file lives in
   the container layer. The handler restarts the container under `COPY_ALWAYS` (default, `all.yml:43`) and recreates it
   when image, env or volumes differ, or under `COPY_ONCE` (`ansible/library/kolla_docker.py:889-911`). Only this
-  start script writes the hash file (`:8,573`; no other file under kolla `docker/` names it), so a new container starts
+  start script writes the hash file (kolla `docker/horizon/extend_start.sh:6,321`; no other file under kolla `docker/` names it), so a new container starts
   without one. `collectstatic` and `compress` therefore run on the first start after a recreate (new image, plugin flag
   change, `COPY_ONCE`) or after a `local_settings`/`custom_local_settings` change, and not on a plain restart with
   unchanged settings and plugin flags. NOT AVAILABLE: how long they take. See
@@ -694,12 +692,12 @@ logic.
   runs with xtrace: when the bootstrap creates the domain, the `openstack user create … --password` line goes to stderr
   with `HEAT_DOMAIN_ADMIN_PASSWORD` expanded. `kolla_docker` returns that stderr in the task result
   (`ansible/library/kolla_docker.py:940-944`), which Ansible prints on failure or with `-v` (ansible-core 2.11.12
-  `lib/ansible/plugins/callback/default.py:79-100,133-134`, `lib/ansible/plugins/callback/__init__.py:102-104`), and the
+  `lib/ansible/plugins/callback/default.py:79-106,108-145`, `lib/ansible/plugins/callback/__init__.py:102-104`), and the
   task sets no `no_log` (kolla `docker/base/start.sh:6`, `docker/heat/heat-api/extend_start.sh:12`;
   [Kolla images §2.2](../../concepts/kolla-images.md#22-kolla_start-step-by-step)).
-- Keystone: services `heat/orchestration` (`/v1/%(tenant_id)s`) and `heat-cfn/cloudformation` (`/v1`), each with 2
-  endpoints (internal, public); user `heat`; roles `heat_stack_owner` and `heat_stack_user`; **`heat_stack_owner`
-  granted to the cloud admin user in the admin project** (`defaults/main.yml:154-160,191-218`;
+- Keystone: services `heat/orchestration` (`/v1/%(tenant_id)s`) and `heat-cfn/cloudformation` (`/v1`), each with 3
+  endpoints (admin, internal, public); user `heat`; roles `heat_stack_owner` and `heat_stack_user`; **`heat_stack_owner`
+  granted to the cloud admin user in the admin project** (`defaults/main.yml:154-168,193-222`;
   `tasks/register.yml:2-9`). This runs on deploy/reconfigure, not on upgrade.
 
 ### 5.7 Dependencies (`templates/heat.conf.j2`)

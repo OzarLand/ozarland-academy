@@ -38,11 +38,11 @@ tables, the per-role fact sheets, the Ansible listings, and the method and limit
 
 | Sheet | Scope |
 |---|---|
-| [Fact sheet A](factsheets/a-infra-lb-ovn.md) | `loadbalancer` (haproxy and keepalived; the Ussuri `haproxy` role), the 46 per-service `loadbalancer.yml` includes, `haproxy-config`, `memcached`, `chrony` (no role in Xena), `ovn-controller` and `ovn-db` (the Ussuri `ovn` role), `ovs-dpdk`, `service-cert-copy`, `certificates.yml` |
+| [Fact sheet A](factsheets/a-infra-lb-ovn.md) | `loadbalancer` (haproxy and keepalived; the Ussuri `haproxy` role), the 45 per-service `loadbalancer.yml` includes, `haproxy-config`, `memcached`, `chrony` (no role in Xena), `ovn` (still the single Ussuri-style role), `ovs-dpdk`, `service-cert-copy`, `certificates.yml` |
 | [Fact sheet B](factsheets/b-mariadb-rabbitmq-keystone.md) | Galera bootstrap/recovery/backup and rolling restart; RabbitMQ (incl. outward); Keystone fernet keys and runtime coupling |
 | [Fact sheet C](factsheets/c-glance-placement-cinder-horizon-heat.md) | Glance, Placement, Cinder, Horizon, Heat: per-role flow, bootstrap on reconfigure, dependencies, restart impact |
 | [Fact sheet D](factsheets/d-barbican-octavia-swift-manila-compute-roles.md) | Barbican, Octavia, Swift, Manila: control-plane roles and every role that places containers on compute hosts; templates embedding host lists |
-| [Fact sheet E](factsheets/e-host-bootstrap-ops-playbooks.md) | `bootstrap-servers` (in Xena the ansible-collection-kolla `baremetal` role: Docker restart conditions, `/etc/hosts`), prechecks, destroy, prune-images, fact gathering, CLI, tuning docs |
+| [Fact sheet E](factsheets/e-host-bootstrap-ops-playbooks.md) | `bootstrap-servers` (in Xena the in-repo kolla-ansible `baremetal` role: Docker restart conditions, `/etc/hosts`), prechecks, destroy, prune-images, fact gathering, CLI, tuning docs |
 
 ## Related
 

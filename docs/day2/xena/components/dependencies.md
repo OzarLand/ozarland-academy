@@ -113,12 +113,12 @@ flowchart LR
 | **Keepalived** | `loadbalancer` role, `site.yml:104-116` | `loadbalancer` → `network` | `ip_vs` module, sysctl `ip_nonlocal_bind` (`roles/loadbalancer/tasks/config-host.yml:13-14, :26`) | VRRP between loadbalancer hosts (multicast default, `roles/loadbalancer/defaults/main.yml:39`; router id 51, `group_vars/all.yml:187`) | Everything addressed by VIP |
 | **HAProxy** | `loadbalancer` role + 45 `loadbalancer.yml` includes (`site.yml:118-349`) | `loadbalancer` | facts of **all backend hosts** (backend lists use `hostvars[host].ansible_facts.hostname`) | backends | All APIs, MariaDB (DB address = VIP) |
 | **MariaDB/Galera** | `mariadb` role, `site.yml:409-417` (no `serial`; the restart handlers restart the nodes in four waves, `roles/mariadb/handlers/main.yml:51-78`) | `mariadb` → `control` | `kolla_toolbox`; Galera bootstrap logic ([fact sheet B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb)) | HAProxy (clustercheck on port 4569) | Every service with a DB |
-| **RabbitMQ** | `rabbitmq` role, `site.yml:474-493` (no `serial`; the handlers restart the first host, then the others one at a time, `roles/rabbitmq/handlers/main.yml:6-26`) | `rabbitmq` → `control` | erlang cookie, `/etc/hosts` (from `bootstrap-servers`, ansible-collection-kolla `roles/baremetal/tasks/pre-install.yml:27-45`) | – | Every service with RPC/notifications |
+| **RabbitMQ** | `rabbitmq` role, `site.yml:474-493` (no `serial`; the handlers restart the first host, then the others one at a time, `roles/rabbitmq/handlers/main.yml:6-26`) | `rabbitmq` → `control` | erlang cookie, `/etc/hosts` (from `bootstrap-servers`, `ansible/roles/baremetal/tasks/pre-install.yml:27-44`) | – | Every service with RPC/notifications |
 | **Memcached** | `memcached` role, `site.yml:419-428` | `memcached` → `control` | – | – | Keystone, all keystonemiddleware users, Horizon sessions |
-| **Fluentd** | `common` play, `site.yml:91-102` | `fluentd` → `common` (all node types) | – | (optional) Elasticsearch or OpenSearch outputs (`roles/common/tasks/config.yml:73-173`); a Monasca output still exists in Xena, used when `enable_monasca` (`:138,162`) | Logging only. HAProxy syslogs to fluentd UDP (`roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:7`, `group_vars/all.yml:519`) |
+| **Fluentd** | `common` play, `site.yml:91-102` | `fluentd` → `common` (all node types) | – | (optional) Elasticsearch output, no OpenSearch in Xena (`roles/common/tasks/config.yml:73-173`); a Monasca output still exists in Xena, used when `enable_monasca` (`:138,162`) | Logging only. HAProxy syslogs to fluentd UDP (`roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:7`, `group_vars/all.yml:519`) |
 | **Open vSwitch** | `openvswitch` role, `site.yml:675-684` | `openvswitch` → `network`, `compute`, `manila-share` | kernel module `openvswitch`; `neutron_bridge_name`/`neutron_external_interface` on network nodes (and computes if `computes_need_external_bridge`) | – | neutron-openvswitch-agent, OVN controller, DHCP/L3 agents |
-| **OVN** (if `neutron_plugin_agent: ovn`) | `ovn-controller` role, `site.yml:697`, and `ovn-db` role, `site.yml:724` | `ovn-database` → `control`; `ovn-controller` → `compute`, `network` (`inventory/multinode:739-759`) | OVS running (ovn-controller's setup writes OVS `external_ids` through the `openvswitch_db` module in `kolla_toolbox`, `ansible/roles/ovn/tasks/bootstrap.yml:14-24`) | NB/SB DB cluster (Raft) | neutron-server (ML2/OVN), neutron-ovn-metadata-agent |
-| **Chrony** | **none in Xena**: no `roles/chrony`, no chrony play in `site.yml`, no `chrony` group in `inventory/multinode` ([Chrony](chrony.md)) | – (host NTP daemon, outside Kolla-Ansible) | `kolla-ansible prechecks` checks that a host NTP daemon is active and the clock synchronised (`roles/prechecks/tasks/timesync_checks.yml:1-47`) | the host's NTP daemon | [NOT AVAILABLE] in the code: which services need synchronised clocks |
+| **OVN** (if `neutron_plugin_agent: ovn`) | `ovn` role, `site.yml:697-709` | `ovn-database` → `control`; `ovn-controller` → `compute`, `network` (`inventory/multinode:739-759`) | OVS running (the `ovn` bootstrap writes OVS `external_ids` through the `openvswitch_db` module in `kolla_toolbox`, `ansible/roles/ovn/tasks/bootstrap.yml:12-36`) | NB/SB DB cluster (Raft) | neutron-server (ML2/OVN), neutron-ovn-metadata-agent |
+| **Chrony** | **none in Xena**: no `roles/chrony`, no chrony play in `site.yml`, no `chrony` group in `inventory/multinode` ([Chrony](chrony.md)) | – (host NTP daemon, outside Kolla-Ansible) | `kolla-ansible prechecks` fails while a `chrony` container runs, then checks that a host NTP daemon is active and the clock synchronised (`roles/prechecks/tasks/timesync_checks.yml:4-68`) | the host's NTP daemon | [NOT AVAILABLE] in the code: which services need synchronised clocks |
 | **iscsid / tgtd** | `iscsi` role, `site.yml:451-461` | `iscsid` → `compute`, `storage`, `ironic`; `tgtd` → `storage` | only if `enable_iscsid` (cinder with the iSCSI backend; no longer ironic, `group_vars/all.yml:664`) | – | nova-compute (volume attach), cinder-volume (LVM) |
 
 ### 2.1 Infrastructure dependency graph (runtime)
@@ -134,7 +134,7 @@ flowchart TB
   OVS --> OVNC["ovn-controller"]
   OVNC --> SB[("OVN SB DB")]
   NORTHD["ovn-northd"] --> NB[("OVN NB DB")] & SB
-  FL["fluentd (all hosts)"] -.optional.-> ES[("Elasticsearch / OpenSearch")]
+  FL["fluentd (all hosts)"] -.optional.-> ES[("Elasticsearch")]
   TB["kolla_toolbox (all hosts)"] -.deploy-time only.-> DB & KS & MQ[["RabbitMQ"]]
 ```
 
@@ -204,7 +204,7 @@ The dotted edges are configuration couplings that are easy to overlook:
 | `neutron_dhcp_agent` | `neutron-dhcp-agent` | OVS | dnsmasq per network |
 | `neutron_metadata_agent` | `neutron-metadata-agent`; plus computes with DVR | nova-api metadata via VIP (`nova_metadata`) | metadata proxy |
 | `neutron_server` | `neutron-server` | DB, MQ, KS, Nova, Placement | control plane only |
-| `ovn_controller` (OVN) | `ovn-controller` (compute + network; role `ovn-controller`) | OVS, SB DB | Programs OVS from SB DB |
+| `ovn_controller` (OVN) | `ovn-controller` (compute + network; role `ovn`) | OVS, SB DB | Programs OVS from SB DB |
 | `neutron_ovn_metadata_agent` (OVN) | `neutron-ovn-metadata-agent` → compute | OVS, SB DB | metadata per chassis |
 
 ```mermaid
@@ -253,9 +253,9 @@ Runtime facts [CODE]:
 - **The OVS bridge layout is set in a post-config step.** It is ensured on every deploy/reconfigure, on network hosts
   (and computes with `computes_need_external_bridge`), by `kolla_ensure_openvswitch_configured`
   (`roles/openvswitch/tasks/post-config.yml:7-17`). The command reports `changed` only when it actually changes the
-  bridge. New since Ussuri, the same file first sets `external_ids:system-id` and `other_config:hw-offload` through
-  `kolla_toolbox`, but in Xena a change there notifies no handler, so a new `hw-offload` value takes effect only at the
-  next restart of `openvswitch_vswitchd` (`post-config.yml:3-17`) [CODE].
+  bridge. Before it, as in Ussuri, `Set system-id` runs `docker exec openvswitch_vswitchd ovs-vsctl set Open_vSwitch .
+  external_ids:system-id=…`, which reports changed on every run and notifies no handler (`post-config.yml:3-5`) [CODE].
+  Xena has no `hw-offload` option.
 
 ---
 
@@ -296,7 +296,7 @@ respects runtime dependencies, with these caveats [CODE]:
 |---|---|---|
 | HAProxy is configured for **all** services before any of them exists | `site.yml:104-352` (the loadbalancer play, right after `common`) | The first deploy puts frontends in place for backends not yet started. Each backend server is health-checked (`check inter 2000 rise 2 fall 5`, `roles/haproxy-config/defaults/main.yml:13`); how HAProxy treats a backend that is not up yet is [NOT AVAILABLE] |
 | **Placement is deployed before Nova; Glance and Cinder too** | `site.yml:620-672` (glance `:620`, cinder `:646`, placement `:660`; `nova.yml` at `:673`) | Nova bootstrap can use Placement and Glance at once |
-| **Nova is deployed *before* Open vSwitch, OVN and Neutron** | `site.yml:673` (`nova.yml`) vs `:692-755` | On a first deploy nova-compute starts before the OVS agent exists, and Kolla waits for its registration in the nova-cell play, before the OVS and Neutron plays run (`roles/nova-cell/tasks/deploy.yml:19`, `wait_discover_computes.yml:7-83`). [NOT AVAILABLE] Whether instances can be scheduled there before those plays finish ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)). The Ussuri NOTE that forbade changing the order ("workaround to fix bug 1546789") is not in the Xena `site.yml` |
+| **Nova is deployed *before* Open vSwitch, OVN and Neutron** | `site.yml:673` (`nova.yml`) vs `:675-730` | On a first deploy nova-compute starts before the OVS agent exists, and Kolla waits for its registration in the nova-cell play, before the OVS and Neutron plays run (`roles/nova-cell/tasks/deploy.yml:19`, `wait_discover_computes.yml:7-83`). [NOT AVAILABLE] Whether instances can be scheduled there before those plays finish ([Execution flow §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences)). The Ussuri NOTE that forbade changing the order ("workaround to fix bug 1546789") is not in the Xena `site.yml` |
 | Heat, Horizon and Octavia come after Nova and Neutron | `site.yml:755-1073` (heat `:755`, horizon `:768`, octavia `:1061`) | – |
 | Nothing enforces a dependency when you **use tags** | `--tags` filters plays | `-t nova` on a fresh cloud fails at Keystone registration if Keystone was never deployed. On an existing cloud it assumes MariaDB, RabbitMQ and Keystone are healthy |
 | Bootstrap and registration tasks target `groups[...][0]` | e.g. `nova-cell/tasks/bootstrap.yml:14, :32` | The first host of a group is a hidden dependency: it must be reachable and have `kolla_toolbox` running |

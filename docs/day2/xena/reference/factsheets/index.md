@@ -10,22 +10,22 @@ Five fact sheets first produced by systematic source reading of `ussuri-eol`, th
 carried to `xena-eol`: each Yoga citation was carried over where the cited lines are unchanged in the Xena sources, and
 every other one, with the statement it supports, was re-checked in the Xena tree
 ([Method and limits](../method-and-limits.md)). Every **FACT** carries a
-`path:line` reference relative to the kolla-ansible repository root, the kolla image repository (kolla `docker/...`),
-ansible-collection-kolla (`ansible-collection-kolla roles/...`) or the Ansible source (ansible-core 2.11.12
+`path:line` reference relative to the kolla-ansible repository root, the kolla image repository (kolla `docker/...`)
+or the Ansible source (ansible-core 2.11.12
 `lib/ansible/...`). Anything these sources do not establish is labelled **NOT AVAILABLE**.
 
 | Sheet | Scope |
 |---|---|
-| [A — infra / load balancing / OVN](a-infra-lb-ovn.md) | `loadbalancer` (haproxy and keepalived; the Ussuri `haproxy` role, which no longer exists; no ProxySQL in Xena), the 46 per-service `loadbalancer.yml` includes, `haproxy-config`, `memcached`, `chrony` (no role in Xena), `ovn-controller` and `ovn-db` (the Ussuri `ovn` role), `ovs-dpdk`, `service-cert-copy`, `certificates.yml` |
+| [A — infra / load balancing / OVN](a-infra-lb-ovn.md) | `loadbalancer` (haproxy and keepalived; the Ussuri `haproxy` role, which no longer exists; no ProxySQL in Xena), the 45 per-service `loadbalancer.yml` includes, `haproxy-config`, `memcached`, `chrony` (no role in Xena), `ovn` (still the single Ussuri-style role), `ovs-dpdk`, `service-cert-copy`, `certificates.yml` |
 | [B — MariaDB / RabbitMQ / Keystone](b-mariadb-rabbitmq-keystone.md) | Galera bootstrap/recovery/backup and rolling restart; RabbitMQ (incl. outward); Keystone fernet keys and runtime coupling |
 | [C — Glance / Placement / Cinder / Horizon / Heat](c-glance-placement-cinder-horizon-heat.md) | per-role flow, bootstrap on reconfigure, dependencies, restart impact |
 | [D — Barbican / Octavia / Swift / Manila + compute-side roles](d-barbican-octavia-swift-manila-compute-roles.md) | control-plane roles and every role that places containers on compute hosts; templates embedding host lists |
-| [E — host bootstrap and operational playbooks](e-host-bootstrap-ops-playbooks.md) | `bootstrap-servers` (in Xena the ansible-collection-kolla role `baremetal`, with `docker_sdk` and `kolla_user`: Docker restart conditions, `/etc/hosts`), prechecks, destroy, prune-images, fact gathering, CLI, tuning docs |
+| [E — host bootstrap and operational playbooks](e-host-bootstrap-ops-playbooks.md) | `bootstrap-servers` (in Xena the in-repo kolla-ansible role `baremetal`: Docker restart conditions, `/etc/hosts`), prechecks, destroy, prune-images, fact gathering, CLI, tuning docs |
 
-The roles named above as gone are shown by the Xena tree [CODE]: `ansible/roles/` has no `haproxy`, `chrony`, `ovn`,
+The roles named above as gone are shown by the Xena tree [CODE]: `ansible/roles/` has no `haproxy`, `chrony`,
 `loadbalancer-config` or `proxysql-config` directory, and has `loadbalancer`, `haproxy-config`, `hacluster`,
-`ovn-controller` and `ovn-db`; `kolla-host.yml:4-10`
-applies `openstack.kolla.baremetal`.
+`ovn` (no `ovn-controller` or `ovn-db`) and `baremetal`; `kolla-host.yml:4-10`
+applies the in-repo `baremetal` role.
 
 To go from a service or a tag to the right sheet section, use the [service index](../../components/index.md) and the
 [tag index](../../risk/tag-index.md).
@@ -48,10 +48,10 @@ How the sheets were checked:
     restart plays only arrive in 2023.1;
   - glance `log_bin_trust_function_creators` toggle: still there
     (`roles/glance/tasks/bootstrap_service.yml:2,11,38,47`);
-  - Docker restart gate in `bootstrap-servers`: moved to ansible-collection-kolla, role `baremetal`. "Restart docker"
+  - Docker restart gate in `bootstrap-servers`: in Xena still in kolla-ansible, role `baremetal`. "Restart docker"
     is a task, not a handler: it runs only when `daemon.json` changed or the `daemon_reload` task reported changed,
-    which ansible-core 2.11.12 never does (ansible-collection-kolla `roles/baremetal/tasks/post-install.yml:104-110,
-    149-154,188-194`; ansible-core `lib/ansible/modules/systemd.py:375-387`);
+    which ansible-core 2.11.12 never does (`ansible/roles/baremetal/tasks/post-install.yml:139-145,
+    184-189,235-241`; ansible-core `lib/ansible/modules/systemd.py:375-387`);
   - keepalived priority from inventory index: still there, now in the loadbalancer role
     (`roles/loadbalancer/templates/keepalived/keepalived.conf.j2:13`);
   - compute-side memcached lists: still there (`roles/ceilometer/templates/ceilometer.conf.j2:56`).

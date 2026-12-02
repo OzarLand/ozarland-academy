@@ -158,7 +158,8 @@ Short IDs (X1…X18) are used in the impact table (§2). The lots add their own 
 ### X18 — Smaller role differences [CODE]
 
 - External Ceph keyrings are copied (`copy`) rather than templated in glance, cinder, manila and nova-cell; Horizon has
-  no custom themes; Swift has no recon cache volume; Glance runs privileged only with the iSCSI backend.
+  no custom themes; the Swift account and container servers do not mount the recon cache volume (its
+  auditors, replicators, updaters and expirer do, `roles/swift/tasks/start.yml:77,112,155`); Glance runs privileged only with the iSCSI backend.
 
 ## 2. Impact on the Yoga pages
 
@@ -305,3 +306,17 @@ New items found while re-reading the pages. Each one is [CODE] and was written i
 - `roles/openvswitch/tasks/post-config.yml:3-5` runs `docker exec openvswitch_vswitchd ovs-vsctl set ...
   external_ids:system-id=...`: reported changed on every run, no handler notified; no `hw-offload` setting (Yoga used
   `openvswitch_db` through `kolla_toolbox`, with `hw-offload`).
+
+### X21 — Compute-side role details (lot 8) [CODE]
+
+- `enable_prometheus_libvirt_exporter: "no"` (`ansible/group_vars/all.yml:1130`): the libvirt exporter is off by
+  default, not tied to `enable_prometheus` or the nova virt type.
+- `roles/cyborg/templates/cyborg.conf.j2` has no `[nova]` section (`:1-70`), so cyborg carries DB and placement
+  credentials on compute, not nova credentials.
+- Ceilometer: the compute container always mounts `nova_libvirt:/var/lib/libvirt` (`roles/ceilometer/defaults/main.yml:130-138`),
+  `ceilometer_database_type` is a fixed `"gnocchi"` (`:185`), and the precheck requires gnocchi with no pushgateway
+  alternative (`roles/ceilometer/tasks/precheck.yml:8-14`).
+- The role `multipath.conf.j2` has no `skip_kpartx` (`roles/multipathd/templates/multipath.conf.j2:1-7`); the in-repo
+  `baremetal` role removes `open-iscsi` and `iscsi-initiator-utils` unconditionally
+  (`roles/baremetal/defaults/main.yml:86-95`, `tasks/install.yml:173-185`).
+- Fact sheet D says so in §§ 3, 5.0, 5.1, 5.2, 5.3, 5.5 and 5.9.

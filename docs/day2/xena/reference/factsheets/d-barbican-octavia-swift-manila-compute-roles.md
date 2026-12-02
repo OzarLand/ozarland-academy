@@ -6,8 +6,8 @@ tags: [barbican, octavia, swift, manila, iscsi, scaling]
 
 # Fact sheet D
 
-Source: Kolla-Ansible tag `xena-eol` (commit `1eb757f`), kolla tag `xena-eol`, ansible-collection-kolla
-`xena-eol`. All paths below are relative to the repo root.
+Source: Kolla-Ansible tag `xena-eol` (commit `1eb757f`), kolla tag `xena-eol` (Xena has no ansible-collection-kolla; the
+`baremetal` role is in kolla-ansible itself). All paths below are relative to the repo root.
 Labels: **FACT** (the default, not written out) = read directly from the cited source: kolla-ansible, the kolla image
 repository (cited as kolla `docker/...`) or Ansible (cited as ansible-core 2.11.12 `lib/ansible/...`). **NOT
 AVAILABLE** = these sources do not establish it, often because it depends on upstream OpenStack, Swift, Ceph, libvirt,
@@ -59,8 +59,8 @@ Default inventory: all three groups are children of `barbican`, which has `contr
 | barbican-keystone-listener | `barbican_keystone_listener` | barbican-keystone-listener | `true` | no haproxy |
 | barbican-worker | `barbican_worker` | barbican-worker | `true` | no haproxy |
 
-Keystone registration: service type `key-manager` (`:163-169`), user `barbican` with admin on `service` (`:172-176`),
-and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:144-147,178-182`, `tasks/register.yml:2-8`).
+Keystone registration: service type `key-manager` with admin, internal and public endpoints (`barbican/defaults/main.yml:163-171`), user `barbican` with admin on `service` (`:173-177`),
+and roles `key-manager:service-admin`, `creator`, `observer`, `audit` (`:144-147,179-183`, `tasks/register.yml:2-8`).
 
 ### 1.3 Task flow per kolla_action
 
@@ -148,9 +148,9 @@ inventory its hosts are the same control hosts.
 `enabled: enable_octavia_driver_agent`, `:26-32`; default: only with `neutron_plugin_agent: ovn`,
 `ansible/group_vars/all.yml:700`), `octavia_health_manager`, `octavia_housekeeping`, `octavia_worker`. The other four
 have `enabled: true`, and none has privileged or special flags.
-Keystone: service type `load-balancer` (`:200-206`). User `octavia` is given admin on `service` **and** on
-`{{ octavia_service_auth_project }}`, default `service` (`:207,222-233`). Five `load-balancer_*` roles are created
-(`:58-63`, `tasks/register.yml:9-20`).
+Keystone: service type `load-balancer` (`roles/octavia/defaults/main.yml:214-221`). User `octavia` is given admin on
+`service` **and** on `{{ octavia_service_auth_project }}`, default `service` (`roles/octavia/defaults/main.yml:207,223-234`). Five `load-balancer_*` roles are created
+(`roles/octavia/defaults/main.yml:58-63`, `tasks/register.yml:9-20`).
 
 ### 2.3 Task flow
 
@@ -276,18 +276,18 @@ are started imperatively in `tasks/start.yml` with `kolla_docker action: start_c
 
 | Container | Group | Notes (`tasks/start.yml`) |
 |---|---|---|
-| `swift_rsyncd` | any of account, container or object | `:36-49`. Rsync daemon on port `swift_rsync_port` 10873 (`all.yml:517`, `templates/swift-rsyncd.json.j2:2`). It is the only swift image that fixes disk ownership at start: it chowns `/srv/node` and its top-level mount points to `swift:swift` (kolla `docker/swift/swift-rsyncd/extend_start.sh:3`). The other swift images have no `extend_start` (kolla `docker/swift/*/` hold only `Dockerfile.j2`, plus `swift_sudoers` in `swift-base`) |
-| `swift_account_server/auditor/replicator/reaper` (+ `_replication_server` if a separate replication net exists) | swift-account-server | `:51-128` |
-| `swift_container_server/auditor/replicator/updater` (+ replication server) | swift-container-server | `:130-208` |
-| `swift_object_server/auditor/replicator/updater/expirer` (+ replication server) | swift-object-server | `:210-303` |
-| `swift_proxy_server` | swift-proxy-server | `:305-317`, only when `run_start_swift_proxy_server` |
+| `swift_rsyncd` | any of account, container or object | `:36-49`. Rsync daemon on port `swift_rsync_port` 10873 (`all.yml:517`, `templates/swift-rsyncd.json.j2:2`). It is the only swift image that fixes disk ownership at start: it chowns `/srv/node` and its top-level mount points to `swift:swift` (kolla `docker/swift/swift-rsyncd/extend_start.sh:3`). The other swift images have no `extend_start` (kolla `docker/swift/*/` hold only `Dockerfile.j2`, plus `swift_sudoers`, `rootwrap.conf` and `swift-rootwrap` in `swift-base`) |
+| `swift_account_server/auditor/replicator/reaper` (+ `_replication_server` if a separate replication net exists) | swift-account-server | `:51-127` |
+| `swift_container_server/auditor/replicator/updater` (+ replication server) | swift-container-server | `:129-206` |
+| `swift_object_server/auditor/replicator/updater/expirer` (+ replication server) | swift-object-server | `:208-301` |
+| `swift_proxy_server` | swift-proxy-server | `:303-315`, only when `run_start_swift_proxy_server` |
 
 Disks: `find_disks` runs via `docker exec kolla_toolbox ... -m find_disks name=KOLLA_SWIFT_DATA match_mode=strict`
 (`start.yml:2-14`; in Xena the command is a literal `docker exec`, `:3`; `defaults/main.yml:59-60`). Each disk
 is then mounted `xfs` by UUID at `/srv/node/<fs_label>` with `noatime,nodiratime,logbufs=8` (`start.yml:23-34`). The
 `find_disks` module is not in this repo (`ansible/library/` has only 4 modules); it ships in the kolla_toolbox image.
 Volumes: `/srv/node` with `:shared`, `/etc/kolla/swift` mounted at `/var/lib/kolla/swift` (ring files), and the named
-volume `swift_recon_cache` (now also on the account and container servers, `start.yml:63,142`). **No `kolla_logs`
+volume `swift_recon_cache` (on the auditors, replicators, updaters and expirer, e.g. `start.yml:77,112,155`; read-only on `swift_object_server`, `:220`; the account and container servers themselves do not mount it, `:51-63,129-141`). **No `kolla_logs`
 volume**: all swift logs go over UDP syslog to `syslog_server = api_interface_address` (`defaults/main.yml:70`,
 `templates/object.conf.j2:8-11`).
 
@@ -352,8 +352,8 @@ volume**: all swift logs go over UDP syslog to `syslog_server = api_interface_ad
 
 - Storage services bind to `swift_storage`; `replicat*` services bind to `swift_replication`
   (`templates/object.conf.j2:1-3`, `account.conf.j2:1-3`). In Xena `swift_storage_interface` defaults to
-  the deprecated `storage_interface`, itself `network_interface`, and `swift_replication_interface` to
-  `swift_storage_interface` (`all.yml:249-252`).
+  `storage_interface`, itself `network_interface`, and `swift_replication_interface` to
+  `swift_storage_interface` (`all.yml:235-237`); `storage_interface` carries no deprecation note here.
 - `swift_has_replication_network` is true when the interfaces differ (`defaults/main.yml:66`). Replicators use
   `RSYNC_CONNECT_PROG: "nc %H {{ swift_rsync_port }}"` (`start.yml:86,104,164` etc.).
 - Precheck **bug**: the rsync free-port check probes port **873** (`precheck.yml:85-94`), but rsyncd listens on 10873.
@@ -408,10 +408,10 @@ are under `manila` (control) (`:179-180,359-370`). `openvswitch` children includ
 |---|---|---|
 | manila-api | `manila_api` | haproxy port 8786 (`all.yml:378`) |
 | manila-scheduler | `manila_scheduler` | — |
-| manila-share | `manila_share` | **privileged**, `/run:/run:shared`, `/lib/modules:ro` (`:35`, `:137-144`). Its handler adds `ipc_mode: host` (`handlers/main.yml:51-67`, `ipc_mode` at `:62`), which is not in the services dict and not compared by check-containers (`tasks/check-containers.yml:2-18`) |
-| manila-data | `manila_data` | **privileged**, `/dev/:/dev/`, `/run:shared` (`:44`, `:157-164`) |
+| manila-share | `manila_share` | **privileged**, `/run:/run:shared`, `/lib/modules:ro` (`defaults/main.yml:35`, `:137-144`). Its handler adds `ipc_mode: host` (`handlers/main.yml:51-67`, `ipc_mode` at `:62`), which is not in the services dict and not compared by check-containers (`tasks/check-containers.yml:2-18`) |
+| manila-data | `manila_data` | **privileged**, `/dev/:/dev/`, `/run:shared` (`defaults/main.yml:44`, `:157-164`) |
 
-Backends (`:196-226`): generic, hnas, cephfsnative, cephfsnfs and, new since Ussuri, glusterfsnfs, each gated by
+Backends (`defaults/main.yml:200-229`): generic, hnas, cephfsnative, cephfsnfs and, new since Ussuri, glusterfsnfs, each gated by
 `enable_manila_backend_*` (`all.yml:669-673`, all `"no"`).
 
 ### 4.3 Task flow
@@ -460,12 +460,12 @@ Backends (`:196-226`): generic, hnas, cephfsnative, cephfsnfs and, new since Uss
 
 ## 5. Other roles that deploy containers onto `compute` hosts
 
-Default multinode membership (compute ∈): collectd (`multinode:55-56`), telegraf (`:76-81`), hacluster-remote (`:89-90`,
-new since Ussuri), monasca-agent (`:107-112`, deployed by the monasca play, see 5.11), cyborg and cyborg-agent
-(`:188-190,542-543`), iscsid (`:354-356`), ceilometer-compute and ceilometer-ipmi (`:519-523`), multipathd (`:569-571`),
-zun-compute and zun-cni-daemon (`:645-649`), skydive-agent (`:655-657`, see 5.10), prometheus-node-exporter,
-prometheus-cadvisor and, new since Ussuri, prometheus-libvirt-exporter (`:690-694,706-710,726-727`),
-masakari-instancemonitor (`:741-742`), ovn-controller-compute (`:748-749`). The kuryr play targets `compute` directly
+Default multinode membership (compute ∈): collectd (`multinode:55-56`), telegraf (`multinode:76-81`), hacluster-remote (`multinode:89-90`,
+new since Ussuri), monasca-agent (`multinode:107-112`, deployed by the monasca play, see 5.11), cyborg and cyborg-agent
+(`multinode:188-190,541-542`), iscsid (`multinode:350-352`), ceilometer-compute and ceilometer-ipmi (`multinode:518-522`), multipathd (`multinode:568-569`),
+zun-compute and zun-cni-daemon (`multinode:644-648`), skydive-agent (`multinode:654-655`, see 5.10), prometheus-node-exporter,
+prometheus-cadvisor and, new since Ussuri, prometheus-libvirt-exporter (`multinode:689-693,705-709,724-725`),
+masakari-instancemonitor (`multinode:736-737`), ovn-controller-compute (`multinode:743-744`). The kuryr play targets `compute` directly
 (`site.yml:732-741`). There is **no `chrony` or `hyperv` group** in the Xena `inventory/multinode`.
 
 ### 5.0 Summary table (compute-side)
@@ -477,7 +477,7 @@ masakari-instancemonitor (`:741-742`), ovn-controller-compute (`:748-749`). The 
 | multipathd (`enable_multipathd` no) | `multipathd` (privileged, ipc host) | `handlers/main.yml:2-16` | Per-host (role template or operator override) | **Risk topic**, outcome NOT AVAILABLE; see 5.3 |
 | collectd (no) | `collectd` (privileged, `/sys`, `/dev` ro) | `handlers/main.yml:2-16` | Per-host | none |
 | telegraf (no) | `telegraf` (pid host, docker.sock ro) | `handlers/main.yml:2-19` | **Global**: influxdb hosts | none |
-| prometheus (no) | `prometheus_node_exporter` (pid host, `/:/host:ro,rslave`), `prometheus_cadvisor` (`/var/run:rw`, `/var/lib/docker:ro`), `prometheus_libvirt_exporter` (new: `/run/libvirt:ro`; enabled with prometheus when nova uses kvm or qemu, `all.yml:1163`) | `handlers/main.yml:17-32`, `:78-92`, `:154-168` | Per-host on compute. The **server** config lists every compute | none on compute; prometheus_server restarts when computes are added |
+| prometheus (no) | `prometheus_node_exporter` (pid host, `/:/host:ro,rslave`), `prometheus_cadvisor` (`/var/run:rw`, `/var/lib/docker:ro`), `prometheus_libvirt_exporter` (new: `/run/libvirt:ro`; **off by default** in Xena, `enable_prometheus_libvirt_exporter: "no"`, `all.yml:1130`) | `handlers/main.yml:17-32`, `:78-92`, `:154-168` | Per-host on compute. The **server** config lists every compute | none on compute; prometheus_server restarts when computes are added |
 | masakari (no) | `masakari_instancemonitor` (privileged) | `handlers/main.yml:34-48` | Per-host | none directly; see 5.6 |
 | hacluster (`enable_hacluster` no, `all.yml:634`; not tied to masakari in Xena) | `hacluster_pacemaker_remote` (ipc host), new since Ussuri | `hacluster/handlers/main.yml:36-50` | Per-host (shared Pacemaker authkey) | NOT AVAILABLE; see 5.15 |
 | zun (no) | `zun_compute` (privileged, `/var/lib/docker`, `/dev`, `/run:shared`), `zun_cni_daemon` (privileged) | `handlers/main.yml:40-57`, `:59-76`, plus a loopback copy at `:78-88` | **Global**: rabbit rpc, memcached ×2, **DB creds** | container workloads, outcome NOT AVAILABLE; see 5.7 |
@@ -494,34 +494,34 @@ masakari-instancemonitor (`:741-742`), ovn-controller-compute (`:748-749`). The 
 - Play: `ansible/site.yml:872-884`, hosts central, notification, compute, ipmi. The Ussuri
   `vars_files: roles/panko/defaults/main.yml` is gone (no panko role in Xena).
 - Services: `ansible/roles/ceilometer/defaults/main.yml:2-35`. Compute volumes include `/run/:/run/:shared` and
-  `{{ ceilometer_libvirt_volume }}:/var/lib/libvirt` (`:130-138`), where `ceilometer_libvirt_volume` is `nova_libvirt`
-  with the libvirt container and `/var/lib/libvirt` otherwise (`:153`). ceilometer-ipmi has no `/dev` mount and is not
-  privileged (`:28-35,139-145`). **NOT AVAILABLE:** whether local IPMI (`/dev/ipmi0`) is reachable from it.
+  `nova_libvirt:/var/lib/libvirt` (`defaults/main.yml:130-138`). Xena has no `ceilometer_libvirt_volume` switch: the
+  named volume is always used, matching the always-containerised libvirt. ceilometer-ipmi has no `/dev` mount and is not
+  privileged (`defaults/main.yml:28-35,139-145`). **NOT AVAILABLE:** whether local IPMI (`/dev/ipmi0`) is reachable from it.
 - Flow: deploy = register → config → check-containers → clone → bootstrap → flush (`tasks/deploy.yml`). `bootstrap.yml`
   has a `TODO(Jeffrey4l): fix idempotent` comment and **always runs** the `bootstrap_ceilometer` container
-  (ceilometer-upgrade, with `CEILOMETER_DATABASE_TYPE` = `gnocchi` when gnocchi is enabled, `defaults/main.yml:174`),
+  (ceilometer-upgrade, with `CEILOMETER_DATABASE_TYPE` = `ceilometer_database_type`, a fixed `"gnocchi"`, `defaults/main.yml:185`, `tasks/bootstrap_service.yml:13`),
   delegated to `groups['ceilometer-notification'][0]` (`tasks/bootstrap_service.yml:2-22`).
 - Config: `ceilometer.conf` merge chain at `tasks/config.yml:196-214`. The template carries
   `transport_url = rpc_transport_url` (`templates/ceilometer.conf.j2:6`), `notify_transport_url` (`:36`) and
   `memcache_servers` over `groups['memcached']` (`:56`). The same file is rendered for ceilometer-compute on **every
   compute**, so a rabbitmq or memcached membership change restarts `ceilometer_compute` on every compute.
 - Scaling oddities:
-  - Several `delegate_to: localhost` stat/find tasks **lack `run_once`**: custom meters (`:15-31`), polling.yaml
-    (`:106-110`), gnocchi_resources (`:133-137`), event_definitions (`:216-220`), event_pipeline (`:255-259`), pipeline
-    (`:293-297`). That is roughly 6 local tasks per host, multiplied by the compute count.
-  - "Clean default folder for dynamic pollsters definitions" has **no `become` and no host condition** (`:77-80`). It
-    deletes `/etc/kolla/ceilometer-central/pollsters.d/` on every run, then recreates and recopies it (`:82-104`). **NOT
+  - Several `delegate_to: localhost` stat/find tasks **lack `run_once`**: custom meters (`tasks/config.yml:15-31`), polling.yaml
+    (`tasks/config.yml:106-110`), gnocchi_resources (`tasks/config.yml:133-137`), event_definitions (`tasks/config.yml:216-220`), event_pipeline (`tasks/config.yml:255-259`), pipeline
+    (`tasks/config.yml:293-297`). That is roughly 6 local tasks per host, multiplied by the compute count.
+  - "Clean default folder for dynamic pollsters definitions" has **no `become` and no host condition** (`tasks/config.yml:77-80`). It
+    deletes `/etc/kolla/ceilometer-central/pollsters.d/` on every run, then recreates and recopies it (`tasks/config.yml:82-104`). **NOT
     AVAILABLE:** whether ceilometer-central then restarts on every deploy/reconfigure when `pollsters.d` exists, and
     whether the delete, having no become, hits permission errors for non-root ansible users (`config_owner_user: root`,
     `all.yml:20`).
-- Precheck: fails unless gnocchi **or** `enable_ceilometer_prometheus_pushgateway` is enabled
+- Precheck: fails unless gnocchi is enabled; Xena has no prometheus pushgateway alternative
   (`tasks/precheck.yml:8-14`).
 
 ### 5.2 iscsi (iscsid, tgtd)
 
 - Play: `ansible/site.yml:451-461`, hosts `iscsid`, `tgtd`, `&enable_iscsid_True`.
 - `enable_iscsid` is `enable_cinder and enable_cinder_backend_iscsi` (`ansible/group_vars/all.yml:664`; Ussuri also
-  counted `enable_ironic`), and `enable_cinder_backend_iscsi` defaults to `enable_cinder_backend_lvm` (`:619-620`).
+  counted `enable_ironic`), and `enable_cinder_backend_iscsi` defaults to `enable_cinder_backend_lvm` (`all.yml:619`).
 - Per-host enablement (`ansible/roles/iscsi/defaults/main.yml:65-76`): iscsid runs on compute, cinder-backup or
   cinder-volume hosts only when cinder and the iscsi backend are enabled, or on ironic-conductor hosts with ironic. tgtd
   runs only with the LVM backend and `cinder_target_helper == tgtadm`. Since the play only targets `&enable_iscsid_True`
@@ -533,9 +533,9 @@ masakari-instancemonitor (`:741-742`), ovn-controller-compute (`:748-749`). The 
   level 8, very verbose**. So the container restarts only on config.json, image, volume or dimension change, in practice
   **upgrade/pull of a new tag**. The flow for deploy, upgrade and reconfigure is config-host (loads `configfs`,
   `tasks/config-host.yml:1-10`) → config → check-containers → flush (`tasks/deploy.yml`, `upgrade.yml` = deploy).
-- **Host interaction:** bootstrap-servers **removes host `open-iscsi`** on Debian/Ubuntu always, and
-  `iscsi-initiator-utils` on RedHat only when `enable_nova_libvirt_container` (ansible-collection-kolla
-  `roles/baremetal/defaults/main.yml:85-94`). **NOT AVAILABLE:** whether computes then have no iscsid at all when
+- **Host interaction:** bootstrap-servers **removes host `open-iscsi`** on Debian-family hosts and
+  `iscsi-initiator-utils` on RedHat, always (in-repo kolla-ansible
+  `ansible/roles/baremetal/defaults/main.yml:86-95`, unconditional lists; removal tasks at `tasks/install.yml:173-185`). **NOT AVAILABLE:** whether computes then have no iscsid at all when
   `enable_iscsid` is false (no cinder iSCSI backend, for example a third-party iSCSI SAN).
 - **VM impact (NOT AVAILABLE):** whether iSCSI sessions survive an iscsid restart, and whether session recovery or
   re-login after a path or portal failure, and os-brick attach/detach from nova-compute, fail or stall while iscsid is
@@ -564,10 +564,10 @@ masakari-instancemonitor (`:741-742`), ovn-controller-compute (`:748-749`). The 
   `iscsi_info:/etc/iscsi`** (`:30-31`). There are still **no `dimensions`**.
 - Config: `multipath.conf` is now **first-found** from `{{node_custom_config}}/multipath/<host>/multipath.conf`, then
   `{{node_custom_config}}/multipath.conf`, then the role template (`tasks/config.yml:28-44`). The role template is
-  `user_friendly_names no`, `find_multipaths yes`, `skip_kpartx yes`, and an empty blacklist
+  `user_friendly_names no`, `find_multipaths yes` and an empty blacklist (no `skip_kpartx`)
   (`templates/multipath.conf.j2:1-7`). An override no longer requires editing the role.
 - The `dm-multipath` module is loaded by config-host (`tasks/config-host.yml:1-7`).
-- Restart (handler `:2-16`): on config.json or multipath.conf change, or on image/volume change.
+- Restart (handler `multipathd/handlers/main.yml:2-16`): on config.json or multipath.conf change, or on image/volume change.
 - **VM impact (NOT AVAILABLE):** whether dm maps persist across a restart, whether path checking and failback pause
   while multipathd is down, and whether a path failure in that window causes I/O errors or queueing depending on
   `no_path_retry`. Restarts run in the same handler step on all notified multipathd hosts of the batch (ansible-core
@@ -576,7 +576,7 @@ masakari-instancemonitor (`:741-742`), ovn-controller-compute (`:748-749`). The 
 
 ### 5.4 collectd and telegraf
 
-- collectd: play `site.yml:354-363`. Privileged, `/sys` and `/dev` ro (`ansible/roles/collectd/defaults/main.yml:2-30`).
+- collectd: play `site.yml:354-363`. Privileged, `/sys` and `/dev` ro (`ansible/roles/collectd/defaults/main.yml:2-10,22-29`).
   collectd.conf is first-found (host → global → role template), with no merge (`tasks/config.yml:41-58`). The default
   sends to `{{ 'api' | kolla_address }}:{{ collectd_udp_port }}`, i.e. its own host (`templates/collectd.conf.j2:9-11`),
   where telegraf's `socket_listener` receives it if telegraf is enabled
@@ -585,8 +585,8 @@ masakari-instancemonitor (`:741-742`), ovn-controller-compute (`:748-749`). The 
   (`ansible/roles/telegraf/defaults/main.yml:2-10,21-28`). telegraf.conf is first-found, not merged
   (`tasks/config.yml:32-48`). It **loops over `groups['influxdb']`** (`telegraf.conf.j2:14-24`), so adding or removing
   an influxdb host restarts telegraf on every host. The Ussuri chrony input is gone; the zookeeper and kafka inputs are still
-  there (`telegraf.conf.j2:80-86`). The haproxy input tests the `loadbalancer` group (`:50`), and the elasticsearch input
-  tests `elasticsearch`, or else `opensearch` (`:58,63`).
+  there (`telegraf.conf.j2:80-86`). The haproxy input tests the `loadbalancer` group (`telegraf.conf.j2:50`), and the elasticsearch input
+  tests the `elasticsearch` group and `enable_elasticsearch`; Xena has no OpenSearch (`telegraf.conf.j2:58-63`).
   - **Latent bug:** the "Copying over telegraf plugin files" task tests `item.value.enabled` inside a `with_fileglob`
     loop of path strings (`tasks/config.yml:50-64`). The glob is currently empty because `templates/config/` does not
     exist, but adding files there would break the task.
@@ -597,7 +597,7 @@ masakari-instancemonitor (`:741-742`), ovn-controller-compute (`:748-749`). The 
 - Play: `site.yml:430-449`. Hosts include `prometheus-node-exporter`, `prometheus-cadvisor` and
   `prometheus-libvirt-exporter`, which contain compute (`multinode:689-693,705-709,724-725`).
 - node_exporter: `pid_mode: host`, `/:/host:ro,rslave`, listens on `api_interface_address:9100`
-  (`ansible/roles/prometheus/defaults/main.yml:16-23,209-214`; `templates/prometheus-node-exporter.json.j2:2`;
+  (`ansible/roles/prometheus/defaults/main.yml:16-23,210-215`; `templates/prometheus-node-exporter.json.j2:2`;
   `all.yml:456`).
 - cadvisor: `/var/run:/var/run:rw` (**this includes docker.sock read-write, which makes the container
   root-equivalent**), `/var/lib/docker:ro`, `/sys:ro`, plus `/:/rootfs:ro` and `/dev/disk:ro`. The command is
@@ -605,7 +605,8 @@ masakari-instancemonitor (`:741-742`), ovn-controller-compute (`:748-749`). The 
   (`defaults/main.yml:220-229`; `templates/prometheus-cadvisor.json.j2:2`). **NOT AVAILABLE:** whether it listens on all
   interfaces.
 - libvirt-exporter (new since Ussuri): `/run/libvirt:/run/libvirt:ro`, listening on `api_interface_address:9177`
-  (`defaults/main.yml:103-109,251-255`; `templates/prometheus-libvirt-exporter.json.j2:2`; `all.yml:486,1163`).
+  (`defaults/main.yml:103-109,251-255`; `templates/prometheus-libvirt-exporter.json.j2:2`; `all.yml:464`). It is off by default
+  in Xena: `enable_prometheus_libvirt_exporter: "no"`, not tied to `enable_prometheus` or the nova virt type (`all.yml:1130`).
 - Compute-side config is config.json only (per-host). The **server** config `prometheus.yml.j2` loops over
   node-exporter, cadvisor, libvirt-exporter and other groups (`templates/prometheus.yml.j2:19-174`). Adding a compute
   changes prometheus.yml and restarts `prometheus_server` (`tasks/config.yml:79-98`), and rendering it needs facts for
@@ -652,10 +653,10 @@ masakari-instancemonitor (`:741-742`), ovn-controller-compute (`:748-749`). The 
   `transport_url = rpc_transport_url` (`templates/zun.conf.j2:10`), the full **`[database] connection` with password**
   (`:24-25`), memcached ×2 when `enable_memcached` (`:49,72`), and `docker api_url = tcp://<api_ip>:2375` (`:124-127`).
   - The docker daemon on zun-compute hosts is opened on TCP 2375 **without TLS or auth** by bootstrap-servers when
-    `docker_configure_for_zun` is set (`ansible/group_vars/all.yml:128-129`; ansible-collection-kolla
-    `roles/baremetal/templates/docker_systemd_service.j2:13`). `docker_zun_config.cluster-store` loops over
+    `docker_configure_for_zun` is set (`ansible/group_vars/all.yml:128-129`;
+    `ansible/roles/baremetal/templates/docker_systemd_service.j2:13`). `docker_zun_config.cluster-store` loops over
     `groups['etcd']` and is merged into `/etc/docker/daemon.json` on zun-compute hosts (`all.yml:130-131`;
-    ansible-collection-kolla `roles/baremetal/tasks/post-install.yml:64-69,139-145`).
+    `ansible/roles/baremetal/tasks/post-install.yml:64-69,139-145`).
 - Handlers: check-containers notifies `"<svc> container changed"`, and handlers `listen` on that as well as being named
   "Restart <svc> container" (`tasks/check-containers.yml:17-21`; `handlers/main.yml:40-76`). On a zun-cni-daemon
   container change, the loopback binary is copied to the host `/opt/cni/bin` (`:78-88`).
@@ -680,14 +681,13 @@ masakari-instancemonitor (`:741-742`), ovn-controller-compute (`:748-749`). The 
   is therefore ignored for cyborg on reconfigure and upgrade. This is an **oddity**, still present in Xena.
 - `cyborg-agent` runs on compute and is privileged (`ansible/roles/cyborg/defaults/main.yml:11-19`).
 - `cyborg.conf` is rendered for all services (`tasks/config.yml:65-83`). It contains DB connection credentials
-  (`templates/cyborg.conf.j2:12-15`), placement service credentials (`:34-44`), and in Xena nova service credentials
-  (`:46-56`), rabbit rpc and notify (`:6,52`) and memcached (`:21`). **Global, and it carries DB, placement and nova
-  credentials on compute.**
+  (`templates/cyborg.conf.j2:12-15`), placement service credentials (`cyborg.conf.j2:34-44`), rabbit rpc and notify (`cyborg.conf.j2:6,52`) and memcached (`cyborg.conf.j2:21`).
+  Xena has no `[nova]` section in this template. **Global, and it carries DB and placement credentials on compute.**
 - **Bugs and oddities:**
   - `cyborg_services` has **no `haproxy` key** (`defaults/main.yml:2-27`), so `loadbalancer.yml` configures nothing. Yet
-    the keystone endpoints point to `kolla_internal_fqdn:6666` (`defaults/main.yml:124-125`, `all.yml:300`). **NOT
+    the keystone endpoints point to `kolla_internal_fqdn:6666` (`defaults/main.yml:124-126`, `all.yml:300`). **NOT
     AVAILABLE:** whether that VIP endpoint is reachable.
-  - The Ussuri service type `"cyborg"` is now **`"accelerator"`** (`defaults/main.yml:146-152`), so the Ussuri question
+  - The Ussuri service type `"cyborg"` is now **`"accelerator"`** (`cyborg/defaults/main.yml:147-155`), so the Ussuri question
     whether Nova expects `accelerator` no longer applies.
 
 ### 5.10 skydive (agent)
@@ -749,10 +749,10 @@ do not apply.
 
 ### 5.14 Cross-reference: ovn-controller on compute
 
-In Xena this is the `ovn-controller` role (Ussuri: `ovn`). Its `setup-ovs.yml` sets
+In Xena this is still the single `ovn` role, as in Ussuri (no separate `ovn-controller` role). Its `bootstrap.yml` sets
 `external_ids:ovn-remote={{ ovn_sb_connection }}` in the local OVSDB through `kolla_toolbox openvswitch_db`
-(`ansible/roles/ovn-controller/tasks/setup-ovs.yml:12-38`, `ovn-remote` at `:31`), which is a loop over
-`groups['ovn-sb-db']` (`all.yml:439`). The task runs on every deploy (`tasks/deploy.yml:6`). A
+(`ansible/roles/ovn/tasks/bootstrap.yml:12-36`, `ovn-remote` at `:31`), which is a loop over
+`groups['ovn-sb-db']` (`all.yml:439`). The task runs on every deploy on `ovn-controller` hosts (`ovn/tasks/deploy.yml:6-7`). A
 neutron-ovn-metadata-agent ini on compute also lists the NB and SB DBs
 (`ansible/roles/neutron/templates/neutron_ovn_metadata_agent.ini.j2:17-18`).
 
@@ -787,7 +787,7 @@ panko, qinling and searchlight roles no longer exist). Monasca embeds the memcac
 
 Other group loops:
 - certificates `tls-backend` and `compute`; designate `designate-backend-bind9`/`designate-worker`/`designate-mdns`;
-  opensearch `opensearch`; haproxy-config backends (`groups[host_group]`); loadbalancer (keepalived) `loadbalancer`;
+  haproxy-config backends (`groups[host_group]`); loadbalancer (keepalived) `loadbalancer`;
   keystone fernet-push `keystone`; galera `mariadb` (per shard group); hacluster corosync `hacluster`
   (`hacluster/templates/hacluster_corosync.conf.j2:13`); octavia `octavia-health-manager`; prometheus.yml (12 groups,
   including `prometheus-node-exporter`, `prometheus-cadvisor` and `prometheus-libvirt-exporter`); rabbitmq; **telegraf**
@@ -809,20 +809,20 @@ Other group loops:
 | `nova-compute/nova.conf` (and the other nova-cell compute services) | nova_compute, etc. (cross-ref) | cell rabbit rpc and notify | `nova-cell/templates/nova.conf.j2:37,179`; `nova-cell/defaults/main.yml:182-183` |
 | `neutron-openvswitch-agent/neutron.conf` (also linuxbridge, ovn-metadata, ovn-agent) | neutron agents (cross-ref) | rabbit rpc and notify, **memcached** | `neutron/templates/neutron.conf.j2:61,126,132`; rendered for agent services at `neutron/tasks/config.yml:87-121` |
 | `neutron-ovn-metadata-agent/neutron_ovn_metadata_agent.ini` | ovn metadata agent (cross-ref) | OVN NB and SB DB hosts | `neutron_ovn_metadata_agent.ini.j2:17-18` |
-| OVS DB `external_ids:ovn-remote` (not a file) | none (live setting) | OVN SB hosts | `ovn-controller/tasks/setup-ovs.yml:12-38` |
+| OVS DB `external_ids:ovn-remote` (not a file) | none (live setting) | OVN SB hosts | `ovn/tasks/bootstrap.yml:12-36` |
 | `ceilometer-compute/ceilometer.conf`, `ceilometer-ipmi/ceilometer.conf` | ceilometer_compute, ceilometer_ipmi | rabbit rpc and notify, **memcached** | `ceilometer.conf.j2:6,36,56` |
 | `zun-compute/zun.conf`, `zun-cni-daemon/zun.conf` | zun_compute, zun_cni_daemon | rabbit rpc, **memcached ×2** | `zun.conf.j2:10,49,72` |
 | `cyborg-agent/cyborg.conf` | cyborg_agent | rabbit rpc and notify, **memcached** | `cyborg.conf.j2:6,21,52` |
 | `skydive-agent/skydive.conf` | skydive_agent | skydive-analyzer and etcd (or analyzer) hosts | `skydive-agent.conf.j2:14-29` |
 | `telegraf/telegraf.conf` | telegraf | influxdb hosts | `telegraf.conf.j2:14-24` |
-| `/etc/docker/daemon.json` (zun-compute, bootstrap-servers only) | dockerd (effect on the host's containers NOT AVAILABLE) | etcd hosts | `all.yml:130-131`; ansible-collection-kolla `roles/baremetal/tasks/post-install.yml:64-69,139-145` |
+| `/etc/docker/daemon.json` (zun-compute, bootstrap-servers only) | dockerd (effect on the host's containers NOT AVAILABLE) | etcd hosts | `all.yml:130-131`; `ansible/roles/baremetal/tasks/post-install.yml:64-69,139-145` |
 | Windows `nova.conf` and `neutron_hyperv_agent.conf` (hyperv group) | – | **no nova-hyperv in Xena** (5.13) | – |
 
 Compute-side files with **no** cluster lists (per-host only): iscsid and tgtd config.json, multipath.conf,
 collectd.conf, node-exporter, cadvisor and libvirt-exporter config.json, masakari-monitors.conf, the
 hacluster-pacemaker-remote config.json and authkey, kuryr.conf, and the common/fluentd outputs (these use
-`elasticsearch_address` and `opensearch_address`, which default to the internal FQDN, `all.yml:822`;
-`common/templates/conf/output/01-es.conf.j2:5`, `03-opensearch.conf.j2:5`).
+`elasticsearch_address`, which defaults to the internal FQDN, `all.yml:784`;
+`common/templates/conf/output/01-es.conf.j2:5`; Xena has no OpenSearch output).
 
 **Implication (consequence NOT AVAILABLE):** adding or removing a host in `rabbitmq` or `memcached` (normally
 controllers), then running deploy or reconfigure across the fleet:
@@ -869,8 +869,8 @@ Status against Xena in each item.
    `auth.conf` when SASL is on (`masakari/tasks/config.yml:141-157`; `masakari-monitors.conf.j2:18`;
    `nova-cell/defaults/main.yml:541`).
 8. Cyborg: the play still uses `serial` instead of `kolla_serial` (`site.yml:940`). There is still no haproxy entry but
-   endpoints are on the VIP (`cyborg/defaults/main.yml:2-27,125-126`). The keystone service type is **now
-   `accelerator`** (`:146-152`). DB credentials (and placement and nova credentials) are on compute.
+   endpoints are on the VIP (`cyborg/defaults/main.yml:2-27,124-126`). The keystone service type is **now
+   `accelerator`** (`cyborg/defaults/main.yml:147-155`). DB and placement credentials are on compute.
 9. Telegraf: `item.value.enabled` in a `with_fileglob` loop (`telegraf/tasks/config.yml:50-64`). Still present.
 10. Ceilometer: pollsters dir deleted every run without become (`ceilometer/tasks/config.yml:77-80`). Many localhost
     stats lack `run_once`. The bootstrap is explicitly non-idempotent (`tasks/bootstrap.yml:2`). All still present.

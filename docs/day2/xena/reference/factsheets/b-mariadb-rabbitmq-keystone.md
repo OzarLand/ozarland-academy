@@ -24,7 +24,7 @@ host's position in its group modulo 4 (`roles/mariadb/handlers/main.yml:51-78`);
 host, then the others one at a time (`roles/rabbitmq/handlers/main.yml:6-26`). RabbitMQ has no drain step, and
 `upgrade` still stops the whole RabbitMQ cluster when the image changed (`roles/rabbitmq/tasks/upgrade.yml:28-46`).
 MariaDB has shard groups but no ProxySQL (`mariadb_loadbalancer: "haproxy"`, `group_vars/all.yml:391`), no container
-healthcheck, and the clustercheck container runs xinetd on hosts that are not EL9 (socat on EL9); `wsrep-notify.sh` is
+healthcheck, and the clustercheck container runs xinetd on every distribution (no socat variant in Xena); `wsrep-notify.sh` is
 gone, and `mysql_upgrade` runs at the end of `upgrade.yml` (`roles/mariadb/tasks/upgrade.yml:4-26`). Keystone still has
 the admin port 35357 and registers an admin endpoint on every deploy (`roles/keystone/defaults/main.yml:187-190`);
 `keystone_token_provider` defaults to `fernet` (`group_vars/all.yml:884`), and a Keystone sanity check exists, off by

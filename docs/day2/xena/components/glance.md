@@ -101,7 +101,7 @@ the service card follows them.
   160-161`), and the module stops the container through the Docker API with that timeout
   (`ansible/library/kolla_docker.py:1044-1057,1065-1077`). On every restart, a service still running 60 s after SIGTERM is killed
   with its in-flight work (heat-engine, cinder copies, glance uploads); the 10 s value is only the module default when
-  no `graceful_timeout` is passed (`module_utils/kolla_docker_worker.py:805-807,826-828`) [CODE]
+  no `graceful_timeout` is passed (`ansible/library/kolla_docker.py:1046-1048,1067-1069`) [CODE]
   ([R24](../risk/risk-register.md#r24)).
 - [F5](../reference/findings.md#f5), "`reconfigure` = `deploy`": a reconfigure re-runs Keystone registration, DB
   creation/grants and the DB-sync bootstrap containers of most services [CODE].
