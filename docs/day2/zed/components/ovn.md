@@ -6,7 +6,7 @@ tags: [ovn, openvswitch, serial, kolla-set-configs, dependencies, unknowns]
 
 # OVN
 
-This page is the starting point for OVN, used if `neutron_plugin_agent: ovn`. **Changed in Zed:** the Ussuri `ovn`
+This page is the starting point for OVN, used if `neutron_plugin_agent: ovn`. **Changed since Ussuri:** the Ussuri `ovn`
 role is split into two roles with their own plays: `ovn-controller` (container `ovn_controller`, tags `ovn` and
 `ovn-controller`, `site.yml:610-618`) and `ovn-db` (containers `ovn_northd`, `ovn_nb_db` and `ovn_sb_db`, tags `ovn` and
 `ovn-db`, `site.yml:620-630`). Together they run on the compute, control and network nodes of the example inventory;
@@ -53,7 +53,7 @@ study says about running it is in the rows linked under [Impact and risk](#impac
   hosts alike. The impact of losing a manual value is [NOT AVAILABLE].
 - [fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable), item (A): any change to
   `ovn-nb-db`/`ovn-sb-db` restarts every member at once under serial 0: the handlers have no serialization
-  (`roles/ovn-db/handlers/main.yml:2-45`) [CODE]. **Changed in Zed:** `ANSIBLE_SERIAL` or `--limit` is no longer a
+  (`roles/ovn-db/handlers/main.yml:2-45`) [CODE]. **Changed since Ussuri:** `ANSIBLE_SERIAL` or `--limit` is no longer a
   mitigation on an existing cluster: when the current batch holds an NB (or SB) DB host that has its volume but not
   every
   `ovn-nb-db` (or `ovn-sb-db`) host, `lookup_cluster.yml` fails the play (`any_errors_fatal`); a `--limit` that holds

@@ -29,7 +29,7 @@ Common mechanics that apply to every role below (all verified in code):
 - **A config-only change means a full stop+start.** `config_strategy: "COPY_ALWAYS"` (`ansible/group_vars/all.yml:51`)
   is passed as `KOLLA_CONFIG_STRATEGY` in `docker_common_options` (`ansible/group_vars/all.yml:151-162`). With
   COPY_ALWAYS and no parameter drift, `recreate_or_restart_container` calls `restart_container`
-  (`module_utils/kolla_docker_worker.py:646-668`). **Changed in Zed:** that is a Docker API `stop` with `graceful_timeout`, then `start`, of the same container
+  (`module_utils/kolla_docker_worker.py:646-668`). **Changed since Ussuri:** that is a Docker API `stop` with `graceful_timeout`, then `start`, of the same container
   (`module_utils/kolla_docker_worker.py:822-834`); there are no systemd units. `graceful_timeout` now keeps the `common_options` value, `docker_graceful_timeout: 60`
   (`library/kolla_docker.py:347-377`; `ansible/group_vars/all.yml:148,160`). The Ussuri 10 s effective timeout no
   longer applies ([R24](../../risk/risk-register.md#r24)). **There is no "reload" path anywhere in scope.** The haproxy
@@ -74,9 +74,9 @@ Common mechanics that apply to every role below (all verified in code):
 - **Pattern groups.** The `enable_*` pattern groups are created by `group_by` in `site.yml:16-77`:
   - loadbalancer line 44 (`enable_loadbalancer` = haproxy or keepalived or proxysql enabled, `group_vars/all.yml:624`),
     memcached 49, openvswitch/ovs_dpdk 58, ovn 60. There is no chrony entry.
-- **Play order matters.** It runs common (86) → loadbalancer (99) → … `mariadb.yml` (385) → memcached (387) → …
-  `nova.yml` (544) → openvswitch (546) → ovs-dpdk (557) → ovn-controller (568) → ovn-db (578) → neutron (590).
-- **Common dependency.** **Changed in Zed:** no role in scope has a `meta/` directory, so none has a `common`
+- **Play order matters.** It runs common (86) → loadbalancer (99) → … mariadb (383) → memcached (392) → …
+  `nova.yml` (586) → openvswitch (588) → ovs-dpdk (599) → ovn-controller (610) → ovn-db (620) → neutron (632).
+- **Common dependency.** **Changed since Ussuri:** no role in scope has a `meta/` directory, so none has a `common`
   dependency (`roles/{loadbalancer,memcached,ovn-controller,ovn-db,ovs-dpdk}` have no `meta/`). `common` is its own
   play, tagged `common` only (`site.yml:86-97`), and `roles/common/tasks/main.yml:2` no longer has the `common_run`
   guard of Ussuri.
@@ -85,7 +85,7 @@ Common mechanics that apply to every role below (all verified in code):
 
 ## 1. `haproxy` role (haproxy + keepalived)
 
-**Changed in Zed:** this role is `loadbalancer` (`ansible/roles/loadbalancer/`). It runs `haproxy`, `keepalived`
+**Changed since Ussuri:** this role is `loadbalancer` (`ansible/roles/loadbalancer/`). It runs `haproxy`, `keepalived`
 and, with `enable_proxysql` (default `no`, `group_vars/all.yml:742`), `proxysql`. ProxySQL is described here only
 where it changes the haproxy/keepalived behaviour.
 
@@ -121,7 +121,7 @@ In Zed the dict is `loadbalancer_services` (`roles/loadbalancer/defaults/main.ym
 - **Shared socket volume.** The `haproxy_socket` volume is shared between haproxy and keepalived. The haproxy stats
   socket is `stats socket /var/lib/kolla/haproxy/haproxy.sock`
   (`roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:15`).
-  - **Changed in Zed:** the keepalived health check is rendered by kolla-ansible. `config.yml` writes one
+  - **Changed since Ussuri:** the keepalived health check is rendered by kolla-ansible. `config.yml` writes one
     `check_alive_<service>.sh` per enabled haproxy/proxysql service into `/etc/kolla/keepalived/checks/`
     (`roles/loadbalancer/tasks/config.yml:91-108`) and removes those of disabled services (74-89); keepalived's
     `config.json` copies that directory to `/checks` (`templates/keepalived/keepalived.json.j2:10-15`). The haproxy
@@ -140,7 +140,7 @@ In Zed the dict is `loadbalancer_services` (`roles/loadbalancer/defaults/main.ym
 |---|---|---|
 | deploy | `config-host.yml` → `config.yml` → `check-containers.yml` (`roles/loadbalancer/tasks/deploy.yml:2-6`) | **No `flush_handlers`.** Comment `roles/loadbalancer/tasks/deploy.yml:8-11`: "haproxy role handlers should not be flushed early. site.yml handles all haproxy things in a dedicated play… See bug 1875228". The per-service loadbalancer includes then run (site.yml block) and the handlers flush once at the end of the play. |
 | reconfigure | `roles/loadbalancer/tasks/reconfigure.yml:2` → `import_tasks: deploy.yml` | identical to deploy |
-| upgrade | `roles/loadbalancer/tasks/upgrade.yml:2` → `import_tasks: deploy.yml` | **Changed in Zed:** identical to deploy. The Ussuri task "Stopping all slave keepalived containers" no longer exists; the staged handlers (1.5) replace it. See 1.8 (F). |
+| upgrade | `roles/loadbalancer/tasks/upgrade.yml:2` → `import_tasks: deploy.yml` | **Changed since Ussuri:** identical to deploy. The Ussuri task "Stopping all slave keepalived containers" no longer exists; the staged handlers (1.5) replace it. See 1.8 (F). |
 | deploy-containers | `check-containers.yml` (`roles/loadbalancer/tasks/deploy-containers.yml:2`) | the loadbalancer block is **not** run (`site.yml:341`) |
 | pull | `service-images-pull` (`roles/loadbalancer/tasks/pull.yml:2-3`): pulls the images of `loadbalancer_services` (`project_name: "loadbalancer"`, `roles/loadbalancer/vars/main.yml:2`; `lookup('vars', … + '_services')`, `ansible/roles/service-images-pull/tasks/main.yml:14`) | |
 | stop | `service-stop` with `loadbalancer_services` (`roles/loadbalancer/tasks/stop.yml:2-6`) | stops **haproxy, keepalived (and proxysql) on all loadbalancer hosts**, so no API frontend runs; whether the VIP is then released is NOT AVAILABLE. `skip_stop_containers` can exclude them (`ansible/roles/service-stop/tasks/main.yml:10-11`). |
@@ -203,7 +203,7 @@ Inside the container:
 
 ### 1.5 Handlers (`ansible/roles/haproxy/handlers/main.yml`). Definition order = run order (see common mechanics)
 
-**Changed in Zed:** the handlers are in `roles/loadbalancer/handlers/main.yml`, and the names that tasks notify
+**Changed since Ussuri:** the handlers are in `roles/loadbalancer/handlers/main.yml`, and the names that tasks notify
 (`Restart haproxy container`, `Restart proxysql container`, `Restart keepalived container`) are no longer handlers
 of their own: they are `listen` topics of a staged sequence. The comment at 2-6 states the intent: delay restarting
 the master keepalived and haproxy, which control the VIP, until the backups work, and let the master close its
@@ -269,7 +269,7 @@ None.
 - **(A) Any change means a full restart of haproxy on all loadbalancer nodes, never a reload.**
   - Every haproxy-relevant change goes to the `Restart haproxy container` topic. That includes a change in any one
     service's `services.d/<svc>.cfg`, a cert, haproxy.cfg or haproxy_run.sh.
-  - **Changed in Zed:** the restart is staged (1.5): `haproxy` stops and starts on all backups of the batch at once,
+  - **Changed since Ussuri:** the restart is staged (1.5): `haproxy` stops and starts on all backups of the batch at once,
     the play waits for their monitor port, then it stops and starts on the VIP holder. Each stop is a Docker API stop with
     `graceful_timeout` 60 s ([R24](../../risk/risk-register.md#r24)). While the master's haproxy is stopped,
     every API, MariaDB (through the VIP, `group_vars/all.yml:91`), RabbitMQ management, etc. that reaches the VIP holder
@@ -395,7 +395,7 @@ How the tags combine (the mechanics):
 
 **`kolla-ansible -t haproxy reconfigure`** (`-t keepalived` and `-t loadbalancer` select the same play and the same
 tasks: they are all play tags, `site.yml:105-108`).
-- **Changed in Zed:** `common` does not run. The loadbalancer role runs `reconfigure.yml` → `deploy.yml`:
+- **Changed since Ussuri:** `common` does not run. The loadbalancer role runs `reconfigure.yml` → `deploy.yml`:
   config-host, config.yml (all files in 1.4), check-containers.
 - **All 44** `include_role` statements match, through the inherited play tags. Every enabled service's
   `services.d/*.cfg` is re-rendered.
@@ -430,7 +430,7 @@ under `-t haproxy`/`keepalived`/`loadbalancer` or no tags. The services.d includ
 
 ### 2.2 Task (`ansible/roles/haproxy-config/tasks/main.yml:2-21`), the only task
 
-**Changed in Zed:** the template task is `roles/haproxy-config/tasks/main.yml:2-23`, and a second task follows it
+**Changed since Ussuri:** the template task is `roles/haproxy-config/tasks/main.yml:2-23`, and a second task follows it
 (25-41, below).
 
 ```yaml
@@ -523,7 +523,7 @@ In Zed: `roles/memcached/defaults/main.yml:2-22`.
   with `enabled: enable_memcached and enable_haproxy_memcached` (13).
   - `enable_haproxy_memcached: "no"` by default (`group_vars/all.yml:634-637`). The comment there: clients do
     client-side hashing.
-  - **Changed in Zed:** its backend list uses `active_passive: true` (22): the first host is active, the others
+  - **Changed since Ussuri:** its backend list uses `active_passive: true` (22): the first host is active, the others
     are `backup` (section 2.2).
 - **Tunables.** `memcached_connection_limit: "5000"` and `memcached_max_memory: "256"` (MB) (54, 57).
 - **Container command:** `memcached -v -l <api_interface_address> -p 11211 -c 5000 -U 0 -m 256`
@@ -653,7 +653,7 @@ None.
 
 ## 5. `ovn` role
 
-**Changed in Zed:** the role is split into `ovn-controller` (container `ovn_controller`) and `ovn-db` (containers
+**Changed since Ussuri:** the role is split into `ovn-controller` (container `ovn_controller`) and `ovn-db` (containers
 `ovn_northd`, `ovn_nb_db`, `ovn_sb_db`), each with its own play. The anchors below keep the Ussuri `ovn` names.
 
 ### 5.1 Play
@@ -702,7 +702,7 @@ Zed has no `ovn_leader_election_pause` (it arrives in 2023.1).
   ovn-controller = empty. There is **no `service-precheck` group validation** in either role.
 - **check** = none. **config** = config.yml.
 
-**`setup-ovs.yml` runs on every deploy, reconfigure and upgrade of `ovn-controller`.** **Changed in Zed:** it no
+**`setup-ovs.yml` runs on every deploy, reconfigure and upgrade of `ovn-controller`.** **Changed since Ussuri:** it no
 longer runs `docker exec openvswitch_vswitchd ovs-vsctl …`; each task runs an Ansible module inside the
 `kolla_toolbox` container (`kolla_toolbox` with `module_name: openvswitch_bridge` / `openvswitch_db`), whose
 `changed` comes from that inner module (`library/kolla_toolbox.py:115-116,182-216`):
@@ -726,7 +726,7 @@ configuration is on the command line:
   - The bootstrap args are set only by `bootstrap-initial.yml` (section 5.6). For a new cluster, every host except
     `groups['ovn-nb-db'][0]` gets `--db-nb-cluster-remote-addr=<api ip of groups['ovn-nb-db'][0]>`
     (`bootstrap-initial.yml:5-13`); a member re-created on an existing cluster points at the current leader (59-67).
-  - **Changed in Zed:** `--db-nb-create-insecure-remote=yes` is gone. The client listener is set after the flush by
+  - **Changed since Ussuri:** `--db-nb-create-insecure-remote=yes` is gone. The client listener is set after the flush by
     `ovn-nbctl … set-connection ptcp:<6641>:0.0.0.0` (SB: `ovn-sbctl … ptcp:<6642>:0.0.0.0`) on the cluster leader
     (`roles/ovn-db/tasks/bootstrap-db.yml:8-13, :21-26`). Still plaintext TCP, no SSL, now on all IPv4 addresses.
 - **ovn-northd** (`roles/ovn-db/templates/ovn-northd.json.j2:2`):
@@ -738,7 +738,7 @@ configuration is on the command line:
 
 ### 5.5 Handlers (`ansible/roles/ovn/handlers/main.yml`), in definition order
 
-**Changed in Zed:** `roles/ovn-db/handlers/main.yml` and `roles/ovn-controller/handlers/main.yml`.
+**Changed since Ussuri:** `roles/ovn-db/handlers/main.yml` and `roles/ovn-controller/handlers/main.yml`.
 
 1. `Restart ovn-nb-db container` (ovn-db 2-15): `recreate_or_restart_container`.
 2. `Restart ovn-sb-db container` (ovn-db 17-30).
@@ -772,7 +772,7 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
 
 ### 5.7 Dependencies
 
-- **openvswitch role.** **Changed in Zed:** setup-ovs no longer execs into `openvswitch_vswitchd`; it needs the
+- **openvswitch role.** **Changed since Ussuri:** setup-ovs no longer execs into `openvswitch_vswitchd`; it needs the
   `kolla_toolbox` container (from the `common` play), which mounts `/run/:/run/:shared`
   (`roles/common/defaults/main.yml:106-112`), and an OVSDB on the host's `/run/openvswitch`. `ovn_controller` itself
   connects to the local OVSDB on TCP 6640 (`ansible/roles/openvswitch/templates/start-ovsdb-server.j2:11`).
@@ -790,11 +790,11 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
   and also an image change on upgrade.
   - NOT AVAILABLE: whether RAFT loses quorum, how the neutron-server OVN driver and ovn-northd reconnect, and whether
     the data plane keeps its installed flows while the SB is unreachable.
-  - **Changed in Zed:** `ANSIBLE_SERIAL` (or a `--limit`) is no longer a mitigation on an existing cluster:
+  - **Changed since Ussuri:** `ANSIBLE_SERIAL` (or a `--limit`) is no longer a mitigation on an existing cluster:
     when the batch holds a DB host that has its volume but not every `ovn-nb-db` (or `ovn-sb-db`) host,
     `lookup_cluster.yml` fails the play (`roles/ovn-db/tasks/lookup_cluster.yml:32-42, :85-95`).
 - **(B) Whether the seed host is a single point of failure for re-deploys is NOT AVAILABLE.**
-  - **Changed in Zed:** the first host is the seed only for a new cluster (no member has a volume and no leader is
+  - **Changed since Ussuri:** the first host is the seed only for a new cluster (no member has a volume and no leader is
     found, `bootstrap-initial.yml:5-13`). A member whose volume was lost is re-bootstrapped against the current leader,
     after its old entry is kicked (35-67). There is still no code for backups (grep: no `ovsdb-client backup` in
     `ansible/roles`).
@@ -811,7 +811,7 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
     a short data-plane interruption per chassis, plus north-south traffic loss when all gateway chassis (network nodes)
     restart together.
   - NOT AVAILABLE: whether there is also an SB DB reconnect storm whose size scales with the number of computes.
-- **(D) Bootstrap cost scales with computes.** **Changed in Zed:** each ovn-controller host runs 2 tasks, i.e. 10
+- **(D) Bootstrap cost scales with computes.** **Changed since Ussuri:** each ovn-controller host runs 2 tasks, i.e. 10
   `kolla_toolbox` module invocations (1 bridge + 9 `external_ids` keys, `setup-ovs.yml:2-40`), on every deploy,
   reconfigure and upgrade, each a `docker exec kolla_toolbox ansible localhost …`
   (`library/kolla_toolbox.py:115-116,182`).
@@ -824,7 +824,7 @@ All handlers have `when: kolla_action != "config"`. There is no `run_once`, `ser
     deploy/reconfigure (the code above); Zed offers no variable for zones (`neutron_ovn_availability_zones` arrives in
     2023.1). The impact of losing a
     manual value is NOT AVAILABLE.
-  - **Changed in Zed:** bridge mappings are now removed (`state: absent`) on hosts that are neither network nodes
+  - **Changed since Ussuri:** bridge mappings are now removed (`state: absent`) on hosts that are neither network nodes
     nor covered by `computes_need_external_bridge` (37).
 - **(F) Security.** NB and SB clients connect over plain TCP (`ovn_nb_connection`/`ovn_sb_connection` use `tcp:`,
   `group_vars/all.yml:462-463`), and the DB listener is `ptcp:<port>:0.0.0.0` (`bootstrap-db.yml:12, :25`).
@@ -861,7 +861,7 @@ role tag `ovs-dpdk`.
 
 - Container commands: `start-ovsdb-server 127.0.0.1` and `ovs-vswitchd unix:/run/openvswitch/db.sock … --mlockall`
   (`roles/ovs-dpdk/templates/*.json.j2`).
-- **Changed in Zed:** the role default `neutron_bridge_name: "br_dpdk"` is gone; `group_vars/all.yml:989` now sets
+- **Changed since Ussuri:** the role default `neutron_bridge_name: "br_dpdk"` is gone; `group_vars/all.yml:989` now sets
   `br_dpdk` when `enable_ovs_dpdk` (else `br-ex`, or `br-dvs` for vmware_dvs). The Ussuri shadowing of the role
   default no longer exists.
 - **Templating bug in `ovs_cidr_mappings`** (44), unchanged. For multiple bridges it emits the literal text
@@ -882,7 +882,7 @@ role tag `ovs-dpdk`.
 
 `config.yml` key tasks (all of them run on deploy, reconfigure, upgrade **and genconfig**):
 - **Config dirs and config.json** (2-26), gated by `enabled` and `host_in_groups`.
-  - **Changed in Zed:** the `config.json` copy now has `become: true` (16). The Ussuri non-root question is gone.
+  - **Changed since Ussuri:** the `config.json` copy now has `become: true` (16). The Ussuri non-root question is gone.
 - **"Copying ovs-dpdkctl tool"** (28-33). `copy src: ovs-dpdkctl.sh` (now `roles/ovs-dpdk/files/ovs-dpdkctl.sh`), with
   `become` and **no `when`**.
 - **"Install ovs-dpdkctl service and config"** (35-46). `command: ovs-dpdkctl.sh install`, which always reports

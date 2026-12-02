@@ -61,8 +61,8 @@ in Zed `common` is its own play, tagged `common` only (`site.yml:86-97`) [CODE].
   not [CODE]. [NOT AVAILABLE] How long such a start takes.
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), container stop timeout: in Zed the stop goes through the container's systemd
-  unit with `docker stop -t` `docker_graceful_timeout` (60 s, `group_vars/all.yml:148`), no longer 10 s. Precautions:
+- [R24](../risk/risk-register.md#r24), container stop timeout: in Zed the stop is a Docker API stop with
+  `docker_graceful_timeout` as its timeout (60 s, `group_vars/all.yml:148`), no longer 10 s. Precautions:
   drain long operations before restarts; raise `docker_graceful_timeout` if needed.
 
 ### Known limits and open points

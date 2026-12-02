@@ -18,7 +18,7 @@ ansible-collection-kolla (`ansible-collection-kolla roles/...`) or the Ansible s
 | [B — MariaDB / RabbitMQ / Keystone](b-mariadb-rabbitmq-keystone.md) | Galera bootstrap/recovery/backup and rolling restart; RabbitMQ (incl. outward); Keystone fernet keys and runtime coupling |
 | [C — Glance / Placement / Cinder / Horizon / Heat](c-glance-placement-cinder-horizon-heat.md) | per-role flow, bootstrap on reconfigure, dependencies, restart impact |
 | [D — Barbican / Octavia / Swift / Manila + compute-side roles](d-barbican-octavia-swift-manila-compute-roles.md) | control-plane roles and every role that places containers on compute hosts; templates embedding host lists |
-| [E — host bootstrap and operational playbooks](e-host-bootstrap-ops-playbooks.md) | `bootstrap-servers` (in Zed the ansible-collection-kolla roles `baremetal`, `docker`, `etc_hosts` and others: Docker restart conditions, `/etc/hosts`), prechecks, destroy, prune-images, fact gathering, CLI, tuning docs |
+| [E — host bootstrap and operational playbooks](e-host-bootstrap-ops-playbooks.md) | `bootstrap-servers` (in Zed the ansible-collection-kolla roles `baremetal`, `docker` and others: Docker restart conditions, `/etc/hosts`), prechecks, destroy, prune-images, fact gathering, CLI, tuning docs |
 
 The roles named above as gone are shown by the Zed tree [CODE]: `ansible/roles/` has no `haproxy`, `chrony` or `ovn`
 directory, and has `loadbalancer`, `proxysql-config`, `hacluster`, `ovn-controller` and `ovn-db`; `kolla-host.yml:4-10`

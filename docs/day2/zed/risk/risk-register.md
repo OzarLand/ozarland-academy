@@ -77,9 +77,8 @@ study; each entry says whether the risk still applies to Zed, with the code that
 >   `neutron-netns-cleanup --force --agent-type l3` before the agent starts) and [R7](#r7); whether VM traffic is
 >   interrupted is [NOT AVAILABLE]. [R5](#r5) is narrower in Zed: an `ml2_conf.ini` override no longer reaches
 >   `openvswitch_agent.ini`.
-> - **Changed in Zed:** HAProxy restarts backups first, then the VIP holder ([R8](#r8)); MariaDB and RabbitMQ
->   restart in `serial: "33%"` plays ([R9](#r9), [R10](#r10)); containers run under systemd units whose stop timeout
->   is `docker_graceful_timeout` (60 s), so [R24](#r24) no longer holds as written; `common` is its own play with the
+> - **Changed since Ussuri:** HAProxy restarts backups first, then the VIP holder ([R8](#r8)); the Docker API stop uses
+>   `docker_graceful_timeout` (60 s), so [R24](#r24) no longer holds as written; `common` is its own play with the
 >   `common` tag, so [R25](#r25) no longer applies.
 > - **Likelihood × severity at a glance:** the [heat map](#heat-map-likelihood--severity).
 
@@ -101,7 +100,7 @@ study; each entry says whether the risk still applies to Zed, with the code that
 | [R7](#r7) | `openvswitch_vswitchd` restart or recreate | Certain on image change | Critical |
 | [R8](#r8) | HAProxy config change | Certain if changed | High |
 | [R9](#r9) | MariaDB config change or image change | Certain if changed | High |
-| [R10](#r10) | RabbitMQ image change (`upgrade`) | Certain on upgrade | Medium–High |
+| [R10](#r10) | RabbitMQ image change (`upgrade`) | Certain on upgrade | High |
 | [R11](#r11) | `kolla-ansible pull` | – | Low (bandwidth) |
 | [R12](#r12) | Image tag change run with `deploy` instead of `upgrade` | Certain | Critical |
 | [R13](#r13) | Rebuilt image under the same tag, then `deploy`/`reconfigure` without `pull` | – | Medium (drift) |
@@ -153,7 +152,7 @@ its own play, tagged `common` only, on the `cron`, `fluentd`, `kolla-logs` and `
 | **Likelihood** | High |
 | **Severity** | Medium–High |
 | **Precautions** | Treat `enable_*` changes as fleet-wide changes. Roll out with `--limit` batches; apply the `common` side deliberately with `-t common` |
-| **Evidence** | `site.yml:86-97` (`Apply role common`, hosts `cron`/`fluentd`/`kolla-logs`/`kolla-toolbox`, `tags: common`); `inventory/multinode:48-53,239-249`; `roles/common/tasks/config.yml:77-136` (td-agent.conf), `:138-209` (logrotate.conf), `roles/common/defaults/main.yml:138-202` (fluentd service list), `roles/common/tasks/check-containers.yml:2-17`, `roles/common/tasks/deploy.yml`; `module_utils/kolla_container_worker.py:20,59-66`, `module_utils/kolla_docker_worker.py:384-419` (config check); loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); `roles/nova-cell/templates/nova.conf.j2:243-248`, `nova.yml:117-136` |
+| **Evidence** | `site.yml:86-97` (`Apply role common`, hosts `cron`/`fluentd`/`kolla-logs`/`kolla-toolbox`, `tags: common`); `inventory/multinode:48-53,239-249`; `roles/common/tasks/config.yml:77-136` (td-agent.conf), `:138-209` (logrotate.conf), `roles/common/defaults/main.yml:138-202` (fluentd service list), `roles/common/tasks/check-containers.yml:2-17`, `roles/common/tasks/deploy.yml`; `module_utils/kolla_docker_worker.py:24,111-117`, `module_utils/kolla_docker_worker.py:384-420` (config check); loop-notify ([Tags §2.4](tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)); `roles/nova-cell/templates/nova.conf.j2:243-248`, `nova.yml:117-136` |
 
 <a id="r3"></a>
 
@@ -270,39 +269,40 @@ role, and its handlers restart the backups before the node that holds the VIP.
 
 ### R9 — MariaDB config change or image change
 
-**Still applies to Zed, with a different restart mechanism** [CODE]: the handlers only group hosts; the restart is a
-separate play with `serial: "33%"`.
+**Still applies to Zed** [CODE]: the handlers restart the nodes in four waves, by position modulo 4, as in Ussuri; the
+`group_by` handlers and the `serial: "33%"` restart plays only arrive in 2023.1.
 
 | | |
 |---|---|
 | **Operation / trigger** | MariaDB config change or image change |
-| **What actually happens** | `restart mariadb` puts running nodes in group `mariadb_restart` and new nodes in `mariadb_start`. The `Restart mariadb services` play then restarts them in batches of `int(33% × hosts)` or at least 1 (one node at a time for 3 nodes); each node waits up to 10 × 6 s for its port and for WSREP `Synced`. If every host of a batch fails, ansible-core stops the playbook, so later batches are not restarted. HAProxy's single active backend is the first host of the default shard (the others are `backup`). [NOT AVAILABLE] In which order `group_by` places the hosts, hence whether the active backend restarts first |
+| **What actually happens** | `restart mariadb` runs "Restart MariaDB on existing cluster members", then "Start MariaDB on new nodes": each includes `restart_services.yml` for loop items 0 to 3, and a host joins the wave whose item equals its position in the `_port_alive_True` (or `_False`) group modulo 4 (one node at a time up to 4 nodes). Each node waits up to 10 × 6 s for its port and for WSREP `Synced`. A failed node is marked failed and the later waves **still run**. HAProxy's single active backend is the first host of the default shard (the others are `backup`). [NOT AVAILABLE] In which order `group_by` places the hosts, hence whether the active backend restarts first |
 | **Blast radius** | DB cluster |
 | **VM impact** | none directly |
 | **API impact** | DB connection resets |
 | **Likelihood** | Certain if changed |
 | **Severity** | High |
-| **Precautions** | Check `wsrep_cluster_size` and `Synced` on all nodes before; take a backup (`mariadb_backup`); watch between batches |
-| **Evidence** | `roles/mariadb/handlers/main.yml:56-73`, `mariadb.yml:14-52`, `roles/mariadb/tasks/restart_services.yml:2-51`, `roles/mariadb/defaults/main.yml:64`, `group_vars/all.yml:400`; ansible-core 2.13.13 `lib/ansible/utils/helpers.py:25-32` (percentage → `int(...) or 1`), `lib/ansible/executor/playbook_executor.py:207-208,218-219` (a fully failed batch ends the playbook); [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
+| **Precautions** | Check `wsrep_cluster_size` and `Synced` on all nodes before; take a backup (`mariadb_backup`); watch each wave, and stop the run yourself if a node fails |
+| **Evidence** | `roles/mariadb/handlers/main.yml:51-78`, `roles/mariadb/tasks/restart_services.yml:2-51`, `roles/mariadb/defaults/main.yml:64`, `group_vars/all.yml:400`; ansible-core 2.13.13 `lib/ansible/plugins/strategy/__init__.py:1080-1083,1105-1127` (one included file per loop item, run in turn; a failed host does not stop the next wave); [fact sheet B §1.2](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#12-mariadb_services-ansiblerolesmariadbdefaultsmainyml2-47), [§1.5](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#15-handlers-ansiblerolesmariadbhandlersmainyml-in-definition-order), [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) |
 
 <a id="r10"></a>
 
 ### R10 — RabbitMQ image change (`upgrade`)
 
-**Changed in Zed** [CODE]: `upgrade` no longer stops all brokers; it renders the config, enables feature flags and
-then restarts the brokers in `serial: "33%"` batches, draining each one first.
+**Still applies to Zed, as in Ussuri** [CODE]: when the image changed, `upgrade` stops every broker (all but the
+first, then the first) before the handlers start them again, first host first. The drained, batched restart only
+arrives in 2023.1.
 
 | | |
 |---|---|
-| **Operation / trigger** | RabbitMQ image change (`upgrade`), or `kolla-ansible rabbitmq-upgrade` |
-| **What actually happens** | `upgrade.yml` runs `config`, `feature-flags` and `check-containers`; the restart handler only adds the host to `rabbitmq_restart`. The `Restart rabbitmq services` play then, per batch of `int(33% × hosts)` or at least 1, puts the node into maintenance mode (`rabbitmq_upgrade` `drain`), recreates the container and waits with `rabbitmqctl wait --timeout 60`. Without `om_enable_rabbitmq_high_availability`, `upgrade` first removes the `ha-all` policy. [NOT AVAILABLE] whether clients reconnect without errors while a broker is drained |
+| **Operation / trigger** | RabbitMQ image change (`upgrade`) |
+| **What actually happens** | `upgrade.yml` compares the running image with the new one, removes the `ha-all` policy (without `om_enable_rabbitmq_high_availability`), renders the config and runs `check-containers`; then, if the image differs, it stops every broker but the first and then the first. At the handler flush "Restart first rabbitmq container" recreates the first host's broker and waits with `rabbitmqctl wait --timeout 60`, then "Restart remaining rabbitmq containers" does the others one at a time. **The message bus is down from the first stop until the first broker is back.** [NOT AVAILABLE] how long clients take to reconnect |
 | **Blast radius** | all RPC |
 | **VM impact** | [NOT AVAILABLE] whether nova-compute heartbeats are lost and services are reported down |
 | **API impact** | [NOT AVAILABLE] whether API calls fail while a broker restarts |
 | **Likelihood** | Certain on upgrade |
-| **Severity** | Medium–High |
-| **Precautions** | Maintenance window; watch for agent and compute services reported down |
-| **Evidence** | `roles/rabbitmq/tasks/upgrade.yml:19-25`, `roles/rabbitmq/handlers/main.yml:2-6`, `rabbitmq.yml:26-41`, `roles/rabbitmq/tasks/restart_services.yml:2-39`, `rabbitmq-upgrade.yml:18-21`; [fact sheet B §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities) (Ussuri) |
+| **Severity** | High |
+| **Precautions** | Maintenance window; expect a full RPC outage; watch for agent and compute services reported down |
+| **Evidence** | `roles/rabbitmq/tasks/upgrade.yml:5-48`, `roles/rabbitmq/handlers/main.yml:6-26`, `roles/rabbitmq/tasks/restart_services.yml:2-22`; [fact sheet B §2.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#28-operationally-notable-behaviour-risks-and-oddities) (Ussuri) |
 
 <a id="r11"></a>
 
@@ -338,7 +338,7 @@ then restarts the brokers in `serial: "33%"` batches, draining each one first.
 | **Likelihood** | Certain |
 | **Severity** | Critical |
 | **Precautions** | Use `pull` then `upgrade` (Zed docs); per-service tags; `ANSIBLE_SERIAL` |
-| **Evidence** | `module_utils/kolla_container_worker.py:68-90`, `module_utils/kolla_docker_worker.py:206-222,646-668` (new image → recreate); `doc/source/user/operating-kolla.rst:173-211`; `roles/neutron/tasks/deploy.yml:20-23`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:592-600,641,646`, `roles/neutron/tasks/upgrade.yml`, `roles/neutron/tasks/rolling_upgrade.yml:13-89`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:280`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
+| **Evidence** | `module_utils/kolla_docker_worker.py:111-138`, `module_utils/kolla_docker_worker.py:206-222,646-668` (new image → recreate); `doc/source/user/operating-kolla.rst:173-211`; `roles/neutron/tasks/deploy.yml:20-23`, `roles/neutron/tasks/bootstrap_service.yml:2-21`, `roles/neutron/defaults/main.yml:592-600,641,646`, `roles/neutron/tasks/upgrade.yml`, `roles/neutron/tasks/rolling_upgrade.yml:13-89`; kolla `docker/neutron/neutron-server/extend_start.sh:5-13`, `docker/placement/placement-api/extend_start.sh:5-9`, `docker/ironic/ironic-api/extend_start.sh:5-8`; `roles/ironic/tasks/bootstrap_service.yml:16`, `roles/ironic/defaults/main.yml:280`; [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) |
 
 <a id="r13"></a>
 
@@ -363,19 +363,20 @@ then restarts the brokers in `serial: "33%"` batches, draining each one first.
 ### R14 — `bootstrap-servers` re-run on a live host
 
 **Still applies to Zed** [CODE]; the work now comes from ansible-collection-kolla (`openstack.kolla.baremetal`,
-which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and `apparmor_libvirt`).
+whose `pre-install.yml` writes `/etc/hosts` and which imports `packages`, `docker`, `kolla_user`, `docker_sdk` and
+`apparmor_libvirt`).
 
 | | |
 |---|---|
 | **Operation / trigger** | `bootstrap-servers` re-run on a live host |
-| **What actually happens** | can **restart the Docker daemon** (if `daemon.json` or the Docker unit changes; `docker_systemd_reload: false` by default, so the handler restarts rather than reloads) → [NOT AVAILABLE] whether every container on the host stops and how the `kolla-<name>-container.service` units bring them back; **all hosts at once** by default. Also disables firewalld/ufw (`disable_firewall: True`), sets SELinux permissive, and removes host packages: on Debian `lxd`, `lxc`, `open-iscsi` and, with the libvirt container, `libvirt-bin`; on RedHat, with the libvirt container, `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`. `chrony` is no longer removed |
+| **What actually happens** | can **restart the Docker daemon** (if `daemon.json` or the registry CA changes; the handler always restarts) → [NOT AVAILABLE] whether every container on the host stops and whether Docker's `unless-stopped` restart policy brings them back; **all hosts at once** by default. Also disables firewalld/ufw (`disable_firewall: True`), sets SELinux permissive, and removes host packages: on Debian `lxd`, `lxc`, `open-iscsi` and, with the libvirt container, `libvirt-bin`; on RedHat, with the libvirt container, `libvirt`, `libvirt-daemon`, `iscsi-initiator-utils`. `chrony` is no longer removed |
 | **Blast radius** | per host / fleet |
 | **VM impact** | a Docker restart affects `nova_libvirt` and OVS → see R1/R7 |
 | **API impact** | yes |
 | **Likelihood** | Medium |
 | **Severity** | Critical |
 | **Precautions** | Run only with `--limit` on new hosts, or `-e kolla_serial=1`; diff `daemon.json` first |
-| **Evidence** | `kolla-host.yml:4-10`; `tools/kolla-ansible:467-471`; ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-9`, `roles/baremetal/tasks/install.yml:2-38`, `roles/baremetal/tasks/post-install.yml:21-27`, `roles/baremetal/defaults/main.yml:28-33`, `roles/packages/tasks/main.yml:15-22`, `roles/packages/defaults/main.yml:24-33`, `roles/docker/tasks/config.yml:35-46`, `roles/docker/handlers/main.yml:2-15`, `roles/docker/defaults/main.yml:63`; `module_utils/kolla_systemd_worker.py:20-39`; [fact sheet E §1–2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) (Ussuri) |
+| **Evidence** | `kolla-host.yml:4-10`; `tools/kolla-ansible:467-471`; ansible-collection-kolla `roles/baremetal/tasks/main.yml:2-9`, `roles/baremetal/tasks/install.yml:2-38`, `roles/baremetal/tasks/post-install.yml:21-27`, `roles/baremetal/defaults/main.yml:28-33`, `roles/packages/tasks/main.yml:15-22`, `roles/packages/defaults/main.yml:24-33`, `roles/docker/tasks/config.yml:35-46`, `roles/docker/handlers/main.yml:2-15`; `group_vars/all.yml:125`, `module_utils/kolla_docker_worker.py:583-593`; [fact sheet E §1–2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#1-ansiblekolla-hostyml-the-bootstrap-servers-command) (Ussuri) |
 
 <a id="r15"></a>
 
@@ -386,7 +387,7 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 | | |
 |---|---|
 | **Operation / trigger** | `kolla-ansible stop --yes-i-really-really-mean-it` |
-| **What actually happens** | stops all Kolla containers (incl. nova_libvirt, OVS, MariaDB) on targeted hosts, except those named in `skip_stop_containers`; each stop goes through the container's systemd unit when it exists |
+| **What actually happens** | stops all Kolla containers (incl. nova_libvirt, OVS, MariaDB) on targeted hosts, except those named in `skip_stop_containers`; each stop is a Docker API stop with `docker_graceful_timeout` |
 | **Blast radius** | targeted hosts |
 | **VM impact** | `nova_libvirt` and OVS containers stopped; [NOT AVAILABLE] whether VM network traffic stops (see R7) |
 | **API impact** | yes |
@@ -404,14 +405,14 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 | | |
 |---|---|
 | **Operation / trigger** | `kolla-ansible destroy --yes-i-really-really-mean-it` |
-| **What actually happens** | stops and removes containers and their `kolla-*-container.service` units, volumes, `/etc/kolla/*` (except a few files), **all network namespaces and tap/brq/vxlan links** (`tools/cleanup-host`) |
+| **What actually happens** | stops and removes containers, volumes, `/etc/kolla/*` (except a few files), **all network namespaces and tap/brq/vxlan links** (`tools/cleanup-host`) |
 | **Blast radius** | targeted hosts incl. deploy host (`hosts: all`) |
 | **VM impact** | total |
 | **API impact** | total |
 | **Likelihood** | Certain |
 | **Severity** | Critical |
 | **Precautions** | Never on production; there is no `--limit` safety net beyond what you pass |
-| **Evidence** | `destroy.yml:2-5`; `tools/kolla-ansible:448-466`; `roles/destroy/tasks/cleanup_containers.yml:2-3`, `roles/destroy/tasks/cleanup_host.yml`; `tools/cleanup-containers:45,57,63`, `tools/cleanup-host:5-22,76-93`; [fact sheet E §6](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#6-destroy-ansibledestroyyml-role-destroy-toolscleanup-) |
+| **Evidence** | `destroy.yml:2-5`; `tools/kolla-ansible:448-466`; `roles/destroy/tasks/cleanup_containers.yml:2-3`, `roles/destroy/tasks/cleanup_host.yml`; `tools/cleanup-containers:33,36,44`, `tools/cleanup-host:5-22,76-93`; [fact sheet E §6](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#6-destroy-ansibledestroyyml-role-destroy-toolscleanup-) |
 
 <a id="r17"></a>
 
@@ -543,22 +544,22 @@ which imports `etc_hosts`, `packages`, `docker`, `kolla_user`, `docker_sdk` and 
 
 ### R24 — Effective container stop timeout is 10 s
 
-**No longer holds as written in Zed** [CODE]: containers (except one-shot ones) run under a systemd unit
-`kolla-<name>-container.service` whose `ExecStop` is `docker stop <name> -t <graceful_timeout>`, and `graceful_timeout`
-comes from `docker_common_options`, i.e. `docker_graceful_timeout` (60 s). The 10 s value remains only as the module
+**No longer holds as written in Zed** [CODE]: `kolla_docker` stops a container through the Docker API with
+`graceful_timeout`, which comes from `docker_common_options`, i.e. `docker_graceful_timeout` (60 s); there are no
+systemd units in Zed. The 10 s value remains only as the module
 default when no `graceful_timeout` is passed, which plays using `docker_common_options` do not hit.
 
 | | |
 |---|---|
 | **Operation / trigger** | Any container restart or stop (`recreate_or_restart_container`, `restart_container`, `stop_container`) |
-| **What actually happens** | the restart goes through systemd `RestartUnit`/`StopUnit`; `docker stop -t 60` sends SIGTERM and kills a service still running after 60 s (heat-engine, cinder-volume copies, glance uploads); the module waits up to `client_timeout` (`docker_client_timeout`: 120 s) for the unit state and fails with "Container timed out" otherwise. A stop uses the timeout written in the existing unit file; a restart rewrites the unit first. [NOT AVAILABLE] systemd's own stop timeout for these units (the unit sets none, and systemd defaults are not in these sources). [NOT AVAILABLE] Whether services started by a shell wrapper that does not `exec` them (e.g. `neutron-l3-agent`, `haproxy`, `ovs-vswitchd`, `ovsdb-server`) receive SIGTERM at all ([Kolla images §2.6](../concepts/kolla-images.md#26-signals-and-pid-1)) |
+| **What actually happens** | a restart is a Docker API `stop` with a 60 s timeout followed by a `start`; a recreate stops, removes and creates the container. Docker sends SIGTERM and kills a service still running after 60 s (heat-engine, cinder-volume copies, glance uploads) [NOT AVAILABLE: Docker semantics, not in these sources]. The Docker client times out after `client_timeout` (`docker_client_timeout`: 120 s). [NOT AVAILABLE] Whether services started by a shell wrapper that does not `exec` them (e.g. `neutron-l3-agent`, `haproxy`, `ovs-vswitchd`, `ovsdb-server`) receive SIGTERM at all ([Kolla images §2.6](../concepts/kolla-images.md#26-signals-and-pid-1)) |
 | **Blast radius** | all restarts |
 | **VM impact** | in-flight operations killed after 60 s |
 | **API impact** | – |
 | **Likelihood** | Certain |
 | **Severity** | Medium |
-| **Precautions** | Drain long operations before restarts; raise `docker_graceful_timeout` if needed (it reaches the unit on the next restart) |
-| **Evidence** | `module_utils/kolla_systemd_worker.py:20-39,44-82,91-118,149-180`; `module_utils/kolla_docker_worker.py:362-384,436-481`; `library/kolla_docker.py:347-378`; `group_vars/all.yml:113,147-161`; [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker); kolla `docker/base/Dockerfile.j2:357`, `docker/base/start.sh:24`; `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:13`, `roles/openvswitch/templates/start-ovs.j2:2` |
+| **Precautions** | Drain long operations before restarts; raise `docker_graceful_timeout` if needed (it applies to the next stop) |
+| **Evidence** | `module_utils/kolla_docker_worker.py:45,646-668,801-834`; `library/kolla_docker.py:347-378`; `group_vars/all.yml:113,147-161`; [Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker); kolla `docker/base/Dockerfile.j2:357`, `docker/base/start.sh:24`; `roles/neutron/templates/neutron-l3-agent-wrapper.sh.j2:13`, `roles/openvswitch/templates/start-ovs.j2:2` |
 
 <a id="r25"></a>
 

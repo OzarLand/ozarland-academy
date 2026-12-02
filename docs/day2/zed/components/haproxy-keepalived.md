@@ -6,7 +6,7 @@ tags: [haproxy, keepalived, loadbalancer, proxysql, tags, handlers, serial, inve
 
 # HAProxy + Keepalived
 
-This page is the starting point for HAProxy and keepalived. **Changed in Zed:** the Ussuri `haproxy` role is the
+This page is the starting point for HAProxy and keepalived. **Changed since Ussuri:** the Ussuri `haproxy` role is the
 `loadbalancer` role, applied by the "Apply role loadbalancer" play to the `loadbalancer` group (the network nodes of
 the example inventory, `inventory/multinode:86-87`) with play tags `haproxy`, `keepalived` and `loadbalancer`
 (`site.yml:99-108`). It runs the containers `haproxy`, `keepalived` (`enable_keepalived`, default: follows

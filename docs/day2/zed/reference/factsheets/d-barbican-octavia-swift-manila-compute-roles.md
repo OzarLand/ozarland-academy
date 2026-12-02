@@ -189,7 +189,7 @@ strings anyway (`ansible/module_utils/kolla_docker_worker.py:507-509`).
 
 ### 2.5 OpenStack resources: Kolla creates none
 
-**Changed in Zed: no longer true by default.** With `octavia_auto_configure` (default: true when `amphora` is in
+**Changed since Ussuri: no longer true by default.** With `octavia_auto_configure` (default: true when `amphora` is in
 `octavia_provider_drivers`, which it is by default, `ansible/group_vars/all.yml:1221`,
 `ansible/roles/octavia/defaults/main.yml:355`), `deploy` and `reconfigure` run `prepare.yml`, which creates, `run_once`
 and delegated to `groups['octavia-api'][0]`: the amphora flavor (`amphora`, 1 vCPU, 1024 MB, 5 GB, not public,
@@ -623,7 +623,7 @@ prometheus-libvirt-exporter (`:683-688,699-704,718-719`), masakari-instancemonit
   (`templates/masakari-monitors.conf.j2:16-19`).
   - **Default libvirt auth (outcome NOT AVAILABLE):** nova-cell defaults to `libvirt_enable_sasl: true`
     (`ansible/roles/nova-cell/defaults/main.yml:555`), giving `auth_tcp = "sasl"`
-    (`ansible/roles/nova-cell/templates/libvirtd.conf.j2:10-13`). **Changed in Zed:** `auth.conf` with the SASL
+    (`ansible/roles/nova-cell/templates/libvirtd.conf.j2:10-13`). **Changed since Ussuri:** `auth.conf` with the SASL
     credentials is now also copied to masakari-instancemonitor when `libvirt_enable_sasl`
     (`ansible/roles/masakari/tasks/config.yml:141-157`) and placed at `/var/lib/masakari/.config/libvirt/auth.conf`
     (`templates/masakari-instancemonitor.json.j2:9-15`). With `libvirt_tls: true`, `listen_tcp = 0`

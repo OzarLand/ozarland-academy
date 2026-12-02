@@ -42,8 +42,8 @@ evidence.
    on every compute ([Tags §2.4][readme-03-loop-notify]).
 4. **Without batching, handlers restart a service on every host of the play at once.** Batching is `ANSIBLE_SERIAL` for
    `reconfigure`/`upgrade` and `-e kolla_serial=N` for `deploy`, which ignores `ANSIBLE_SERIAL`. Only MariaDB and
-   RabbitMQ roll by themselves: their restarts run in separate plays with `serial: "33%"` (one node at a time with
-   three nodes), and each RabbitMQ node is drained first ([Execution flow
+   RabbitMQ roll by themselves: MariaDB's handlers restart in up to four waves (one node at a time with three nodes),
+   and RabbitMQ's restart the first broker, then the others one at a time, with no drain ([Execution flow
    §5](../concepts/deployment-execution-flow.md#5-batching-serial-and-its-interaction-with-order)).
 5. **A service tag is never just that service.** For a service with a frontend it also runs the haproxy frontend config
    (and can restart HAProxy). For API services it runs Keystone registration and DB sync. In Zed it no longer runs

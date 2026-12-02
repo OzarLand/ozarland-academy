@@ -10,7 +10,7 @@ This page is the starting point for Octavia, the `octavia` role: the containers 
 `octavia_housekeeping` and `octavia_worker`, plus `octavia_driver_agent` when `enable_octavia_driver_agent` (default:
 only
 with `neutron_plugin_agent: ovn`, `group_vars/all.yml:735`), on the control nodes of the example inventory, selected by
-the tag `octavia`. **Changed in Zed:** with `octavia_auto_configure` (default: true when `amphora` is in
+the tag `octavia`. **Changed since Ussuri:** with `octavia_auto_configure` (default: true when `amphora` is in
 `octavia_provider_drivers`, which it is by default, `group_vars/all.yml:1221`, `roles/octavia/defaults/main.yml:355`),
 `deploy` and `reconfigure` create the amphora flavor, SSH keypair, security groups, lb-mgmt network and subnet (and a
 router for IPv6), run_once on `octavia-api[0]` (`roles/octavia/tasks/deploy.yml:4-5`, `prepare.yml:2-160`). The amphora

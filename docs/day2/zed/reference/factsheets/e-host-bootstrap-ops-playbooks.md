@@ -10,7 +10,7 @@ Source: `kolla-ansible` at tag `zed-eol` (commit `b1527cd`) and `ansible-collect
 which provides the roles that `bootstrap-servers` runs (`ansible/kolla-host.yml:9-10`; `requirements.yml:2-5` pins
 the collection to the git branch `unmaintained/zed`). Kolla-Ansible paths starting with `tools/`, `doc/`, `tests/`,
 `etc/`, `kolla_ansible/` or `ansible/` are relative to the repo root; `roles/...`, `group_vars/...` and `*.yml`
-playbooks are relative to `ansible/`. In §1–§3, `etc_hosts/…`, `baremetal/…`, `packages/…`, `docker/…`,
+playbooks are relative to `ansible/`. In §1–§3, `baremetal/…`, `packages/…`, `docker/…`,
 `kolla_user/…`, `docker_sdk/…` and `apparmor_libvirt/…` are ansible-collection-kolla `roles/<role>/…`.
 Ansible behaviour claims cite **ansible-core 2.13.13** (as ansible-core 2.13.13 `lib/ansible/...`). Zed accepts
 ansible-core 2.12 to 2.13 (`tools/kolla-ansible:10-11,78-82`, `roles/prechecks/vars/main.yml:4-5`).
@@ -536,8 +536,8 @@ Cost model, with N = |groups['all']| (this **includes `localhost`** from `[deplo
 - **Cost:** O(1) tasks per host per enabled service, plus full `gather-facts.yml`. Loops over other hosts exist only for
   `rabbitmq`/`outward-rabbitmq` hostname resolution (`roles/rabbitmq/tasks/precheck.yml:62-78,152-172`, for the rabbitmq
   hosts only) and the external-database check (`database_checks.yml:7`). There is no N² behaviour. The dominant cost
-  at scale is Ansible's per-task overhead across about 80 plays (56 in `site.yml` plus 23 imported from
-  `gather-facts.yml`, `mariadb.yml`, `rabbitmq.yml`, `nova.yml`). Prechecks plays inherit `serial: kolla_serial` from
+  at scale is Ansible's per-task overhead across about 70 plays (59 in `site.yml` plus 12 imported from
+  `gather-facts.yml` and `nova.yml`). Prechecks plays inherit `serial: kolla_serial` from
   site.yml where it is set.
 
 ---
