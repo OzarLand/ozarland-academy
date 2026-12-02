@@ -22,9 +22,9 @@ Common facts used throughout:
   `ansible/roles/` has a `meta/` directory, and `common` is its own play tagged `common` (`ansible/site.yml:86-97`). The
   roles `chrony`, `skydive` and `nova-hyperv` do not exist in Zed, and `ansible/roles/monasca` holds only `defaults/`
   and `tasks/cleanup.yml`, used by `ansible/monasca_cleanup.yml` and by no play of `site.yml` (sections 5.10 to 5.13).
-- Bootstrap containers are started with `kolla_docker action=start_container detach=False restart_policy=oneshot` (for
-  example `ansible/roles/barbican/tasks/bootstrap_service.yml:6-17`); a `oneshot` container is started directly, without
-  a systemd unit (`ansible/module_utils/kolla_docker_worker.py:400-406`). `remove_on_exit` defaults to `True`
+- Bootstrap containers are started with `kolla_docker action=start_container detach=False restart_policy=no` (for
+  example `ansible/roles/barbican/tasks/bootstrap_service.yml:6-17`); the module starts it and waits for it to exit
+  (`ansible/module_utils/kolla_docker_worker.py:670-710`). `remove_on_exit` defaults to `True`
   (`ansible/library/kolla_docker.py:301`; `ansible/module_utils/kolla_docker_worker.py:689-704`), so a bootstrap
   container (DB sync) is created afresh and **re-runs on every deploy/reconfigure** for any role whose `deploy.yml`
   imports `bootstrap.yml`.
@@ -102,7 +102,7 @@ Handlers (`handlers/main.yml:2-48`): `recreate_or_restart_container` for each of
   `barbican_notifications` topic when `enable_barbican` is set (`ansible/roles/keystone/defaults/main.yml:185-190`).
 - Consumers: cinder (`ansible/roles/cinder/templates/cinder.conf.j2:235-240`), glance (`glance-api.conf.j2:148-153`),
   nova and nova-cell (`ansible/roles/nova-cell/templates/nova.conf.j2:243-248`, so **compute** `nova.conf` changes when
-  barbican is enabled), octavia (`octavia.conf.j2:20-24`), magnum, tacker, murano, horizon, skyline (templates that test
+  barbican is enabled), octavia (`octavia.conf.j2:20-24`), magnum, tacker, murano, horizon (templates that test
   `enable_barbican`).
 
 ### 1.6 Operationally notable
@@ -185,7 +185,7 @@ Keystone: service type `load-balancer` (`:243-249`). User `octavia` is given adm
 
 Handlers (`ansible/roles/octavia/handlers/main.yml:2-79`) use `recreate_or_restart_container` for each of the five
 services. Volumes are now passed with `reject('equalto','')` (for example `:12`); kolla_docker would skip empty volume
-strings anyway (`ansible/module_utils/kolla_container_worker.py:415-417`).
+strings anyway (`ansible/module_utils/kolla_docker_worker.py:507-509`).
 
 ### 2.5 OpenStack resources: Kolla creates none
 
@@ -308,7 +308,7 @@ volume**: all swift logs go over UDP syslog to `syslog_server = api_interface_ad
     `module_utils/kolla_docker_worker.py:674-678`). **So `deploy` does not apply swift config or ring changes to running
     containers** (verified in code): `start_container` compares only container properties and never runs
     `kolla_set_configs --check`, which only `compare_container` calls
-    (`module_utils/kolla_container_worker.py:20,59-66`, `module_utils/kolla_docker_worker.py:384-419`);
+    (`module_utils/kolla_docker_worker.py:24,111-117`, `module_utils/kolla_docker_worker.py:384-420`);
     `kolla_set_configs` copies config and rings into the container only at container start (kolla
     `docker/base/start.sh:11`, `docker/base/set_configs.py:386-402`); every swift command reads those copies, not the
     bind-mounted sources (`/etc/swift/*.conf` or `/etc/rsyncd.conf` in `templates/swift-*.json.j2`; no template sets
@@ -319,10 +319,10 @@ volume**: all swift logs go over UDP syslog to `syslog_server = api_interface_ad
   2. It **fails if any listed container is not running** (`:32-41`), so reconfigure cannot repair a crashed container.
   3. It runs config.yml, then `{{ kolla_container_engine }} exec -u root <c> kolla_set_configs --check` (`:43-53`).
   4. It removes and re-creates containers under COPY_ONCE (`:68-86`), or does a plain `restart_container` under
-     COPY_ALWAYS when the check returns rc==1 (`:88-101`). In Zed `restart_container` restarts the container through
-     its systemd unit (`module_utils/kolla_docker_worker.py:460-480`).
+     COPY_ALWAYS when the check returns rc==1 (`:88-101`). In Zed `restart_container` is a Docker API stop with
+     `graceful_timeout` followed by a start (`module_utils/kolla_docker_worker.py:822-834`).
   - Under COPY_ALWAYS (the default, `all.yml:51`), all changed containers on all hosts of the batch restart in the same
-    task (`:96-109`). With default `kolla_serial=0` (`tools/kolla-ansible:286`) the batch is every host of the play
+    task (`:88-101`). With default `kolla_serial=0` (`tools/kolla-ansible:286`) the batch is every host of the play
     (ansible-core 2.13.13 `lib/ansible/executor/playbook_executor.py:300-302`), so **every changed proxy, on every proxy
     host, restarts in that one task**. **NOT AVAILABLE:** whether this opens an outage window.
 - **upgrade** (`tasks/upgrade.yml:1-6`) uses `rolling_upgrade.yml` by default (`swift_enable_rolling_upgrade: "yes"`,

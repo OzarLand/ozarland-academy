@@ -33,11 +33,11 @@ citation is NOT AVAILABLE.
 | `common` | In Zed none of the five roles has a `meta/` directory, so there is no role dependency on `common`. `common` is its own play, tagged `common`, on the `cron`, `fluentd`, `kolla-logs` and `kolla-toolbox` groups. | `ansible/roles/{glance,placement,cinder,horizon,heat}/` (no `meta/`); `ansible/site.yml:86-97` |
 | Serial | Every play uses `serial: '{{ kolla_serial|default("0") }}'`. The CLI passes `kolla_serial=${ANSIBLE_SERIAL}` (default `0`) only for `upgrade` and `reconfigure`. | `ansible/site.yml:542,569,579,680,690`; `tools/kolla-ansible:286,504,513` |
 | run_once + serial | Bootstrap, DB and keystone tasks are `run_once: True`. When `kolla_serial` > 0, Ansible runs the whole play once per batch and sends a `run_once` task only to the first host of the current batch, so `run_once` tasks run **once per batch**. So db sync and keystone registration repeat for each batch. This matters for glance rolling upgrade ([§1.8](#18-operational-notes)). | e.g. `ansible/roles/cinder/tasks/bootstrap_service.yml:19-20`; ansible-core 2.13.13 `lib/ansible/executor/playbook_executor.py:181-190`, `lib/ansible/plugins/strategy/linear.py:291,318-319` |
-| Bootstrap container | `kolla_docker action=start_container, detach: False, restart_policy: oneshot`. A one-shot container gets no systemd unit and is started directly; the module waits for exit and then stops and removes it (`remove_on_exit` defaults to True), before it reports a non-zero exit. Nothing guards it with "already bootstrapped", so it **runs on every deploy/reconfigure**. | `ansible/library/kolla_docker.py:284,301`; `ansible/module_utils/kolla_docker_worker.py:359-360,385-434`; e.g. `ansible/roles/glance/tasks/bootstrap_service.yml:19-37` |
-| Restart semantics | Handlers use `recreate_or_restart_container` and pass `common_options: docker_common_options`, which carries `graceful_timeout: docker_graceful_timeout` (**60 s**). Long-running containers run under a systemd unit `kolla-<name>-container.service` whose `ExecStop` is `docker stop <name> -t <graceful_timeout>`; restarts and stops go through systemd `RestartUnit`/`StopUnit`. Docker sends SIGTERM, then SIGKILL if the container is still running after 60 s. No role here overrides it. The 10 s value is only the module default when no `graceful_timeout` is passed. | `ansible/group_vars/all.yml:148,151-161`; `ansible/module_utils/kolla_systemd_worker.py:33,101-117`; `ansible/module_utils/kolla_docker_worker.py:362-384,436-480`; [R24](../../risk/risk-register.md#r24) |
+| Bootstrap container | `kolla_docker action=start_container, detach: False, restart_policy: no`. The module starts it, waits for exit and then stops and removes it (`remove_on_exit` defaults to True), before it reports a non-zero exit. Nothing guards it with "already bootstrapped", so it **runs on every deploy/reconfigure**. | `ansible/library/kolla_docker.py:284,301`; `ansible/module_utils/kolla_docker_worker.py:670-710`; e.g. `ansible/roles/glance/tasks/bootstrap_service.yml:19-37` |
+| Restart semantics | Handlers use `recreate_or_restart_container` and pass `common_options: docker_common_options`, which carries `graceful_timeout: docker_graceful_timeout` (**60 s**). There are no systemd units in Zed: a stop is a Docker API `stop` with that timeout, a restart is that stop followed by a `start`, and Docker's `unless-stopped` restart policy keeps the containers running across daemon and host restarts. Docker sends SIGTERM, then SIGKILL if the container is still running after 60 s (Docker semantics, not in these sources). No role here overrides it. The 10 s value is only the module default when no `graceful_timeout` is passed. | `ansible/group_vars/all.yml:125,148,151-161`; `ansible/module_utils/kolla_docker_worker.py:646-668,801-834`; [R24](../../risk/risk-register.md#r24) |
 | Handler skip | All handlers have `when: kolla_action != "config"`, so `genconfig` never restarts anything. | e.g. `ansible/roles/cinder/handlers/main.yml:15-16` |
 | Network | All containers run with `network_mode: host`, so the container hostname is the node hostname (this matters for cinder `host`). | `ansible/module_utils/kolla_docker_worker.py:567` |
-| Empty volume strings | Volume lists contain `''` entries (timezone, dev-mode). `generate_volumes` skips empty entries, so the places that pass lists without `reject('equalto','')` (placement/cinder upgrade OSM, horizon) are harmless. | `ansible/module_utils/kolla_container_worker.py:415-417` |
+| Empty volume strings | Volume lists contain `''` entries (timezone, dev-mode). `generate_volumes` skips empty entries, so the places that pass lists without `reject('equalto','')` (placement/cinder upgrade OSM, horizon) are harmless. | `ansible/module_utils/kolla_docker_worker.py:507-509` |
 | Shared endpoints | `database_address: "{{ kolla_internal_fqdn }}"` (DB is reached through the VIP). `rpc_transport_url` / `notify_transport_url` enumerate **every** host in the rabbit groups. | `ansible/group_vars/all.yml:91,221,231` |
 | memcached | Every service template (glance, placement, cinder, heat, horizon) enumerates **all** `groups['memcached']` hosts. Adding or removing a memcached or rabbitmq node therefore changes the config of all five services, and they restart on the next deploy/reconfigure. | e.g. `ansible/roles/heat/templates/heat.conf.j2:46,52` |
 | Workers | `openstack_service_workers: "{{ [ansible_facts.processor_vcpus, 5] | min }}"`. The value is per host. | `ansible/group_vars/all.yml:598` |
@@ -83,7 +83,7 @@ In Zed the dict is at `ansible/roles/glance/defaults/main.yml:2-66`.
 | key | container | group / mapping | enabled | flags |
 |---|---|---|---|---|
 | glance-api | `glance_api` | `group: glance-api`, **`host_in_groups: inventory_hostname in glance_api_hosts`** (:6) | `true` | `privileged: enable_cinder and (enable_cinder_backend_iscsi or cinder_backend_ceph)` (:10); `environment: glance_api_container_proxy` = `container_proxy` (:9, :204). This is the only service in scope that receives http(s)_proxy. Volumes (:184-193): `glance_file_datadir_volume:/var/lib/glance/` (default named volume `glance`), and **`iscsi_info:/etc/iscsi` plus `/dev:/dev` when cinder iSCSI is enabled** (:192-193). |
-| glance-tls-proxy | `glance_tls_proxy` | same `host_in_groups` (:38) | `glance_enable_tls_backend` (= `kolla_enable_tls_backend`, `all.yml:916`) | HAProxy image (`.../haproxy`, :151-153). It listens on `api_interface_address:9292` with TLS and forwards to glance-api on `127.0.0.1:9292` (`templates/glance-tls-proxy.cfg.j2:42-47`; glance-api `bind_host = 127.0.0.1` when TLS, `templates/glance-api.conf.j2:10-14`). |
+| glance-tls-proxy | `glance_tls_proxy` | same `host_in_groups` (:38) | `glance_enable_tls_backend` (= `kolla_enable_tls_backend`, `all.yml:916`) | HAProxy image (`.../haproxy`, :151-153). It listens on `api_interface_address:9292` with TLS and forwards to glance-api on 127.0.0.1, port 9292 (`templates/glance-tls-proxy.cfg.j2:42-47`; glance-api `bind_host = 127.0.0.1` when TLS, `templates/glance-api.conf.j2:10-14`). |
 
 **Critical mapping rule:**
 ```yaml
@@ -431,7 +431,7 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
 - Online data migrations (`KOLLA_OSM`) run only in upgrade.
 - Keystone: in Zed only `cinderv3/volumev3`, with 2 `/v3/%(tenant_id)s` endpoints (internal, public); user `cinder`
   (admin in `service`); a `service` role, granted to the cinder user in the `service` project
-  (`defaults/main.yml:205-209,313-331`; `tasks/register.yml:2-9`). Services and endpoints are registered on
+  (`defaults/main.yml:205-209,313-331`; `tasks/register.yml:2-8`). Services and endpoints are registered on
   deploy/reconfigure, not on upgrade.
 
 ### 3.7 Dependencies (`templates/cinder.conf.j2`)
@@ -481,8 +481,8 @@ handler passes `privileged`, `ipc_mode` and `tmpfs`; the backup handler passes `
      whether it re-runs `ensure_export` for in-use volumes.
 3. **cinder-backup restart:** NOT AVAILABLE: whether backups and restores in progress are killed and marked `error` on
    the next start. Because of the `cinder_backup_driver` default, see oddity 5.
-4. **Upgrade restarts every cinder-volume and cinder-backup at once, twice** (flush at `upgrade.yml:21-22`, then
-   `reload.yml` at `upgrade.yml:24`; serial 0 unless `ANSIBLE_SERIAL` is set). There is no `[upgrade_levels]` pinning in
+4. **Upgrade restarts every cinder-volume and cinder-backup at once, twice** (flush at `upgrade.yml:20-21`, then
+   `reload.yml` at `upgrade.yml:23`; serial 0 unless `ANSIBLE_SERIAL` is set). There is no `[upgrade_levels]` pinning in
    the template. The code comment explains the second restart: after an upgrade, services keep an RPC version cap until
    all of them are restarted, and the role waits 30 s for the services to update their version in the database
    (`handlers/main.yml:70-76`). The `reload.yml` restart is a plain `restart_container`, without
@@ -678,7 +678,7 @@ logic.
 
 - `mysql_db heat` and `mysql_user` (`tasks/bootstrap.yml:2-36`) run every deploy/reconfigure.
 - `bootstrap_heat` container (`bootstrap_service.yml:2-30`) gets `KOLLA_BOOTSTRAP` plus the **cloud admin credentials as
-  env vars** (`OS_AUTH_URL`, `OS_USERNAME`, `OS_PASSWORD`, `OS_PROJECT_NAME`, …) and `HEAT_DOMAIN_ADMIN_PASSWORD`
+  env vars** (`OS_AUTH_URL`, `OS_USERNAME`, `OS_PASSWORD`, `OS_SYSTEM_SCOPE: all`, …) and `HEAT_DOMAIN_ADMIN_PASSWORD`
   (:10-22). The image runs `heat-manage db_sync`, then `openstack domain list`. Only if `heat_user_domain` is absent
   does it create the domain, the `heat_domain_admin` user (password `HEAT_DOMAIN_ADMIN_PASSWORD`) and that user's
   `admin` role on the domain (kolla `docker/heat/heat-api/extend_start.sh:5-17`). **It re-runs on every reconfigure**
@@ -718,7 +718,7 @@ logic.
 ### 5.8 Operational notes
 
 - **heat-engine restarts with stacks in progress:** Docker sends SIGTERM, then SIGKILL if heat-engine is still running
-  after 60 s (`module_utils/kolla_systemd_worker.py:33`; `group_vars/all.yml:148,160`;
+  after 60 s (`module_utils/kolla_docker_worker.py:801-814`; `group_vars/all.yml:148,160`;
   [§0](#0-cross-cutting-facts-apply-to-all-five-roles)). NOT AVAILABLE (upstream heat): how that compares with the
   duration of long resource creates; whether stacks that a killed engine owned stay `*_IN_PROGRESS` until some engine
   starts again; whether heat-engine's `reset_stack_status` then marks them `FAILED` ("Engine went down during stack …");

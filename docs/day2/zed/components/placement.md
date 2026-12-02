@@ -52,8 +52,8 @@ check around a run and what stays open; the service card follows them.
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
 - [R24](../risk/risk-register.md#r24), precautions for the container stop timeout, in Zed the 60 s of
-  `docker_graceful_timeout` written into each container's systemd unit: drain long operations before restarts; raise
-  `docker_graceful_timeout` if needed (it reaches the unit on the next restart).
+  `docker_graceful_timeout` passed to every Docker API stop: drain long operations before restarts; raise
+  `docker_graceful_timeout` if needed (it applies to the next stop).
 - [Reconfigure a single service
   §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure),
   verification of `-t <svc> reconfigure`: before, `kolla-ansible -t <svc> genconfig`, then `kolla_set_configs --check`

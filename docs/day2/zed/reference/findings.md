@@ -45,7 +45,7 @@ The study consolidates three things. This page holds the first:
 >   `reconfigure` = `deploy` ([F5](#f5), now including Neutron's DB sync), [F6](#f6) to [F10](#f10), [F12](#f12),
 >   [F13](#f13), and per-image bootstrap behaviour ([F15](#f15)).
 > - **No longer hold in Zed:** the `-t common` no-op ([F2](#f2): `common` is its own tagged play), the ignored stop
->   timeout ([F3](#f3): the 60 s `docker_graceful_timeout` reaches `docker stop` through a systemd unit) and the
+>   timeout ([F3](#f3): the 60 s `docker_graceful_timeout` reaches the Docker API stop) and the
 >   `ml2_conf.ini` merge into `openvswitch_agent.ini` ([F11](#f11)). [F14](#f14) changed in part.
 
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence

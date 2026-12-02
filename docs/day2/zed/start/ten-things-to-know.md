@@ -32,8 +32,8 @@ evidence.
    exceptions). It re-runs Keystone registration, DB creation and the DB-sync bootstrap containers for most services,
    Neutron's included in Zed. The only lightweight path is `genconfig` followed by `deploy-containers` ([Execution
    flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)).
-2. **Config is applied by a full stop/start, never a reload, and the stop timeout is 60 s.** Containers run under
-   systemd units whose stop is `docker stop -t <docker_graceful_timeout>`, 60 s by default; a service still running
+2. **Config is applied by a full stop/start, never a reload, and the stop timeout is 60 s.** Kolla-Ansible stops
+   a container through the Docker API with `docker_graceful_timeout`, 60 s by default; a service still running
    then is killed ([R24](../risk/risk-register.md#r24), [Repository architecture
    §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker)). The only signal
    Kolla sends to a running container is a `SIGHUP` to `nova_scheduler`, which refreshes its cell cache.

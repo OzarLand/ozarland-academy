@@ -53,16 +53,16 @@ example is keystone ([Reconfigure a single service
   service: safe on its own "yes, it is the intended unit; it still runs Keystone registration and DB sync"; batch with
   `ANSIBLE_SERIAL`. Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP. Glance and cinder
   transfers in progress are SIGKILLed after 60 s (`docker_graceful_timeout`, `group_vars/all.yml:148,160`;
-  `module_utils/kolla_systemd_worker.py:33`; [R24](../risk/risk-register.md#r24)).
+  `module_utils/kolla_docker_worker.py:801-814`; [R24](../risk/risk-register.md#r24)).
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:
   the cinder role itself does not target computes; enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to
   privileged with `/dev`, so glance-api is recreated. In Zed `cinder_backend_ceph` also makes glance-api privileged,
   without `/dev` (`roles/glance/defaults/main.yml:10,179-180`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in Zed: the systemd unit
-  stops the container with `docker stop -t <docker_graceful_timeout>`): drain long operations before restarts; raise
-  `docker_graceful_timeout` if needed (it reaches the unit on the next restart).
+- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in Zed: the module stops the
+  container through the Docker API with `docker_graceful_timeout`): drain long operations before restarts; raise
+  `docker_graceful_timeout` if needed (it applies to the next stop).
 - [Reconfigure a single service
   §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure),
   verification of `-t <svc> reconfigure`: before, `kolla-ansible -t <svc> genconfig`, then `kolla_set_configs --check`
@@ -85,9 +85,9 @@ example is keystone ([Reconfigure a single service
   `ceph.conf` is copied only with `cinder_backend_ceph` (`roles/cinder/tasks/config.yml:15-19`) [CODE].
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
   finding that no longer holds as written in Zed. The role handlers pass `docker_common_options`, which carries
-  `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s) (`group_vars/all.yml:105,140,
-  152-153`), and the container's systemd unit stops it with `docker stop <name> -t <graceful_timeout>`
-  (`module_utils/kolla_systemd_worker.py:33`). On every restart, a service still running 60 s after SIGTERM is killed
+  `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s) (`group_vars/all.yml:113,148,
+  160-161`), and the module stops the container through the Docker API with that timeout
+  (`module_utils/kolla_docker_worker.py:801-814,822-834`). On every restart, a service still running 60 s after SIGTERM is killed
   with its in-flight work (heat-engine, cinder copies, glance uploads); the 10 s value is only the module default when
   no `graceful_timeout` is passed (`module_utils/kolla_docker_worker.py:803-805,824-826`) [CODE]
   ([R24](../risk/risk-register.md#r24)).

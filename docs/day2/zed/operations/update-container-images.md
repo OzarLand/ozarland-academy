@@ -44,8 +44,8 @@ ANSIBLE_SERIAL=20 kolla-ansible -i multinode -t nova upgrade
   build under the same tag: the module looks the `repo:tag` up among the local images and pulls only when it is
   missing [CODE `module_utils/kolla_docker_worker.py:80-88, :116-131, :378-379, :386-388`].
 - After a `pull` that downloaded something, the next `deploy`, `reconfigure` or `upgrade` **recreates** the affected
-  containers. Loop-notify restarts their siblings [CODE `module_utils/kolla_container_worker.py:59-90`,
-  `module_utils/kolla_docker_worker.py:116-131, :362-384`; [Tags
+  containers. Loop-notify restarts their siblings [CODE `module_utils/kolla_docker_worker.py:111-138`,
+  `module_utils/kolla_docker_worker.py:206-221, :646-668`; [Tags
   §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)].
 - In Zed `library/kolla_docker.py` only parses the arguments and calls `DockerWorker`
   (`library/kolla_docker.py:395-408`); the logic is in `module_utils/kolla_container_worker.py` and
@@ -58,14 +58,12 @@ flowchart LR
   A["registry: new build"] -->|"kolla-ansible pull (service-images-pull)"| B["image present on host<br/>(pull_image: changed if image ID changed)"]
   A -.->|"deploy / reconfigure WITHOUT pull:<br/>image already present → NOT pulled"| X["no change"]
   B --> C["deploy / reconfigure / upgrade:<br/>check-containers compare_container → image ID differs"]
-  C --> D["handler recreate_or_restart_container:<br/>stop (systemd unit, docker_graceful_timeout 60 s) → rm → create → start"]
+  C --> D["handler recreate_or_restart_container:<br/>stop (Docker API, docker_graceful_timeout 60 s) → rm → create → start"]
   D --> E["loop-notify: siblings of the same role on that host RESTART"]
 ```
 
-The stop goes through the container's systemd unit `kolla-<name>-container.service` when it exists, whose `ExecStop`
-is `docker stop <name> -t <graceful_timeout>` (`module_utils/kolla_docker_worker.py:801-814`,
-`module_utils/kolla_systemd_worker.py:20-40, :66`); `graceful_timeout` comes from `docker_graceful_timeout: 60`
-(`group_vars/all.yml:148, :160`).
+The stop is a Docker API `stop` with `graceful_timeout` (`module_utils/kolla_docker_worker.py:801-814`); there are no
+systemd units in Zed. `graceful_timeout` comes from `docker_graceful_timeout: 60` (`group_vars/all.yml:148, :160`).
 
 | Case | Who downloads | What restarts | Source |
 |---|---|---|---|
@@ -73,7 +71,7 @@ is `docker stop <name> -t <graceful_timeout>` (`module_utils/kolla_docker_worker
 | `-t nova pull` | every host in the nova plays, for nova images only; the common images (fluentd, kolla-toolbox, cron) are not pulled, because `common` is a separate play tagged `common` and no role declares it as a dependency any more (no `roles/*/meta` in Zed) | nothing | `site.yml:86-97`, `nova.yml:99-114, :117-135`, `roles/nova/tasks/pull.yml:1-3`, `roles/nova-cell/tasks/pull.yml:1-3`; `roles/service-images-pull/tasks/main.yml:2-16` (no `notify`) |
 | `-t nova deploy` after that pull (only the nova-compute image rebuilt) | – | nova_compute **recreated**, nova_libvirt + nova_ssh **restarted** on every compute | recreate if the container differs, else restart (`module_utils/kolla_docker_worker.py:646-668`); [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
 | New `openstack_tag`, `pull` | every host: 10 images per compute, 23 per controller, 11 per network node for this service set, counted as the enabled services mapped to each host | nothing | `roles/service-images-pull/tasks/main.yml:14`, `kolla_ansible/filters.py:60-109`; the hosts are mapped by the groups in `inventory/multinode` and the `<role>_services` defaults (e.g. `roles/mariadb/defaults/main.yml:42-45, :136` for `mariadb_clustercheck`); [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) (per compute) |
-| New `openstack_tag`, `deploy` | – | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, MariaDB (33 % batches), RabbitMQ (33 % batches)… | every `<svc>_tag` defaults to `openstack_tag` (e.g. `roles/nova/defaults/main.yml:97`); `module_utils/kolla_docker_worker.py:206-221`; `roles/mariadb/handlers/main.yml:56-63` + `mariadb.yml:14-26`, `roles/rabbitmq/handlers/main.yml:2-6` + `rabbitmq.yml:26-38` |
+| New `openstack_tag`, `deploy` | – | **every container on every host recreated**: fluentd, cron, kolla_toolbox, iscsid, all nova, OVS db + vswitchd, neutron agents, haproxy, keepalived, MariaDB (in waves of the restart handler, one node at a time up to 4 nodes), RabbitMQ (first host, then one at a time)… | every `<svc>_tag` defaults to `openstack_tag` (e.g. `roles/nova/defaults/main.yml:97`); `module_utils/kolla_docker_worker.py:206-221`; `roles/mariadb/handlers/main.yml:51-78`, `roles/rabbitmq/handlers/main.yml:6-26` |
 
 Image counts per host [CODE] (defaults of `group_vars/all.yml:621-742`, groups of `inventory/multinode`):
 
@@ -113,9 +111,9 @@ before `upgrade` (kolla-ansible `doc/source/user/operating-kolla.rst:182-187`).
     deploy (kolla `docker/placement/placement-api/extend_start.sh:5-9`). Ironic's does the same only with
     `ironic_enable_rolling_upgrade: no` (default `yes`, `roles/ironic/defaults/main.yml:280`;
     `roles/ironic/tasks/bootstrap_service.yml:5-16`, kolla `docker/ironic/ironic-api/extend_start.sh:5-9`);
-  - RabbitMQ: no difference with `upgrade` in Zed. Both restart it in batches of 33 %, each node drained first
-    (`roles/rabbitmq/handlers/main.yml:2-6`, `rabbitmq.yml:26-38`, `roles/rabbitmq/tasks/restart_services.yml:9-17`);
-    `roles/rabbitmq/tasks/upgrade.yml:1-10` has no cluster-wide stop;
+  - RabbitMQ: `deploy` restarts the brokers one at a time, first host first, with no drain
+    (`roles/rabbitmq/handlers/main.yml:6-26`, `roles/rabbitmq/tasks/restart_services.yml:2-22`); `upgrade` stops the
+    whole cluster first when the image changed (`roles/rabbitmq/tasks/upgrade.yml:27-48`);
   - Neutron (default `neutron_enable_rolling_upgrade: yes`, `roles/neutron/defaults/main.yml:646`): instead of
     expand → restart → contract (`roles/neutron/tasks/rolling_upgrade.yml:13-89`), `bootstrap_neutron` runs
     `neutron-db-manage … upgrade head` for neutron and for each enabled subproject (`neutron_subprojects`:

@@ -56,9 +56,9 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`.
   `roles/heat/templates/heat.conf.j2:12,16,19,46,52`, `roles/heat/defaults/main.yml:184`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `ANSIBLE_SERIAL=1` for haproxy changes;
   `--skip-tags haproxy` when you don't intend to change frontends.
-- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in Zed: the systemd unit
-  stops the container with `docker stop -t <docker_graceful_timeout>`): drain long operations before restarts; raise
-  `docker_graceful_timeout` if needed (it reaches the unit on the next restart).
+- [R24](../risk/risk-register.md#r24), precautions for the container stop timeout (60 s in Zed: the module stops the
+  container through the Docker API with `docker_graceful_timeout`): drain long operations before restarts; raise
+  `docker_graceful_timeout` if needed (it applies to the next stop).
 - [Reconfigure a single service
   §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure),
   verification of `-t <svc> reconfigure`: before, `kolla-ansible -t <svc> genconfig`, then `kolla_set_configs --check`
@@ -81,9 +81,9 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`.
   does not re-apply a changed `heat_domain_admin_password` to Keystone [CODE].
 - [F3](../reference/findings.md#f3), "`docker_graceful_timeout` and `docker_client_timeout` are ignored": an Ussuri
   finding that no longer holds as written in Zed. The role handlers pass `docker_common_options`, which carries
-  `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s) (`group_vars/all.yml:105,140,
-  152-153`), and the container's systemd unit stops it with `docker stop <name> -t <graceful_timeout>`
-  (`module_utils/kolla_systemd_worker.py:33`). On every restart, a service still running 60 s after SIGTERM is killed
+  `graceful_timeout: "{{ docker_graceful_timeout }}"` (60 s) and `client_timeout` (120 s) (`group_vars/all.yml:113,148,
+  160-161`), and the module stops the container through the Docker API with that timeout
+  (`module_utils/kolla_docker_worker.py:801-814,822-834`). On every restart, a service still running 60 s after SIGTERM is killed
   with its in-flight work (heat-engine, cinder copies, glance uploads); the 10 s value is only the module default when
   no `graceful_timeout` is passed (`module_utils/kolla_docker_worker.py:803-805,824-826`) [CODE]
   ([R24](../risk/risk-register.md#r24)).

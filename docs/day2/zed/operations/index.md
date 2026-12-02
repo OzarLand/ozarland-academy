@@ -83,7 +83,7 @@ Conventions:
 ## Drift
 
 Drift means what `compare_container` detects: a changed image or container parameter, or `kolla_set_configs --check`
-exiting 1 or 137 (`module_utils/kolla_container_worker.py:59-90`, `module_utils/kolla_docker_worker.py:384-419`; [Kolla
+exiting 1 or 137 (`module_utils/kolla_docker_worker.py:111-138`, `module_utils/kolla_docker_worker.py:384-420`; [Kolla
 images
 §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
 
@@ -108,9 +108,8 @@ that establishes it:
 
 1. **Config drift ⇒ full container stop/start.** It is never a reload. The stop timeout is `docker_graceful_timeout`,
    **60 s** by default, passed through `docker_common_options` (`group_vars/all.yml:147, :160`); Ussuri's was
-   effectively 10 s. In Zed each container runs under a `kolla-<name>-container.service` systemd unit, and a
-   restart goes through that unit, whose `ExecStop` is `docker stop -t <graceful_timeout>`
-   (`module_utils/kolla_docker_worker.py:460-479`, `module_utils/kolla_systemd_worker.py:33, :66-69`) ([Repository
+   effectively 10 s. In Zed a restart is a Docker API `stop` with that timeout followed by a `start`; there are no
+   systemd units (`module_utils/kolla_docker_worker.py:801-814, :822-834`) ([Repository
    architecture
    §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker)).
 2. **Loop-notify.** One changed container in a role's loop restarts *every* container of that role on that host ([Tags

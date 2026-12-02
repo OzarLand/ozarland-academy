@@ -42,7 +42,7 @@ challenges:
       explain: "A batch runs the complete play, handler restarts included, before the next batch starts, but each play is still traversed batch by batch for the whole fleet before the next play starts."
       see: "concepts/deployment-execution-flow/#5-batching-serial-and-its-interaction-with-order"
     - q: "All of memcached's settings are in the <code>command</code> of its <code>config.json</code> (<code>\"config_files\": []</code>). Why does <code>kolla_set_configs --check</code> never make a memcached setting change restart the container?"
-      options: ["Because memcached has no systemd unit to compare", "Because <code>--check</code> compares <code>command</code> only for one-shot containers", "Because <code>--check</code> iterates only <code>config_files</code>, so this manifest always returns 0"]
+      options: ["Because memcached has no healthcheck to compare", "Because <code>--check</code> compares <code>command</code> only for one-shot containers", "Because <code>--check</code> iterates only <code>config_files</code>, so this manifest always returns 0"]
       answer: 2
       explain: "<code>--check</code> never compares <code>config.json</code>'s <code>command</code> and <code>permissions</code>: it iterates only <code>config_files</code>, so a manifest with <code>\"config_files\": []</code>, like memcached's, always returns 0."
       see: "concepts/kolla-images/#32-what-is-never-compared"

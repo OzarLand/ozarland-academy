@@ -112,8 +112,8 @@ flowchart LR
 |---|---|---|---|---|---|
 | **Keepalived** | `loadbalancer` role, `site.yml:99-110` | `loadbalancer` → `network` | `ip_vs` module, sysctl `ip_nonlocal_bind` (`roles/loadbalancer/tasks/config-host.yml:19-20, :33`) | VRRP between loadbalancer hosts (multicast default, `roles/loadbalancer/defaults/main.yml:50`; router id 51, `group_vars/all.yml:197`) | Everything addressed by VIP |
 | **HAProxy** | `loadbalancer` role + 44 `loadbalancer.yml` includes (`site.yml:111-341`) | `loadbalancer` | facts of **all backend hosts** (backend lists use `hostvars[host].ansible_facts.hostname`) | backends | All APIs, MariaDB (DB address = VIP) |
-| **MariaDB/Galera** | `mariadb` role, `mariadb.yml:3-12` (no `serial`; restarts in separate plays with `serial: 33%`, `mariadb.yml:14-40`) | `mariadb` → `control` | `kolla_toolbox`; Galera bootstrap logic ([fact sheet B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb)) | HAProxy (clustercheck on port 4569) | Every service with a DB |
-| **RabbitMQ** | `rabbitmq` role, `rabbitmq.yml:3-12` (no `serial`; restarts with `serial: 33%`, `rabbitmq.yml:26-37`) | `rabbitmq` → `control` | erlang cookie, `/etc/hosts` (from `bootstrap-servers`, ansible-collection-kolla `roles/etc_hosts`) | – | Every service with RPC/notifications |
+| **MariaDB/Galera** | `mariadb` role, `site.yml:383-390` (no `serial`; the restart handlers restart the nodes in four waves, `roles/mariadb/handlers/main.yml:51-78`) | `mariadb` → `control` | `kolla_toolbox`; Galera bootstrap logic ([fact sheet B §1](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#1-mariadb-ansiblerolesmariadb)) | HAProxy (clustercheck on port 4569) | Every service with a DB |
+| **RabbitMQ** | `rabbitmq` role, `site.yml:443-461` (no `serial`; the handlers restart the first host, then the others one at a time, `roles/rabbitmq/handlers/main.yml:6-26`) | `rabbitmq` → `control` | erlang cookie, `/etc/hosts` (from `bootstrap-servers`, ansible-collection-kolla `roles/baremetal/tasks/pre-install.yml:27-45`) | – | Every service with RPC/notifications |
 | **Memcached** | `memcached` role, `site.yml:392-400` | `memcached` → `control` | – | – | Keystone, all keystonemiddleware users, Horizon sessions |
 | **Fluentd** | `common` play, `site.yml:86-97` | `fluentd` → `common` (all node types) | – | (optional) Elasticsearch or OpenSearch outputs (`roles/common/tasks/config.yml:41-136`); no Monasca output in Zed | Logging only. HAProxy syslogs to fluentd UDP (`roles/loadbalancer/templates/haproxy/haproxy_main.cfg.j2:7`, `group_vars/all.yml:547`) |
 | **Open vSwitch** | `openvswitch` role, `site.yml:588-597` | `openvswitch` → `network`, `compute`, `manila-share` | kernel module `openvswitch`; `neutron_bridge_name`/`neutron_external_interface` on network nodes (and computes if `computes_need_external_bridge`) | – | neutron-openvswitch-agent, OVN controller, DHCP/L3 agents |
@@ -254,7 +254,8 @@ Runtime facts [CODE]:
   (and computes with `computes_need_external_bridge`), by `kolla_ensure_openvswitch_configured`
   (`roles/openvswitch/tasks/post-config.yml:20-30`). The command reports `changed` only when it actually changes the
   bridge. New since Ussuri, the same file first sets `external_ids:system-id` and `other_config:hw-offload` through
-  `kolla_toolbox`, and a change there notifies `Restart openvswitch-vswitchd container` (`post-config.yml:2-18`) [CODE].
+  `kolla_toolbox`, but in Zed a change there notifies no handler, so a new `hw-offload` value takes effect only at the
+  next restart of `openvswitch_vswitchd` (`post-config.yml:3-18`) [CODE].
 
 ---
 
