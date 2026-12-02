@@ -91,11 +91,11 @@ a run and what stays open; the two service cards follow them.
   controlled batches §1.2](../operations/controlled-batches.md#12-rolling-runs-with-kolla_serial-not-with-reconfigure), [Reconfigure
   a single service §1.2](../operations/reconfigure-a-service.md#12-avoid-touching-haproxy-during-a-service-run)
 - **Scenario (`nova-api`):** [Reconfigure Nova
-  §2](../operations/reconfigure-nova.md#2-execution-sequence-kolla-ansible--t-nova-reconfigure) (plays 1, 3 and 5)
+  §2](../operations/reconfigure-nova.md#2-execution-sequence-kolla-ansible-reconfigure--t-nova) (plays 1, 3 and 5)
 - **Command (`nova-api`):** [Reconfigure Nova
   §1.2](../operations/reconfigure-nova.md#12-reconfigure-only-the-nova-control-plane-no-compute-impact)
 - **Scenario (`nova-cell`):** [Reconfigure Nova
-  §2](../operations/reconfigure-nova.md#2-execution-sequence-kolla-ansible--t-nova-reconfigure) (plays 2 and 4),
+  §2](../operations/reconfigure-nova.md#2-execution-sequence-kolla-ansible-reconfigure--t-nova) (plays 2 and 4),
   [Reconfigure Nova
   §4](../operations/reconfigure-nova.md#4-are-all-compute-nodes-affected-does-nova-compute-restart-on-every-compute)
 - **Command (`nova-cell`):** [Reconfigure Nova

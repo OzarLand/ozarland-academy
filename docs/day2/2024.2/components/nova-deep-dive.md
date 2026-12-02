@@ -1,6 +1,6 @@
 ---
 title: Nova deep dive
-description: "Nova in 2024.2 in depth: two roles, ten plays, dependencies, what restarts what, hostnqn, quorum queues, nova_libvirt, live migration, the reshaped upgrade path."
+description: "Nova in 2024.2 in depth: two roles, ten plays, dependencies, what restarts what, hostnqn, quorum queues, nova_libvirt, live migration, the upgrade path."
 tags: [nova, libvirt, dependencies, loop-notify, one-shot, upgrade, quorum-queues, unknowns]
 remember:
   - "Any change of nova-compute's <code>nova.conf</code>, <code>config.json</code>, <code>hostnqn</code> file or image restarts <code>nova_compute</code> and, through loop-notify, <code>nova_libvirt</code> and <code>nova_ssh</code>. <span class=\"ev ev-code\">CODE</span>"

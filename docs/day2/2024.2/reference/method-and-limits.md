@@ -1,6 +1,6 @@
 ---
 title: Method and limits of the study
-description: How the Kolla-Ansible 2024.2-eol pages were made from the 2024.1 study, which citations were carried over mechanically and which statements were re-read by hand, and the limits of the study.
+description: "How the 2024.2 pages were made from the 2024.1 study: citations carried over by line identity, statements re-read by hand, and the limits of the study."
 tags: [evidence, unknowns, images]
 remember:
   - "The study rests only on reading source code: no runtime or lab result is used, from 2024.1 or from 2024.2."

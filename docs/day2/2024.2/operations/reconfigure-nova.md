@@ -20,7 +20,7 @@ dependence](index.md#code-guarantees-and-environment-dependence).
 > [!NOTE]
 > **Key answers**
 >
-> - **`reconfigure -t nova` ([§2 to §6](#2-execution-sequence-kolla-ansible--t-nova-reconfigure)):** every compute runs
+> - **`reconfigure -t nova` ([§2 to §6](#2-execution-sequence-kolla-ansible-reconfigure--t-nova)):** every compute runs
 >   the tasks. Restarts happen only where drift is detected, in practice on no compute or on all of them, and
 >   `nova_libvirt` and `nova_ssh` restart whenever `nova_compute` restarts because of config or image drift
 >   ([§4](#4-are-all-compute-nodes-affected-does-nova-compute-restart-on-every-compute)). Whether running VMs survive is
@@ -57,7 +57,7 @@ kolla-ansible reconfigure -i multinode -t nova
   `roles/nova-cell/tasks/bootstrap.yml:37-43`, `roles/nova-cell/tasks/create_cells.yml:2-4`,
   `roles/nova-cell/tasks/discover_computes.yml:4-18`, `roles/nova/tasks/deploy.yml:2`; [Tags
   §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)].
-- **Restarts:** depend on the drift ([§2 to §6](#2-execution-sequence-kolla-ansible--t-nova-reconfigure)). A
+- **Restarts:** depend on the drift ([§2 to §6](#2-execution-sequence-kolla-ansible-reconfigure--t-nova)). A
   nova-compute drift restarts `nova_compute`, `nova_libvirt` and `nova_ssh` on each compute where it occurs, so a change
   common to all computes restarts them on every compute [CODE `roles/nova-cell/tasks/check-containers.yml:2-19`,
   loop-notify, [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)].

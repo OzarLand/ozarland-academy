@@ -8,7 +8,6 @@ remember:
   - "<code>deploy</code> and <code>reconfigure</code> pull an image only if it is absent locally; a rebuilt image pushed under the same tag takes an explicit <code>pull</code>. <span class=\"ev ev-code\">CODE</span>"
   - "Batching is off by default: <code>upgrade</code> and <code>reconfigure</code> always pass <code>kolla_serial=0</code>, which means all hosts of a play in one batch; only <code>--limit</code> splits them. <span class=\"ev ev-code\">CODE</span>"
   - "New in 2024.2: <code>kolla-ansible</code> is a Python (cliff) program; the Bash <code>tools/kolla-ansible</code> is gone. <span class=\"ev ev-code\">CODE</span>"
-  - "The container module is now <code>kolla_container</code>: it drives Docker or Podman, chosen by <code>kolla_container_engine</code> (default <code>docker</code>). <span class=\"ev ev-code\">CODE</span>"
 quiz:
   - q: "How is a configuration change applied to a running container?"
     options: ["The service reloads its configuration inside the container", "By a full stop and start: the container is recreated or restarted", "At the next reboot of the host"]

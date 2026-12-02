@@ -56,8 +56,8 @@ stages for beginners. The study rests only on reading source code; nothing was r
 of the study](docs/day2/2023.1/reference/method-and-limits.md)).
 
 The module is organised by release of OpenStack and Kolla-Ansible. Each release is a separate study, with its own pages
-under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Nine releases are studied today,
-Ussuri, Victoria, Zed, 2023.1, 2023.2, 2024.1, 2025.1, 2026.1 and 2026.2:
+under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Ten releases are studied today,
+Ussuri, Victoria, Zed, 2023.1, 2023.2, 2024.1, 2024.2, 2025.1, 2026.1 and 2026.2:
 
 | Release | OpenStack | Kolla-Ansible | Sources |
 |---|---|---|---|
@@ -67,6 +67,7 @@ Ussuri, Victoria, Zed, 2023.1, 2023.2, 2024.1, 2025.1, 2026.1 and 2026.2:
 | `2023.1` | 2023.1 Antelope | 16.x, tag `2023.1-eol` | [docs/day2/2023.1/](docs/day2/2023.1/index.md) |
 | `2023.2` | 2023.2 Bobcat | 17.x, tag `2023.2-eol` | [docs/day2/2023.2/](docs/day2/2023.2/index.md) |
 | `2024.1` | 2024.1 Caracal | 18.x, tag `2024.1-eom` | [docs/day2/2024.1/](docs/day2/2024.1/index.md) |
+| `2024.2` | 2024.2 Dalmatian | 19.x, tag `2024.2-eol` | [docs/day2/2024.2/](docs/day2/2024.2/index.md) |
 | `2025.1` | 2025.1 Epoxy | 20.x, tag `2025.1-eom` | [docs/day2/2025.1/](docs/day2/2025.1/index.md) |
 | `2026.1` | 2026.1 Gazpacho | 22.x, tag `22.2.0` | [docs/day2/2026.1/](docs/day2/2026.1/index.md) |
 | `2026.2` | 2026.2 Hibiscus | 23.x, tag `23.0.0` | [docs/day2/2026.2/](docs/day2/2026.2/index.md) |
@@ -164,6 +165,22 @@ that the code does not settle are left for the community to confirm, through an 
 The 2024.1 pages were re-studied from the 2023.1 study in the same way: every 2023.1 citation was looked up in the
 2024.1 sources and every statement re-checked against them; [Method and limits](docs/day2/2024.1/reference/method-and-limits.md)
 says what changed, and [research/2024.1/](research/2024.1/README.md) keeps the change map used for the re-study.
+
+### Versions studied: 2024.2
+
+| Component | Version |
+|---|---|
+| OpenStack release | 2024.2 Dalmatian (`openstack_release: "2024.2"`, `ansible/group_vars/all.yml:798`) |
+| Kolla-Ansible | 19.x series: tag `2024.2-eol`, commit `e3f40c8` |
+| Kolla (images) | tag `2024.2-eol` of `openstack/kolla`, commit `a77ec9d` |
+| ansible-collection-kolla | tag `2024.2-eol`, commit `73bc3fa` (`requirements.yml` pins `stable/2024.2`) |
+| Ansible | ansible-core 2.17.14 (`requirements.txt` accepts 2.16 to 2.17) |
+
+The 2024.2 pages were re-studied from the 2024.1 study: citations of lines unchanged between the two trees were carried
+over mechanically and checked by line identity, and every changed line and change-map item was re-read by hand in the
+2024.2 sources; [Method and limits](docs/day2/2024.2/reference/method-and-limits.md) says what changed, and
+[research/2024.2/](research/2024.2/README.md) keeps the change map used for the re-study. No lab run was made: the
+points that the code does not settle are left for the community to confirm, through an issue.
 
 ### Versions studied: 2025.1
 

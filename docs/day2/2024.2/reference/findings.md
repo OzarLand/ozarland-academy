@@ -8,7 +8,6 @@ remember:
   - "A <code>reconfigure</code> is a <code>deploy</code> (52 of the 54 roles that have one): it applies schema migrations if the image tag moved, Neutron included. <span class=\"ev ev-code\">CODE</span>"
   - "New in 2024.2 (F18): <code>reconfigure</code> and <code>upgrade</code> always run with <code>kolla_serial=0</code>, whatever you pass with <code>-e</code>; batch with <code>deploy -e kolla_serial=N</code> or <code>--limit</code>. <span class=\"ev ev-code\">CODE</span>"
   - "New in 2024.2 (F19): with the 2024.2 images, <code>kolla_set_configs --check</code> also compares the <code>command</code> of <code>config.json</code> with the one the container started with. <span class=\"ev ev-code\">CODE</span>"
-  - "Since 2024.1: RabbitMQ quorum queues are on by default; a cloud that kept the 2023.1 default gets <code>rabbit_quorum_queue = true</code> in its service configs, and <code>prechecks</code> fails while classic queues exist. <span class=\"ev ev-code\">CODE</span>"
 quiz:
   - q: "In 2024.2, a config change touches one nova-compute container only. Which containers of that host can restart?"
     options: ["Every container of that role on that host: a nova-compute-only change restarts <code>nova_libvirt</code> and <code>nova_ssh</code> too", "Only the container whose config changed"]
