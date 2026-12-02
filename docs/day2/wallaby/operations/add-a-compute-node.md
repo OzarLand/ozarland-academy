@@ -68,7 +68,8 @@ task files:
 ## Related
 
 - [Risk register](../risk/risk-register.md) — [R14](../risk/risk-register.md#r14) (`bootstrap-servers` re-run on a
-  live host), which this page names, and [R23](../risk/risk-register.md#r23) (any run with `--limit` on a large
+  live host), which this page names, [R26](../risk/risk-register.md#r26) (the first Wallaby `bootstrap-servers`
+  on a host bootstrapped by Victoria restarts Docker), and [R23](../risk/risk-register.md#r23) (any run with `--limit` on a large
   inventory)
 - [Nova](../components/nova.md) — service cards of the roles `nova` and `nova-cell`, and where to look
 - [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run

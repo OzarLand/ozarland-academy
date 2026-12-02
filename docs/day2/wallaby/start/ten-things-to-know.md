@@ -74,8 +74,8 @@ evidence.
 
 - [Find it fast](find-it-fast.md) — typical operator questions and the section that answers them
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run
-- [Risk register](../risk/risk-register.md) — the risks [R1–R25](../risk/risk-register.md#r1), with their precautions
-- [Technical findings](../reference/findings.md) — the seventeen headline findings, each with its evidence
+- [Risk register](../risk/risk-register.md) — the risks [R1–R26](../risk/risk-register.md#r1), with their precautions
+- [Technical findings](../reference/findings.md) — the twenty headline findings, each with its evidence
 - [Operations](../operations/index.md) — the operation pages, each with its commands
 
 [readme-03-loop-notify]: ../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code

@@ -51,7 +51,7 @@ the page cites, in its text or in its "Related" list.
 | [Apply `common` changes (fluentd, cron, kolla_toolbox)](apply-common-changes.md) | `kolla-ansible -i multinode -t common reconfigure`<br>`kolla-ansible -i multinode -t common reconfigure --limit 'compute[0:49]'` | `restarts-on-drift` | [R2](../risk/risk-register.md#r2), [R25](../risk/risk-register.md#r25) |
 | [Write config first, apply in controlled batches](controlled-batches.md) | `kolla-ansible -i multinode -t nova-cell genconfig`<br>`kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[0:9]'`<br>`kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19]'`<br>`ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure` | `writes-config`, `restarts-on-drift` | [R1](../risk/risk-register.md#r1) |
 | [Update container images](update-container-images.md) | `kolla-ansible -i multinode pull`<br>`kolla-ansible -i multinode -t nova pull --limit compute`<br>`kolla-ansible -i multinode upgrade`<br>`ANSIBLE_SERIAL=20 kolla-ansible -i multinode -t nova upgrade` | `pulls-images`, `recreates-containers`, `critical` | [R7](../risk/risk-register.md#r7), [R11](../risk/risk-register.md#r11), [R12](../risk/risk-register.md#r12), [R13](../risk/risk-register.md#r13) |
-| [Add a compute node](add-a-compute-node.md) | `kolla-ansible -i multinode bootstrap-servers --limit compute501`<br>`kolla-ansible -i multinode pull --limit compute501`<br>`kolla-ansible -i multinode deploy --limit compute501` | – | [R14](../risk/risk-register.md#r14), [R23](../risk/risk-register.md#r23) |
+| [Add a compute node](add-a-compute-node.md) | `kolla-ansible -i multinode bootstrap-servers --limit compute501`<br>`kolla-ansible -i multinode pull --limit compute501`<br>`kolla-ansible -i multinode deploy --limit compute501` | – | [R14](../risk/risk-register.md#r14), [R23](../risk/risk-register.md#r23), [R26](../risk/risk-register.md#r26) |
 | [Change control-plane membership](change-control-plane-membership.md) | no command line in its command section; its scenario reads `-t nova,neutron reconfigure` | `restarts-on-drift`, `maintenance-window` | [R3](../risk/risk-register.md#r3), [R4](../risk/risk-register.md#r4) |
 | [Database operations](database-operations.md) | `kolla-ansible -i multinode mariadb_backup`<br>`kolla-ansible -i multinode mariadb_recovery` | `recovery` | [R18](../risk/risk-register.md#r18) |
 | [Stop and destroy](stop-and-destroy.md) | `kolla-ansible -i multinode stop --yes-i-really-really-mean-it -t heat --limit control03`<br>`kolla-ansible -i multinode destroy --yes-i-really-really-mean-it` | `critical` | [R15](../risk/risk-register.md#r15), [R16](../risk/risk-register.md#r16) |
@@ -115,7 +115,7 @@ that establishes it:
 ## Related
 
 - [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) (what each tag executes)
-- [Risk register](../risk/risk-register.md) (risks [R1–R25](../risk/risk-register.md#r1))
+- [Risk register](../risk/risk-register.md) (risks [R1–R26](../risk/risk-register.md#r1))
 - [Nova deep dive §5](../components/nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special) (nova-libvirt restarts)
 - [Tag index](../risk/tag-index.md) and [What is not known](../troubleshooting/what-is-not-known.md) (tag index,
   everything marked [NOT AVAILABLE])

@@ -97,6 +97,6 @@ kolla-ansible. The Victoria sources (kolla-ansible and kolla `victoria-eol`, Ans
 - [What is not known](../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic
 - [Open questions](../troubleshooting/open-questions.md) — the open questions
   [Q1–Q14](../troubleshooting/open-questions.md#q1)
-- [Technical findings](findings.md) — the seventeen headline findings, each with its evidence
+- [Technical findings](findings.md) — the twenty headline findings, each with its evidence
 - [Per-role fact sheets](factsheets/index.md) — the five fact sheets and how they were checked
 - [Ansible listings](listings/index.md) — the `--list-tags` and `--list-tasks` listings used in the validation phase

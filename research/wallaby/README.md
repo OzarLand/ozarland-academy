@@ -1,7 +1,8 @@
-# Wallaby study: in progress
+# Wallaby study: written (lots 1 to 10)
 
-The Wallaby (Kolla-Ansible 12.x, tag `wallaby-eol`) study is re-studied from the Victoria study. The default release of
-the module is unchanged.
+The Wallaby (Kolla-Ansible 12.x, tag `wallaby-eol`) study is re-studied from the Victoria study and written. Lot 10
+marks the release "available" in `academy.toml`, with `docs/day2/wallaby.toml` and the README table. The default
+release of the module is unchanged.
 
 ## Method
 
@@ -21,6 +22,8 @@ the module is unchanged.
 ## Progress
 
 - Change map written (2026-12-02): X1 to X14, impact table of the 69 pages, ten lots, 9 points for the community.
+- Lots 1 to 10 written and committed one by one (2026-12-02). The lots added X15 to X21, findings F18 to F20 and risk
+  R26 ([change-map.md](change-map.md), section 5).
 
 ## Release steps
 

@@ -399,7 +399,7 @@ inventory §3](../reference/generated-inventory.md#3-role-task-structure-handler
 ## Related
 
 - [Operations](../operations/index.md) (impact of each scenario, commands)
-- [Risk register](risk-register.md) (risks [R1–R25](risk-register.md#r1))
+- [Risk register](risk-register.md) (risks [R1–R26](risk-register.md#r1))
 - [Components](../components/index.md)
 - [Tag index](tag-index.md) (tag index)
 

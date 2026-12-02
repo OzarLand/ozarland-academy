@@ -27,7 +27,7 @@ also say what the examples assume: "Can restart" is the **Restarts** convention,
 | `-t openvswitch reconfigure` | network, **all computes** | openvswitch_db/vswitchd | – | number of computes |
 | `-t haproxy reconfigure` | haproxy | haproxy, keepalived | – | small |
 | `-t chrony reconfigure` | **none by default**: the play targets `&enable_chrony_True`, and `enable_chrony` is `no` in Wallaby (`site.yml:106-116`, `group_vars/all.yml:611`); with `enable_chrony: yes`, all hosts | chrony only (no `common` in Wallaby) | – | number of hosts |
-| `chrony-cleanup` (new in Wallaby) | `chrony-server` and `chrony` groups (all hosts of the example inventory), when `enable_chrony` is off | stops and removes `chrony`, deletes `/etc/kolla/chrony` (`ansible/chrony-cleanup.yml:1-13`, `roles/chrony/tasks/cleanup.yml:1-11`); install a host NTP daemon first ([F20](../reference/findings.md#f20)) | – | number of hosts |
+| `chrony-cleanup` (new in Wallaby) | `chrony-server` and `chrony` groups (all hosts of the example inventory), when `enable_chrony` is off | stops and removes `chrony`, deletes `/etc/kolla/chrony` (`ansible/chrony-cleanup.yml:1-14`, `roles/chrony/tasks/cleanup.yml:1-12`); install a host NTP daemon first ([F20](../reference/findings.md#f20)) | – | number of hosts |
 | `-t common reconfigure` | **all hosts** (`cron`, `fluentd`, `kolla-logs`, `kolla-toolbox` groups) | fluentd, cron, kolla_toolbox | – | number of hosts |
 | `-t mariadb reconfigure` | haproxy, mariadb | mariadb (4 waves), clustercheck, haproxy | – | Galera sync |
 | `-t rabbitmq reconfigure` | haproxy, rabbitmq (+outward) | rabbitmq one by one, haproxy | – | broker start |

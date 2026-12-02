@@ -1,9 +1,9 @@
 ---
 title: Risk register
-description: 25 potentially dangerous operations on a running Kolla-Ansible Wallaby platform, with impact, likelihood, severity, precautions and evidence.
+description: 26 potentially dangerous operations on a running Kolla-Ansible Wallaby platform, with impact, likelihood, severity, precautions and evidence.
 tags: [risk, nova, libvirt, neutron, openvswitch, haproxy, mariadb, rabbitmq, memcached, keystone, glance, swift, deploy, reconfigure, upgrade, pull, stop, destroy, bootstrap-servers, mariadb-recovery, loop-notify, limit, images, inventory]
 remember:
-  - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16)."
+  - "Rated Critical: <code>openvswitch_vswitchd</code> restart or recreate (R7), image tag change run with <code>deploy</code> instead of <code>upgrade</code> (R12), <code>bootstrap-servers</code> re-run (R14), <code>stop</code> (R15), <code>destroy</code> (R16), first Wallaby <code>bootstrap-servers</code> on a Victoria host (R26)."
   - "A config change touching nova-compute, then <code>deploy</code>/<code>reconfigure</code>, restarts <code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code> on every affected compute, all at once with the default serial 0."
   - "Whether running VMs keep running, and whether live migrations in flight fail, during that restart is <span class=\"ev ev-na\">NOT AVAILABLE</span>"
   - "Before a nova-compute change: <code>genconfig</code> + <code>diff</code>, then <code>deploy-containers --limit</code> in batches; drain live migrations first; validate libvirt restart behaviour in staging."
@@ -41,7 +41,7 @@ quiz:
   - q: "Which of these operations is rated Critical?"
     options: ["<code>kolla-ansible stop</code> (R15)", "<code>kolla-ansible genconfig</code>"]
     answer: 0
-    explain: "The risks rated Critical are R7, R12, R14, R15 and R16."
+    explain: "The risks rated Critical are R7, R12, R14, R15, R16 and R26."
     see: "r15"
   - q: "A nova-compute config change is applied by <code>reconfigure</code> with the default serial 0. What restarts?"
     options: ["<code>nova_compute</code>, <code>nova_libvirt</code> and <code>nova_ssh</code> on every affected compute, all at once", "One compute at a time"]
@@ -63,11 +63,12 @@ before running them. Ratings are relative to a production cloud with running VMs
 > [!NOTE]
 > **Key answers**
 >
-> - **25 risks (R1–R25)**, [R25](#r25) no longer holding in Wallaby, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
+> - **26 risks (R1–R26)**, [R25](#r25) no longer holding in Wallaby and [R26](#r26) new in Wallaby, each with what actually happens, its blast radius, VM and API impact, likelihood, severity,
 >   precautions and evidence ([Matrix](#matrix)).
 > - **Rated Critical:** [R7](#r7) (`openvswitch_vswitchd` restart or recreate), [R12](#r12) (changing the image tag and
 >   running `deploy` instead of `upgrade`), [R14](#r14) (`bootstrap-servers` re-run on a live host), [R15](#r15)
->   (`kolla-ansible stop`) and [R16](#r16) (`kolla-ansible destroy`).
+>   (`kolla-ansible stop`), [R16](#r16) (`kolla-ansible destroy`) and, new in Wallaby, [R26](#r26) (the first
+>   Wallaby `bootstrap-servers` on a host bootstrapped by Victoria).
 > - **Computes and VMs:** [R1](#r1). Any config change touching nova-compute, followed by a `deploy`/`reconfigure` with
 >   a nova tag or no tag, restarts `nova_compute`, `nova_libvirt` and `nova_ssh` on every affected compute, all at once
 >   with the default serial 0; whether live migrations in flight fail and whether running VMs keep running are
@@ -112,6 +113,7 @@ before running them. Ratings are relative to a production cloud with running VMs
 | [R23](#r23) | Any run with `--limit` on a large inventory | Certain | Low (time), Medium (drift) |
 | [R24](#r24) | Effective container stop timeout is 10 s | Certain | Medium |
 | [R25](#r25) | `-t common` believed to reconfigure fluentd/cron (no longer holds since Victoria) | – | – |
+| [R26](#r26) | First Wallaby `bootstrap-servers` on a host bootstrapped by Victoria (new Docker network defaults) | Certain (with the defaults) | Critical |
 
 <a id="r1"></a>
 
@@ -334,7 +336,7 @@ stops applying to them after the upgrade; such options belong in `neutron/openvs
 | | |
 |---|---|
 | **Operation / trigger** | `bootstrap-servers` re-run on a live host |
-| **What actually happens** | can **restart the Docker daemon** (if `daemon.json` changes) → every container on the host restarts, on **all hosts at once** by default; also disables firewalld/ufw, sets SELinux permissive, removes host packages (`open-iscsi`, `libvirt*`, `chrony`, …) |
+| **What actually happens** | can **restart the Docker daemon** (if `daemon.json` changes) → every container on the host restarts, on **all hosts at once** by default; also disables firewalld/ufw, sets SELinux permissive, removes host packages (`open-iscsi`, `libvirt*`, and `chrony` only with `enable_chrony: yes`, …). On the first Wallaby run over a Victoria host the restart is certain with the default settings ([R26](#r26)) |
 | **Blast radius** | per host / fleet |
 | **VM impact** | Docker restart = nova_libvirt + OVS restart → see R1/R7 |
 | **API impact** | yes |
@@ -524,6 +526,24 @@ one, a service-tagged run that no longer pushes `common` changes ([R2](#r2)).
 | **Precautions** | Batch with `--limit`; verify with `docker exec … kolla_set_configs --check` |
 | **Evidence** | `site.yml:94-105`; `roles/common/tasks/main.yml:1-2`; [Tags §2.1](tags.md#21-dynamic-include_tasks-and-tag-inheritance-code) |
 
+<a id="r26"></a>
+
+### R26 — First Wallaby `bootstrap-servers` on a host bootstrapped by Victoria
+
+**New in Wallaby** ([F19](../reference/findings.md#f19)).
+
+| | |
+|---|---|
+| **Operation / trigger** | `kolla-ansible bootstrap-servers` with Wallaby defaults on a host whose `daemon.json` was written by Victoria |
+| **What actually happens** | `docker_disable_default_iptables_rules`, `docker_disable_default_network` and `docker_disable_ip_forward` now default to `yes`, so `daemon.json` gains `"iptables": false`, `"bridge": "none"` and `"ip-forward": false`; the write reports changed and the "Restart docker" task restarts the Docker daemon → every container on the host restarts, on **all hosts of the batch at once** (default serial 0) |
+| **Blast radius** | every host of the run (fleet by default) |
+| **VM impact** | as [R14](#r14): nova_libvirt + OVS restart → see R1/R7. What the loss of Docker's iptables rules, `docker0` bridge and `ip-forward` does to non-Kolla containers or host traffic that relied on them is [NOT AVAILABLE] |
+| **API impact** | yes (all controllers restart Docker at once by default) |
+| **Likelihood** | Certain (with the default settings) |
+| **Severity** | Critical |
+| **Precautions** | Before the first Wallaby run, either set the three variables to `no` in `globals.yml` to keep the Victoria daemon.json, or plan the change host by host with `--limit` (controllers one at a time); diff the rendered `daemon.json` first |
+| **Evidence** | `group_vars/all.yml:121-123`; `roles/baremetal/tasks/post-install.yml:94-133,139-145,251-257`; [fact sheet E §2](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#2-docker-daemon-configuration-and-restart-the-exact-trigger) |
+
 ## Heat map (likelihood × severity)
 
 ```mermaid
@@ -544,6 +564,7 @@ quadrantChart
   R16 destroy: [0.05, 0.98]
   R11 pull: [0.9, 0.15]
   R24 10s stop timeout: [0.95, 0.5]
+  R26 first Wallaby bootstrap: [0.7, 0.9]
 ```
 
 ## Related

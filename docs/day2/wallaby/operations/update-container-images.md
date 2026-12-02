@@ -97,10 +97,10 @@ Every host that runs at least one container whose image reference changed:
     `docker/neutron/neutron-server/extend_start.sh:5-13`; `roles/neutron/defaults/main.yml:563-569,610`;
     `roles/neutron/tasks/deploy.yml:18-21`, `bootstrap_service.yml:2-21`) [CODE]. [NOT AVAILABLE] Whether
     `upgrade head` then applies contract migrations under live old-version servers, and what that does to them.
-- **First Victoria run, or a change of the healthcheck settings:** the healthcheck is part of the container
-  comparison, so the containers of glance, heat, horizon, keystone, neutron, nova, nova-cell and placement are
-  recreated even with an unchanged image ([F16](../reference/findings.md#f16)). On an upgrade from Ussuri the new tag
-  recreates them anyway.
+- **First Wallaby run, or a change of the healthcheck settings:** the healthcheck is part of the container
+  comparison ([F16](../reference/findings.md#f16)). Wallaby adds healthchecks to 26 more roles (34 in total), among
+  them haproxy, memcached, openvswitch, rabbitmq and cinder in the assumed deployment, so their containers would be
+  recreated even with an unchanged image; on an upgrade from Victoria the new tag recreates them anyway.
 - **An OVS image change** recreates `openvswitch_vswitchd` on every OVS host simultaneously (serial 0). [NOT AVAILABLE]
   Whether VM networking is interrupted on every compute at the same time. Upgrade OVS per batch:
 

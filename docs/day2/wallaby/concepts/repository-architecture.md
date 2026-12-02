@@ -417,9 +417,9 @@ the `mysql`/`rabbitmqctl` calls of the MariaDB and RabbitMQ roles, and `docker i
 `tools/cleanup-containers` script (`roles/destroy/tasks/cleanup_containers.yml:3`), `prune-images` uses the upstream
 `docker_prune` module, and `bootstrap-servers` runs `docker start` on the previously running containers after a
 Docker engine upgrade (`roles/baremetal/tasks/install.yml:138-139`) [CODE]. With Ansible 2.10, `docker_image_info` and
-`docker_prune` are no longer in ansible-base: they come from the `community.docker` collection, which the full
-`ansible` 2.10 package bundles and ansible-base 2.10.17 does not contain, so their source is not part of this study
-[NOT AVAILABLE]. Kolla-Ansible's `requirements.txt` does not pin Ansible.
+`docker_prune` are no longer in ansible-base: they are redirected to the `community.general` collection
+(ansible-base 2.10.17 `lib/ansible/config/ansible_builtin_runtime.yml:733-734,745-746`), which the full `ansible` 2.10
+package bundles and ansible-base 2.10.17 does not contain, so their source is not part of this study [NOT AVAILABLE]. Kolla-Ansible's `requirements.txt` does not pin Ansible.
 
 How `kolla_docker` decides [CODE]:
 

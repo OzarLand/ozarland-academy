@@ -69,7 +69,7 @@ is used only where the corpus supports it:
 - **Callouts** are the five GitHub alerts: note, tip, important, warning and caution.
 - **Operation pages:** the commands come first, in section 1 or directly under the introduction, and follow the
   [conventions of the command sections](../operations/index.md#conventions-used-by-the-command-sections). The impact
-  classes are shown under the title. Risks are cited by number (R1 to R25) and link to the [Risk
+  classes are shown under the title. Risks are cited by number (R1 to R26) and link to the [Risk
   register](../risk/risk-register.md). Risks and verification steps, when a page has them, are in its last numbered
   sections.
 
@@ -80,4 +80,4 @@ is used only where the corpus supports it:
 - [What is not known](../troubleshooting/what-is-not-known.md) — everything marked [NOT AVAILABLE], by topic
 - [Glossary](../reference/glossary.md) — the terms the study uses, with the place where each is defined
 - [Operations](../operations/index.md) — the operation pages, each with its impact classes and risks
-- [Risk register](../risk/risk-register.md) — the 25 risks, with their likelihood and severity
+- [Risk register](../risk/risk-register.md) — the 26 risks, with their likelihood and severity

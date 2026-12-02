@@ -314,3 +314,22 @@ evidence; the pages are the reference, this list is the working record.
 
 | Item | Change | Where it is now |
 |---|---|---|
+| X15 | In ansible-base 2.10 the modules and filters `docker_prune`, `mysql_user`, `openvswitch_db` and `random_mac` are redirected to `community.*` collections (`lib/ansible/config/ansible_builtin_runtime.yml`), whose sources are not in the trees read: their behaviour is [NOT AVAILABLE] | fact sheet E §7, fact sheets A and C, `components/ovn.md` |
+| X16 | `bootstrap-servers`: Docker HTTP(S)/no-proxy lines in the systemd drop-in, apt and yum package pins, `requests`/`urllib3` pins next to the Docker SDK, `apparmor` and `iputils` installed, `iptables` no longer installed with the new default, `enable_host_ntp` deprecated | fact sheet E §1 |
+| X17 | Prechecks: Docker ≥ 18.09 and Docker SDK ≥ 3.4.1, CentOS Stream required, Debian bullseye added, Ubuntu bionic dropped; the "Check CentOS variant" play and the `-centos8s` tag suffix are gone, so question H12 of fact sheet E no longer applies | fact sheet E §5, §9, §13 |
+| X18 | Octavia: API under Apache, health-manager interface `o-hm0` on a tenant network (`hm-interface.yml`), auto-configuration defaults in `group_vars/all.yml` | fact sheet D §2, `components/octavia.md`, F17 |
+| X19 | Masakari host monitor rewritten around the `hacluster` role (`restrict_to_remotes`) | fact sheet D |
+| X20 | `multipathd`: first-found override of `multipath.conf`, `user_friendly_names no`; `iscsid` no longer mounts `/sys/fs/cgroup` | fact sheet D, `components/iscsi.md` |
+| X21 | `kolla-ansible chrony-cleanup` (new subcommand) and the chrony container check of the prechecks | F20, fact sheet E §11, `operations/command-quick-lookup.md` |
+
+Corrections to the Victoria pages, found while re-reading: the Ubuntu libvirt AppArmor task of `post-install.yml` runs
+once per host (it checks the `disable/` symlink), not on every run; the operations index still gave the Ussuri
+`-t chrony` command for `common` changes, now `-t common` as on the page it links to; `site.yml` has 44 loadbalancer
+includes, 43 of them importing `haproxy-config`, and 36 roles use `service-ks-register`; `admin-openrc.sh` values are
+single-quoted in Wallaby.
+
+Findings F18 to F20 and risk R26 come from the lots: F18, the first Wallaby run recreates `nova_libvirt` on every
+compute (X5); F19, `bootstrap-servers` rewrites `daemon.json` with the new Docker network defaults and restarts Docker
+(X6); F20, chrony is off by default and the prechecks fail while its container runs (X3); R26, the first Wallaby
+`bootstrap-servers` on a host bootstrapped by Victoria, rated Critical (F19). No new open question: the new unknowns are
+[NOT AVAILABLE] items in the pages and section 4. F2, F11, R5 and R25 keep their Victoria status (no longer hold).

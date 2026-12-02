@@ -669,7 +669,7 @@ docker_prune: {images: yes, images_filters: {label: kolla_version}, timeout: "{{
 - Since Victoria: every `*.yml` file of `/etc/kolla/globals.d` is passed as `-e @file` after `globals.yml` and before
   `passwords.yml` (`:515-518`), so an extra variable can now also come from there; and `octavia-certificates` runs
   `ansible/octavia-certificates.yml` to generate the Octavia CAs and certificates (`:482-485`). New in Wallaby: `chrony-cleanup` runs `ansible/chrony-cleanup.yml`
-  (`:501-504`) to remove the deprecated chrony container ([F20](../findings.md#f20)).
+  (`:502-504`) to remove the deprecated chrony container ([F20](../findings.md#f20)).
 - Confirmation guard: `destroy`, `stop` and `prune-images` require `--yes-i-really-really-mean-it` (`:411,468,493`).
   `bootstrap-servers` (which can restart Docker everywhere) has **no** confirmation.
 

@@ -109,7 +109,7 @@ What to check before running `kolla-ansible` against a production cloud. The che
 
 ## Related
 
-- [Risk register](../risk/risk-register.md) — the 25 risks, each with its precautions
+- [Risk register](../risk/risk-register.md) — the 26 risks, each with its precautions
 - [Predict and inspect a run](predict-a-run.md) — the commands of step 1, with the exit codes of the check
 - [Write config first, apply in controlled batches](controlled-batches.md) — `genconfig`, then
   `deploy-containers --limit` batch by batch
