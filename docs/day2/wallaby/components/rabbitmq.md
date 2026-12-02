@@ -96,7 +96,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:535, site.yml:556 |
+| Play | site.yml:481, site.yml:502 |
 | Tags | rabbitmq |
 | Play host patterns | rabbitmq, outward-rabbitmq |
 | Node types in play (example inventory) | control |

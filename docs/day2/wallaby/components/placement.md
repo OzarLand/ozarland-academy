@@ -90,7 +90,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:699 |
+| Play | site.yml:654 |
 | Tags | placement |
 | Play host patterns | placement-api |
 | Node types in play (example inventory) | control |

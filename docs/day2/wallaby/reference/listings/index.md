@@ -14,9 +14,11 @@ what the playbooks contain; nothing was executed against a host.
 | [list-tags-site.txt](list-tags-site.txt) | `ansible-playbook -i <inventory> ansible/site.yml --list-tags` |
 | [list-tasks-nova.txt](list-tasks-nova.txt) | `ansible-playbook -i <inventory> ansible/site.yml --list-tasks -t nova` |
 
-They were regenerated for this study with ansible-base 2.10.17 from the `wallaby-eol` tree. Compared with the Ussuri
-listings, the `Apply role common` play appears (play #6, tag `common`), and the `include_tasks` / `Registering common
-role has run` lines that the `common` meta dependency added to every nova play are gone.
+They were regenerated for this study with ansible-base 2.10.17 (the highest Ansible accepted by `wallaby-eol`) from the
+`wallaby-eol` tree, with the `kolla_ansible` package of the same tree on the Python path so that its filter plugins
+load. Compared with the Victoria listings (Ansible 2.9.27), the `Group hosts based on OS distribution` task and the
+`Check CentOS variant` play are gone, so `Apply role common` is play #5; the `karbor`, `qinling` and `searchlight`
+plays are gone, `hacluster` appears, and `elasticsearch` and `kibana` now run after `keystone`: 79 plays in all.
 
 Limits of these listings, read from the playbooks ([Tags
 §2.6](../../risk/tags.md#26---list-tasks-is-not-usable-for-kolla-code)): every role is reached through a dynamic

@@ -103,8 +103,8 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:136 |
-| Tags | haproxy; each of the 47 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag |
+| Play | site.yml:119 |
+| Tags | haproxy; each of the 44 per-service `include_role … tasks_from: loadbalancer` tasks in this play also carries its service tag |
 | Play host patterns | haproxy |
 | Node types in play (example inventory) | network |
 | Node types running its containers | network |

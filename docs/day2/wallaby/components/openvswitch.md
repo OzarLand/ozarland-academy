@@ -93,7 +93,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:714 |
+| Play | site.yml:669 |
 | Tags | openvswitch |
 | Play host patterns | openvswitch |
 | Node types in play (example inventory) | compute, network |
