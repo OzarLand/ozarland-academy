@@ -134,13 +134,13 @@ study](reference/method-and-limits.md)).
 
 | Component | Version |
 |---|---|
-| OpenStack release | Victoria (`openstack_release: "ussuri"`, `ansible/group_vars/all.yml:530`) |
-| Kolla-Ansible | 11.x series, the Victoria series: tag `victoria-eol`, commit `0ea4146`. The last numbered release tag of the series in `openstack/kolla-ansible` is `10.4.0`; `victoria-eol` is a later commit |
+| OpenStack release | Victoria (`openstack_release: "victoria"`, `ansible/group_vars/all.yml:541`) |
+| Kolla-Ansible | 11.x series, the Victoria series: tag `victoria-eol`, commit `0ea4146`. The last numbered release tag of the series in `openstack/kolla-ansible` is `11.4.0`; `victoria-eol` is a later commit (2022-12-07) |
 | Kolla (images) | tag `victoria-eol` of `openstack/kolla` |
 | Ansible | 2.9.27 |
 
 - **Source code only.** The study rests only on reading source code: kolla-ansible `victoria-eol`, the kolla image
-  repository `victoria-eol`, and the Ansible 2.9.27 source (2.8.20 for comparison). The only Ansible output used is its
+  repository `victoria-eol`, and the Ansible 2.9.27 source (Victoria accepts Ansible 2.9 only). The only Ansible output used is its
   `--list-tags`/`--list-tasks` parse of the playbooks, which runs nothing against a host.
 - **There are no timings.** No run is used, so no wall time is known; work can only be counted from the code.
 - **No container or VM behaviour is used as evidence.** Every statement about data-plane or VM impact is

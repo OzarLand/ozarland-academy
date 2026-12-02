@@ -56,12 +56,13 @@ stages for beginners. The study rests only on reading source code; nothing was r
 of the study](docs/day2/2023.1/reference/method-and-limits.md)).
 
 The module is organised by release of OpenStack and Kolla-Ansible. Each release is a separate study, with its own pages
-under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Seven releases are studied today,
-Ussuri, 2023.1, 2023.2, 2024.1, 2025.1, 2026.1 and 2026.2:
+under `docs/day2/<release>/` and its own site at `day2/<release>/` in the portal. Eight releases are studied today,
+Ussuri, Victoria, 2023.1, 2023.2, 2024.1, 2025.1, 2026.1 and 2026.2:
 
 | Release | OpenStack | Kolla-Ansible | Sources |
 |---|---|---|---|
 | `ussuri` | Ussuri | 10.x, tag `ussuri-eol` | [docs/day2/ussuri/](docs/day2/ussuri/index.md) |
+| `victoria` | Victoria | 11.x, tag `victoria-eol` | [docs/day2/victoria/](docs/day2/victoria/index.md) |
 | `2023.1` | 2023.1 Antelope | 16.x, tag `2023.1-eol` | [docs/day2/2023.1/](docs/day2/2023.1/index.md) |
 | `2023.2` | 2023.2 Bobcat | 17.x, tag `2023.2-eol` | [docs/day2/2023.2/](docs/day2/2023.2/index.md) |
 | `2024.1` | 2024.1 Caracal | 18.x, tag `2024.1-eom` | [docs/day2/2024.1/](docs/day2/2024.1/index.md) |
@@ -69,7 +70,7 @@ Ussuri, 2023.1, 2023.2, 2024.1, 2025.1, 2026.1 and 2026.2:
 | `2026.1` | 2026.1 Gazpacho | 22.x, tag `22.2.0` | [docs/day2/2026.1/](docs/day2/2026.1/index.md) |
 | `2026.2` | 2026.2 Hibiscus | 23.x, tag `23.0.0` | [docs/day2/2026.2/](docs/day2/2026.2/index.md) |
 
-The registry also lists the planned releases, from Victoria (Kolla-Ansible 11.x) onwards. A planned release has no
+The registry also lists the planned releases, from Wallaby (Kolla-Ansible 12.x) onwards. A planned release has no
 content: the portal shows it in the release selector as "coming soon" and publishes a single page that says the study
 is not available yet. [Adding a release](CONTRIBUTING.md#adding-a-release) says how a release is planned, added or made
 available.
@@ -87,6 +88,21 @@ history continues here.
 | Ansible | 2.9.27 |
 
 All conclusions come from the Ussuri implementation, not from newer releases.
+
+### Versions studied: Victoria
+
+| Component | Version |
+|---|---|
+| OpenStack release | Victoria (`openstack_release: "victoria"`, `ansible/group_vars/all.yml:541`) |
+| Kolla-Ansible | 11.x series, the Victoria series: tag `victoria-eol`, commit `0ea4146` (2022-12-07). The last numbered release tag of the series in `openstack/kolla-ansible` is `11.4.0`; `victoria-eol` is a later commit |
+| Kolla (images) | tag `victoria-eol` of `openstack/kolla`, commit `346ac3e` |
+| Ansible | 2.9.27 (Victoria accepts Ansible 2.9 only) |
+
+The Victoria pages were re-studied from the Ussuri study, one release forward: citations of lines that are textually
+unchanged between `ussuri-eol` and `victoria-eol` were carried over mechanically and checked by line identity; the
+changed lines and the cross-cutting changes were re-read by hand in the Victoria sources. [Method and
+limits](docs/day2/victoria/reference/method-and-limits.md) says what changed, and
+[research/victoria/](research/victoria/README.md) holds the change map.
 
 ### Versions studied: 2023.1
 

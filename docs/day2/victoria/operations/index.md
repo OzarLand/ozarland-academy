@@ -16,9 +16,9 @@ Real `kolla-ansible` (Victoria) invocations with what they select, their scope a
 > [!NOTE]
 > **Key answers**
 >
-> - **A service tag also touches** the HAProxy frontends of the service, `common` on every host of the service play,
->   Keystone registration, for most services DB creation and schema sync (Neutron's DB sync only on `deploy` by
->   default), and hosts outside `--limit` ([Reconfigure a single service
+> - **A service tag also touches** the HAProxy frontends of the service,
+>   Keystone registration, DB creation and schema sync (Neutron's too, on every run in Victoria), but no longer
+>   `common`, which is its own play, and hosts outside `--limit` ([Reconfigure a single service
 >   §2](reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects)). A controller membership change is
 >   a fleet-wide restart event for every messaging consumer ([Change control-plane membership
 >   §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller)); what adding a

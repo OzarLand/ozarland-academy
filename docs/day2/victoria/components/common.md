@@ -1,6 +1,6 @@
 ---
 title: "Common: fluentd, cron, kolla_toolbox"
-description: Where the study covers the common role (fluentd, cron, kolla_toolbox), from its own play and the -t common tag to how its changes reach hosts, risks and open points.
+description: Where the study covers the common role (fluentd, cron, kolla_toolbox), from its own play and -t common to how its changes reach hosts, risks and open points.
 tags: [fluentd, cron, kolla-toolbox, tags, loop-notify, kolla-set-configs, risk, dependencies, bugs, unknowns]
 ---
 

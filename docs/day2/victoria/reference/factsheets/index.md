@@ -81,7 +81,7 @@ same.
 **Erratum (image-side statements, kolla `victoria-eol` read later).** The kolla image sources were read after the
 sheets were written. The main changes, now made in the sheets, are:
 - sheet A: keepalived's `/check_alive.sh` does query the haproxy stats socket (kolla
-  `docker/keepalived/check_alive.sh:6`). The haproxy image ships a reload helper that kolla-ansible ussuri never calls
+  `docker/keepalived/check_alive.sh:6`). The haproxy image ships a reload helper that kolla-ansible victoria never calls either
   (kolla `docker/haproxy/ensure_latest_config.sh:5-14`);
 - sheet B: the broker's `.erlang.cookie` file is written only by the RabbitMQ bootstrap container, never on a
   normal broker start (kolla `docker/rabbitmq/extend_start.sh:7-18`);

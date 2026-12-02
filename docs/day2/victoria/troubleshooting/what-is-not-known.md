@@ -95,6 +95,9 @@ questions](open-questions.md).
 | Not established by the sources | Marked [NOT AVAILABLE] in |
 |---|---|
 | Whether `neutron-db-manage … upgrade head`, run by a tag change applied with `deploy`, applies contract migrations under live old-version servers, and what that does to them. | [Update container images §4](../operations/update-container-images.md#4-risks), [Risk register](../risk/risk-register.md#matrix) ([R12](../risk/risk-register.md#r12)) |
+| What an upgrade from Ussuri does when `octavia_auto_configure` is left at its default `yes` and no amphora resource carries the default names. | [F17](../reference/findings.md#f17), [fact sheet D §8](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#8-not-available-list), [Known bugs and limitations](known-bugs-and-limitations.md) (row `octavia`) |
+| What the Neutron contract migration does to old neutron-server containers left running when no subproject is enabled (the `has_offline_migrations` check then never stops them). | [Known bugs and limitations](known-bugs-and-limitations.md) (row `neutron`), [Troubleshooting](index.md) |
+| Whether a run with unchanged healthcheck settings always compares equal (depends on how Docker stores the values). | [F16](../reference/findings.md#f16) |
 | Whether `glance-manage db_load_metadefs`, without `--merge`, only adds namespaces that are not yet in the DB. | [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) (row `glance-api`) |
 
 ## Signals, the container runtime and image start behaviour

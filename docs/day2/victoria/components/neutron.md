@@ -72,17 +72,18 @@ them.
 
 ### Known limits and open points
 
-- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `neutron`: `upgrade` with the
-  default `neutron_enable_rolling_upgrade: "yes"` expands/contracts only `neutron`, `neutron-fwaas` and
-  `neutron-vpnaas`, so `neutron-dynamic-routing` is never migrated by `upgrade`; any non-zero rc of
-  `has_offline_migrations` stops `neutron_server` on every neutron-server host in the play until the handler flush after
+- [Known bugs and limitations](../troubleshooting/known-bugs-and-limitations.md), row `neutron`: the Ussuri gap
+  (`neutron-dynamic-routing` never migrated by `upgrade`) no longer holds in Victoria, where deploy and upgrade migrate
+  the same subprojects; any non-zero rc of `has_offline_migrations` (now checked for the enabled subprojects only)
+  stops `neutron_server` on every neutron-server host in the play until the handler flush after
   the contract container. Status: [CODE]; impact on the Neutron API [NOT AVAILABLE].
 - [Q2](../troubleshooting/open-questions.md#q2): "Data-plane loss during a `neutron_openvswitch_agent` restart". Status:
   [NOT AVAILABLE].
 - [Q4](../troubleshooting/open-questions.md#q4): "L3 agent restart with and without `enable_neutron_agent_ha`". Status:
   [NOT AVAILABLE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: neutron-server's `KOLLA_BOOTSTRAP`
-  migrates neutron, -dynamic-routing, -fwaas and -vpnaas; the rolling upgrade list omits -dynamic-routing. Agent, OVS
+  migrates neutron and the enabled subprojects (-sfc, -dynamic-routing, -vpnaas), the same list as the rolling
+  upgrade in Victoria. Agent, OVS
   and OVN images have no one-shot branch.
 - [What is not known](../troubleshooting/what-is-not-known.md#network-data-plane), group "Network data plane": what the
   sources do not establish about a restart of `neutron_openvswitch_agent`, `neutron_l3_agent`, `neutron_dhcp_agent`,

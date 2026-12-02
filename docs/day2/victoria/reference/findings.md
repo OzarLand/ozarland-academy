@@ -1,6 +1,6 @@
 ---
 title: Technical findings
-description: The headline findings of the Kolla-Ansible victoria-eol source study, F1 to F17, each with its evidence and why it matters; F2 and F11 no longer hold in Victoria, F16 and F17 are new.
+description: The headline findings of the Kolla-Ansible victoria-eol study, F1 to F17, with evidence and why each matters; F2 and F11 no longer hold, F16 and F17 are new.
 tags: [evidence, loop-notify, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, docker]
 remember:
   - "Restart blast radius is per role-on-host, not per container: a nova-compute-only change restarts <code>nova_libvirt</code> and <code>nova_ssh</code>. <span class=\"ev ev-code\">CODE</span>"

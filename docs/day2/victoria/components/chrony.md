@@ -1,6 +1,6 @@
 ---
 title: Chrony
-description: Where the study covers chrony (role chrony), whose play reaches every host with the default inventory, the Victoria timesync precheck when it is disabled, and its open points.
+description: Where the study covers chrony (role chrony), whose play reaches every host by default, the timesync precheck used when it is disabled, and its open points.
 tags: [chrony, tags, prechecks, risk, dependencies, unknowns]
 ---
 

@@ -117,9 +117,9 @@ ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
 [CODE]
 
 1. `kolla-ansible -t nova genconfig` writes the new `nova.conf` on all hosts. **Zero restarts**: every container restart
-   handler has `when: kolla_action != "config"` (e.g. `roles/nova-cell/handlers/main.yml:84-85, :107-108, :139-140`).
-   The only unguarded restart handlers are the deprecated nova-hyperv Windows-service ones, which `-t nova` does not
-   select ([Pre-execution checklist](pre-execution-checklist.md)).
+   handler has `when: kolla_action != "config"` (e.g. `roles/nova-cell/handlers/main.yml:16-17, :34-35, :52-53`).
+   The Ussuri exception, the nova-hyperv Windows-service handlers, is gone with the role in Victoria
+   ([Pre-execution checklist](pre-execution-checklist.md)).
 2. `kolla-ansible -t nova deploy-containers --limit compute001` restarts only compute001's nova containers. Drift is
    detected by `kolla_set_configs --check` inside `compare_container`. On compute001 its tasks make 7 remote module
    invocations (`setup` and 6 `compare_container`) plus the delegated fact loop ([Compute scaling

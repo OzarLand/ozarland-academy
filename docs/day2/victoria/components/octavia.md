@@ -1,6 +1,6 @@
 ---
 title: Octavia
-description: Where the study covers Octavia (role octavia), which has no operation page of its own, from its fact sheet to the amphora resources it now creates and known bugs.
+description: Where the study covers Octavia (role octavia), which has no operation page of its own, from its fact sheet to the amphora resources it creates and known bugs.
 tags: [octavia, upgrade, one-shot, dependencies, bugs, unknowns]
 ---
 
