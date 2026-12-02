@@ -110,9 +110,10 @@ kolla_ansible = "13.x"
 
 [[module.release]]
 id = "yoga"
-status = "planned"
+status = "available"
 openstack = "Yoga"
 kolla_ansible = "14.x"
+tag = "yoga-eol"
 
 [[module.release]]
 id = "zed"
