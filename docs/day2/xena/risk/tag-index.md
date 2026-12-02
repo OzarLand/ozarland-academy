@@ -23,7 +23,7 @@ register](risk-register.md).
 | `nova-bootstrap`, `nova-reload`, `nova-online-data-migrations` (with their `-api-`/`-cell-` variants) and `nova-refresh-scheduler-cell-cache` | → [Nova](../components/nova.md#where-to-look) | | | | [Nova (API level)](../components/nova.md#nova-api-level--role-nova), [Nova (cell level)](../components/nova.md#nova-cell-level--role-nova-cell) |
 | `neutron` | → [Neutron](../components/neutron.md#where-to-look) | | | | [Neutron](../components/neutron.md#service-card) |
 | `openvswitch` | → [Open vSwitch](../components/openvswitch.md#where-to-look) | | | | [Open vSwitch](../components/openvswitch.md#service-card) |
-| `ovn` (also `ovn-controller`, `ovn-db`) | → [OVN](../components/ovn.md#where-to-look) | | | | [OVN](../components/ovn.md#service-card) |
+| `ovn` (one role and one play in Xena, `site.yml:697-709`) | → [OVN](../components/ovn.md#where-to-look) | | | | [OVN](../components/ovn.md#service-card) |
 | `haproxy` (also `keepalived`, `loadbalancer`: the same loadbalancer play, `site.yml:104-113`) | → [HAProxy + Keepalived](../components/haproxy-keepalived.md#where-to-look) | | | | [HAProxy + Keepalived](../components/haproxy-keepalived.md#service-card) |
 | `keystone` | → [Keystone](../components/keystone.md#where-to-look) | | | | [Keystone](../components/keystone.md#service-card) |
 | `glance` | → [Glance](../components/glance.md#where-to-look) | | | | [Glance](../components/glance.md#service-card) |
@@ -34,7 +34,7 @@ register](risk-register.md).
 | `mariadb` | → [MariaDB/Galera](../components/mariadb.md#where-to-look) | | | | [MariaDB/Galera](../components/mariadb.md#service-card) |
 | `rabbitmq` | → [RabbitMQ](../components/rabbitmq.md#where-to-look) | | | | [RabbitMQ](../components/rabbitmq.md#service-card) |
 | `memcached` / `memcache` | → [Memcached](../components/memcached.md#where-to-look) | | | | [Memcached](../components/memcached.md#service-card) |
-| `chrony` (no play in Xena `site.yml`: selects nothing) | → [Chrony](../components/chrony.md#where-to-look) | | | | [Chrony](../components/chrony.md#service-card) |
+| `chrony` (no play in Xena `site.yml`: selects nothing there; it tags the play of `chrony-cleanup.yml`) | → [Chrony](../components/chrony.md#where-to-look) | | | | [Chrony](../components/chrony.md#service-card) |
 | `iscsi` | → [iscsid / tgtd](../components/iscsi.md#where-to-look) | | | | [iscsid / tgtd](../components/iscsi.md#service-card) |
 | `service-rabbitmq` | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table), row `service-rabbitmq` (not usable as a selector) | – | – | – | – |
 | `baremetal` (`bootstrap-servers`) | [Tags §3](tags.md#3-what-a-tag-really-executes-master-table) and [Tags §3.1](tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), rows `baremetal` | [Add a compute node §2](../operations/add-a-compute-node.md#2-add-a-compute-node) | [Add a compute node §1.1](../operations/add-a-compute-node.md#11-add-a-compute-node) | [R14](risk-register.md#r14) | – |

@@ -130,7 +130,7 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:415 |
+| Play | site.yml:409 |
 | Tags | mariadb |
 | Play host patterns | mariadb |
 | Node types in play (example inventory) | control |

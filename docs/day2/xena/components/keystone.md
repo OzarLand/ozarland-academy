@@ -129,7 +129,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:543 |
+| Play | site.yml:537 |
 | Tags | keystone |
 | Play host patterns | keystone |
 | Node types in play (example inventory) | control |

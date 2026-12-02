@@ -187,7 +187,7 @@ flowchart TB
   INFRA --> CP1["keystone → elasticsearch → kibana → kafka → storm<br/>→ swift → ceph-rgw → glance → ironic → cinder → placement"]
   CP1 --> NOVA["nova.yml (10 plays)"]
   NOVA --> NET["openvswitch | ovs-dpdk → ovn → neutron → kuryr → hacluster"]
-  NET --> CP2["heat → horizon → murano → solum → magnum → mistral → sahara → manila → gnocchi → ceilometer<br/>→ monasca → aodh → barbican → cyborg → designate → trove → watcher → grafana → cloudkitty → freezer<br/>→ senlin → tacker → octavia → zun → skydive → vitrage → blazar → masakari → vmtp"]
+  NET --> CP2["heat → horizon → murano → solum → magnum → mistral → sahara → manila → gnocchi → ceilometer<br/>→ monasca → aodh → barbican → cyborg → designate → vmtp → trove → watcher → grafana → cloudkitty → freezer<br/>→ senlin → tacker → octavia → zun → skydive → vitrage → blazar → masakari"]
 ```
 
 Facts about the structure [CODE, `ansible/site.yml`]:

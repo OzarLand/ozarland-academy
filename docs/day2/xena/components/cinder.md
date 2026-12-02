@@ -140,7 +140,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:663 |
+| Play | site.yml:646 |
 | Tags | cinder |
 | Play host patterns | cinder-api, cinder-backup, cinder-scheduler, cinder-volume |
 | Node types in play (example inventory) | control, storage |

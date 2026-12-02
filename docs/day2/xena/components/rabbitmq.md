@@ -118,14 +118,14 @@ The rows of the card are explained in [How to read a service card](index.md#how-
 
 | Item | Value |
 |---|---|
-| Play | site.yml:480, site.yml:501 |
+| Play | site.yml:474, site.yml:495 |
 | Tags | rabbitmq |
 | Play host patterns | rabbitmq, outward-rabbitmq |
 | Node types in play (example inventory) | control |
 | Node types running its containers | control |
 | Containers | `rabbitmq`, `outward_rabbitmq` |
 | deploy/reconfigure flow (`tasks/deploy.yml`) | remove-ha-all-policy (if) → config → check-containers → bootstrap → flush handlers |
-| Task files | bootstrap.yml, check-containers.yml, check.yml, config.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, loadbalancer.yml, main.yml, precheck.yml, pull.yml, reconfigure.yml, remove-ha-all-policy.yml, reset-state.yml, restart_services.yml, stop.yml, upgrade.yml |
+| Task files | bootstrap.yml, check-containers.yml, check.yml, config.yml, copy-certs.yml, deploy-containers.yml, deploy.yml, loadbalancer.yml, main.yml, precheck.yml, pull.yml, reconfigure.yml, remove-ha-all-policy.yml, restart_services.yml, stop.yml, upgrade.yml |
 | Templates | `advanced.config.j2`, `definitions.json.j2`, `enabled_plugins.j2`, `erl_inetrc.j2`, `rabbitmq-env.conf.j2`, `rabbitmq.conf.j2`, `rabbitmq.json.j2` |
 | Handlers (definition order) | Restart first rabbitmq container; Restart remaining rabbitmq containers |
 | Key variables | `enable_rabbitmq`, `om_rpc_*`, `rabbitmq_*`, `rpc_transport_url` |

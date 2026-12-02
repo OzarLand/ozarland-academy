@@ -118,7 +118,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:780 |
+| Play | site.yml:755 |
 | Tags | heat |
 | Play host patterns | heat-api, heat-api-cfn, heat-engine |
 | Node types in play (example inventory) | control |

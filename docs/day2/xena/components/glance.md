@@ -133,7 +133,7 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 
 | Item | Value |
 |---|---|
-| Play | site.yml:637 |
+| Play | site.yml:620 |
 | Tags | glance |
 | Play host patterns | glance-api |
 | Node types in play (example inventory) | control |
