@@ -292,3 +292,16 @@ No lab run is planned: these points stay [NOT AVAILABLE] in the pages, to be con
 ## 5. Found during the lots
 
 New items found while re-reading the pages. Each one is [CODE] and was written into the pages of its lot.
+
+### X19 — A new optional file fails `kolla_set_configs --check` again (lot 3) [CODE]
+
+- kolla `docker/base/set_configs.py:162-169`: `_cmp_file` exempts `optional` entries from the missing-destination test,
+  then opens the missing destination; the exception ends in the generic handler, exit 2 (`:426-428`), and
+  `kolla_docker` fails the check task (`ansible/library/kolla_docker.py:659-662`). Yoga made the case drift (exit 1).
+  F14, the execution-flow, tags, controlled-batches and kolla-images pages say so.
+
+### X20 — Open vSwitch `system-id` is a plain command (lot 3) [CODE]
+
+- `roles/openvswitch/tasks/post-config.yml:3-5` runs `docker exec openvswitch_vswitchd ovs-vsctl set ...
+  external_ids:system-id=...`: reported changed on every run, no handler notified; no `hw-offload` setting (Yoga used
+  `openvswitch_db` through `kolla_toolbox`, with `hw-offload`).

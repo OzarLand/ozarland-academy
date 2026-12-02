@@ -36,9 +36,9 @@ quiz:
     explain: "Each batch restarts only its hosts; no bootstrap containers and no Keystone registration run."
     see: "11-compute-changes-in-controlled-batches-recommended-pattern"
   - q: "A newly rendered <code>optional</code> file is not yet in the container. What does <code>kolla_set_configs --check</code> do?"
-    options: ["It exits 1 (drift): the restart copies the new file", "It exits 2 and the task fails"]
-    answer: 0
-    explain: "Xena does not exempt <code>optional</code> files from the destination check; in Ussuri the same case made <code>--check</code> exit 2."
+    options: ["It exits 1 (drift): the restart copies the new file", "It exits 2 and the task fails, unless an entry listed before it already differs"]
+    answer: 1
+    explain: "As in Ussuri, Xena exempts <code>optional</code> entries from the missing-destination test and then opens the missing file, which raises: <code>--check</code> exits 2 and the check task fails on that host. Yoga made it drift (exit 1)."
     see: "11-compute-changes-in-controlled-batches-recommended-pattern"
 ---
 
@@ -83,10 +83,11 @@ kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19
   either, because the `config.json` template task is then unchanged; they take effect at the next restart for another
   reason.
 
-  A newly rendered `optional` file whose destination is not yet in the container (e.g. nova-compute's `release`) counts
-  as drift: `--check` exits 1 and the restart copies the new file (kolla `docker/base/set_configs.py:162-168`,
-  `roles/nova-cell/templates/nova-compute.json.j2:52-58`). In Ussuri the same case made `--check` exit 2 and the task
-  fail; Xena does not exempt `optional` files from the destination check ([Kolla images
+  A newly rendered `optional` file whose destination is not yet in the container (e.g. nova-compute's `release`) makes
+  `--check` exit 2 and the task fail on that host, as in Ussuri, unless an entry listed before it already differs (then
+  exit 1 and a restart that copies the file): `_cmp_file` exempts `optional` entries from the missing-destination test
+  and then opens the missing file (kolla `docker/base/set_configs.py:162-169, :426-428`,
+  `roles/nova-cell/templates/nova-compute.json.j2:52-58`; [Kolla images
   §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
 - Each batch restarts only its hosts. No bootstrap containers and no Keystone registration run, and the service
   includes of the `loadbalancer` play are skipped (`nova.yml:49-51`, `site.yml:350-352`).

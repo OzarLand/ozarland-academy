@@ -109,17 +109,17 @@ flowchart TB
 ```
 
 Of the Ussuri infrastructure plays only `chrony` is gone from `site.yml`; `zookeeper` and `qdrouterd` are still there
-(`site.yml:365-374, :515-524`). The logging plays come after Keystone: Elasticsearch, OpenSearch, Kibana, then Kafka and
-Storm (`site.yml:554-608`).
+(`site.yml:365-374, :515-524`). The logging plays come after Keystone: Elasticsearch, Kibana, then Kafka and
+Storm (`site.yml:548-592`); there is no OpenSearch in Xena.
 
 ### 2.2 OpenStack control plane (deployment order)
 
-[CODE `site.yml:543-1153`, `nova.yml`]
+[CODE `site.yml:537-1140`, `nova.yml`]
 
 ```mermaid
 flowchart LR
-  KS["keystone"] --> OS["elasticsearch → opensearch → kibana → kafka → storm"] --> SW["swift → ceph-rgw"] --> GL["glance"] --> IR["ironic"] --> CI["cinder"] --> PL["placement"] --> NOVA["nova.yml (2.3)"]
-  NOVA --> NET["openvswitch / ovs-dpdk → ovn-controller → ovn-db → neutron → kuryr (2.5)"]
+  KS["keystone"] --> OS["elasticsearch → kibana → kafka → storm"] --> SW["swift → ceph-rgw"] --> GL["glance"] --> IR["ironic"] --> CI["cinder"] --> PL["placement"] --> NOVA["nova.yml (2.3)"]
+  NOVA --> NET["openvswitch / ovs-dpdk → ovn → neutron → kuryr (2.5)"]
   NET --> HC["hacluster"] --> HE["heat"] --> HO["horizon"] --> MISC["murano → solum → magnum → mistral → sahara"]
   MISC --> MA["manila"] --> TEL["gnocchi → ceilometer → monasca → aodh"] --> BA["barbican"] --> MORE["cyborg → designate → trove → watcher → grafana → cloudkitty → freezer → senlin → tacker"]
   MORE --> OC["octavia"] --> TAIL["zun → skydive → vitrage → blazar → masakari"]
@@ -128,7 +128,7 @@ flowchart LR
 Notable order facts [CODE]:
 
 - **Keystone comes after MariaDB, RabbitMQ and memcached, but before any service that registers with it.**
-  `service-ks-register` uses `openstack_interface` (`internal`) for the endpoints it reads and authenticates with
+  `service-ks-register` uses `openstack_interface` (`admin` in Xena) for the endpoints it reads and authenticates with
   `openstack_auth`, whose `auth_url` is `keystone_admin_url`, the admin endpoint on port 35357
   (`roles/service-ks-register/defaults/main.yml:5`, `group_vars/all.yml:368,576,870,899-900`).
 - **Placement, Glance and Cinder come before Nova.** Neutron comes *after* Nova (see [§2.5](#25-networking-components)).
@@ -207,15 +207,15 @@ sequenceDiagram
   D->>C: (first compute of batch only) wait for nova-compute services, discover_hosts — delegated to conductor[0]
   Note over D,C: Play "openvswitch"
   D->>C: load openvswitch module, config, check → Restart openvswitch_db → wait ovsdb → Restart vswitchd
-  D->>C: post-config: set system-id and hw-offload through openvswitch_db (no handler notified), bridge ensure only if computes need external bridge
+  D->>C: post-config: ovs-vsctl set system-id (reported changed on every run, no handler notified), bridge ensure only if computes need external bridge
   Note over D,C: Play "neutron"
   D->>C: ip6_tables module, sysctl (only on l3 hosts), config (neutron.conf, openvswitch_agent.ini), check
   D->>C: handler: Restart neutron-openvswitch-agent
 ```
 
 The common steps are `roles/common/tasks/config.yml`, `check-containers.yml` and `bootstrap.yml:2-16`. The
-openvswitch `post-config.yml:3-17` runs after the role's flush and notifies no handler in Xena, so a changed
-`hw-offload` value does not restart `openvswitch_vswitchd`. The neutron module and sysctl steps are `roles/neutron/tasks/config-host.yml:1-41`; on the L3 agent hosts the sysctl
+openvswitch `post-config.yml:3-5` runs `docker exec openvswitch_vswitchd ovs-vsctl set` for the system-id after the
+role's flush and notifies no handler; Xena has no hardware-offload setting. The neutron module and sysctl steps are `roles/neutron/tasks/config-host.yml:1-41`; on the L3 agent hosts the sysctl
 task also handles `net.ipv4.ip_forward` (unset from Kolla's sysctl file by default) and `rp_filter` (left alone by
 default).
 
@@ -237,11 +237,10 @@ flowchart TB
   subgraph Order["Deployment order"]
     direction TB
     O1["loadbalancer play: neutron-server frontend"] --> O2["openvswitch play: openvswitch_db → vswitchd (network, compute, manila-share)"]
-    O2 --> O2b["post-config: system-id, hw-offload; br-ex + external interface on network nodes"]
+    O2 --> O2b["post-config: system-id; br-ex + external interface on network nodes"]
     O2b --> O3["ovs-dpdk play (instead of openvswitch when enable_ovs_dpdk)"]
-    O3 --> O4["ovn-controller play (if neutron_plugin_agent=ovn): br-int, OVN settings in OVSDB, ovn_controller"]
-    O4 --> O4b["ovn-db play: NB/SB DB cluster, northd"]
-    O4b --> O5["neutron play: register → config-host → config → check → bootstrap (DB/user and DB-sync container) → flush"]
+    O3 --> O4["ovn play (if neutron_plugin_agent=ovn): config, containers (controller, NB/SB DBs, northd), then br-int and OVN settings in OVSDB on the controller hosts"]
+    O4 --> O5["neutron play: register → config-host → config → check → bootstrap (DB/user and DB-sync container) → flush"]
     O5 --> O6["kuryr (if enabled)"]
   end
   subgraph Within["Inside the neutron play (all hosts in parallel)"]
@@ -252,11 +251,12 @@ flowchart TB
   O5 --> Within
 ```
 
-[CODE `site.yml:692-755`; `roles/openvswitch/tasks/deploy.yml`, `post-config.yml:3-31`;
-`roles/ovn-controller/tasks/deploy.yml`, `setup-ovs.yml`; `roles/ovn-db/tasks/deploy.yml`;
+[CODE `site.yml:675-742`; `roles/openvswitch/tasks/deploy.yml`, `post-config.yml:3-17`;
+`roles/ovn/tasks/deploy.yml:2-11`, `bootstrap.yml`;
 `roles/neutron/tasks/deploy.yml:2-21`, `bootstrap.yml:36`, `bootstrap_service.yml:2-21`]
 
-In Xena the OVN controller play runs *before* the OVN database play. The neutron play deploys the server and *all*
+In Xena OVN is one play and one role: the controller, the NB/SB databases and northd are configured and started
+together, and the OVSDB settings of the controller hosts follow in the same play. The neutron play deploys the server and *all*
 agents in a single play and a single handler flush. Agents are not deployed after the server has been verified.
 [NOT AVAILABLE] Whether the RPC layer tolerates the agents starting first.
 
@@ -320,9 +320,10 @@ after `genconfig`, and a later `deploy`/`reconfigure` does not either: the confi
 `config.json` template task included (memcached's only one, `roles/memcached/tasks/config.yml:13-26`), are then
 unchanged. Such changes take effect only at the next restart for another reason.
 
-An `optional` file that newly appears, and whose destination does not exist in the container yet, now counts as drift:
-`--check` exits 1 and the restart copies the file. In Ussuri the same case made the check exit 2 and the task fail
-[CODE kolla `docker/base/set_configs.py:33-36,162-168,217-239,425-427`, `ansible/library/kolla_docker.py:650-662`].
+An `optional` file that newly appears, and whose destination does not exist in the container yet, makes the check exit 2
+and the task fail, as in Ussuri, unless an entry listed before it already differs (then exit 1 and a restart that
+copies the file): `_cmp_file` exempts optional entries from the missing-destination test and then opens the missing
+file [CODE kolla `docker/base/set_configs.py:162-169,215-237,426-428`, `ansible/library/kolla_docker.py:650-662`].
 See
 [Write config first, apply in controlled batches
 §2](../operations/controlled-batches.md#2-separate-write-config-from-apply-recommended-pattern) and [Kolla images

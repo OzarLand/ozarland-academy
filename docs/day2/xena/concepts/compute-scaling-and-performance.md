@@ -99,8 +99,8 @@ tasks are counted at run time; the sources do not give them [NOT AVAILABLE].
 - Where two figures are given, the higher one is compute001, the first host of the nova-cell play (`nova.yml:117-120`).
   It also runs the delegated `run_once` steps: compute discovery on the first conductor, control01 (3 invocations:
   `roles/nova-cell/tasks/wait_discover_computes.yml:8-42`, `get_cell_settings.yml:2-21`, `discover_computes.yml:14-21`).
-  In Xena the nova-cell role has no `vendordata.json` check, so no deploy-host `stat` is added (the check is in
-  `roles/nova/tasks/config.yml:34-39`, which does not run on computes).
+  Xena has no `vendordata.json` check in either nova role, so no deploy-host `stat` is added
+  (`roles/nova/tasks/config.yml`, `roles/nova-cell/tasks/config.yml`).
 - The `common` role is no longer part of a `-t nova` run: it has its own play, tagged `common` only (`site.yml:91-102`),
   and the nova-cell role has no `meta` dependency on it. Its 18 invocations per host (3 config directories, 8
   templates, 2 ownership fixes, 3 `compare_container`, the `kolla_logs` volume and its link:
@@ -175,15 +175,15 @@ Scope legend:
 | `discover_hosts --by-service` | `discover_computes.yml` | conductor[0] | D per batch | cell size (it scans services) | one nova-manage call per batch | – |
 | Keystone registration | `service-ks-register` | first host | D per play/batch | per service (×5 retries max: `roles/service-ks-register/defaults/main.yml:38`) | runs `ansible` inside `kolla_toolbox` (container exec + Python startup) | – |
 | DB-sync bootstrap containers | `<role>/tasks/bootstrap_service.yml` | first host | D (per batch with serial) | per service | container create + DB migration check | Skip by using `deploy-containers` for config-only applies |
-| OVS post-config | `roles/openvswitch/tasks/post-config.yml` | network + computes | C (2 `kolla_toolbox` items, `Set system-id and hw-offload`: `post-config.yml:3-17`; the bridge check `kolla_ensure_openvswitch_configured` runs on network hosts, and on computes only when `computes_need_external_bridge` is true: DVR, provider networks or OVN distributed FIP, `post-config.yml:7-17`, `group_vars/all.yml:1002`) | C | always runs; each item runs `ansible` inside the `kolla_toolbox` container (`library/kolla_toolbox.py:110, :175`) | – |
+| OVS post-config | `roles/openvswitch/tasks/post-config.yml` | network + computes | C (1 `command`, `Set system-id`, run as `docker exec openvswitch_vswitchd ovs-vsctl`: `post-config.yml:3-5`; the bridge check `kolla_ensure_openvswitch_configured` runs on network hosts, and on computes only when `computes_need_external_bridge` is true: DVR, provider networks or OVN distributed FIP, `post-config.yml:7-17`, `group_vars/all.yml:1002`) | C | always runs and is always reported changed (a plain `command`) | – |
 | Neutron config-host | `roles/neutron/tasks/config-host.yml` | network + computes | C | C | module load, sysctl | – |
 | Neutron config + check | `roles/neutron/tasks/config.yml` | network + computes + controllers | C × ~5 | C | `merge_configs` of `neutron.conf` and `openvswitch_agent.ini` per host | – |
 | Image pull | `service-images-pull` | every host | C×S (10 images per compute with the default services and Cinder LVM, [§2](#2-work-per-compute-host-read-from-the-task-files)) | C × image size | registry bandwidth, disk I/O, layer extraction | Local registry mirror close to the computes; pre-pull before maintenance; `--forks` to cap registry load |
 | Container (re)creation | handlers | notified hosts | Cond, C×S | number of drifted containers | stop (up to `docker_graceful_timeout`, 60 s by default: `group_vars/all.yml:145`), rm, create, start; `kolla_set_configs` on start | Batch with `--limit`/serial; avoid unnecessary drift ([§5](#5-why-a-small-change-becomes-a-large-workload)) |
 | nova-libvirt restart | nova-cell handler | computes | Cond (any nova-compute drift) | C | `retries: 5`; readiness check and SASL user re-creation after it (`roles/nova-cell/handlers/main.yml:92-142`) | Avoid compute-side drift; batch |
 | Fluentd/cron/toolbox restart | common handlers | all hosts of the `common` play, only when that play runs | Cond (any service enabled/disabled) | N | – | Batch fleet-wide changes |
-| `/etc/hosts` block | ansible-collection-kolla `roles/baremetal/tasks/pre-install.yml:27-45` (`bootstrap-servers`, with `customize_etc_hosts`) | all | H, content O(N) | **N²** templating | loops over every `baremetal` host | Run `bootstrap-servers` only when adding hosts |
-| Docker daemon restart | ansible-collection-kolla `roles/baremetal/tasks/post-install.yml:235-241`, a task (not a handler) gated on `docker_configured.changed or docker_reloaded.changed`; `docker_configured` is the `daemon.json` write (`post-install.yml:139-145`) | all | Cond | N simultaneous | always `restarted`. A change to the systemd drop-in alone does not restart Docker: the `daemon_reload` task never reports a change (`post-install.yml:184-189`; ansible-core 2.11.12 `lib/ansible/modules/systemd.py:375-387`). Whether every container on the host stops is [NOT AVAILABLE] ([R14](../risk/risk-register.md#r14)) | `-e kolla_serial=…` with `bootstrap-servers` (`kolla-host.yml:6`) |
+| `/etc/hosts` block | `roles/baremetal/tasks/pre-install.yml:27-45` (`bootstrap-servers`, with `customize_etc_hosts`) | all | H, content O(N) | **N²** templating | loops over every `baremetal` host | Run `bootstrap-servers` only when adding hosts |
+| Docker daemon restart | `roles/baremetal/tasks/post-install.yml:235-241`, a task (not a handler) gated on `docker_configured.changed or docker_reloaded.changed`; `docker_configured` is the `daemon.json` write (`post-install.yml:139-145`) | all | Cond | N simultaneous | always `restarted`. A change to the systemd drop-in alone does not restart Docker: the `daemon_reload` task never reports a change (`post-install.yml:184-189`; ansible-core 2.11.12 `lib/ansible/modules/systemd.py:375-387`). Whether every container on the host stops is [NOT AVAILABLE] ([R14](../risk/risk-register.md#r14)) | `-e kolla_serial=…` with `bootstrap-servers` (`kolla-host.yml:6`) |
 | SSH connection setup | Ansible ssh connection plugin | all | H (handshake once per host, again after 60 s idle) | invocations × SSH round trips | ansible-core already multiplexes connections without any `ansible.cfg` (default `ssh_args = -C -o ControlMaster=auto -o ControlPersist=60s`: ansible-core 2.11.12 `lib/ansible/plugins/connection/ssh.py:70-72`). Kolla ships no `ansible.cfg`, so `pipelining` stays off and each invocation still makes several round trips (tmp dir, transfer, exec, cleanup) | `pipelining = True` (requires no `requiretty`). On large fleets, a longer persistence such as `ssh_args = -C -o ControlMaster=auto -o ControlPersist=30m` |
 | Certificate distribution | `service-cert-copy` (when `kolla_copy_ca_into_containers`) | every service config dir | C×S | per service | `copy` per service dir | Only enable when needed |
 
@@ -300,8 +300,8 @@ What the code shows:
      and a `-t nova` run are [NOT AVAILABLE].
    - The number of `compare_container` calls grows by 10 per compute for a deploy and 3 per compute for `-t nova`.
      A call runs `docker exec kolla_set_configs --check` only when the container exists and no other attribute
-     differs (`module_utils/kolla_docker_worker.py:113-119,
-     :386-421`). On a first-time deploy every container is missing, so no check
+     differs (`library/kolla_docker.py:354-360,
+     :627-662`). On a first-time deploy every container is missing, so no check
      exec runs; a no-change run does one exec per call [CODE].
    - forks changes none of these counts: it only bounds how many hosts run a task at once
      (ansible-core 2.11.12 `lib/ansible/executor/task_queue_manager.py:289-290`) [CODE].

@@ -46,7 +46,7 @@ The study consolidates three things. This page holds the first:
 >   [F13](#f13), and per-image bootstrap behaviour ([F15](#f15)).
 > - **No longer hold in Xena:** the `-t common` no-op ([F2](#f2): `common` is its own tagged play), the ignored stop
 >   timeout ([F3](#f3): the 60 s `docker_graceful_timeout` reaches the Docker API stop) and the
->   `ml2_conf.ini` merge into `openvswitch_agent.ini` ([F11](#f11)). [F14](#f14) changed in part.
+>   `ml2_conf.ini` merge into `openvswitch_agent.ini` ([F11](#f11)). [F14](#f14) holds as in Ussuri.
 
 Evidence levels: **[CODE]** and **[NOT AVAILABLE]**, defined once, in [Evidence
 labels](../start/conventions.md#evidence-labels). The study rests only on reading source code; no run against a host is
@@ -69,7 +69,7 @@ used as evidence.
 | [F11](#f11) | The `openvswitch_agent.ini` merge includes the operator's `ml2_conf.ini` overrides (no longer holds in Xena) |
 | [F12](#f12) | The L3 agent wrapper runs `neutron-netns-cleanup --force --agent-type l3` at start when `enable_neutron_agent_ha: yes` |
 | [F13](#f13) | The Nova deploy order puts nova-compute before OVS and the Neutron agents on new computes |
-| [F14](#f14) | `kolla_set_configs --check` has blind spots (changed in part in Xena) |
+| [F14](#f14) | `kolla_set_configs --check` has blind spots (holds in Xena) |
 | [F15](#f15) | What the bootstrap containers run differs per image |
 
 <a id="f1"></a>
@@ -145,7 +145,7 @@ the play tag, so `-t common` renders the common configs and restarts what change
 | | |
 |---|---|
 | **Finding** | **Global inputs are rendered into per-host files.** `enable_*` flags, RabbitMQ/memcached membership, service passwords and the external FQDN end up in compute-side files |
-| **Evidence** | [CODE] `group_vars/all.yml:209,219` (`rpc_transport_url`, `notify_transport_url`: every RabbitMQ host, user and password); `nova-cell/templates/nova.conf.j2`; `neutron/templates/neutron.conf.j2:126` (memcached list, shared by the OVS agent on computes); `common/tasks/config.yml:77-224` (`td-agent.conf` and `logrotate.conf` from the global `enable_*` flags) |
+| **Evidence** | [CODE] `group_vars/all.yml:209,219` (`rpc_transport_url`, `notify_transport_url`: every RabbitMQ host, user and password); `nova-cell/templates/nova.conf.j2`; `neutron/templates/neutron.conf.j2:126` (memcached list, shared by the OVS agent on computes); `common/tasks/config.yml:109-251` (`td-agent.conf` and `logrotate.conf` from the global `enable_*` flags) |
 | **Why it matters** | Small central changes cause fleet-wide restarts |
 
 <a id="f7"></a>
@@ -238,13 +238,14 @@ the play tag, so `-t common` renders the common configs and restarts what change
 
 ### F14 — `kolla_set_configs --check` has blind spots
 
-**Holds in Xena, changed in part** [CODE]: a missing optional destination is now drift (exit 1). A restart still
-leaves the files of dropped entries in place: the removal of dropped entries arrives only in 2023.1.
+**Holds in Xena, as in Ussuri** [CODE]: a newly rendered optional file whose destination is missing still makes the
+check exit 2 and the task fail (Yoga turned it into drift, exit 1). A restart still leaves the files of dropped entries
+in place: the removal of dropped entries arrives only in 2023.1.
 
 | | |
 |---|---|
-| **Finding** | **`kolla_set_configs --check` has blind spots.** It compares only the `config_files` entries of `config.json` (content, mode, owner). A change confined to `config.json` itself (`command`, `permissions`; all of memcached's settings) is never detected, nor is an entry dropped from `config.json`. A newly added optional file now reports drift (exit 1), like any missing destination; the Ussuri exit 2 is gone. `preserve_properties` entries (prometheus extras) and directory sources with subdirectories report drift on every run. A restart only copies the current entries: `set_configs.py` keeps no record of earlier entries, so the destination of a dropped entry keeps its stale file |
-| **Evidence** | [CODE] kolla `docker/base/set_configs.py:60-69,162-193,195-213,215-237,297-311,384-406`; `ansible/library/kolla_docker.py:627-662`; `roles/memcached/templates/memcached.json.j2:2-3` ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)) |
+| **Finding** | **`kolla_set_configs --check` has blind spots.** It compares only the `config_files` entries of `config.json` (content, mode, owner). A change confined to `config.json` itself (`command`, `permissions`; all of memcached's settings) is never detected, nor is an entry dropped from `config.json`. A newly added optional file whose destination is not in the container yet makes it exit 2, which fails `check-containers`, unless an entry listed before it already differs: optional entries are exempt from the missing-destination test, and the content comparison then opens the missing file. `preserve_properties` entries (prometheus extras) and directory sources with subdirectories report drift on every run. A restart only copies the current entries: `set_configs.py` keeps no record of earlier entries, so the destination of a dropped entry keeps its stale file |
+| **Evidence** | [CODE] kolla `docker/base/set_configs.py:60-69,162-193,195-213,215-237,297-311,384-406,426-428`; `ansible/library/kolla_docker.py:627-662`; `roles/memcached/templates/memcached.json.j2:2-3` ([Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)) |
 | **Why it matters** | "`genconfig` + `--check`" ([Predict and inspect a run](../operations/predict-a-run.md)) under-reports some changes and over-reports others. A `config.json`-only change is applied by a normal deploy/reconfigure, because the changed template task notifies the restart handler. Once `genconfig` has written it, neither `deploy-containers` nor a later run (its template task is then unchanged) applies it until the container restarts for another reason |
 
 <a id="f15"></a>
