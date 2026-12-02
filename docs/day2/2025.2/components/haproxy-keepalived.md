@@ -180,7 +180,7 @@ evidence, what to check around a run and what stays open; the service card follo
   a `deploy` runs while the old container still holds the port is [NOT AVAILABLE].
 - **Overrides:** an override of the old role default `haproxy_external_single_frontend_public_port` is now ignored;
   set `haproxy_single_external_frontend_public_port` instead (`roles/loadbalancer/defaults/main.yml:195`) [CODE]. To
-  keep TLS 1.2 clients working, set `kolla_haproxy_ssl_settings: intermediate` before the first 2025.2 run
+  keep TLS 1.2 clients working, set `kolla_haproxy_ssl_settings: intermediate` before the first 2025.1 run
   (`group_vars/all/haproxy.yml:24-26`).
 
 ### Known limits and open points

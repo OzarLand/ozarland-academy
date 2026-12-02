@@ -121,7 +121,7 @@ check around a run and what stays open; the service card follows them.
   Fernet keys (`roles/keystone/tasks/bootstrap_service.yml:22-31`) [CODE].
 - [R8](../risk/risk-register.md#r8), precautions for a HAProxy config change: `--skip-tags haproxy` when you don't
   intend to change frontends. The `-t keystone` run renders the keystone frontends through the loadbalancer play
-  (`site.yml:229-233`), and the new `option httpchk` lines change them on the first 2025.2 run, but changed in 2025.1
+  (`site.yml:229-233`), and the new `option httpchk` lines change them on the first 2025.1 run, but changed in 2025.1
   it no longer restarts HAProxy: the new frontends apply at the next run with `-t haproxy`, `-t loadbalancer` or no tag
   ([F18](../reference/findings.md#f18)) [CODE].
 - [R24](../risk/risk-register.md#r24), container stop timeout: the stop goes through the container's systemd unit,

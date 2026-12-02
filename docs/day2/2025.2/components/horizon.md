@@ -12,7 +12,23 @@ example inventory (`inventory/multinode:119-120`), selected by the tag `horizon`
 only when `horizon_backend_database` is true (`roles/horizon/tasks/deploy.yml:10-11`). As in 2024.1, that variable is
 a plain `false` (`group_vars/all/horizon.yml:23`) [CODE] ([Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table)).
 
-**Since 2025.1** [CODE]:
+**Changed in 2025.2** [CODE]:
+
+- **uWSGI by default:** `horizon_wsgi_provider: "uwsgi"` (`roles/horizon/defaults/main.yml:175`), with the WSGI
+  module `openstack_dashboard.wsgi:application` (`:29`); the `service-uwsgi-config` role writes
+  `horizon-uwsgi.ini` and the container command becomes `uwsgi /etc/horizon/horizon-uwsgi.ini`
+  (`roles/horizon/tasks/config.yml:66-82`, `roles/horizon/templates/horizon.json.j2`). Apache stays available with
+  `horizon_wsgi_provider: apache`.
+- **Port 8080 behind HAProxy:** with `enable_haproxy`, `horizon_listen_port` is `8080`
+  (`group_vars/all/horizon.yml:48`; in 2025.1 the HTTP or TLS port). The loadbalancer play renders and applies the
+  new backend port before the horizon play recreates the container (`site.yml:214-218`, `site.yml:758-770`), so
+  during that window HAProxy points at a port where the 2025.1 container does not listen. [NOT AVAILABLE] How long
+  the dashboard is then unavailable; to be confirmed by the community.
+- **Venus is gone:** `ENABLE_VENUS` is no longer set (`roles/horizon/defaults/main.yml:9-24`); the ACME challenge
+  rules and backend are rendered only with `enable_letsencrypt` (`:38`, `:74`).
+- **Database TLS and CA copy:** the CA entry of `config.json` follows `kolla_copy_ca_into_containers` only.
+
+**Changed in 2025.1, still true in 2025.2** [CODE]:
 - **One `compress` attempt:** the image start script runs `manage.py compress --force` once, under `set -o errexit`
   (kolla `docker/horizon/extend_start.sh:3`, `:235-239`); the 2024.1 loop of five attempts is gone. A failing
   `compress` now stops the start at the first failure (below).
@@ -20,14 +36,13 @@ a plain `false` (`group_vars/all/horizon.yml:23`) [CODE] ([Tags §3](../risk/tag
   restarts `horizon` only when its configuration or definition changed
   ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). The handler has no `kolla_action != "config"`
   guard any more (`roles/horizon/handlers/main.yml:2-15`). New `check.yml` (`roles/horizon/tasks/check.yml:2-4`).
-- **`ENABLE_VENUS` is now set** from `enable_horizon_venus`, which follows `enable_venus`
-  (`roles/horizon/defaults/main.yml:23`, `group_vars/all.yml:902`): the container environment gains a variable, so the
-  first 2025.2 run recreates `horizon` and regenerates the static assets.
+- **`ENABLE_VENUS` was set** from `enable_horizon_venus` in 2025.1, so the first 2025.1 run recreated `horizon`; it is
+  gone again in 2025.2, with Venus.
 - **Swift settings removed** from `_9998-kolla-settings.py` (`SWIFT_FILE_TRANSFER_CHUNK_SIZE` and the `swiftclient`
   logger), with the Swift role ([Swift](swift.md)).
 - **Glance CORS:** `horizon_public_endpoint`, which Glance allows as CORS origin, is now built from
   `horizon_external_fqdn` instead of `kolla_external_fqdn` (`group_vars/all/horizon.yml:43-45`,
-  `roles/glance/templates/glance-api.conf.j2:138-139`); with `horizon_external_fqdn` overridden, the first 2025.2 run
+  `roles/glance/templates/glance-api.conf.j2:138-139`); with `horizon_external_fqdn` overridden, the first 2025.1 run
   changes `glance-api.conf`.
 - **Other:** both HAProxy backends add `option httpchk` (`roles/horizon/defaults/main.yml:41,62`), which a
   `-t horizon` run renders without restarting HAProxy ([F18](../reference/findings.md#f18)); `horizon_copy_certs` drives
@@ -124,8 +139,8 @@ below the table). It does not run `common`: as in 2024.1, `common` is its own pl
 - [R24](../risk/risk-register.md#r24), container stop timeout: the stop goes through the container's systemd unit,
   whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:33`), with `docker_graceful_timeout` 60 s (`group_vars/all/common.yml:55`).
-  Precautions: drain long operations before restarts; raise `docker_graceful_timeout` if needed. The first 2025.1 check
-  of a container whose unit 2024.1 wrote reports drift ([F16](../reference/findings.md#f16)).
+  Precautions: drain long operations before restarts; raise `docker_graceful_timeout` if needed. On the first 2025.2
+  run, `horizon` restarts for its uWSGI command and port even with no operator change (Changed in 2025.2 above).
 
 ### Known limits and open points
 

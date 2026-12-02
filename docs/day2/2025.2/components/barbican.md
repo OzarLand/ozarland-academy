@@ -16,7 +16,12 @@ comes from `passwords.yml` (`etc/kolla/passwords.yml:46`, rendered as `kek` in
 `roles/barbican/templates/barbican.conf.j2:50` with the default `simple_crypto` plugin, `group_vars/all/barbican.yml:8`)
 [CODE] ([Component dependencies §3](dependencies.md#3-control-plane-services)).
 
-**Since 2025.1** [CODE]:
+**Changed in 2025.2** [CODE]: only database TLS and the CA copy. With internal database TLS, `connection` gains
+`?ssl_ca=`; the CA entries of the three `config.json` follow `kolla_copy_ca_into_containers` only. With the defaults
+the containers change through their new images only. The fluentd and logrotate entries of Barbican move to the
+`fluentd` and `cron` roles (below).
+
+**Changed in 2025.1, still true in 2025.2** [CODE]:
 - **Restarts:** the config tasks notify nothing; `check-containers.yml` imports `service-check-containers`
   (`roles/barbican/tasks/check-containers.yml:2-3`), which restarts only the containers whose configuration or
   definition changed ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). The handlers have no
@@ -31,7 +36,7 @@ comes from `passwords.yml` (`etc/kolla/passwords.yml:46`, rendered as `kek` in
   `memcache_security_strategy` a variable (`roles/barbican/templates/barbican.conf.j2:62,73`).
 - **Other:** both HAProxy backends add `option httpchk` (`roles/barbican/defaults/main.yml:20,30`), rendered by
   `-t barbican` without restarting HAProxy ([F18](../reference/findings.md#f18)); `barbican_copy_certs`
-  (`roles/barbican/defaults/main.yml:224`); the image names take `docker_image_name_prefix`. On the image side, the
+  (`roles/barbican/defaults/main.yml:233`); the image names take `docker_image_name_prefix`. On the image side, the
   `barbican` user joins the `hsmusers` group too, and uWSGI is no longer installed by `barbican-base` but by
   `openstack-base` (kolla `docker/barbican/barbican-base/Dockerfile.j2:10`, kolla
   `docker/openstack-base/Dockerfile.j2:182`); `barbican_api` still runs `uwsgi --emperor`
@@ -81,21 +86,21 @@ handlers (`roles/barbican/tasks/upgrade.yml:2-9`) [CODE].
   `reconfigure` = `deploy` (`roles/barbican/tasks/reconfigure.yml:2`), so keystone registration and the DB bootstrap
   container re-run on every reconfigure [CODE].
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
-  input entry (`enable_X` for most OpenStack services, e.g. barbican: `roles/common/defaults/main.yml:149-150` for the
-  fluentd input, `roles/common/tasks/config.yml:181` for logrotate): treat `enable_*` changes as fleet-wide changes;
-  roll out with `--limit` batches; apply the `common` side deliberately with `-t common`. In 2025.2, as in 2024.1,
-  `td-agent.conf` and `logrotate.conf` change only when the `common` play runs (an untagged run or `-t common`,
-  `site.yml:87-100`), not under `-t barbican` [CODE].
+  input entry (`enable_X` for most OpenStack services, e.g. barbican: `roles/fluentd/defaults/main.yml:87-88` for the
+  fluentd input, `roles/cron/tasks/config.yml:37` for logrotate): treat `enable_*` changes as fleet-wide changes;
+  roll out with `--limit` batches; apply the logging side deliberately with `-t fluentd` and `-t cron`. **Changed in
+  2025.2:** `td-agent.conf` changes only when the `fluentd` play runs and `logrotate.conf` only when the `cron` play
+  runs (an untagged run, or `-t fluentd` / `-t cron`, `site.yml:102-129`), no longer with `-t common`, and never
+  under `-t barbican` [CODE].
 - [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code), row
   `enable_barbican: yes` (Barbican not even deployed): `nova.conf` is rewritten everywhere (adds `[barbican]`,
   `roles/nova/templates/nova.conf.j2:205-210`, `roles/nova-cell/templates/nova.conf.j2:231-236`); all nova containers
-  restart, libvirt included on every compute; `td-agent.conf` and `logrotate.conf` change too, but fluentd, cron and
-  kolla_toolbox restart only at the next run of the `common` play, not under `-t nova` [CODE]. Cinder renders the same
+  restart, libvirt included on every compute; `td-agent.conf` and `logrotate.conf` change too, but fluentd and cron
+  restart only at the next run of their own plays, not under `-t nova` [CODE]. Cinder renders the same
   section (`roles/cinder/templates/cinder.conf.j2:242-247`).
 - [R24](../risk/risk-register.md#r24), container stop timeout: the stop goes through the container's systemd unit,
   whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
-  (`module_utils/kolla_systemd_worker.py:33`), with `docker_graceful_timeout` 60 s (`group_vars/all/common.yml:55`). The
-  first 2025.1 check of a container whose unit 2024.1 wrote reports drift ([F16](../reference/findings.md#f16)).
+  (`module_utils/kolla_systemd_worker.py:33`), with `docker_graceful_timeout` 60 s (`group_vars/all/common.yml:55`).
 
 ### Known limits and open points
 

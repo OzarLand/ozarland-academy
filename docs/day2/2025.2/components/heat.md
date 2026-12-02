@@ -13,7 +13,19 @@ tag `heat` (`site.yml:742-756`). A changed `heat_domain_admin_password` reaches 
 Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `docker/heat/heat-api/extend_start.sh:10-14`; still holds in
 2025.2; [Component dependencies §3](dependencies.md#3-control-plane-services)).
 
-**Since 2025.1** [CODE]:
+**Changed in 2025.2** [CODE]:
+
+- **uWSGI for `heat-api` and `heat-api-cfn`:** `heat_wsgi_provider: "uwsgi"` (`roles/heat/defaults/main.yml:274`),
+  with the WSGI modules `heat.wsgi.api:application` and `heat.wsgi.cfn:application` (`:11`, `:40`); the
+  `service-uwsgi-config` role writes one `.ini` per API (`roles/heat/tasks/config.yml:80-128`) and the commands become
+  `uwsgi /etc/heat/heat-api-uwsgi.ini` and `uwsgi /etc/heat/heat-api-cfn-uwsgi.ini`
+  (`roles/heat/templates/heat-api.json.j2:3`, `roles/heat/templates/heat-api-cfn.json.j2:3`). So the first 2025.2 run
+  restarts both API containers even with no operator change; `heat_wsgi_provider: apache` keeps Apache.
+  [NOT AVAILABLE] The API downtime of the switch; to be confirmed by the community.
+- **Database TLS and CA copy:** with internal database TLS, `connection` gains `?ssl_ca=`; `heat_copy_certs` also
+  follows it (`roles/heat/defaults/main.yml:269`).
+
+**Changed in 2025.1, still true in 2025.2** [CODE]:
 - **Restarts:** the config tasks notify nothing; `check-containers.yml` imports `service-check-containers`
   (`roles/heat/tasks/check-containers.yml:2-3`), which restarts only the heat containers whose configuration or
   definition changed ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). A `heat.conf` change still
@@ -22,7 +34,7 @@ Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `docker/heat/heat-api/ex
 - **No rolling reconfigure or upgrade through the CLI** ([F19](../reference/findings.md#f19)): every `heat_engine`
   restarts in the same handler flush; a batched reconfigure is `kolla-ansible deploy -t heat -e kolla_serial=N`.
 - **`[volumes] backups_enabled`** follows `enable_cinder_backup` (`roles/heat/templates/heat.conf.j2:111-112`), so the
-  first 2025.2 run changes `heat.conf`, and enabling or disabling cinder-backup later restarts the heat containers.
+  first 2025.1 run changes `heat.conf`, and enabling or disabling cinder-backup later restarts the heat containers.
 - **First-run changes:** the three containers always mount `/dev/shm` (`roles/heat/defaults/main.yml:167`,
   `roles/heat/defaults/main.yml:174`, `roles/heat/defaults/main.yml:181`) and are recreated; `use_queue_manager`, the
   `processname` and the quorum settings are always rendered (`roles/heat/templates/heat.conf.j2:75-89`;
@@ -34,8 +46,9 @@ Keystone (`roles/heat/templates/heat.conf.j2:12`, kolla `docker/heat/heat-api/ex
   With the defaults the URL text is the same as in 2024.1 (same FQDN, port and path).
 - **Other:** the four HAProxy backends add `option httpchk` (`roles/heat/defaults/main.yml:21,31,50,60`), rendered by
   `-t heat` without restarting HAProxy ([F18](../reference/findings.md#f18)); `heat_copy_certs`
-  (`roles/heat/defaults/main.yml:258`); the image names take `docker_image_name_prefix`; the heat-base image pins
-  setuptools 81 (kolla `docker/heat/heat-base/Dockerfile.j2:26-30`).
+  (`roles/heat/defaults/main.yml:269`); the image names take `docker_image_name_prefix`. The setuptools 81 pin of the
+  later `stable/2025.1` heat-base image is not in kolla 21.3.0 (no `setuptools` line in
+  kolla `docker/heat/heat-base/Dockerfile.j2`).
 - **Still holds:** the three handlers in the same order; `heat_metadata_server_url` and
   `heat_waitcondition_server_url` from the public CFN base endpoint (`roles/heat/templates/heat.conf.j2:6-7`); the
   image start script, identical to 2024.1's (kolla `docker/heat/heat-api/extend_start.sh:5-17`).
@@ -93,8 +106,8 @@ destroy](../operations/stop-and-destroy.md) uses `-t heat`. For Heat, `reconfigu
 - [R24](../risk/risk-register.md#r24), container stop timeout: the stop goes through the container's systemd unit,
   whose `ExecStop` is `/usr/bin/<engine> stop <name> -t <graceful_timeout>`
   (`module_utils/kolla_systemd_worker.py:33`), with `docker_graceful_timeout` 60 s (`group_vars/all/common.yml:55`).
-    Precautions: drain long operations before restarts; raise `docker_graceful_timeout` if needed. The first 2025.1
-  check of a container whose unit 2024.1 wrote reports drift ([F16](../reference/findings.md#f16)).
+    Precautions: drain long operations before restarts; raise `docker_graceful_timeout` if needed. The first 2025.2 run
+  restarts `heat_api` and `heat_api_cfn` for uWSGI (Changed in 2025.2 above).
 - [Reconfigure a single service
   §3](../operations/reconfigure-a-service.md#3-sequence-impact-risks-and-verification-of--t-svc-reconfigure),
   verification of `-t <svc> reconfigure`: before, `kolla-ansible genconfig -t <svc>`, then `kolla_set_configs --check`

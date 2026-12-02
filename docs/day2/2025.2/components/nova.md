@@ -70,7 +70,7 @@ This page is the starting point for Nova, which is split into two roles: `nova` 
   (`roles/nova/templates/nova.conf.j2:67`, `roles/nova-cell/templates/nova.conf.j2:110`); the API-level
   `www_authenticate_uri` points to the public Keystone URL (`roles/nova/templates/nova.conf.j2:114`;
   [Keystone](keystone.md)). These
-  change every Nova `nova.conf` at the first 2025.2 run ([Nova deep dive
+  change every Nova `nova.conf` at the first 2025.1 run ([Nova deep dive
   §2.3](nova-deep-dive.md#23-configuration-dependencies-inputs-that-change-novas-files)).
 - **Ceph:** the libvirt secret usage names become `ceph-ephemeral-nova` and `ceph-persistent-cinder`, and the external
   Ceph tasks no longer notify ([Nova deep dive §5](nova-deep-dive.md#5-nova-libvirt-why-its-restart-is-special)).
@@ -191,7 +191,7 @@ check around a run and what stays open; the two service cards follow them.
 - [R1](../risk/risk-register.md#r1), precautions for any config change touching nova-compute: `genconfig` + `diff`, then
   `deploy-containers --limit` in batches, or `deploy -e kolla_serial=N`; drain live migrations first. In 2025.2 a
   nova-compute change restarts `nova_compute` only; `nova_libvirt` restarts when its own files, image or container
-  definition changed, as at the first 2025.2 run (`roles/nova-cell/tasks/check-containers.yml:2-3`; [Tags
+  definition changed, as at the first 2025.1 run (`roles/nova-cell/tasks/check-containers.yml:2-3`; [Tags
   §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)) [CODE].
 - [R2](../risk/risk-register.md#r2), precautions for enabling or disabling a service that has a logrotate or fluentd
   input entry: treat `enable_*` changes as fleet-wide changes; roll out with `--limit` batches; apply the `common` side

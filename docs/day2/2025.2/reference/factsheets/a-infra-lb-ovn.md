@@ -1016,7 +1016,7 @@ There is no `run_once`, `serial` or rolling logic.
   - Any manual `ovn-cms-options` value, such as availability-zone hints, is overwritten or removed on every
     deploy/reconfigure (the code above); zones belong in `neutron_ovn_availability_zones`. The impact of losing a
     manual value is NOT AVAILABLE.
-  - **Since 2025.1:** with more than one zone, the value changes from `a,b` to `a:b` on the first 2025.2 run
+  - **Since 2025.1:** with more than one zone, the value changes from `a,b` to `a:b` on the first 2025.1 run
     (24). How Neutron reads the new value is NOT AVAILABLE, to be confirmed by the community.
   - Bridge mappings are removed (`state: absent`) on hosts that are neither network nodes nor covered by
     `computes_need_external_bridge` (46).
@@ -1290,7 +1290,7 @@ container parameters, unit text, `config.json` command, or a file its `config.js
 | haproxy_ssh | its files, config.json, CA bundle, image change (only with Let's Encrypt) | all loadbalancer hosts | certificate push by the lego container while it restarts: NOT AVAILABLE |
 | memcached | config.json command (IP, port, memory, limit), image | all memcached hosts | whether all caches are emptied and Horizon users logged out: NOT AVAILABLE |
 | chrony | no chrony role in 2025.2 | n/a | n/a |
-| ovn-nb/sb-db | command line (IPs, bootstrap args), new `environment` (first 2025.2 run), image | all DB hosts | NB/SB API down; quorum re-election: NOT AVAILABLE |
+| ovn-nb/sb-db | command line (IPs, bootstrap args), new `environment` (first 2025.1 run), image | all DB hosts | NB/SB API down; quorum re-election: NOT AVAILABLE |
 | ovn-sb-db-relay (new) | relay config file or command, image | the changed relay numbers on all relay hosts | chassis and agents on that relay lose their SB connection: NOT AVAILABLE |
 | ovn-northd | NB/SB host list, new `environment`, image | all northd hosts | logical-flow processing pause: NOT AVAILABLE |
 | ovn-controller | image, drift, config.json command | **all computes and network nodes** | data-plane blip per chassis: NOT AVAILABLE |

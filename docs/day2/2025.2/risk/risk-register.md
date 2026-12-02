@@ -92,7 +92,7 @@ the 2025.1 study, R34 is new in this one.
 >   migrate-container-engine`).
 > - **Computes and VMs:** [R1](#r1). Changed in 2025.1: a config change touching nova-compute restarts `nova_compute`
 >   only, on every affected compute, all at once with the default serial 0; `nova_libvirt` restarts only when its own
->   files, image or container definition change, as on the first 2025.2 run ([R26](#r26)). Whether live migrations in
+>   files, image or container definition change, as on the first 2025.1 run ([R26](#r26)). Whether live migrations in
 >   flight fail and whether running VMs keep running are [NOT AVAILABLE].
 > - **Network data plane:** [R6](#r6) (with `enable_neutron_agent_ha: yes` and the agent wrappers off, no longer the default, the L3 agent wrapper runs
 >   `neutron-netns-cleanup --force --agent-type l3` before the agent starts), [R7](#r7) and, new, [R33](#r33) (the OVN
@@ -102,7 +102,7 @@ the 2025.1 study, R34 is new in this one.
 >   ([R33](#r33)).
 > - **Since 2025.1:** loop-notify is gone, so [R1](#r1), [R5](#r5) and [R13](#r13) restart fewer containers; a
 >   tagged service run no longer restarts HAProxy ([R8](#r8), [R29](#r29), [F18](../reference/findings.md#f18));
->   ProxySQL carries the database traffic by default ([R8](#r8), [R9](#r9)); the first 2025.2 run restarts or
+>   ProxySQL carries the database traffic by default ([R8](#r8), [R9](#r9)); the first 2025.1 run restarts or
 >   recreates containers for a new unit text and new default ulimits ([R26](#r26)); quorum queues are the only choice
 >   ([R27](#r27)); RabbitMQ moves to 4.0 and the CLI has no `rabbitmq-upgrade` ([R10](#r10), [R28](#r28)); Swift is
 >   removed ([R21](#r21)); the Octavia jobboard accepts Valkey ([R30](#r30)); `destroy` keeps the inventories by
@@ -166,7 +166,7 @@ whose check reports a change restarts.
 | | |
 |---|---|
 | **Operation / trigger** | Any config change touching **nova-compute** (override, global flag, password, RabbitMQ list, the messaging options of [R27](#r27)) followed by `deploy`/`reconfigure` with a nova tag or no tag |
-| **What actually happens** | `nova_compute` restarts on every affected compute, **all at once** (serial 0; `reconfigure` cannot be batched, [R32](#r32)). The config tasks notify nothing; `service-check-containers` compares every nova-cell container in one loop and then notifies `Restart <key> container` for the changed ones only, so `nova_libvirt` and `nova_ssh` restart only when their own files, image or container definition changed. They do on the first 2025.2 run ([R26](#r26)). `nova_libvirt` is a container only when `enable_nova_libvirt_container` is true, the default for `nova_compute_virt_type` `kvm`/`qemu` |
+| **What actually happens** | `nova_compute` restarts on every affected compute, **all at once** (serial 0; `reconfigure` cannot be batched, [R32](#r32)). The config tasks notify nothing; `service-check-containers` compares every nova-cell container in one loop and then notifies `Restart <key> container` for the changed ones only, so `nova_libvirt` and `nova_ssh` restart only when their own files, image or container definition changed. They do on the first 2025.1 run ([R26](#r26)). `nova_libvirt` is a container only when `enable_nova_libvirt_container` is true, the default for `nova_compute_virt_type` `kvm`/`qemu` |
 | **Blast radius** | all computes |
 | **VM impact** | none from the libvirt side when only `nova_compute` restarts; when `nova_libvirt` restarts (retried up to 5 times: "when guests running, nova_libvirt will raise error even though it is removed"), [NOT AVAILABLE] whether live migrations in flight fail and whether running VMs keep running |
 | **API impact** | nova-compute restarts on each host; [NOT AVAILABLE] how long it is down |
@@ -285,7 +285,7 @@ can stagger the restarts ([F12](../reference/findings.md#f12)).
 
 | | |
 |---|---|
-| **Operation / trigger** | `openvswitch_vswitchd` restart or recreate: image change, change of its command or container definition, `-t openvswitch` with a changed image, the first 2025.2 run on a container that the 2025.2 code has not touched ([R26](#r26)), or a change reported by the post-config step (`system-id`, `hostname`, `hw-offload`) |
+| **Operation / trigger** | `openvswitch_vswitchd` restart or recreate: image change, change of its command or container definition, `-t openvswitch` with a changed image, the first 2025.1 run on a container that the 2025.1 code had not touched ([R26](#r26)), or a change reported by the post-config step (`system-id`, `hostname`, `hw-offload`) |
 | **What actually happens** | `ovs-vswitchd` (the userspace daemon) restarts. The image only runs `modprobe openvswitch` (the kernel module is loaded, never unloaded or reloaded), and the command starts `ovs-vswitchd` with no flow save/restore. Bridges and ports persist in `conf.db` on the `openvswitch_db` volume; the db image creates `conf.db` if absent and runs `ovsdb-tool convert` when a conversion is needed. On stop, `ovs_wrapper` builds a wrong control path, so the daemon ends when the container's processes are killed ([F22](../reference/findings.md#f22)). [NOT AVAILABLE] Whether the OpenFlow tables held by the old daemon are lost, and whether `neutron-openvswitch-agent` (or `ovn-controller` with OVN) reprograms them |
 | **Blast radius** | per host (all OVS hosts at once with serial 0) |
 | **VM impact** | [NOT AVAILABLE] whether **all VM network traffic on the host** is interrupted until flows are restored, and for how long |
@@ -321,7 +321,7 @@ restarts HAProxy ([F18](../reference/findings.md#f18), [R29](#r29)).
 ### R9 — MariaDB config change or image change
 
 **Still applies to 2025.2** [CODE]: the handlers only group hosts; the restart is a separate play with `serial: "33%"`.
-**Since 2025.1:** with ProxySQL by default, `mariadb_clustercheck` is off, and the first 2025.2 run changes
+**Since 2025.1:** with ProxySQL by default, `mariadb_clustercheck` is off, and the first 2025.1 run changes
 `galera.cnf` and the container command.
 
 | | |
@@ -514,7 +514,7 @@ absolute `ansible_inventory_sources`, so an inventory in a subdirectory of `/etc
 | | |
 |---|---|
 | **Operation / trigger** | Keystone `reconfigure` (any keystone change, including memcached/RabbitMQ membership) |
-| **What actually happens** | the changed keystone containers restart in the handler order `keystone_ssh`, `keystone_fernet`, `keystone`, each on all keystone hosts at once (serial 0, which `reconfigure` always uses, [R32](#r32)); Fernet keys are pushed with `rsync --delete` from the first host where a `keystone_fernet` container was listed (else the first keystone host), deleting others' keys; the bootstrap container (db sync) runs once. On the first 2025.2 run, the messaging options and the unit text change, so every keystone container restarts |
+| **What actually happens** | the changed keystone containers restart in the handler order `keystone_ssh`, `keystone_fernet`, `keystone`, each on all keystone hosts at once (serial 0, which `reconfigure` always uses, [R32](#r32)); Fernet keys are pushed with `rsync --delete` from the first host where a `keystone_fernet` container was listed (else the first keystone host), deleting others' keys; the bootstrap container (db sync) runs once. On the first 2025.1 run, the messaging options and the unit text change, so every keystone container restarts |
 | **Blast radius** | identity |
 | **VM impact** | none |
 | **API impact** | [NOT AVAILABLE] whether authentication fails while keystone restarts |
@@ -546,7 +546,7 @@ absolute `ansible_inventory_sources`, so an inventory in a subdirectory of `/etc
 ### R21 — Changing the Glance backend on a running cloud (Swift removed)
 
 **Still applies to 2025.2, without Swift** [CODE]: the swift role and `glance_backend_swift` are gone, so a cloud whose
-only store was Swift falls back to the file store at its first 2025.2 run, with no check
+only store was Swift falls back to the file store at its first 2025.1 run, with no check
 ([Swift](../components/swift.md)).
 
 | | |
@@ -651,7 +651,7 @@ again, and Docker hosts outside the Red Hat family get default `nofile` ulimits.
 
 | | |
 |---|---|
-| **Operation / trigger** | The first 2025.2 run that checks a container that no 2025.2 run has created, recreated or restarted yet: e.g. a service left out of a tagged or `--limit` upgrade, then any `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that reaches its role. Later, any change of `docker_graceful_timeout`, `docker_client_timeout`, `docker_restart_policy_retry`, or of `docker_restart_policy` to a value that renders differently, has the same effect (`unless-stopped` and `always` both render `Restart=always`) |
+| **Operation / trigger** | The first 2025.1 run that checked a container that no 2025.1 run had created, recreated or restarted yet: e.g. a service left out of a tagged or `--limit` upgrade, then any `deploy`, `reconfigure`, `deploy-containers` or `upgrade` that reaches its role. Later, any change of `docker_graceful_timeout`, `docker_client_timeout`, `docker_restart_policy_retry`, or of `docker_restart_policy` to a value that renders differently, has the same effect (`unless-stopped` and `always` both render `Restart=always`) |
 | **What actually happens** | `compare_container` reports a change when `check_unit_change` finds that the unit file on disk differs from the rendered template, whole text compared: the 2025.2 template adds `PartOf=kolla.target`, so every unit that 2024.1 wrote differs. On Docker hosts outside the Red Hat family, `default_container_dimensions` now sets `nofile` ulimits, which `compare_dimensions` compares, so most containers created by 2024.1 are **recreated**, not only restarted; Podman hosts are not affected by this second cause. The shared check then notifies the restart handler of each such container. A container that the 2025.2 code creates, recreates or restarts gets the new unit then and is not flagged again; one-shot containers have no unit. A service that `upgrade` has not reached also moves to its 2025.2 image ([R12](#r12)) |
 | **Blast radius** | every host of the run, role by role; on computes `nova_libvirt` and, through the `openvswitch` role, `openvswitch_vswitchd` |
 | **VM impact** | as R1 (with `nova_libvirt`) and R7 for the containers concerned; [NOT AVAILABLE] whether running VMs or their traffic are affected |
@@ -711,7 +711,7 @@ a frontend without restarting HAProxy.
 | | |
 |---|---|
 | **Operation / trigger** | A change that alters a service's HAProxy frontend (port, TLS, external FQDN, single external frontend, health check), written by `genconfig` (`kolla_action=config`) or by a run tagged with the service (`-t keystone`) |
-| **What actually happens** | each service's `loadbalancer.yml` imports `loadbalancer-config` with `tags: always`, so `/etc/kolla/haproxy/services.d/<svc>.cfg` is rewritten. The `haproxy-config` tasks no longer notify; the restart comes only from the final `check-containers` include of the loadbalancer play, which carries only the play tags (`haproxy`, `keepalived`, `loadbalancer`) and is skipped under `config`. HAProxy keeps the old frontend until a run with `-t haproxy`, `-t loadbalancer` or no tag, whose check compares `services.d` and restarts HAProxy (staged, [R8](#r8)). On the first 2025.2 run, the new `option httpchk` lines change most frontends this way |
+| **What actually happens** | each service's `loadbalancer.yml` imports `loadbalancer-config` with `tags: always`, so `/etc/kolla/haproxy/services.d/<svc>.cfg` is rewritten. The `haproxy-config` tasks no longer notify; the restart comes only from the final `check-containers` include of the loadbalancer play, which carries only the play tags (`haproxy`, `keepalived`, `loadbalancer`) and is skipped under `config`. HAProxy keeps the old frontend until a run with `-t haproxy`, `-t loadbalancer` or no tag, whose check compares `services.d` and restarts HAProxy (staged, [R8](#r8)). On the first 2025.1 run, the new `option httpchk` lines change most frontends this way |
 | **Blast radius** | the service's API (old frontend) |
 | **VM impact** | none |
 | **API impact** | the old frontend stays live; [NOT AVAILABLE] whether clients fail against it |
@@ -783,7 +783,7 @@ longer creates the persistence database.
 
 | | |
 |---|---|
-| **Operation / trigger** | The first 2025.2 `upgrade` or `deploy` on a cloud with `enable_ovn: yes` that keeps the new default `enable_ovn_sb_db_relay` |
+| **Operation / trigger** | The first 2025.1 `upgrade` or `deploy` on a cloud with `enable_ovn: yes` that keeps the new default `enable_ovn_sb_db_relay` |
 | **What actually happens** | the `ovn-controller` play sets `ovn-remote` of every chassis to a relay, picked per host, before the `ovn-db` play has created the relay containers, which start on the `ovn-sb-db-relay` hosts, one per 50 `ovn-controller` hosts. The Neutron OVN metadata and OVN agents also move to a relay; `ovn-northd`, neutron-server and Octavia stay on the Southbound cluster. `ovn_controller` itself is not restarted by the move. [NOT AVAILABLE] How long each chassis stays without a Southbound connection, and what that does to the data plane |
 | **Blast radius** | every OVN chassis |
 | **VM impact** | [NOT AVAILABLE] |

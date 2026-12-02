@@ -228,7 +228,7 @@ Volumes are passed with `reject('equalto','')` (for example `handlers/main.yml:1
 `octavia_provider_drivers`, which it is by default, `ansible/group_vars/all/octavia.yml:12`;
 `octavia_provider_drivers` at `ansible/roles/octavia/defaults/main.yml:394`), `deploy` and `reconfigure` run `prepare.yml`, which creates, `run_once`
 and delegated to `groups['octavia-api'][0]`: the amphora flavor (`amphora`, 1 vCPU, 1024 MB, 5 GB, not public,
-`defaults/main.yml:320-325`), the nova keypair, the security groups and their rules, the lb-mgmt network and subnet
+`defaults/main.yml:327-332`), the nova keypair, the security groups and their rules, the lb-mgmt network and subnet
 (`octavia_amp_network_cidr: 10.1.0.0/24`, `defaults/main.yml:387`) and, for IPv6, a router
 (`tasks/prepare.yml:2-161`). `kolla-ansible octavia-certificates` generates the certificates
 (`kolla_ansible/cli/commands.py:198-224`, `ansible/octavia-certificates.yml`). Kolla still does **not** create the
@@ -251,13 +251,13 @@ The template consumes the IDs:
 - Barbican: if `enable_barbican`, the region and endpoint for the cert manager are set (`octavia.conf.j2:21-25`).
   **NOT AVAILABLE:** whether TLS-terminated listeners need barbican.
 - **The jobboard, changed in 2025.1:** `enable_octavia_jobboard` still defaults to true whenever octavia is enabled with
-  the amphora provider (`ansible/group_vars/all/octavia.yml:4`). The `[task_flow]` section now loops over
-  **`groups['valkey']`** when `enable_valkey` is set, else over `groups['redis']` when `enable_redis` is set
-  (`octavia.conf.j2:168-186`), with the sentinel name hard-coded as `kolla` (`octavia.conf.j2:183`) and
-  `persistence_connection` to the `octavia_persistence` database (`octavia.conf.j2:179`). The precheck now accepts
-  either backend (`tasks/precheck.yml:68-74`); both `enable_redis` and `enable_valkey` default to `"no"`
-  (`ansible/group_vars/all.yml:959,965`), so **with the defaults, enabling octavia with the amphora provider still fails
-  `prechecks` until one of them (or `enable_octavia_jobboard: no`) is set.** If neither is set and `prechecks` was not
+  the amphora provider (`ansible/group_vars/all/octavia.yml:4`). **Changed in 2025.2:** the `[task_flow]` section
+  always loops over **`groups['valkey']`** (Redis is gone; `octavia.conf.j2:168-180`), with the sentinel name from
+  `valkey_sentinel_monitor_name` (`octavia.conf.j2:177`; 2025.1 hard-coded `kolla`) and `persistence_connection` to
+  the `octavia_persistence` database (`octavia.conf.j2:179`). The precheck asks for Valkey
+  (`tasks/precheck.yml:68-74`); `enable_valkey` defaults to `"no"` (`ansible/group_vars/all/valkey.yml:2`), so **with
+  the defaults, enabling octavia with the amphora provider still fails `prechecks` until it (or
+  `enable_octavia_jobboard: no`) is set.** If neither is set and `prechecks` was not
   run, the `[task_flow]` section is written with no `jobboard_backend_hosts` line. **NOT AVAILABLE:** what Octavia does
   when the jobboard backend is unreachable, and what happens to running flows when a cloud moves from Redis to Valkey.
 - Upgrades from Ussuri: the code comment says to set `octavia_auto_configure: no` and keep the existing configuration
@@ -291,16 +291,16 @@ The template consumes the IDs:
   **NOT AVAILABLE:** whether the controller list is written into an amphora at boot, so that existing amphorae keep the
   old list until failover.
 - Security spread: `server_ca.key.pem` (the CA private key) is copied to the worker, housekeeping **and** health-manager
-  config dirs (`tasks/config.yml:99-138`).
+  config dirs (`tasks/config.yml:120-159`).
 
 ### 2.7 Other dependencies
 
-MariaDB (`octavia.conf.j2:41-45`, plus the persistence DB at `:185`), RabbitMQ rpc (`:10`), notify (`:144-151`; driver
+MariaDB (`octavia.conf.j2:41-45`, plus the persistence DB at `:179`), RabbitMQ rpc (`:10`), notify (`:144-151`; driver
 `messagingv2` with topic `notifications` when `enable_ceilometer`, else `noop`, `defaults/main.yml:283-287`) and,
 **changed in 2025.1**, quorum and transient quorum queues always on, with stream fanout behind
 `om_enable_rabbitmq_stream_fanout` (`octavia.conf.j2:132-147`). Memcached ×2 loops (`:59, :76`), keystone (`:47-76`,
 `www_authenticate_uri = keystone_public_url` at `:63`), glance, neutron (`valid_interfaces = internal`, `:159-162`) and
-nova via internal endpoints (`:154-167`), and Valkey or Redis with the jobboard (`:168-186`). With
+nova via internal endpoints (`:154-167`), and Valkey with the jobboard (`:168-180`; Redis too in 2025.1). With
 `neutron_plugin_agent: ovn`, the OVN NB connection and, **changed in 2025.1**, the SB connection that bypasses any OVN
 relay, `ovn_sb_connection_no_relay` (`octavia.conf.j2:30-34`; `ansible/group_vars/all/ovn.yml:15`). Topology is
 `octavia_loadbalancer_topology: "SINGLE"` (`ansible/roles/octavia/defaults/main.yml:306`).
@@ -378,7 +378,7 @@ joins both lists (`defaults/main.yml:267`). Each is gated by `enable_manila_back
 ### 4.3 Task flow
 
 - **deploy** (`tasks/deploy.yml:1-14`): clone (dev) → register (keystone `share` and `sharev2`,
-  `defaults/main.yml:289-301`) → config → check-containers → bootstrap (DB, then `bootstrap_manila`,
+  `defaults/main.yml:292-304`) → config → check-containers → bootstrap (DB, then `bootstrap_manila`,
   `tasks/bootstrap.yml:2-40`) → flush.
 - **reconfigure** = deploy (`tasks/reconfigure.yml:2`). **upgrade**: config → check-containers → bootstrap_service →
   flush (`tasks/upgrade.yml:2-9`).
@@ -446,7 +446,7 @@ What changed for every role below in 2025.2 (the cross-cutting facts are in [fac
 and `check-containers.yml` imports `service-check-containers`, which compares each container with its definition and
 configuration and notifies the restart handler only for the containers that differ
 (`ansible/roles/service-check-containers/tasks/main.yml:4-41`). Each role also has a `check.yml` for
-`kolla-ansible check`. On the first 2025.2 run, a container that no 2025.2 run has recreated yet is flagged by the
+`kolla-ansible check`. On the first 2025.1 run, a container that no 2025.1 run had recreated yet is flagged by the
 changed systemd unit text ([F16](../findings.md#f16)).
 
 Podman note (since 2024.1): the compute-side containers that mount `/run` (ceilometer_compute, iscsid, tgtd,
@@ -487,7 +487,7 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
 - **Since 2025.1:** the healthchecks of `ceilometer_central` and `ceilometer_compute` are switched off by default
   (`ceilometer_central_enable_healthchecks: "false"`, `ceilometer_compute_enable_healthchecks: "false"`,
   `ansible/roles/ceilometer/defaults/main.yml:83,96`), so both containers are recreated without a healthcheck on the
-  first 2025.2 run; `/dev/shm` is always mounted (`ansible/roles/ceilometer/defaults/main.yml:144`). The keystone task
+  first 2025.1 run; `/dev/shm` is always mounted (`ansible/roles/ceilometer/defaults/main.yml:144`). The keystone task
   that gave the ceilometer user the `ResellerAdmin` role when Swift was enabled is gone with Swift (§3).
 - Flow: deploy = register → config → check-containers → clone → bootstrap → flush. `bootstrap.yml` still has a
   `TODO(Jeffrey4l): fix idempotent` comment (`ansible/roles/ceilometer/tasks/bootstrap.yml:2`) and **always runs** the
@@ -527,7 +527,7 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
 - Config: config.json only. The iscsid command is still `iscsid -d 8 -f`
   (`ansible/roles/iscsi/templates/iscsid.json.j2:2`), which is **debug level 8, very verbose**. So the container
   restarts only on a config.json, image, volume or dimension change, in practice an **upgrade or pull of a new tag**,
-  and once on the first 2025.2 run for the changed systemd unit text. The flow for deploy, upgrade and reconfigure is
+  and once on the first 2025.1 run for the changed systemd unit text. The flow for deploy, upgrade and reconfigure is
   config-host (loads `configfs`, `ansible/roles/iscsi/tasks/config-host.yml:2-10`) → config → check-containers →
   flush (`ansible/roles/iscsi/tasks/deploy.yml:1-8`; `upgrade.yml` imports deploy).
 - **Host interaction:** bootstrap-servers **removes host `open-iscsi`** on Debian/Ubuntu always, and
@@ -597,17 +597,18 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
 
 ### 5.5 prometheus (node-exporter, cadvisor, libvirt-exporter)
 
-- Play: `ansible/site.yml:452-471`. Hosts include `prometheus-node-exporter`, `prometheus-cadvisor` and
-  `prometheus-libvirt-exporter`, which contain compute (`ansible/inventory/multinode:539-544,552-557,571-572`).
+- Plays: `ansible/site.yml:452-471` (`prometheus`, with `prometheus-libvirt-exporter`) and, **new in 2025.2**,
+  `prometheus-node-exporters` for `prometheus-node-exporter` and `prometheus-cadvisor` (`ansible/site.yml:473-487`);
+  the three groups contain compute (`ansible/inventory/multinode:539-544,552-557,571-572`).
 - node_exporter: `pid_mode: host`, `/:/host:ro,rslave`, listens on `api_interface_address` and port 9100
-  (`ansible/roles/prometheus/defaults/main.yml:31-36,420-425`;
+  (`ansible/roles/prometheus-node-exporters/defaults/main.yml:5-12,38-43`;
   `ansible/roles/prometheus-node-exporters/templates/prometheus-node-exporter.json.j2:2`; `ansible/group_vars/all/prometheus.yml:48`).
 - cadvisor: `/var/run:/var/run:rw` (**this includes docker.sock read-write, which makes the container
   root-equivalent**), `/var/lib/docker:ro`, `/sys:ro`, plus `/:/rootfs:ro` and `/dev/disk:ro`
-  (`ansible/roles/prometheus/defaults/main.yml:431-440`). **Since 2025.1:** the command now passes
+  (`ansible/roles/prometheus-node-exporters/defaults/main.yml:44-53`). **Since 2025.1:** the command now passes
   `--listen_ip` with the host's api address, next to `--port={{ prometheus_cadvisor_port }}` (18080,
   `ansible/group_vars/all/prometheus.yml:54`) (`ansible/roles/prometheus-node-exporters/templates/prometheus-cadvisor.json.j2:2`), so cadvisor
-  no longer relies on its default listen address, and its config.json changes on the first 2025.2 run.
+  no longer relies on its default listen address, and its config.json changes on the first 2025.1 run.
 - libvirt-exporter: `/run/libvirt:/run/libvirt:ro`, listening on `api_interface_address` and port 9177
   (`ansible/roles/prometheus/defaults/main.yml:117-123,413-417`;
   `ansible/roles/prometheus/templates/prometheus-libvirt-exporter.json.j2:2`; `ansible/group_vars/all/prometheus.yml:56,22`).
@@ -681,7 +682,7 @@ add `run_default_volumes_<engine>`, which is empty for Docker (for example
   `ansible/roles/kuryr/defaults/main.yml:95`), and kuryr.conf has no rabbit, memcached or DB
   (`ansible/roles/kuryr/templates/kuryr.conf.j2:1-32`); `capability_scope = local` (`kuryr.conf.j2:6`). **New in
   2025.2:** an `[oslo_concurrency]` lock path (`kuryr.conf.j2:30-32`), so kuryr.conf changes, and kuryr restarts, on
-  every compute at the first 2025.2 run.
+  every compute at the first 2025.1 run.
 - Keystone user registration runs from the compute-host play (`ansible/roles/kuryr/tasks/deploy.yml:2`).
 - **NOT AVAILABLE:** whether docker network create/attach fails while kuryr is restarting, and whether existing veth
   wiring persists.
@@ -724,8 +725,8 @@ which time source the hosts use.
 
 **Still does not exist in 2025.2**: `ansible/roles/` has no `nova-hyperv` role, `ansible/site.yml` has no hyperv play,
 and `ansible/inventory/multinode` has no `hyperv` group (a grep for `hyperv` in `ansible/` finds only
-`hypervisor_inspector`, a comment and the hypervisor lookup of nova-cell,
-`ansible/roles/ceilometer/templates/ceilometer.conf.j2:9`, `ansible/roles/nova-cell/tasks/deploy.yml:23`,
+a comment and the hypervisor lookup of nova-cell; the ceilometer `hypervisor_inspector = vsphere` line of 2025.1 is
+gone with VMware; `ansible/roles/nova-cell/tasks/deploy.yml:23`,
 `ansible/roles/nova-cell/tasks/config.yml:56-110`).
 
 ### 5.14 Cross-reference: ovn-controller on compute
@@ -790,8 +791,8 @@ Other group loops:
   (`ansible/group_vars/all/common.yml:275,285`), `nova_cell_rpc/notify_transport_url`
   (`ansible/roles/nova-cell/defaults/main.yml:247-248`, groups default to `om_rpc_group` at
   `ansible/roles/nova-cell/defaults/main.yml:232,241`), `ovn_nb_connection` and `ovn_sb_connection`, **now relay-aware**
-  (`ansible/group_vars/all/ovn.yml:13-16`), `redis_connection_string` (`ansible/group_vars/all.yml:1010`) and, **new in
-  2025.2**, `valkey_connection_string` (`ansible/group_vars/all/valkey.yml:4`). `docker_zun_config` holds no host list
+  (`ansible/group_vars/all/ovn.yml:13-16`), and `valkey_connection_string` (`ansible/group_vars/all/valkey.yml:4`, new in 2025.1;
+  `redis_connection_string` is gone in 2025.2). `docker_zun_config` holds no host list
   (`ansible/group_vars/all/zun.yml:7`).
 
 ### 6.2 Config files on COMPUTE hosts that embed per-cluster host lists
@@ -812,10 +813,11 @@ In 2025.2 a changed file restarts its container through the container check (§5
 
 Compute-side files with **no** cluster lists (per-host only): iscsid and tgtd config.json, multipath.conf,
 collectd.conf, node-exporter, cadvisor and libvirt-exporter config.json, masakari-monitors.conf, the
-hacluster-pacemaker-remote config.json and authkey, kuryr.conf, and the common/fluentd outputs (these use
-`elasticsearch_address` and `opensearch_address`, which default to the internal FQDN,
-`ansible/group_vars/all/opensearch.yml:9`; `ansible/roles/fluentd/templates/conf/output/01-es.conf.j2:6`,
-`ansible/roles/common/templates/conf/output/03-opensearch.conf.j2:6`).
+hacluster-pacemaker-remote config.json and authkey, kuryr.conf, and the fluentd outputs (the Elasticsearch output uses
+`elasticsearch_address`, `ansible/group_vars/all/opensearch.yml:9`,
+`ansible/roles/fluentd/templates/conf/output/01-es.conf.j2:6`; **changed in 2025.2,** the OpenSearch output lists
+every host of `groups['opensearch']`, `ansible/roles/fluentd/templates/conf/output/03-opensearch.conf.j2:6`, so it is
+a per-cluster host list too).
 
 **Implication (consequence NOT AVAILABLE):** adding or removing a host in `rabbitmq` or `memcached` (normally
 controllers), then running deploy or reconfigure across the fleet:
@@ -828,10 +830,10 @@ controllers), then running deploy or reconfigure across the fleet:
   the 2025.2 CLI no longer sets a serial of its own ([F19](../findings.md#f19)). **NOT AVAILABLE:** whether this
   causes a fleet-wide reconnect storm on RabbitMQ.
 
-The same fleet-wide re-template happens once on the first 2025.2 run: the queue settings (`use_queue_manager`, quorum
+The same fleet-wide re-template happens once on the first 2025.1 run: the queue settings (`use_queue_manager`, quorum
 and transient quorum queues) are now always rendered in these files, and a container that no 2025.2 run has recreated
 yet is flagged by the changed systemd unit text ([F16](../findings.md#f16), [F17](../findings.md#f17)). On OVN clouds
-the first 2025.2 deploy also moves `ovn-remote` to the SB relays (5.14).
+the first 2025.1 deploy also moves `ovn-remote` to the SB relays (5.14).
 
 Rendering each of these files also requires facts (`kolla_address(host)`) for every host in `rabbitmq` and `memcached`
 (`kolla_ansible/kolla_address.py:54-61`). This matters for `--limit` runs (cross-ref gather-facts.yml).
@@ -853,10 +855,10 @@ Status against 2025.2 in each item.
    and stay unset with no precheck only when it is off (`octavia.conf.j2:91-109`, `ansible/group_vars/all/octavia.yml:12`).
    The HM precheck still uses `api_interface_address` (`ansible/roles/octavia/tasks/precheck.yml:30-39`). The CA
    private key is still copied to 3 services (`ansible/roles/octavia/tasks/config.yml:120-159`). The jobboard is still
-   on by default with the amphora provider and still needs a backend that is off by default; **changed in 2025.1,**
-   Valkey or Redis is accepted (`ansible/group_vars/all.yml:950,959,965`;
-   `ansible/roles/octavia/tasks/precheck.yml:68-74`), the sentinel name is hard-coded as `kolla`
-   (`octavia.conf.j2:183`), and `upgrade` no longer creates the persistence database
+   on by default with the amphora provider and still needs a backend that is off by default; **changed in 2025.2,**
+   only Valkey is accepted (`ansible/group_vars/all/octavia.yml:4`, `ansible/group_vars/all/valkey.yml:2`;
+   `ansible/roles/octavia/tasks/precheck.yml:68-74`), the sentinel name follows `valkey_sentinel_monitor_name`
+   (`octavia.conf.j2:177`), and, changed in 2025.1, `upgrade` no longer creates the persistence database
    (`ansible/roles/octavia/tasks/upgrade.yml:1-9`).
 6. Manila: **fixed in 2025.1,** the policy copy now has `become: true`
    (`ansible/roles/manila/tasks/config.yml:85-93`). The service-instance password still defaults to `manila`
@@ -885,7 +887,7 @@ Status against 2025.2 in each item.
 14. Security spread onto compute: DB credentials (zun `ansible/roles/zun/templates/zun.conf.j2:22`, cyborg
     `ansible/roles/cyborg/templates/cyborg.conf.j2:13`); unauthenticated docker TCP 2375 for zun
     (`ansible/group_vars/all/zun.yml:6`); cadvisor with rw `/var/run` (docker.sock)
-    (`ansible/roles/prometheus/defaults/main.yml:437`); the shared Pacemaker `authkey` on every compute when masakari is
+    (`ansible/roles/prometheus-node-exporters/defaults/main.yml:50`); the shared Pacemaker `authkey` on every compute when masakari is
     enabled (`ansible/roles/hacluster/tasks/config.yml:61-72`). No skydive or chrony.
 15. Barbican and other bootstraps (octavia, manila, ceilometer, masakari, zun, cyborg) re-run their DB sync container on
     every deploy/reconfigure (bootstrap containers are removed on exit by default,
@@ -902,7 +904,7 @@ To be confirmed by the community. None of these points was run on a lab.
 - NOT AVAILABLE: what an iscsid, tgtd or multipathd restart does to attached volumes under I/O (session state, path
   failover, the guest view); for tgtd, whether the LVM targets come back without a cinder-volume restart.
 - NOT AVAILABLE: whether masakari-instancemonitor can connect to libvirt with SASL on (it receives `auth.conf`, 5.6).
-- NOT AVAILABLE: whether the fleet-wide restarts after adding a rabbitmq or memcached host, or on the first 2025.2 run,
+- NOT AVAILABLE: whether the fleet-wide restarts after adding a rabbitmq or memcached host, or on the first 2025.1 run,
   cause a reconnect storm, with the default `kolla_serial` of `"0"` versus a set `-e kolla_serial=N`.
 - NOT AVAILABLE: Octavia amphora behaviour after a change in the health-manager host list.
 - NOT AVAILABLE: whether ceilometer-ipmi can reach local IPMI without privileged mode or `/dev`.
@@ -917,7 +919,7 @@ To be confirmed by the community. None of these points was run on a lab.
   recreated `pollsters.d` (5.1).
 - NOT AVAILABLE (new in 2025.1): how Manila behaves when an operator-defined `manila_ceph_backends` entry is disabled
   but its driver flag is on (4.6).
-- NOT AVAILABLE (new in 2025.1): what moving every `ovn-remote` to the SB relays on the first 2025.2 deploy does to
+- NOT AVAILABLE (new in 2025.1): what moving every `ovn-remote` to the SB relays on the first 2025.1 deploy does to
   running ovn-controllers (5.14; see [OVN](../../components/ovn.md)).
 
 ## Related

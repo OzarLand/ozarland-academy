@@ -920,7 +920,7 @@ Implications:
 - Keystone, via the internal endpoint, is a **hard deploy-time dependency** for the `deploy`/`reconfigure` of 30 roles.
 - Every service's `memcached_servers` and `transport_url` embed the full memcached and rabbitmq host lists, so changes
   to those groups fan out as restarts across the whole control plane.
-- **Since 2025.1:** `www_authenticate_uri` now names the public Keystone URL in 25 places, so the first 2025.2 run
+- **Since 2025.1:** `www_authenticate_uri` now names the public Keystone URL in 25 places, so the first 2025.1 run
   changes the config of every service that has a `[keystone_authtoken]` section. NOT AVAILABLE: what clients see in the
   `WWW-Authenticate` header afterwards.
 

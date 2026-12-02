@@ -13,7 +13,11 @@ This page is the starting point for Placement, the `placement` role: one contain
 the DB sync and the online data migrations on every deploy and reconfigure ([Component dependencies
 §3](dependencies.md#3-control-plane-services)).
 
-**Since 2025.1** [CODE]:
+**Changed in 2025.2** [CODE]: only database TLS and the CA copy. With internal database TLS, `connection` gains
+`?ssl_ca=`, and `placement_copy_certs` also follows it (`roles/placement/defaults/main.yml:160`); `config.json` gains a
+CA entry with `kolla_copy_ca_into_containers`. With the defaults, `placement_api` changes through its new image only.
+
+**Changed in 2025.1, still true in 2025.2** [CODE]:
 - **uWSGI instead of Apache:** `placement_wsgi_provider` defaults to `uwsgi` (`roles/placement/defaults/main.yml:165`).
   The container command becomes `uwsgi /etc/placement/placement-api-uwsgi.ini`
   (`roles/placement/templates/placement-api.json.j2:3`), the role renders `placement-api-uwsgi.ini` through the shared
@@ -27,7 +31,7 @@ the DB sync and the online data migrations on every deploy and reconfigure ([Com
   `service_name` is the service key, `roles/placement/tasks/config.yml:46`) and uWSGI to `placement-api-uwsgi.log`
   in the same directory (`roles/service-uwsgi-config/defaults/main.yml:4-5`,
   `roles/service-uwsgi-config/templates/uwsgi.ini.j2:17`). fluentd still tails `/var/log/kolla/placement/*.log`
-  (`roles/common/defaults/main.yml:193-194`).
+  (in 2025.2 from the `fluentd` role, `roles/fluentd/defaults/main.yml:127-128`).
 - **No rolling reconfigure:** `kolla-ansible reconfigure` forces `kolla_serial=0`, so the placement play (`serial`
   from `kolla_serial`, `site.yml:616`) restarts every `placement_api` at once; a batched run is
   `kolla-ansible deploy -t placement -e kolla_serial=N` ([F19](../reference/findings.md#f19)).
@@ -45,9 +49,9 @@ the DB sync and the online data migrations on every deploy and reconfigure ([Com
   ([F18](../reference/findings.md#f18)).
 - **Configuration text:** `www_authenticate_uri` is `keystone_public_url` and `memcache_security_strategy` is a
   variable (`roles/placement/templates/placement.conf.j2:29,40`); `placement.conf` still has no messaging section, so
-  the queue settings of [F17](../reference/findings.md#f17) do not reach it. `placement_copy_certs` drives the CA copy
-  (`roles/placement/defaults/main.yml:151`); the image name takes `docker_image_name_prefix`
-  (`roles/placement/defaults/main.yml:66`).
+  the queue settings of [F17](../reference/findings.md#f17) do not reach it. `placement_copy_certs` drives the copy of the certificates
+  (`roles/placement/defaults/main.yml:160`); the image name takes `docker_image_name_prefix` (in 2025.2 through
+  `docker_image_url`, `roles/placement/defaults/main.yml:69`).
 - **Still holds:** the deploy flow register → clone (if) → config → check-containers → bootstrap → flush
   (`roles/placement/tasks/deploy.yml:2-14`); the bootstrap container runs `db sync` and `online_data_migrations`
   (kolla `docker/placement/placement-api/extend_start.sh:5-9`; the kolla `docker/placement` directory only gains a

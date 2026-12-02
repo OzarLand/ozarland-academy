@@ -13,7 +13,11 @@ by the tag `manila` (`site.yml:804-819`) [CODE]. The manila-share hosts also get
 §3](dependencies.md#3-control-plane-services)): the neutron play includes `manila-share` (`site.yml:689-711`; [fact
 sheet D §4.1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#41-plays)).
 
-**Since 2025.1** [CODE]:
+**Changed in 2025.2** [CODE]: only database TLS. With internal database TLS, `connection` gains `?ssl_ca=` and the
+certificates are copied (`manila_copy_certs`, `roles/manila/defaults/main.yml:331`); the ProxySQL user entries carry the
+shard. With the defaults, `manila.conf` is unchanged and the containers change through their new images only.
+
+**Changed in 2025.1, still true in 2025.2** [CODE]:
 - **Restarts:** the config tasks notify nothing; `check-containers.yml` imports `service-check-containers`, which
   restarts only the containers whose configuration or definition changed
   ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)); the handlers have no `kolla_action != "config"`
@@ -96,8 +100,9 @@ selects the manila include of the loadbalancer play (`site.yml:244-248`) [CODE].
      file restarts `manila_share` through the container check.
 - **Containers** [CODE]: `manila_share` and `manila_data` mount `/run` as `/run:/run:shared` under Docker
   (`roles/manila/defaults/main.yml:169`, `roles/manila/defaults/main.yml:193`), as in 2024.1. On the first 2025.1
-  run the containers are recreated for `/dev/shm` (Changed in 2025.1 above), and a container that no 2025.2 run has
-  recreated yet is also flagged by the changed systemd unit text ([F16](../reference/findings.md#f16)).
+  run the containers were recreated for `/dev/shm` (Changed in 2025.1 above), and a container that no 2025.1 run had
+  recreated yet was also flagged by the changed systemd unit text ([F16](../reference/findings.md#f16), which no longer
+  holds for the step from 2025.1 to 2025.2).
 - [fact sheet D §4.1](../reference/factsheets/d-barbican-octavia-swift-manila-compute-roles.md#41-plays): in the
   default inventory `manila-share` is a child of `network`, and the `openvswitch` children include `manila-share`
   (`inventory/multinode:105-108,329-330`); the OVS agent, `openvswitch_db` and `openvswitch_vswitchd` run on
@@ -181,5 +186,5 @@ The rows of the card are explained on the [Components](index.md#how-to-read-a-se
 - [Open vSwitch](openvswitch.md) — the `openvswitch` group includes `manila-share`
 - [Component dependencies §3](dependencies.md#3-control-plane-services) — Manila's config references Glance, Neutron,
   Nova, Cinder and Ceph (CephFS)
-- [Findings F16](../reference/findings.md#f16) — why the first 2025.2 check restarts the manila containers
+- [Findings F16](../reference/findings.md#f16) — why the first 2025.1 check restarted the manila containers
 - [Components](index.md) — the other component pages

@@ -35,7 +35,7 @@ them.
 >   `setup-ovs.yml:2-50`) [CODE]. The bridge mappings now take the physical network names from
 >   `neutron_physical_networks` (default `physnet1`, `physnet2`, … as before, `group_vars/all/neutron.yml:38`).
 > - **Upgrade order to check** [CODE]: the `ovn-controller` play runs before the `ovn-db` play (`site.yml:655`, `:669`),
->   so on the first 2025.2 run `setup-ovs` points every chassis at a relay (`ovn-remote`) before the `ovn-db` play has
+>   so on the first 2025.1 run `setup-ovs` points every chassis at a relay (`ovn-remote`) before the `ovn-db` play has
 >   created the relays. [NOT AVAILABLE] How long `ovn-controller` stays without an SB connection, and what that does to
 >   the data plane; to be confirmed by the community.
 
@@ -80,7 +80,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   then sets the `external_ids` keys of the local OVSDB through the `openvswitch_db` module, both in `kolla_toolbox`
   (`roles/ovn-controller/tasks/setup-ovs.yml:2-50`) [CODE]. Neither task notifies a handler, and they run before the
   flush (`roles/ovn-controller/tasks/deploy.yml:6-9`). **Since 2025.1:** `ovn-remote` is the relay connection
-  when relays are on (`setup-ovs.yml:42`, `group_vars/all/ovn.yml:14`), so the first 2025.2 run moves every chassis from
+  when relays are on (`setup-ovs.yml:42`, `group_vars/all/ovn.yml:14`), so the first 2025.1 run moves every chassis from
   the SB cluster to a relay without restarting `ovn_controller`. Whether those modules report *changed* on an
   unchanged host is [NOT AVAILABLE]: their code is not in the studied sources (the kolla-toolbox image installs the
   `openvswitch.openvswitch` collection, kolla `docker/kolla-toolbox/requirements.yml:13-14`).
@@ -141,7 +141,7 @@ risk](#impact-and-risk) and in [fact sheet A §5.8](../reference/factsheets/a-in
   establish whether an `ovn-controller` restart re-programs flows on the host, and whether Kolla-Ansible's direct
   `ovn-ctl` call creates and upgrades the DB schema (`roles/ovn-db/defaults/main.yml:120-121, :128-129`).
 - **Since 2025.1, [NOT AVAILABLE]:** what a relay restart or a relay change does to the chassis connected to it, and
-  the SB gap during the first 2025.2 run described in the key answers. To be confirmed by the community.
+  the SB gap during the first 2025.1 run described in the key answers. To be confirmed by the community.
 - [Q3](../troubleshooting/open-questions.md#q3): "Data-plane loss during an `openvswitch_vswitchd` restart or recreate".
   Status: [NOT AVAILABLE].
 - [Q14](../troubleshooting/open-questions.md#q14), answered from the source [CODE]: the OVN images have no one-shot

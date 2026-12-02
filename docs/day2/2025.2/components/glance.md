@@ -16,12 +16,23 @@ the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all/
 §3](dependencies.md#3-control-plane-services)), and any restart is then a full Image API outage
 ([R20](../risk/risk-register.md#r20)).
 
-**Since 2025.1** [CODE]:
+**Changed in 2025.2** [CODE]:
+
+- **The VMware store is gone, with no check:** the `vmware` entry of `glance_backends` and the `[vmware]` section are
+  removed, `glance_backend_file` is true unless Ceph or S3 is on (`group_vars/all/glance.yml:9`), and
+  `glance_default_backend` is the first Ceph entry, else `s3`, else `file` (`roles/glance/defaults/main.yml:250`). A
+  cloud whose images were in VMware therefore meets on its first 2025.2 run what a Swift cloud met in 2025.1 (below):
+  a `file` default store on the first `glance-api` host only (`group_vars/all/glance.yml:17`). What happens to the
+  images in VMware is service-side: [NOT AVAILABLE], to be confirmed by the community.
+- **Database TLS and CA copy:** with internal database TLS, `connection` gains `?ssl_ca=`; the CA entry of
+  `config.json` now follows `kolla_copy_ca_into_containers` only (`roles/glance/templates/glance-api.json.j2:39`).
+- **Still there:** `glance_tls_proxy` (`roles/glance/defaults/main.yml:38-39`); Glance does not move to uWSGI.
+
+**Changed in 2025.1, still true in 2025.2** [CODE]:
 - **The Swift store is gone, with no check:** `glance_backend_swift` and the `swift` entry of `glance_backends` are
   removed (`roles/glance/defaults/main.yml:227-239`), with the `[swift]` section, `glance-swift.conf` and its
-  `config.json` entry. `glance_backend_file` is now true unless Ceph, S3 or VMware is on (`group_vars/all/glance.yml:9`) and
-  `glance_default_backend` is `vmware`, else the first Ceph entry, else `s3`, else `file`
-  (`roles/glance/defaults/main.yml:250`). No precheck looks at `enable_swift` or at a 2024.1 `glance_backend_swift`
+  `config.json` entry. `glance_backend_file` is now true unless Ceph or S3 is on (in 2025.1 also VMware; `group_vars/all/glance.yml:9`) and
+  `glance_default_backend` is the first Ceph entry, else `s3`, else `file` (`roles/glance/defaults/main.yml:250`). No precheck looks at `enable_swift` or at a 2024.1 `glance_backend_swift`
   (no match for `swift` under `roles/glance/`, `roles/prechecks/` or `group_vars/all.yml`). A cloud whose images were
   in Swift therefore gets, on its first 2025.1 run, a Glance whose default store is `file`, on the first `glance-api`
   host only, and with no `swift` store configured ([Swift](swift.md)). What then happens to the images whose
@@ -52,8 +63,8 @@ the first host of `glance-api` runs glance (`glance_api_hosts`, `group_vars/all/
   `memcache_security_strategy` is a variable (`roles/glance/templates/glance-api.conf.j2:40,51`). The four HAProxy
   backends add `option httpchk` (`roles/glance/defaults/main.yml:24,36,57,70`), which a `-t glance` run renders but no
   longer applies by restarting HAProxy ([F18](../reference/findings.md#f18)).
-- **Other:** `glance_copy_certs` drives the CA copy into the containers (`roles/glance/defaults/main.yml:305`); image
-  names take `docker_image_name_prefix` (`roles/glance/defaults/main.yml:160,164`); the glance-api image adds
+- **Other:** `glance_copy_certs` drives the copy of the certificates (`roles/glance/defaults/main.yml:305`); image
+  names take `docker_image_name_prefix` (in 2025.2 through `docker_image_url`, `roles/glance/defaults/main.yml:163,167`); the glance-api image adds
   `systemd-udev` (kolla `docker/glance/glance-api/Dockerfile.j2:10-16`).
 - **Still holds from 2024.1:** the per-cluster layout under `glance-api/ceph/` and the copy of that directory over
   `/etc/ceph` (`roles/glance/templates/glance-api.json.j2:15-21`); the `merge_configs` copy of `<cluster>.conf`, which
@@ -114,12 +125,9 @@ check around a run and what stays open; the service card follows them.
   backend has one host ([R20](../risk/risk-register.md#r20)). Prerequisites: MariaDB,
   RabbitMQ, memcached, Keystone (registration), HAProxy VIP. Glance and cinder transfers in progress are SIGKILLed after
   60 s (`docker_graceful_timeout`, `group_vars/all/common.yml:55`; [R24](../risk/risk-register.md#r24)).
-- **First run after the upgrade from 2024.1** [CODE]: expect `glance_api` (and `glance_tls_proxy` when enabled) to be
-  recreated for the `/dev/shm` mount, and `glance-api.conf` to change for the queue settings, the public
-  `www_authenticate_uri` and the removed `cinder_catalog_info` (Changed in 2025.1 above,
-  [F17](../reference/findings.md#f17)). A container that no 2025.2 run has recreated or restarted yet is also flagged
-  by the changed systemd unit text ([F16](../reference/findings.md#f16)). On a cloud that used the Swift store, stop
-  before the run: Glance falls back to `file` (above).
+- **First run after the upgrade from 2025.1** [CODE]: with the defaults, `glance_api` changes through its new image
+  only; `glance-api.conf` changes with internal database TLS or a VMware store. On a cloud that used the VMware store,
+  stop before the run: Glance falls back to `file` (Changed in 2025.2 above).
 - [R20](../risk/risk-register.md#r20), precautions for a Glance reconfigure or deploy: avoid during image-heavy
   operations.
 - [R21](../risk/risk-register.md#r21), precautions for enabling `glance_backend_ceph`, `glance_backend_s3` or

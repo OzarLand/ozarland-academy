@@ -197,7 +197,7 @@ Read from the 2025.2 code [CODE]: the loadbalancer includes render the frontends
   [§1.4](#14-a-batched-run-deploy-with-kolla_serial) or `--limit` to spread it.
 - **libvirt no longer goes with it.** **Since 2025.1** [CODE]: a `nova_compute` drift restarts `nova_compute`
   only; `nova_libvirt` restarts when its own check reports a change (its files, its image, its container definition
-  or unit), as at the first 2025.2 run ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). When
+  or unit), as at the first 2025.1 run ([Tags §2.4](../risk/tags.md#24-loop-notify-is-gone-in-20251-code)). When
   several restart in the same flush, the handlers run in definition order: `nova_ssh`, then `nova_libvirt`, then
   `nova_compute` (`roles/nova-cell/handlers/main.yml:70-158`; ansible-core 2.19.15
   `lib/ansible/executor/play_iterator.py:190-195`, `lib/ansible/executor/play_iterator.py:420-434`). With

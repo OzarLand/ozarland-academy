@@ -13,7 +13,20 @@ example inventory (`cinder-api` and `cinder-scheduler` on `cinder`, i.e. `contro
 `cinder` (`site.yml:594-609`). `iscsid` and `tgtd` are in the `iscsi` play, not under `-t cinder` ([Tags
 §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites)).
 
-**Since 2025.1** [CODE]:
+**Changed in 2025.2** [CODE]:
+
+- **VMware backends are gone:** `cinder_backend_vmwarevc_vmdk` and `cinder_backend_vmware_vstorage_object` are no
+  longer in `cinder_backends` (`roles/cinder/defaults/main.yml:246-271`) and their `cinder.conf` sections are removed,
+  with no precheck about them; a cloud that used them keeps no VMware backend after the upgrade. What Cinder then does
+  with the volumes of that backend is [NOT AVAILABLE], to be confirmed by the community.
+- **Coordination is Valkey or etcd:** Redis is gone (`group_vars/all/cinder.yml:23`,
+  `roles/cinder/templates/cinder.conf.j2:249-259`), and the Ceph precheck asks for "valkey or etcd"
+  (`roles/cinder/tasks/precheck.yml:61`).
+- **Database TLS and CA copy:** with internal database TLS, `connection` gains `?ssl_ca=`
+  (`roles/cinder/templates/cinder.conf.j2:111`), and the CA bundle is copied into the containers only with
+  `kolla_copy_ca_into_containers` (e.g. `roles/cinder/templates/cinder-api.json.j2:42`).
+
+**Changed in 2025.1, still true in 2025.2** [CODE]:
 - **Two new prechecks can stop an upgrade with several `cinder-volume` hosts.** `kolla-ansible prechecks` now fails
   when `cinder-volume` has more than one host and `cinder_cluster_name` is empty, and when it has exactly one host and
   `cinder_cluster_name` is set (`roles/cinder/tasks/precheck.yml:90-113`); `cinder_cluster_skip_precheck` skips both
@@ -25,7 +38,7 @@ example inventory (`cinder-api` and `cinder-scheduler` on `cinder`, i.e. `contro
   the cluster is set on a running cloud is service-side: [NOT AVAILABLE], to be confirmed by the community.
 - **`cinder.conf` differs per service:** `enabled_backends` and the Ceph backend sections are now written only for
   `cinder-volume` (`roles/cinder/templates/cinder.conf.j2:27-31`, `roles/cinder/templates/cinder.conf.j2:150-170`), so
-  the first 2025.2 run changes the `cinder.conf` of `cinder-api`, `cinder-scheduler` and `cinder-backup`.
+  the first 2025.1 run changes the `cinder.conf` of `cinder-api`, `cinder-scheduler` and `cinder-backup`.
 - **Ceph: user, pool and backend name per entry:** each entry of `cinder_ceph_backends` carries `backend_name`,
   `cluster` (default `ceph_cluster`), `user` and `pool` (`roles/cinder/defaults/main.yml:275-282`); the section writes
   `volume_backend_name`, `rbd_pool`, `rbd_user` and `rbd_keyring_conf` from it
@@ -59,7 +72,7 @@ example inventory (`cinder-api` and `cinder-scheduler` on `cinder`, i.e. `contro
   2025.2 run.
 - **Backends:** Hitachi HNAS NFS is removed; Pure NVMe/TCP, Lightbits and Huawei XML files are new
   (`roles/cinder/defaults/main.yml:260-263`, `roles/cinder/tasks/config.yml:12-16`); the Swift backup driver is gone
-  with the Swift role; coordination can use valkey (`roles/cinder/templates/cinder.conf.j2:269-273`).
+  with the Swift role; coordination can use valkey (`roles/cinder/templates/cinder.conf.j2:249-252`).
 - **No rolling reconfigure or upgrade through the CLI** ([F19](../reference/findings.md#f19)); a batched reconfigure is
   `kolla-ansible deploy -t cinder -e kolla_serial=N`.
 - **Still holds from 2024.1:** the per-cluster `ceph/` sub-directories and the copy over `/etc/ceph`
@@ -126,16 +139,15 @@ example is keystone ([Reconfigure a single service
   `deploy -e kolla_serial=N` (`reconfigure` forces `kolla_serial=0`, [F19](../reference/findings.md#f19)). Prerequisites: MariaDB, RabbitMQ, memcached, Keystone (registration), HAProxy VIP. Glance and cinder
   transfers in progress are SIGKILLed after 60 s (`docker_graceful_timeout`, `group_vars/all/common.yml:55`;
   [R24](../risk/risk-register.md#r24)).
-- **Before the upgrade from 2024.1** [CODE]: with more than one `cinder-volume` host, decide on `cinder_cluster_name`
+- **Before the upgrade from 2025.1** [CODE]: move a Redis coordination backend to Valkey or etcd, and a VMware backend
+  off Cinder (Changed in 2025.2 above). These 2025.1 conditions still hold: with more than one `cinder-volume` host, decide on `cinder_cluster_name`
   (or set `cinder_cluster_skip_precheck`), and with Ceph enable a coordination backend, or `kolla-ansible prechecks`
   fails (Changed in 2025.1 above). Setting a cluster name on a running cloud is a Cinder service change whose effect
   is [NOT AVAILABLE]; plan it as its own change, to be confirmed by the community.
-- **First run after the upgrade from 2024.1** [CODE]: expect every cinder container to restart or be recreated (queue
-  settings, `www_authenticate_uri`, the per-service `cinder.conf`, `/dev/shm` on `cinder_api` and `cinder_scheduler`,
-  `ipc_mode: host` on `cinder_backup`, uWSGI on `cinder_api`; [F17](../reference/findings.md#f17)). A container that no
-  2025.2 run has recreated or restarted yet is also flagged by the changed systemd unit text
-  ([F16](../reference/findings.md#f16)). Run a `deploy` or `reconfigure` after the upgrade to register the
-  `block-storage` endpoints.
+- **First run after the upgrade from 2025.1** [CODE]: with the defaults the cinder containers change through their new
+  images; `cinder.conf` changes only with internal database TLS, a Redis coordination backend or a VMware backend
+  (Changed in 2025.2 above). The 2025.1 changes (queue settings, per-service `cinder.conf`, uWSGI on `cinder_api`,
+  the `block-storage` endpoints) are already in place on a cloud deployed by 2025.1.
 - [fact sheet C §3.8](../reference/factsheets/c-glance-placement-cinder-horizon-heat.md#38-operational-notes), item 7:
   the cinder role itself does not target computes; enabling `enable_cinder_backend_iscsi`/LVM also flips glance-api to
   privileged with `/dev`, so glance-api is recreated. In 2025.2 `cinder_backend_ceph` (with Cinder enabled) still makes
@@ -155,7 +167,7 @@ example is keystone ([Reconfigure a single service
   in each `<svc>` container and a diff of `/etc/kolla/haproxy/services.d/<svc>*.cfg` against the previous version;
     after, `openstack endpoint list --service <name>` is unchanged for each Keystone service the role registers; for
   cinder in 2025.2 that is `block-storage` and the deprecated `cinderv3`, each with an `internal` and a `public`
-  endpoint (`roles/cinder/defaults/main.yml:343-356`), and the first 2025.2 deploy or reconfigure adds the
+  endpoint (`roles/cinder/defaults/main.yml:343-356`), and the first 2025.1 deploy or reconfigure adds the
   `block-storage` ones. The API answers through the VIP and the container start times show which hosts restarted;
   HAProxy no longer restarts on a service tag ([F18](../reference/findings.md#f18)).
 

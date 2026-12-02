@@ -17,17 +17,29 @@ create the amphora flavor, SSH keypair, security groups, lb-mgmt network and sub
 on `octavia-api[0]` (`roles/octavia/tasks/deploy.yml:4-5`, `roles/octavia/tasks/prepare.yml:2-161`) [CODE]. The amphora
 image and the four certificate files are still the operator's ([Component dependencies
 §3](dependencies.md#3-control-plane-services)). As in 2024.1, the amphora provider also turns on the Octavia
-jobboard by default (`group_vars/all/octavia.yml:4`), which needs Redis or, new in 2025.1, Valkey, and a second database,
+jobboard by default (`group_vars/all/octavia.yml:4`), which needs Valkey (in 2025.1 Redis or Valkey), and a second database,
 `octavia_persistence` [CODE].
 
-**Since 2025.1** [CODE]:
-- **Jobboard on Valkey or Redis:** with `enable_valkey`, the `[task_flow]` section lists the `valkey` hosts with
-  `valkey_master_password` and `valkey_sentinel_port`; otherwise, with `enable_redis`, the `redis` hosts as in 2024.1
-  (`roles/octavia/templates/octavia.conf.j2:168-186`). The precheck now accepts either (`roles/octavia/tasks/precheck.yml:68-74`).
-  Both `enable_redis` and `enable_valkey` default to `no` (`group_vars/all.yml:959`, `group_vars/all/valkey.yml:2`), so a
-  default Octavia configuration still fails `prechecks` until one of them is on or `enable_octavia_jobboard: no`. The
-  sentinel name is still written as `kolla` (`roles/octavia/templates/octavia.conf.j2:183`), which matches the default
-  `valkey_sentinel_monitor_name` (`group_vars/all/valkey.yml:29`) but not an override of it.
+**Changed in 2025.2** [CODE]:
+
+- **Jobboard on Valkey only:** Redis is gone (X8 of the change map); the `[task_flow]` section always lists the
+  `valkey` hosts with `valkey_master_password`, `valkey_sentinel_port` and the sentinel name
+  `valkey_sentinel_monitor_name` (`roles/octavia/templates/octavia.conf.j2:168-180`,
+  `group_vars/all/valkey.yml:29`), and the precheck asks for `enable_valkey`
+  (`roles/octavia/tasks/precheck.yml:68-74`). `enable_valkey` defaults to `no` (`group_vars/all/valkey.yml:2`), so a
+  default Octavia configuration still fails `prechecks` until it is on or `enable_octavia_jobboard: no`. A 2025.1
+  cloud whose jobboard used Redis must move to Valkey before the upgrade; the sources give no migration step
+  [NOT AVAILABLE], to be confirmed by the community.
+- **uWSGI for `octavia-api`:** `octavia_wsgi_provider: "uwsgi"` (`roles/octavia/defaults/main.yml:412`), WSGI
+  module `octavia.wsgi.api:application` (`:11`), configured by `service-uwsgi-config`
+  (`roles/octavia/tasks/config.yml:72-89`); the first 2025.2 run restarts `octavia_api` for it.
+- **Database TLS:** with internal database TLS, `connection` and `persistence_connection` gain `?ssl_ca=`
+  (`roles/octavia/templates/octavia.conf.j2:42`, `:179`).
+
+**Changed in 2025.1, still true in 2025.2** [CODE]:
+- **Jobboard on Valkey or Redis** (2025.1 only; Redis is gone in 2025.2, above). In 2025.1 the sentinel name was
+  written as `kolla`; in 2025.2 it follows `valkey_sentinel_monitor_name`
+  (`roles/octavia/templates/octavia.conf.j2:177`).
 - **`upgrade` no longer creates the persistence database:** the two persistence tasks added to `upgrade.yml` for the
   2023.2 → 2024.1 path are gone (`roles/octavia/tasks/upgrade.yml:1-9`); `deploy` and `reconfigure` still create it
   (`roles/octavia/tasks/bootstrap.yml:19-34`, `roles/octavia/tasks/bootstrap.yml:57-76`).
@@ -59,7 +71,7 @@ check around a run and what stays open; the service card follows them.
 ## Since 2024.1, still in 2025.2
 
 - **The jobboard and its database** [CODE]: `octavia.conf` gets a `[task_flow]` section with
-  `persistence_connection` to `octavia_persistence` (`roles/octavia/templates/octavia.conf.j2:168-186`,
+  `persistence_connection` to `octavia_persistence` (`roles/octavia/templates/octavia.conf.j2:168-180`,
   `roles/octavia/defaults/main.yml:81-83`); the backend SSL options are written as `ssl:False`
   (`roles/octavia/templates/octavia.conf.j2:176`, `roles/octavia/templates/octavia.conf.j2:178`). The password
   `octavia_persistence_database_password` is a key of `etc/kolla/passwords.yml:123`. The assert runs only in the
@@ -98,10 +110,10 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
 ### Dependencies
 
 - **Dependencies:** [Component dependencies §3](dependencies.md#3-control-plane-services)
-- **Redis or Valkey** [CODE]: with the default jobboard, Octavia's config lists the `valkey` hosts, or else the `redis`
-  hosts (`roles/octavia/templates/octavia.conf.j2:171`, `roles/octavia/templates/octavia.conf.j2:171`), and
-  `prechecks` requires `enable_redis` or `enable_valkey` (`roles/octavia/tasks/precheck.yml:68-74`). In `site.yml` the
-  redis and valkey plays come before the octavia play (`site.yml:385`, `site.yml:420`, `site.yml:999-1014`).
+- **Valkey** [CODE]: with the default jobboard, Octavia's config lists the `valkey` hosts
+  (`roles/octavia/templates/octavia.conf.j2:171`), and `prechecks` requires `enable_valkey`
+  (`roles/octavia/tasks/precheck.yml:68-74`). In `site.yml` the valkey play comes before the octavia play
+  (`site.yml:420`, `site.yml:999-1014`).
 
 ### Evidence
 
@@ -130,7 +142,7 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   (`roles/octavia/tasks/precheck.yml:41-55`). With `octavia_auto_configure: no`, the four `amp_*` options are written
   only if the operator defines them (`roles/octavia/templates/octavia.conf.j2:91-103`), with no precheck.
 - `octavia_auto_configure` and older upgrades: the comment that says to set it to `no` when upgrading from Ussuri is
-  still there (`group_vars/all/octavia.yml:10-11`), although 2025.2 upgrades from 2024.1. With it left at its default,
+  still there (`group_vars/all/octavia.yml:10-11`), although 2025.2 upgrades from 2025.1. With it left at its default,
   `upgrade` runs `config.yml`, whose first step looks up the
   flavor, project, security groups and network by name (`roles/octavia/tasks/upgrade.yml:2`,
   `roles/octavia/tasks/config.yml:2-3`, `roles/octavia/tasks/get_resources_info.yml:2-75`) [CODE]; what happens when
@@ -163,9 +175,9 @@ check is the command `kolla-ansible octavia-certificates --check-expiry <days>` 
   gone in 2025.1. `upgrade.yml` has no "Removing octavia user from admin project" task
   (`roles/octavia/tasks/upgrade.yml:1-9`), and amphora resources other than the image are created when
   `octavia_auto_configure` is on (above). Status: [CODE].
-- Since 2024.1: the Redis (in 2025.2, Redis or Valkey) requirement of the jobboard is checked only by `prechecks`; an
-  `upgrade` or `deploy` run without `prechecks` renders a jobboard configuration whether or not either is deployed
-  (`roles/octavia/tasks/precheck.yml:68-74`, `roles/octavia/templates/octavia.conf.j2:168-186`) [CODE]. The effect on
+- Since 2024.1: the jobboard backend requirement (in 2025.2, Valkey) is checked only by `prechecks`; an
+  `upgrade` or `deploy` run without `prechecks` renders a jobboard configuration whether or not Valkey is deployed
+  (`roles/octavia/tasks/precheck.yml:68-74`, `roles/octavia/templates/octavia.conf.j2:168-180`) [CODE]. The effect on
   the Octavia services is [NOT AVAILABLE].
 - [fact sheet D §2.6][sheet-d-26]: adding or removing a health-manager host changes octavia.conf on all octavia hosts
   and restarts them (`controller_ip_port_list` loops over `octavia-health-manager`,

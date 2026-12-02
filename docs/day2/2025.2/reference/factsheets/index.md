@@ -59,8 +59,8 @@ How the sheets were checked:
     notify `Restart docker` (ansible-collection-kolla `roles/docker/tasks/config.yml:9-53,141-154`), which restarts
     the daemon, or reloads it when `docker_systemd_reload` is set (default `false`)
     (ansible-collection-kolla `roles/docker/handlers/main.yml:2-8`, `roles/docker/defaults/main.yml:71`). A change
-    to the systemd drop-in notifies `Reload docker service file`, which in turn notifies `Restart docker`
-    (`roles/docker/tasks/config.yml:89-125`, `roles/docker/handlers/main.yml:2-8`). `daemon.json` can carry
+    to the systemd drop-in notifies `Restart docker` directly, whose `daemon_reload: true` reloads the units
+    (`roles/docker/tasks/config.yml:89-126`, `roles/docker/handlers/main.yml:2-8`). `daemon.json` can carry
     `docker_debug` (`roles/docker/tasks/config.yml:46`, default `false` at `roles/docker/defaults/main.yml:74`);
   - keepalived priority from inventory index: still there
     (`roles/loadbalancer/templates/keepalived/keepalived.conf.j2:15`);
@@ -151,7 +151,7 @@ statements in the sheets are **NOT AVAILABLE**. See [Kolla images](../../concept
 **Context the sheets do not repeat, changed in 2025.1.** The Ussuri sheets were written before the Ansible source was
 read for looped tasks. The Ansible behaviour is unchanged in ansible-core 2.19.15 [CODE]: every executed item carries
 the task's `notify` (`lib/ansible/executor/task_executor.py:772-773`), an item whose `when` is false returns before it
-is set (`:511-515`), the task counts as changed when any item changed (`:136-140`), and the strategy then saves the
+is set (`:497-498`), the task counts as changed when any item changed (`:106-113`), and the strategy then saves the
 notifications of every item (`lib/ansible/plugins/strategy/__init__.py:612-625`). In 2024.1 this meant that "restarts
 container X if its config changed" had to be read as "restarts all containers of that role on that host". **In 2025.2
 Kolla no longer relies on it:** the config tasks no longer notify, and `service-check-containers` notifies only the

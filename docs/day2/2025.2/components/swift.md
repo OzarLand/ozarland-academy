@@ -1,6 +1,6 @@
 ---
 title: Swift
-description: Kolla Ansible 2025.2 no longer deploys Swift. What the removal leaves on a cloud upgraded from 2024.1, and what to decide before the upgrade.
+description: Kolla Ansible has not deployed Swift since 2025.1. What the removal may still leave on a cloud that reaches 2025.2, and what 2025.2 still does not clean up.
 tags: [swift, upgrade, dependencies, unknowns]
 ---
 
@@ -13,12 +13,13 @@ kolla 2025.2 builds no swift image (no `docker/swift*` directory). The `swift` t
 ([Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row "removed
 services"). The 2024.1 study of the role is in the [2024.1 Swift page](../../2024.1/components/swift/).
 
-This page lists what the sources show about a cloud that ran Swift under Kolla Ansible 2024.1 and is upgraded to
-2025.2, and what they do not show.
+A cloud reaches 2025.2 from 2025.1, so a cloud that ran Swift under 2024.1 has already gone through the removal at its
+2025.1 upgrade. This page lists what the sources show that the removal left behind, which 2025.2 still does not clean
+up, and what they do not show.
 
 ## What the removal does not clean up
 
-No 2025.2 task looks at a deployed Swift [CODE]:
+No 2025.2 task looks at a deployed Swift, as in 2025.1 [CODE]:
 
 - **No precheck.** No task under `ansible/roles/` tests `enable_swift`, and `prechecks` has no swift check (grep for
   `swift` under `roles/prechecks/` and in `group_vars/all.yml`: no match). Leaving `enable_swift: yes` in
@@ -34,25 +35,24 @@ No 2025.2 task looks at a deployed Swift [CODE]:
   the old proxy servers, until the operator deletes them.
 - **The Keystone service and endpoints stay.** 2024.1 registered a `swift` service of type `object-store`; no 2025.2
   task removes it.
-- **Logging:** the `common` role no longer lists swift for fluentd or logrotate; its template
-  `roles/common/templates/cron-logrotate-swift.conf.j2` is still in the tree but no task uses it (grep of
-  `roles/common/tasks/`).
+- **Logging:** neither the `fluentd` nor the `cron` role lists swift; the template
+  `roles/cron/templates/cron-logrotate-swift.conf.j2` (moved there from the `common` role in 2025.2) is still in the
+  tree but no task uses it (grep of `roles/cron/tasks/` and `roles/fluentd/`).
 
 ## Who loses their Swift backend
 
-- **Glance:** the `swift` store is removed with no check. On a cloud whose only store was Swift, the first 2025.2 run
-  makes `file` the default store, on the first `glance-api` host only ([Glance](glance.md), "Changed in 2025.1").
+- **Glance (at the 2025.1 upgrade):** the `swift` store was removed with no check. On a cloud whose only store was
+  Swift, the first 2025.1 run made `file` the default store, on the first `glance-api` host only ([Glance](glance.md), "Changed in 2025.1").
 - **Cinder backup:** the Swift backup driver branch is gone from `cinder.conf` ([Cinder](cinder.md)); with
   `cinder_backup_driver: swift`, no `backup_driver` line is written.
 - **Horizon:** the Swift settings are removed from `_9998-kolla-settings.py` ([Horizon](horizon.md)).
 
-## Before upgrading a cloud that runs Swift
+## A cloud that still runs Swift containers
 
-- Decide where the object data and the Glance images go before the upgrade, not after: the sources give no migration
-  path. Kolla Ansible 2025.2 still integrates an external Ceph RadosGW, whose `ceph-rgw` role registers a Keystone
+- The sources give no migration path for the object data and the Glance images. Kolla Ansible 2025.2 still integrates an external Ceph RadosGW, whose `ceph-rgw` role registers a Keystone
   service with the same name and type, `swift` / `object-store` (`roles/ceph-rgw/defaults/main.yml:74-80`).
-- Set the Glance and Cinder backup backends explicitly for 2025.2, and plan the removal of the swift containers, the
-  two HAProxy frontend files and the Keystone service as manual steps.
+- Keep the Glance and Cinder backup backends set explicitly, and plan the removal of any remaining swift containers,
+  the two HAProxy frontend files and the Keystone service as manual steps.
 
 ## Not known
 
