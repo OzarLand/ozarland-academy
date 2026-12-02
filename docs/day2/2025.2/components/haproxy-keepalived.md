@@ -132,7 +132,10 @@ evidence, what to check around a run and what stays open; the service card follo
 - [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites), row `haproxy`:
   the restart handlers run only when the final check finds a container changed (`site.yml:340-345`,
   `roles/service-check-containers/tasks/main.yml:34-41`) [CODE]; with a change, prefer a window. Prerequisites: facts of every backend host; certificates if TLS is on and Let's Encrypt does not manage them (`roles/loadbalancer/tasks/precheck.yml:58-94`).
-- **First 2025.1 run on a 2024.1 cloud:** expect the restart handlers. `compare_container` reports a unit file written
+- **First 2025.2 run on a 2025.1 cloud:** the images change with the release and the rendered ProxySQL and HAProxy
+  files change (`writer_is_also_reader: 0`, no `proxysql-ca.pem`, the Horizon backend on port 8080), so the staged
+  sequence below runs once; the unit text is unchanged since 2025.1 ([F16](../reference/findings.md#f16)) [CODE].
+- **First 2025.1 run on a 2024.1 cloud** (for comparison): expect the restart handlers. `compare_container` reports a unit file written
   by 2024.1 ([F16](../reference/findings.md#f16)), and the rendered files change (TLS settings, `haproxy_run.sh`,
   the ProxySQL check script, layer-7 checks in most frontends, CA entries in `config.json`); the shared check then
   notifies `Restart <name> container` for each changed container, which starts the staged sequence below for

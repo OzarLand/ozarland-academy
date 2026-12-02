@@ -128,8 +128,8 @@ for the community to confirm.
 
 - [Find it fast](find-it-fast.md) — typical operator questions and the section that answers them
 - [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run, and before the first
-  2025.2 run on a cloud deployed by 2024.1
-- [Risk register](../risk/risk-register.md) — the risks [R1–R33](../risk/risk-register.md#r1), with their precautions
+  2025.2 run on a cloud deployed by 2025.1
+- [Risk register](../risk/risk-register.md) — the risks [R1–R34](../risk/risk-register.md#r1), with their precautions
 - [Technical findings](../reference/findings.md) — the headline findings, each with its evidence
   ([F18](../reference/findings.md#f18) to [F22](../reference/findings.md#f22) are new in 2025.1)
 - [Operations](../operations/index.md) — the operation pages, each with its commands

@@ -1,6 +1,6 @@
 ---
 title: Apply common changes (fluentd, cron, kolla_toolbox)
-description: How to push fluentd, cron and kolla_toolbox changes in 2025.2, where common, cron and fluentd are three plays with three tags; which runs reach them, what restarts and how to verify.
+description: How to push fluentd, cron and kolla_toolbox changes in 2025.2, now three plays with three tags; which runs reach them, what restarts and how to verify.
 tags: [fluentd, cron, kolla-toolbox, common, reconfigure, tags, kolla-set-configs]
 impact: [restarts-on-drift]
 ---

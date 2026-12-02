@@ -10,12 +10,12 @@ remember:
   - "<code>reconfigure</code> and <code>upgrade</code> cannot be batched in 2025.2; a batched Nova change is <code>deploy -e kolla_serial=N</code>, and a batched upgrade is not possible through the CLI. <span class=\"ev ev-code\">CODE</span>"
 scenarios:
   - title: "Upgrading Nova on 40 computes"
-    situation: "You are about to run <code>kolla-ansible upgrade</code> from 2024.1 to 2025.1 on a cloud with 40 computes. A colleague wants to pass <code>-e kolla_serial=5</code> so that the computes restart five at a time, and to skip <code>kolla-ansible pull</code> to save time."
+    situation: "You are about to run <code>kolla-ansible upgrade</code> from 2025.1 to 2025.2 on a cloud with 40 computes. A colleague wants to pass <code>-e kolla_serial=5</code> so that the computes restart five at a time, and to skip <code>kolla-ansible pull</code> to save time."
     ask: "What would you do?"
     choices:
-      - text: "Run <code>kolla-ansible pull</code> first, add the <code>nova-metadata</code> group to the inventory, and plan the upgrade as one batch with a maintenance window."
+      - text: "Run <code>kolla-ansible pull</code> first, check whether you keep <code>qemu.conf.j2</code> or <code>libvirtd.conf.j2</code> overrides, and plan the upgrade as one batch with a maintenance window."
         verdict: "best"
-        why: "<code>upgrade</code> passes <code>kolla_serial=0</code> after your own <code>-e</code>, so the plays run on all hosts at once whatever you pass (F19). Pulling first keeps the image download out of the restart window, and without the new inventory group no <code>nova_metadata</code> container is deployed."
+        why: "<code>upgrade</code> passes <code>kolla_serial=0</code> after your own <code>-e</code>, so the plays run on all hosts at once whatever you pass (F19). Pulling first keeps the image download out of the restart window, and 21.3.0 ignores operator <code>qemu.conf.j2</code> and <code>libvirtd.conf.j2</code> templates (F24), so those overrides would be lost on every compute at once."
       - text: "Run <code>kolla-ansible pull</code> first, then <code>upgrade -e kolla_serial=5</code>."
         verdict: "risky"
         why: "Pulling first is right, but the extra variable is overridden: the 40 computes are still handled in one batch, which is not what the change plan says."
@@ -456,7 +456,7 @@ or are left in a transitional task_state; whether `init_host` reconciles instanc
 Impact of a Kolla run on these:
 
 - A run that restarts `nova_libvirt` does so on every affected compute at once, since `reconfigure` and `upgrade` run
-  with `kolla_serial=0` ([F19](../reference/findings.md#f19)). The first 2025.1 run on a 2024.1 cloud is such a run
+  with `kolla_serial=0` ([F19](../reference/findings.md#f19)). The first 2025.2 run on a 2025.1 cloud is such a run, for the new images
   ([§2.4](#24-operational-dependencies-what-restarts-what)). [NOT AVAILABLE] Whether this **interrupts every live
   migration in progress** there ([§5](#5-nova-libvirt-why-its-restart-is-special)). A change that concerns
   `nova_compute` only no longer restarts `nova_libvirt` [CODE].
@@ -476,7 +476,7 @@ Impact of a Kolla run on these:
 | `nova-status upgrade check` | One-shot `nova_upgrade_checks` (nova-api image, `KOLLA_UPGRADE_CHECK`) on `nova-api[0]`; the play fails if rc ∉ {0,1} | `roles/nova/tasks/upgrade.yml:5-35`; kolla `docker/nova/nova-api/extend_start.sh:27-30` |
 | `nova_safety_upgrade: yes` | Stops the top-level services (now `nova_metadata` too) and, on the cell hosts, the services that read `nova.conf` except nova-compute, before the upgrade. Their handlers skip restarts during upgrade (`kolla_action != "upgrade" or not nova_safety_upgrade`); the reload plays start them again, except `nova_metadata`, which is not in `reload_api.yml` [CODE]. [NOT AVAILABLE] Whether `nova_metadata` then stays stopped until the next deploy; to be confirmed by the community | `roles/nova/tasks/upgrade.yml:37-45`; `roles/nova-cell/tasks/upgrade.yml:4-14`; `roles/nova/handlers/main.yml:17,34,51,68`; `roles/nova-cell/handlers/main.yml:17,34,51,68`; `roles/nova/tasks/reload_api.yml:21-23`; `group_vars/all/nova.yml:16` |
 | Rolling upgrade | **Since 2025.1:** the nova role's `rolling_upgrade.yml` is gone; `upgrade.yml` renders config, runs the upgrade check, stops services if `nova_safety_upgrade`, then check-containers and flush (`roles/nova/tasks/upgrade.yml:1-55`). The cell role runs the version checks, then config-host, config, check-containers and flush (`roles/nova-cell/tasks/upgrade.yml:1-16`, `rolling_upgrade.yml:1-16`). The plays cannot be batched: `upgrade` passes `kolla_serial=0` ([F19](../reference/findings.md#f19)). The TODO about serialising the handler flush is still there (`roles/nova/tasks/upgrade.yml:49-52`) | as listed |
-| What changes on the computes in the 2024.1 → 2025.1 upgrade | New images recreate `nova_compute`, `nova_libvirt` and `nova_ssh`, each through its own compare. `nova_libvirt` starts virtlogd; the SASL handler re-creates the user dropped with the old container ([§5](#5-nova-libvirt-why-its-restart-is-special)). `nova_compute` gets its `compute_id` file | [CODE] [§2.4](#24-operational-dependencies-what-restarts-what) |
+| What changes on the computes in the 2025.1 → 2025.2 upgrade | New images recreate `nova_compute`, `nova_libvirt` and `nova_ssh`, each through its own compare; the SASL handler re-creates the user dropped with the old container ([§5](#5-nova-libvirt-why-its-restart-is-special)). With 21.3.0, operator `qemu.conf.j2` and `libvirtd.conf.j2` overrides are dropped ([F24](../reference/findings.md#f24)) | [CODE] [§2.4](#24-operational-dependencies-what-restarts-what) |
 | Queues | The 2024.1 switches are gone; every nova service renders quorum and transient quorum queues and, by default, stream fanout ([F17](../reference/findings.md#f17), [RabbitMQ](rabbitmq.md)). [NOT AVAILABLE] What oslo.messaging does with the queues of 2024.1 | `roles/nova-cell/templates/nova.conf.j2:173-188` |
 | RPC version pin removal | After upgrade, the reload plays restart the super conductor → cell services → API and scheduler (`recreate_or_restart`). On upgrade, the nova-compute restart handlers are followed by a pause of `nova_compute_startup_delay` (30 s) | `nova.yml:174-253`; `roles/nova-cell/tasks/reload.yml:21-40`; `roles/nova-cell/handlers/main.yml:207-216`; `roles/nova-cell/defaults/main.yml:548` |
 | Online data migrations | After all cells are upgraded; the API play stops all hosts on a failure (`any_errors_fatal`) | `nova.yml:255-302` |

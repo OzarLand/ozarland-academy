@@ -1,6 +1,6 @@
 ---
 title: "Common: fluentd, cron, kolla_toolbox"
-description: "Where the 2025.2 study covers common, cron and fluentd (kolla_toolbox, the log volume, logrotate, log shipping): three plays and three tags, how changes reach hosts, risks."
+description: "Where the 2025.2 study covers common, cron and fluentd (kolla_toolbox, logs, logrotate, log shipping): three plays, three tags, how changes reach hosts."
 tags: [fluentd, cron, kolla-toolbox, tags, kolla-set-configs, risk, dependencies, bugs, unknowns]
 ---
 

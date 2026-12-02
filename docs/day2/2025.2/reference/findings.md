@@ -1,6 +1,6 @@
 ---
 title: Technical findings
-description: Findings F1 to F17 of the source study re-checked against 21.3.0, the five 2025.1 findings and two new 2025.2 findings, each with its status, evidence and why it matters.
+description: Findings F1 to F17 re-checked against 21.3.0, the five 2025.1 findings and two new 2025.2 findings, each with its status, evidence and why it matters.
 tags: [evidence, handlers, tags, limit, serial, images, kolla-set-configs, one-shot, reconfigure, nova, neutron, haproxy, docker, podman, systemd, rabbitmq]
 remember:
   - "Changed in 2025.1: the restart blast radius is per container. A nova-compute-only change restarts <code>nova_compute</code> alone; loop-notify amplification no longer holds. <span class=\"ev ev-code\">CODE</span>"

@@ -230,7 +230,7 @@ dependencies](../components/dependencies.md) and [Database operations](../operat
 - [What is not known](what-is-not-known.md) — what the sources do not establish, grouped by topic
 - [Fact sheet corrections](../reference/factsheets/index.md#verification-and-errata) — the corrections to the Ussuri
   fact sheets
-- [Risk register](../risk/risk-register.md) — the risks [R1–R33](../risk/risk-register.md#r1), with their status in
+- [Risk register](../risk/risk-register.md) — the risks [R1–R34](../risk/risk-register.md#r1), with their status in
   2025.2
 
 ## Checks the corpus names

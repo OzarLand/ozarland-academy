@@ -102,7 +102,10 @@ dependencies and the evidence, what to check around a run and what stays open; t
   `--limit` batches, or pull the image and apply it with `deploy -e kolla_serial=<n> -t openvswitch`. Whether VM
   networking is interrupted on every compute at the same time is [NOT AVAILABLE] ([Update container images
   §4](../operations/update-container-images.md#4-risks), [R7](../risk/risk-register.md#r7)).
-- **First 2025.1 run after an upgrade from 2024.1** [CODE]: the `config.json` of both containers changes (new command,
+- **First 2025.2 run after 2025.1** [CODE]: the image changes with the release, so both containers are recreated by
+  the first 2025.2 `upgrade` or `deploy` ([R7](../risk/risk-register.md#r7)); the unit text is unchanged since 2025.1
+  ([F16](../reference/findings.md#f16)).
+- **First 2025.1 run after an upgrade from 2024.1** (for comparison) [CODE]: the `config.json` of both containers changes (new command,
   no `config_files`), the systemd unit text changed ([F16](../reference/findings.md#f16)), and the image changes with
   the release, so both containers are recreated by the first 2025.1 `upgrade` or `deploy`. Recreating gives them a
   fresh defaults state, so the dropped `start-ovs` entries do not trigger [F21](../reference/findings.md#f21).

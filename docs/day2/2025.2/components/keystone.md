@@ -112,9 +112,11 @@ check around a run and what stays open; the service card follows them.
   definition order (`roles/keystone/handlers/main.yml:29-69`), each on all keystone hosts at once [CODE]. Nothing waits
   for the API or the healthcheck before registration runs. The details are in [fact sheet B
   §3.9](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#39-operationally-notable-behaviour-risks-and-oddities).
-- The first 2025.1 run after an upgrade from 2024.1 changes `keystone.conf` (messaging options) and the container
-  units ([F16](../reference/findings.md#f16)), and the `www_authenticate_uri` change touches every API service: expect
-  all keystone containers, and the API containers of the other services, to restart once [CODE]. [NOT AVAILABLE] What
+- The first 2025.2 run after 2025.1 moves `keystone` to uWSGI (above): its command and config change, so it restarts
+  on all keystone hosts at once [CODE].
+- For comparison, the first 2025.1 run after an upgrade from 2024.1 changed `keystone.conf` (messaging options) and the container
+  units ([F16](../reference/findings.md#f16)), and the `www_authenticate_uri` change touched every API service: all
+  keystone containers, and the API containers of the other services, restarted once [CODE]. [NOT AVAILABLE] What
   clients see in the `WWW-Authenticate` header after the change; to be confirmed by the community.
 - A batched `deploy` has a limit on a first deployment: when no host of the run so far has a listed `keystone_fernet`
   container and some keystone hosts are outside the current batch, the role fails on purpose rather than bootstrap the

@@ -58,26 +58,31 @@ tags: [reconfigure, deploy, tags, risk, evidence, unknowns]
 Operator situations, from an incident to a failed VM deployment, are mapped to the pages to open first in [Start from a
 situation](start/find-it-fast.md#start-from-a-situation).
 
-## New in 2025.1
+## New in 2025.2
 
-What changes for an operator with 2025.2, and what a cloud deployed by 2024.1 meets on its first 2025.1 run, each with
+What changes for an operator with 2025.2, and what a cloud deployed by 2025.1 meets on its first 2025.2 run, each with
 the section that gives the evidence. The study reads the code only: what a lab run has not confirmed is left for the
 community to confirm, and feedback is welcome through an issue on the repository.
 
-- **Only drifted containers restart.** Loop-notify is gone: the shared `service-check-containers` step notifies only the
-  containers it found changed ([F1](reference/findings.md#f1), [Tags §2.4](risk/tags.md#24-loop-notify-is-gone-in-20251-code)).
-- **A service tag no longer restarts HAProxy.** The frontend file is written and waits for `-t haproxy` or an untagged
-  run ([F18](reference/findings.md#f18)).
-- **`reconfigure` and `upgrade` cannot be batched.** They always run with `kolla_serial=0`; use `deploy -e
-  kolla_serial=N` ([F19](reference/findings.md#f19)).
-- **Restarts without an operator change on the first run.** The systemd unit template changed and, with Docker outside
-  the Red Hat family, the default ulimits ([F16](reference/findings.md#f16)); classic RabbitMQ queues must be migrated
-  first ([F17](reference/findings.md#f17)); with OVN, the chassis move to the Southbound relays
-  ([R33](risk/risk-register.md#r33)). How to see them before the run: [Predict and inspect a run
+- **Restarts without an operator change on the first run.** Keystone, `neutron-server`, Horizon, Heat and Octavia
+  move to uWSGI; the Neutron agent wrappers are on by default, which recreates the DHCP, L3 and OVN metadata agents;
+  every service that `upgrade` has not reached changes image. The unit text and default ulimits are unchanged since
+  2025.1 ([F16](reference/findings.md#f16)). See [R26](risk/risk-register.md#r26) and [Predict and inspect a run
   §2](operations/predict-a-run.md#2-the-first-20252-run-on-a-cloud-deployed-by-20251).
-- **New defaults and removals.** RabbitMQ 4.0, ProxySQL in front of MariaDB, the Octavia jobboard on Valkey or Redis;
-  Swift is no longer deployed ([Swift](components/swift.md)). The CLI is now a Python program, with
-  `migrate-container-engine` ([R31](risk/risk-register.md#r31)).
+- **`-t common` no longer reaches cron and fluentd.** They have their own plays and tags
+  ([F2](reference/findings.md#f2), [R25](risk/risk-register.md#r25)).
+- **`bootstrap-servers` restarts Docker for a proxy change.** The systemd drop-in tasks now notify "Restart docker"
+  ([R14](risk/risk-register.md#r14), [fact sheet E
+  §2.2](reference/factsheets/e-host-bootstrap-ops-playbooks.md#22-which-tasks-restart-docker)).
+- **New defaults and removals.** RabbitMQ 4.1, MariaDB 11.4 behind ProxySQL only, the Octavia jobboard on Valkey only;
+  Redis, Venus, ironic-inspector and the VMware drivers are gone ([R21](risk/risk-register.md#r21),
+  [R30](risk/risk-register.md#r30)); `prechecks` refuses EL9 hosts and `enable_redis`.
+- **Bugs of 21.3.0 to know.** `kolla-ansible check` never reports an unhealthy container
+  ([F23](reference/findings.md#f23)), and operator `qemu.conf.j2` and `libvirtd.conf.j2` templates are ignored
+  ([F24](reference/findings.md#f24), [R34](risk/risk-register.md#r34)); both are fixed on `stable/2025.2` after the tag.
+- **Still as in 2025.1.** Only drifted containers restart, a service tag does not restart HAProxy, and `reconfigure`
+  and `upgrade` cannot be batched ([F1](reference/findings.md#f1), [F18](reference/findings.md#f18),
+  [F19](reference/findings.md#f19)).
 
 ## Frequently used procedures
 
@@ -101,7 +106,7 @@ lookup by tag](operations/command-quick-lookup.md) has one row per command and t
 ## Before any production run
 
 - [Pre-execution checklist](operations/pre-execution-checklist.md) — the eight checks to make before every production
-  run, and what to add on the first 2025.1 run after 2024.1
+  run, and what to add on the first 2025.2 run after 2025.1
 - [Predict and inspect a run](operations/predict-a-run.md) — the commands that show what a run would target, render
   and restart
 - [Ten things to know before a production run](start/ten-things-to-know.md) — ten points, most of them with the

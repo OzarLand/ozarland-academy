@@ -318,9 +318,9 @@ privileges, labels, healthcheck, state, …), its systemd unit file is missing o
 reports drift (`module_utils/kolla_container_worker.py:58-89`; `module_utils/kolla_systemd_worker.py:155-168`) [CODE].
 With Docker, drift is exit 1 or 137 or a Docker client error (`module_utils/kolla_docker_worker.py:146-181`); with
 Podman, exit 1, a container that is not running, or a Podman client error
-(`module_utils/kolla_podman_worker.py:524-552`). **At the first run after an upgrade from 2024.1**, the 2025.2 systemd
-unit and, with Docker on hosts outside the Red Hat family, the new default `ulimits` make containers differ whatever
-the tag ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)).
+(`module_utils/kolla_podman_worker.py:524-552`). **At the first run after an upgrade from 2025.1**, the image tag, the uWSGI moves and the neutron agent wrappers make
+containers differ whatever the tag; the systemd unit and default `ulimits` that did so after 2024.1 are unchanged since
+2025.1 ([Repository architecture §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_container)).
 [NOT AVAILABLE] Whether, on an unchanged cloud and apart from the exception below, nothing restarts.
 
 The kolla source shows one exception, still present in 2025.2: `kolla_set_configs --check` exits 1 on every run for a

@@ -139,7 +139,7 @@ with: those items are not about your cloud, and the study does not cover 2026.1.
 You can still learn from it. The five stages teach how Kolla-Ansible is built and how a command becomes tasks,
 restarts and risks. Start with [Conventions](conventions.md) to read the evidence labels. Then read
 [Repository architecture](../concepts/repository-architecture.md) and [Deployment execution
-flow](../concepts/deployment-execution-flow.md). Skip the "cloud deployed by 2024.1" parts on a first pass.
+flow](../concepts/deployment-execution-flow.md). Skip the "cloud deployed by 2025.1" parts on a first pass.
 
 Every statement here is code read in the 2025.2 sources, so the study gives no timings and no observed behaviour; what
 a lab run has not confirmed is left for the community to confirm. The lab page gives the timings that were measured on

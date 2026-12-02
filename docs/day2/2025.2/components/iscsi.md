@@ -60,7 +60,8 @@ the study says about running it is in the rows linked under [Impact and risk](#i
   `kolla_patch_sources()` macro call in each Dockerfile; the `iscsid` start script writes
   a new initiator name only when `/etc/iscsi/initiatorname.iscsi` is missing (kolla `docker/iscsid/extend_start.sh:3-7`)
   [CODE].
-- **Role diff 2024.1 → 2025.1** [CODE]: the shared check and restart path above; config tasks loop over
+- **Role diff 2025.1 → 2025.2** [CODE]: only the image names, now built from `docker_image_url` (`roles/iscsi/defaults/main.yml:29`, `:33`; `group_vars/all/common.yml:31`), with the same result.
+- **Role diff 2024.1 → 2025.1, still true** [CODE]: the shared check and restart path above; config tasks loop over
   `select_services_enabled_and_mapped_to_host` instead of a `when` (`roles/iscsi/tasks/config.yml:10`, `:18`); the image
   names take `docker_image_name_prefix` (`roles/iscsi/defaults/main.yml:29`, `:33`); the precheck reads
   `container_facts.containers` from the new `get_containers` action (`roles/iscsi/tasks/precheck.yml:11`, `:26`); and
