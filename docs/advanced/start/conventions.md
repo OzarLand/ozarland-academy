@@ -24,7 +24,8 @@ comes from.
 > [!NOTE]
 > **Key answers**
 >
-> - **Three labels:** [CODE], [LAB], [NOT AVAILABLE] ([Evidence labels](#evidence-labels)).
+> - **Three labels:** [CODE], [LAB], [NOT AVAILABLE] ([Evidence labels](#evidence-labels)); general Linux
+>   background carries none ([Background](#background)).
 > - **Citations:** `repository/path:line`, in the trees of [Sources and versions](../reference/sources-and-versions.md).
 > - **Commands:** read-only unless the page says otherwise ([Commands](#commands),
 >   [Operation impact classes](#operation-impact-classes)).
@@ -43,6 +44,14 @@ comes from.
 History and support statements, such as "OVN-Kubernetes is the default since OpenShift 4.12" or "RHOSO 18 supports ML2/OVN",
 are about products, not code. They are given with a link to the project or vendor page that states them, and without a
 label.
+
+## Background
+
+Some statements describe how Linux, KVM, QEMU or libvirt work in general: what a tap or a veth pair is, what a network
+namespace isolates, that QEMU runs one process per guest. They are the same on any Linux host and in their own
+documentation, are not specific to the trees of this module, and carry no label. A page says when a table or a
+paragraph is background. As soon as a statement says what OpenStack, Kolla-Ansible or the operators do with these
+pieces, it carries a label and a citation.
 
 ## Commands
 
@@ -63,6 +72,7 @@ are those of the whole academy. This module uses one:
 
 ## Scope
 
-- One topic for now: Open vSwitch and OVN. The section is built to receive others.
+- Two chapters on virtualization, compute and network, then Open vSwitch and OVN. The section is built to receive
+  other topics.
 - Not covered: OVS-DPDK, hardware offload, BGP with OVN, OVN interconnection between clouds, and the migration from
   ML2/OVS to ML2/OVN as a procedure.

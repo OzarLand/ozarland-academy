@@ -1,17 +1,30 @@
 ---
 title: Glossary
-description: The Open vSwitch, OVN, Neutron and OVN-Kubernetes terms used by the advanced topics, with the page where each is explained.
-tags: [glossary, ovs, ovn, ovn-kubernetes]
+description: The virtualization, Open vSwitch, OVN, Neutron and OVN-Kubernetes terms used by the advanced topics, with the page where each is explained.
+tags: [glossary, virtualization, ovs, ovn, ovn-kubernetes]
 level: discover
 ---
 
 # Glossary
 
-The terms of the Open vSwitch and OVN topic. Each meaning holds for the versions of
+The terms of the advanced topics, from virtualization to OVN. Each meaning holds for the versions of
 [Sources and versions](sources-and-versions.md).
 
 | Term | Meaning | Defined in |
 |---|---|---|
+| KVM | The Linux kernel module that runs guest code on the physical CPU with hardware virtualization, exposed as `/dev/kvm`. | [Compute virtualization](../virtualization/compute/layers.md#the-four-layers) |
+| QEMU | The userspace program that emulates a guest's machine: one process per instance. | [Compute virtualization](../virtualization/compute/layers.md#the-four-layers) |
+| libvirt | The management daemon and API that turns a domain XML into a QEMU process. Nova talks only to it. | [Compute virtualization](../virtualization/compute/layers.md#the-four-layers) |
+| domain | Libvirt's name for a guest; Nova's are named `instance-<hex id>`. | [Compute virtualization](../virtualization/compute/layers.md#what-an-instance-is-on-the-host) |
+| `virt_type` | Nova's choice of hypervisor for the libvirt driver: `kvm` by default, `qemu` for pure emulation. | [Compute virtualization](../virtualization/compute/layers.md#the-four-layers) |
+| `network-vif-plugged` | The event Neutron sends Nova when a port is wired; Nova resumes the paused guest on it. | [From a server create to a running guest](../virtualization/compute/boot-an-instance.md#4-start-paused-wait-for-neutron-resume) |
+| tap | The host end of a guest's network card, held by QEMU, named `tap<port id>`. | [Network virtualization on Linux](../virtualization/network/linux-building-blocks.md#the-tap-the-guests-cable-end) |
+| veth pair | Two virtual interfaces joined like a cable. | [Network virtualization on Linux](../virtualization/network/linux-building-blocks.md#veth-pairs-and-internal-ports) |
+| network namespace | A separate network stack; Neutron puts routers (`qrouter-`), DHCP (`qdhcp-`) and OVN metadata (`ovnmeta-`) in them. | [Network virtualization on Linux](../virtualization/network/linux-building-blocks.md#network-namespaces) |
+| VIF | Virtual interface: a Neutron port as seen by Nova, with the type and details Neutron chose when binding it. | [From the instance NIC to Open vSwitch](../virtualization/network/from-tap-to-ovs.md#1-neutron-chooses-the-wiring) |
+| os-vif | The library Nova uses to build the host side of a VIF: bridges, veth pairs, OVS ports. | [From the instance NIC to Open vSwitch](../virtualization/network/from-tap-to-ovs.md#3-os-vif-plugs-libvirt-creates-the-tap) |
+| hybrid plug | The ML2/OVS wiring with a per-port Linux bridge `qbr` and a `qvb`/`qvo` veth pair, for iptables security groups. | [From the instance NIC to Open vSwitch](../virtualization/network/from-tap-to-ovs.md#two-shapes-on-the-host) |
+| `iface-id` | The `external_ids` key of an OVS interface that holds the Neutron port ID. | [From the instance NIC to Open vSwitch](../virtualization/network/from-tap-to-ovs.md#4-the-port-on-br-int) |
 | `ovsdb-server` | The database server of Open vSwitch. It holds bridges, ports, interfaces and the `external_ids` that OVN reads. OVN's own databases are also served by `ovsdb-server`. | [How Open vSwitch works](../networking/ovs/architecture.md#the-three-parts) |
 | `ovs-vswitchd` | The Open vSwitch daemon that holds the OpenFlow tables, answers controllers and handles the packets the datapath cannot. | [How Open vSwitch works](../networking/ovs/architecture.md#the-three-parts) |
 | datapath | The fast path of Open vSwitch: the kernel module by default, or `netdev` with DPDK. It forwards packets from a cache of flows. | [How Open vSwitch works](../networking/ovs/architecture.md#the-path-of-a-packet) |

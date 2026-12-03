@@ -1,8 +1,8 @@
 ---
 template: home.html
 title: "Advanced topics"
-description: "Deep dives into the mechanisms under OpenStack, read in the source code. First topic: Open vSwitch and OVN, in Kolla, OKD and the operators."
-tags: [ovs, ovn, ovn-kubernetes, operators, debugging, networking]
+description: "Deep dives into the mechanisms under OpenStack, read in the source code: virtualization, then Open vSwitch and OVN in Kolla, OKD and the operators."
+tags: [virtualization, kvm, libvirt, ovs, ovn, ovn-kubernetes, operators, debugging, networking]
 ---
 
 # Advanced topics
@@ -11,7 +11,31 @@ The other stops of the academy show how to deploy and operate OpenStack. This on
 at a time, from the source code, for operators who already run a cloud and want to understand what they run. Every page
 names the version it reads and labels each statement with its evidence.
 
-## First topic: Open vSwitch and OVN
+## Start here: virtualization
+
+An instance is a virtual machine before it is a network port. Two chapters open the section: how Nova, libvirt, QEMU
+and KVM turn a request into a guest, and how Linux and Open vSwitch give that guest a virtual network.
+
+<div class="grid cards" markdown>
+
+- **[Compute virtualization](virtualization/compute/layers.md)**
+
+    ---
+
+    KVM, QEMU, libvirt and nova-compute: one job per layer, where each runs with Kolla and the operators, then
+    [what happens on the host when an instance boots](virtualization/compute/boot-an-instance.md).
+
+- **[Network virtualization](virtualization/network/linux-building-blocks.md)**
+
+    ---
+
+    Tap, veth, Linux bridge, namespaces, VLAN and overlays, then
+    [how the guest's card reaches Open vSwitch](virtualization/network/from-tap-to-ovs.md) through Neutron, os-vif and
+    libvirt.
+
+</div>
+
+## Then: Open vSwitch and OVN
 
 Every packet of an OpenStack instance crosses Open vSwitch. Whether Neutron programs it through its own agents (ML2/OVS,
 the default of Kolla-Ansible) or through OVN (ML2/OVN, the only choice of the OpenStack operators), and whether OKD
@@ -55,13 +79,13 @@ networks its pods with OVN too, the same few mechanisms decide where a packet go
   one deployment: the [Kolla-Ansible Academy](../day2/2026.1/) or the [OKD lab](../okd/).
 - **How to read:** [Learning journey](start/learning-journey.md) for the order and the time, [Conventions](start/conventions.md)
   for the evidence labels.
-- **What was read:** Kolla-Ansible `22.2.0`, Neutron `28.0.2`, Open vSwitch `v3.5.4`, OVN `v26.03.3`, the OpenStack
+- **What was read:** Kolla-Ansible `22.2.0`, Nova `33.0.2`, os-vif `4.3.1`, Neutron `28.0.2`, Open vSwitch `v3.5.4`, OVN `v26.03.3`, the OpenStack
   operators at the `18-stable` commits of the OKD lab, and the `release-4.22` branches of OKD's network operator
   ([Sources and versions](reference/sources-and-versions.md)).
 - **What was not done:** no new lab run. Observations come from the runs already recorded by the OKD lab, with their date.
 
 ## Reference
 
-- [Glossary](reference/glossary.md): the OVS, OVN and OVN-Kubernetes terms.
+- [Glossary](reference/glossary.md): the virtualization, OVS, OVN and OVN-Kubernetes terms.
 - [Command quick lookup](reference/command-quick-lookup.md): "I want to see X" for Kolla, OKD and the operators.
 - [Sources and versions](reference/sources-and-versions.md): what was read, at which commit, and the limits.
