@@ -1,6 +1,7 @@
 ---
 title: "Contributing to the lab"
 description: "How to add a variant for another place to run the lab, a new exercise, or a fix, and what each must contain."
+robots: "noindex, follow"
 ---
 
 # Contributing

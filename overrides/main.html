@@ -49,17 +49,26 @@
     site of a release of the versioned module names its OpenStack release
     (the studies of several releases share page titles). A site home, whose
     title is the site name, is "<site> · OzarLand Academy". -#}
-{% set oz_site = namespace(name=config.site_name) %}
+{% set oz_site = namespace(name=config.site_name, release=none) %}
 {% if oz_day2 %}
   {% for release in config.extra.portal.releases if release.id == config.extra.portal.current %}
     {% set oz_site.name = config.site_name ~ " " ~ release.openstack %}
+    {% set oz_site.release = release %}
   {% endfor %}
 {% endif %}
 {#- Search engines show about 60 characters of a title. A longer page title
     gives way, in <title> only (the H1 stays whole), to the `seo_title` of
     its front matter, or else to its first sentence ("Symptom. Why it
-    happens" keeps "Symptom"); the site name is dropped when it no longer
-    fits in 70 characters. -#}
+    happens" keeps "Symptom"). The site name follows when the whole fits in
+    70 characters.
+
+    The studies of the versioned module share their page titles from one
+    release to the next, so their <title> always names the release: in
+    full ("- Kolla-Ansible Academy 2026.1 Gazpacho") when it fits, else
+    shorter ("- Kolla-Ansible 2026.1"), else at least " · 2026.1" even
+    past 70 characters. Without it
+    search engines and AI answer engines see fourteen pages with one title
+    and pick one release at random. -#}
 {% set oz_page_title = (page.title | striptags) if page and page.title else "" %}
 {% set oz_seo = oz_page_title %}
 {% if page and page.meta and page.meta.seo_title %}
@@ -68,17 +77,63 @@
   {% set oz_first = oz_page_title | split(". ", 1) | first %}
   {% if oz_first | length >= 15 %}{% set oz_seo = oz_first %}{% endif %}
 {% endif %}
+{% set oz_suffixes = [" - " ~ oz_site.name] %}
+{% if oz_site.release %}
+  {% set oz_short = oz_site.release.openstack | split(" ") | first %}
+  {% set oz_suffixes = oz_suffixes + [" - Kolla-Ansible " ~ oz_site.release.openstack, " - Kolla-Ansible " ~ oz_short, " · " ~ oz_site.release.openstack, " · " ~ oz_short] %}
+{% endif %}
+{% set oz_t = namespace(title="") %}
 {% if oz_page_title and oz_page_title != config.site_name %}
-  {% if (oz_seo ~ " - " ~ oz_site.name) | length <= 70 %}
-    {% set oz_title = oz_seo ~ " - " ~ oz_site.name %}
-  {% else %}
-    {% set oz_title = oz_seo %}
+  {% for suffix in oz_suffixes %}
+    {% if not oz_t.title and (oz_seo ~ suffix) | length <= 70 %}{% set oz_t.title = oz_seo ~ suffix %}{% endif %}
+  {% endfor %}
+  {% if not oz_t.title %}
+    {% set oz_t.title = oz_seo ~ (oz_suffixes | last if oz_site.release else "") %}
   {% endif %}
 {% elif oz_site.name == "OzarLand Academy" %}
-  {% set oz_title = oz_site.name %}
+  {% set oz_t.title = oz_site.name %}
 {% else %}
-  {% set oz_title = oz_site.name ~ " · OzarLand Academy" %}
+  {% set oz_t.title = oz_site.name ~ " · OzarLand Academy" %}
 {% endif %}
+{% set oz_title = oz_t.title %}
+
+{#- Description of the page (meta description, og:description). A study
+    of the versioned module names its release after the page's own
+    description, for the same reason as the title. -#}
+{% set oz_description = (page.meta.description if page and page.meta and page.meta.description else config.site_description) | striptags %}
+{% if oz_site.release %}
+  {% set oz_description = oz_description ~ " Kolla-Ansible " ~ oz_site.release.kolla_ansible ~ ", OpenStack " ~ oz_site.release.openstack ~ "." %}
+{% endif %}
+
+{#- The theme's head metadata (zensical_ui templates/base.html, block
+    site_meta), with the description above. Keep it in step with the theme
+    when Zensical is upgraded. -#}
+{% block site_meta %}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="{{ oz_description | e }}">
+  <meta name="author" content="{{ config.site_author }}">
+  {% if page.canonical_url %}
+    <link rel="canonical" href="{{ page.canonical_url }}">
+  {% endif %}
+  {#- AI agents: the llms.txt of the site, and the Markdown of the page
+      (llmstxt plugin of zensical.base.toml). -#}
+  {% if config.plugins.llmstxt and config.plugins.llmstxt.config.enabled %}
+    <link rel="describedby" href="{{ 'llms.txt' | url }}">
+    {% if page.markdown_url %}
+      <link rel="alternate" type="text/markdown" href="{{ page.markdown_url | url }}">
+    {% endif %}
+  {% endif %}
+  {% if page.previous_page %}
+    <link rel="prev" href="{{ page.previous_page.url | url }}">
+  {% endif %}
+  {% if page.next_page %}
+    <link rel="next" href="{{ page.next_page.url | url }}">
+  {% endif %}
+  {% set href = config.theme.favicon | d("assets/images/favicon.png") %}
+  <link rel="icon" href="{{ href | url }}">
+  <meta name="generator" content="{{ generator }}">
+{% endblock %}
 
 {% block htmltitle %}
   <title>{{ oz_title }}</title>
@@ -96,7 +151,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ config.site_name }}">
   <meta property="og:title" content="{{ oz_title }}">
-  <meta property="og:description" content="{{ (page.meta.description if page and page.meta and page.meta.description else config.site_description) | striptags }}">
+  <meta property="og:description" content="{{ oz_description }}">
   {% if page and page.canonical_url %}<meta property="og:url" content="{{ page.canonical_url }}">{% endif %}
   <meta property="og:image" content="{{ oz_preview }}">
   <meta property="og:image:width" content="1200">
@@ -104,10 +159,12 @@
   <meta property="og:image:alt" content="An island city with towers, aqueducts and waterfalls overlooks the sea at golden hour.">
   <meta name="twitter:card" content="summary_large_image">
   {#- Structured data for search engines: where the page sits (the same
-      trail as the breadcrumb of partials/path.html), and for a page that
-      states how it was checked (runbooks, deployment patterns) an article
-      with its date of last verification. The publisher is the OzarLand
-      organization described on https://ozarland.com/. -#}
+      trail as the breadcrumb of partials/path.html) and, for every page of
+      a site but its home, a technical article: its author (the founder of
+      OzarLand, described with the organization on https://ozarland.com/),
+      its date of last verification when the front matter has one, and for
+      a study of the versioned module the Kolla-Ansible and OpenStack
+      releases it covers. -#}
   {% if config.extra.portal.kind == "release" and page and page.canonical_url %}
     {% set oz_site_url = config.extra.portal.root_url ~ config.extra.portal.path ~ "/" %}
     {% set oz_trail = [
@@ -119,22 +176,52 @@
       {% set oz_trail = oz_trail + [{"@type": "ListItem", "position": 4, "name": oz_page_title, "item": page.canonical_url}] %}
     {% endif %}
     {% set oz_graph = [{"@type": "BreadcrumbList", "itemListElement": oz_trail}] %}
-    {% if page.meta and page.meta.kind and page.meta.status %}
-      {#- The template engine has no way to add a key to a map: the date of
-          last verification, when the page has one, goes through a filter
-          that drops empty values. -#}
+    {% if page.url and oz_page_title %}
       {% set oz_article = {
         "@type": "TechArticle",
         "headline": oz_page_title,
-        "description": (page.meta.description or config.site_description) | striptags,
+        "description": oz_description,
         "inLanguage": "en",
         "mainEntityOfPage": page.canonical_url,
-        "author": {"@type": "Organization", "@id": "https://ozarland.com/#organization", "name": "OzarLand", "url": "https://ozarland.com/"},
-        "publisher": {"@id": "https://ozarland.com/#organization"},
+        "isPartOf": {"@type": "WebSite", "@id": config.extra.portal.root_url ~ "#website", "name": "OzarLand Academy", "url": config.extra.portal.root_url},
+        "author": {"@type": "Person", "@id": "https://ozarland.com/#founder", "name": "Soufian Zaouam", "url": "https://ozarland.com/#about"},
+        "publisher": {"@type": "Organization", "@id": "https://ozarland.com/#organization", "name": "OzarLand", "url": "https://ozarland.com/"},
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
-        "dateModified": (page.meta.last_verified | string) if page.meta.last_verified else none,
       } %}
+      {#- The template engine cannot add a key to a map: the optional keys
+          are merged into a copy of it. -#}
+      {% if page.meta and page.meta.last_verified %}
+        {% set oz_article = dict(oz_article, dateModified=(page.meta.last_verified | string)) %}
+      {% endif %}
+      {% if oz_site.release %}
+        {% set oz_article = dict(oz_article, about=[
+          {"@type": "SoftwareApplication", "name": "Kolla-Ansible", "softwareVersion": oz_site.release.kolla_ansible, "applicationCategory": "DeveloperApplication"},
+          {"@type": "Thing", "name": "OpenStack " ~ oz_site.release.openstack},
+        ]) %}
+      {% endif %}
       {% set oz_graph = oz_graph + [oz_article] %}
+    {% endif %}
+    <script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": oz_graph} | tojson }}</script>
+  {% endif %}
+  {#- Root of the portal: the site and its modules on the home page, the
+      studied releases on the home of the versioned module. -#}
+  {% if config.extra.portal.kind == "root" and page and page.canonical_url and not (page.meta and page.meta.robots) %}
+    {% set oz_root = config.extra.portal.root_url %}
+    {% set oz_list = namespace(items=[]) %}
+    {% if page.url in ("", "./", "index.html") %}
+      {% for module in config.extra.portal.modules if module.status == "available" %}
+        {% set oz_list.items = oz_list.items + [{"@type": "ListItem", "position": loop.index, "name": module.title, "description": module.summary, "url": oz_root ~ module.path ~ "/"}] %}
+      {% endfor %}
+      {% set oz_graph = [
+        {"@type": "WebSite", "@id": oz_root ~ "#website", "name": "OzarLand Academy", "url": oz_root, "description": config.site_description, "inLanguage": "en",
+         "publisher": {"@type": "Organization", "@id": "https://ozarland.com/#organization", "name": "OzarLand", "url": "https://ozarland.com/"}},
+        {"@type": "ItemList", "name": "The learning path of OzarLand Academy", "itemListOrder": "https://schema.org/ItemListOrderAscending", "itemListElement": oz_list.items},
+      ] %}
+    {% else %}
+      {% for release in config.extra.portal.releases if release.status == "available" %}
+        {% set oz_list.items = oz_list.items + [{"@type": "ListItem", "position": loop.index, "name": config.extra.portal.module.title ~ " " ~ release.openstack, "url": oz_root ~ release.path ~ "/"}] %}
+      {% endfor %}
+      {% set oz_graph = [{"@type": "ItemList", "name": config.extra.portal.module.title ~ ": one study per OpenStack release", "itemListElement": oz_list.items}] %}
     {% endif %}
     <script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": oz_graph} | tojson }}</script>
   {% endif %}
@@ -360,6 +447,32 @@
           {% if page.meta.risk %}<span>Risk: {{ page.meta.risk }}</span>{% endif %}
           {% if page.meta.last_verified %}<span>Last verified: <time datetime="{{ page.meta.last_verified }}">{{ page.meta.last_verified }}</time></span>{% endif %}
         </p>
+      </div>
+    {{ chips }}{% endset %}
+  {% endif %}
+
+  {#- A study of a release that reached its end of life upstream (its tag
+      ends in "-eol") says so under its title and points to the same page
+      of the default release: readers, search engines and AI answer engines
+      who land on an old study see where the maintained one is. The releases
+      have the same pages; tools/site/check_site.py fails on a broken link. -#}
+  {#- The release of this site, found again here: what the top of the
+      template sets in a namespace is not seen inside this block. -#}
+  {% set oz_eol = namespace(release=none, default=portal.default) %}
+  {% if oz_day2 %}
+    {% for release in portal.releases %}
+      {% if release.id == portal.current and release.tag[-4:] == "-eol" %}{% set oz_eol.release = release %}{% endif %}
+      {% if release.path == portal.default %}{% set oz_eol.default = release.openstack %}{% endif %}
+    {% endfor %}
+  {% endif %}
+  {% if oz_eol.release and portal.default and portal.default != portal.path %}
+    {% set chips %}
+      <div class="admonition warning oz-eol">
+        <p class="admonition-title">End of life</p>
+        <p>This page belongs to the study of Kolla-Ansible {{ oz_eol.release.kolla_ansible }} for OpenStack
+        {{ oz_eol.release.openstack }}, a release that has reached its end of life upstream (tag
+        <code>{{ oz_eol.release.tag }}</code>). It stays here for platforms that still run it. For a maintained
+        release, read <a href="{{ (base_url if base_url[-1:] == "/" else base_url ~ "/") ~ portal.up ~ portal.default ~ "/" ~ page.url }}">the same page for {{ oz_eol.default }}</a>.</p>
       </div>
     {{ chips }}{% endset %}
   {% endif %}

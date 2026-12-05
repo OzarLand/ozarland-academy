@@ -10,6 +10,9 @@ holds what is shared:
     site/index.html             the learning path: the modules in order
     site/404.html               not-found page of the whole portal
     site/sitemap.xml            index of the sitemaps of the sites
+    site/robots.txt             rules for crawlers, AI crawlers named
+    site/llms.txt               map of the portal for AI agents; each site
+                                has its own, and a Markdown copy of each page
     site/CNAME                  the custom domain, when SITE_DOMAIN is set
     site/assets/                theme files used by the root pages
     site/<path>/                site of an available module or release (built
@@ -853,8 +856,101 @@ def root_sitemap(registry: Registry, root_url: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+# Crawlers of AI search and answer engines, of fetches a user asks an
+# assistant for, and of AI training. The content is open (Apache-2.0) and
+# meant to be cited: robots.txt names them so that the choice is explicit,
+# with the same rule as every other robot.
+AI_SEARCH_AGENTS = (
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "Claude-SearchBot",
+    "Claude-User",
+    "PerplexityBot",
+    "Perplexity-User",
+    "DuckAssistBot",
+    "MistralAI-User",
+)
+AI_TRAINING_AGENTS = ("GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot")
+
+
 def robots_txt(root_url: str) -> str:
-    return f"User-agent: *\nAllow: /\n\nSitemap: {root_url}sitemap.xml\n"
+    lines = [
+        "# OzarLand Academy is open content (Apache-2.0): search engines, AI search and",
+        "# answer engines, and AI training crawlers are all welcome.",
+        "",
+        "# AI search, citation and user-requested fetches",
+        *(f"User-agent: {agent}" for agent in AI_SEARCH_AGENTS),
+        "Allow: /",
+        "",
+        "# AI training",
+        *(f"User-agent: {agent}" for agent in AI_TRAINING_AGENTS),
+        "Allow: /",
+        "",
+        "User-agent: *",
+        "Allow: /",
+        "",
+        f"Sitemap: {root_url}sitemap.xml",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def versioned_module_markdown(registry: Registry, root_url: str) -> str:
+    """Markdown of the home of the versioned module: its releases."""
+    module = registry.versioned_module
+    assert module is not None
+    lines = [f"# {module.title}", "", f"> {module.summary}", "", "## Releases", ""]
+    for release in reversed([r for r in registry.releases if r.module == module.id and r.available]):
+        notes = []
+        if release.id == module.default:
+            notes.append("default release")
+        if release.tag.endswith("-eol"):
+            notes.append("end of life upstream")
+        lines.append(
+            f"- [{release.openstack}, Kolla-Ansible {release.kolla_ansible}]({root_url}{release.path}/)"
+            f" (tag `{release.tag}`)" + (f": {', '.join(notes)}" if notes else "")
+        )
+    return "\n".join(lines) + "\n"
+
+
+def portal_llms_txt(registry: Registry, root_url: str) -> str:
+    """llms.txt of the portal root (https://llmstxt.org/): what the Academy
+    is and its modules, each with the llms.txt of its site, which lists its
+    pages (llmstxt plugin of zensical.base.toml). Of the versioned module,
+    the default release comes first, then the others, newest first."""
+    lines = [
+        "# OzarLand Academy",
+        "",
+        "> Learn to run OpenStack, step by step: discover, deploy, operate, intervene, go to production. A free,",
+        "> Apache-2.0 learning path of OzarLand (https://ozarland.com/), written by an OpenStack operator for operators.",
+        "",
+        "Each module below is a site of its own with its own llms.txt, which lists its pages. Every page is also",
+        "published as Markdown: index.md next to the page (for example /runbooks/index.md). The pages that give",
+        "commands state how they were checked (draft, lab-verified, validated) and the releases they were observed on.",
+        "",
+        "## Modules",
+        "",
+    ]
+    others: list[str] = []
+    for module in registry.modules:
+        if not module.available:
+            continue
+        lines.append(f"- [{module.title}]({root_url}{module.id}/): {module.summary}")
+        if module.versioned:
+            releases_ = [r for r in registry.releases if r.module == module.id and r.available]
+            default = [r for r in releases_ if r.id == module.default]
+            for release in default + [r for r in reversed(releases_) if r.id != module.default]:
+                eol = release.tag.endswith("-eol")
+                note = "default release" if release.id == module.default else ("end of life upstream" if eol else "")
+                entry = (
+                    f"- [{module.title} {release.openstack} (Kolla-Ansible {release.kolla_ansible})]"
+                    f"({root_url}{release.path}/llms.txt)" + (f": {note}" if note else "")
+                )
+                (lines if release.id == module.default else others).append(entry)
+        else:
+            lines.append(f"- [{module.title}: list of pages]({root_url}{module.id}/llms.txt)")
+    if others:
+        lines += ["", "## Optional", "", "Studies of the other releases of the versioned module:", "", *others]
+    return "\n".join(lines) + "\n"
 
 
 def sitemap_index(registry: Registry, root_url: str, site: Path) -> str:
@@ -928,31 +1024,50 @@ _SITEMAP_URL = re.compile(r"\s*<url>\s*<loc>([^<]+)</loc>.*?</url>", re.S)
 _NOINDEX = re.compile(r'<meta name="robots" content="[^"]*noindex')
 
 
+def _page_dates(site: Path, release: Release) -> dict[str, str]:
+    """URL of each page of a site, relative to the site -> date of its last
+    change, from the site's updates.json (tools/site/prebuild.py)."""
+    updates = site / release.path / "assets" / "data" / "updates.json"
+    if not updates.is_file():
+        return {}
+    pages = json.loads(updates.read_text(encoding="utf-8")).get("pages", [])
+    return {page["url"]: page["updated"] for page in pages if page.get("updated")}
+
+
 def prune_sitemap(site: Path, release: Release, root_url: str) -> int:
-    """Drop from the sitemap of a site the pages that ask not to be indexed.
+    """Drop from the sitemap of a site the pages that ask not to be indexed,
+    and date the others.
 
     Zensical lists every page it builds. A page whose front matter says
     `robots: "noindex, ..."` (overrides/main.html writes the meta tag) must not
-    be in the sitemap as well. Returns the number of URLs removed.
+    be in the sitemap as well. Every other page gets a <lastmod>, the date of
+    the last commit that changed it (updates.json), so that search engines
+    know which pages to fetch again. Returns the number of URLs removed.
     """
     sitemap = site / release.path / "sitemap.xml"
     if not sitemap.is_file():
         return 0
     base = f"{root_url}{release.path}/"
+    dates = _page_dates(site, release)
     removed = 0
 
     def keep(match: re.Match[str]) -> str:
         nonlocal removed
         loc = match.group(1)
-        if loc.startswith(base):
-            page = site / release.path / loc[len(base):] / "index.html"
-            if page.is_file() and _NOINDEX.search(page.read_text(encoding="utf-8", errors="replace")[:20000]):
-                removed += 1
-                return ""
+        if not loc.startswith(base):
+            return match.group(0)
+        page = site / release.path / loc[len(base):] / "index.html"
+        if page.is_file() and _NOINDEX.search(page.read_text(encoding="utf-8", errors="replace")[:20000]):
+            removed += 1
+            return ""
+        date = dates.get(loc[len(base):])
+        if date and "<lastmod>" not in match.group(0):
+            return f"\n  <url>\n    <loc>{loc}</loc>\n    <lastmod>{date}</lastmod>\n  </url>"
         return match.group(0)
 
-    text = _SITEMAP_URL.sub(keep, sitemap.read_text(encoding="utf-8"))
-    if removed:
+    original = sitemap.read_text(encoding="utf-8")
+    text = _SITEMAP_URL.sub(keep, original)
+    if text != original:
         sitemap.write_text(text, encoding="utf-8")
     return removed
 
@@ -1008,9 +1123,23 @@ def assemble(root: Path, registry: Registry, site_dir: str = SITE_DIR) -> list[s
         (site / page).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, site / page)
         written.append(page)
+    # The Markdown of the root pages, which their HTML announces with
+    # <link rel="alternate" type="text/markdown">. Their content comes from
+    # templates, not from Markdown, so the llmstxt plugin writes only their
+    # title: the home gets the map of the portal, the home of the versioned
+    # module the list of its releases.
+    for rel in root_pages(registry):
+        if (built / rel).is_file():
+            (site / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(built / rel, site / rel)
+            written.append(rel)
 
     base = load_project(root / BASE_CONFIG)
     root_url = portal_root_url(base)
+    llms = portal_llms_txt(registry, root_url)
+    module = registry.versioned_module
+    if module is not None and (site / module.id / "index.md").is_file():
+        (site / module.id / "index.md").write_text(versioned_module_markdown(registry, root_url), encoding="utf-8")
     for module in registry.modules:
         if module.versioned:
             data = json.dumps(versions_json(registry, module), indent=2, ensure_ascii=False) + "\n"
@@ -1024,6 +1153,19 @@ def assemble(root: Path, registry: Registry, site_dir: str = SITE_DIR) -> list[s
     written.append("sitemap.xml")
     (site / "robots.txt").write_text(robots_txt(root_url), encoding="utf-8")
     written.append("robots.txt")
+    (site / "llms.txt").write_text(llms, encoding="utf-8")
+    (site / "index.md").write_text(llms, encoding="utf-8")
+    written += ["llms.txt", "index.md"]
+    # The llms.txt of a release names its site; the sites of a versioned
+    # module share their name, so the release is added to the heading.
+    for release in registry.available:
+        llms_file = site / release.path / "llms.txt"
+        if release.versioned and llms_file.is_file():
+            text = llms_file.read_text(encoding="utf-8")
+            heading, _, rest = text.partition("\n")
+            label = f" {release.openstack} (Kolla-Ansible {release.kolla_ansible})"
+            if heading.startswith("# ") and not heading.endswith(label):
+                llms_file.write_text(heading + label + "\n" + rest, encoding="utf-8")
     data = json.dumps(portal_search(registry, site), ensure_ascii=False, separators=(",", ":"))
     (site / PORTAL_SEARCH).parent.mkdir(parents=True, exist_ok=True)
     (site / PORTAL_SEARCH).write_text(data + "\n", encoding="utf-8")

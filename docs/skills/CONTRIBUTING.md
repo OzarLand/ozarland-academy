@@ -1,6 +1,7 @@
 ---
 title: "Contributing"
 description: "Contributions from people who operate OpenStack are welcome. The most useful ones come from production experience."
+robots: "noindex, follow"
 ---
 
 # Contributing

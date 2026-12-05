@@ -24,6 +24,8 @@ seo_title: "Compute host down: fence before you evacuate"
 
 # Compute host unreachable, instances down. Fence before you evacuate
 
+**In short.** Do not evacuate a compute only because Nova reports it `down`: first fence it (power it off through IPMI or the BMC, or isolate it at the switch, and blocklist its Ceph client with RBD storage), so that no instance can run twice on the same volume. Then disable its `nova-compute` service, evacuate with `openstack server evacuate`, and keep the host disabled until it is diagnosed. With local ephemeral disks, evacuation rebuilds the instance from its image and the disk content is lost.
+
 Evacuation (`openstack server evacuate`) rebuilds an instance on another host and reuses its volumes. Nova requires the source compute
 service to be reported `down` first, but Nova cannot know whether the host is really dead or merely unreachable
 from the control plane. Evacuating from a host that is still running the instances produces two copies of each

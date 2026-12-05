@@ -125,6 +125,12 @@ generator = false
 # and `--limit` are found by their words. `description` is not indexed.
 [project.plugins.tags]
 
+# For AI agents: each site gets an llms.txt (https://llmstxt.org/) that lists
+# its pages, and every page a Markdown copy (<page>/index.md) announced in
+# its <head>. tools/site/releases.py writes the llms.txt of the portal root.
+[project.plugins.llmstxt]
+sections = { "Pages" = ["*.md"] }
+
 # Broken internal links and anchors are reported, and fail `build --strict`.
 # `unresolved_references` must stay off: it treats every bracketed word that
 # is not a link, such as the evidence labels [CODE] and [NOT AVAILABLE] or a

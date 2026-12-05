@@ -26,6 +26,8 @@ description: "\"Compute down\" in Nova means \"Nova has heard nothing from the n
 
 # nova-compute is down on a compute, but its instances are still running
 
+**In short.** A compute reported `down` by Nova often only lost its `nova-compute` agent: check with `virsh list --all` that the instances still run, and if they do, do not evacuate. Start the agent again (`kolla-nova_compute-container.service` on Kolla-Ansible), or restart it when it runs but is cut off from RabbitMQ, then fix what stopped it. Evacuate only a host that is fenced.
+
 "Compute down" in Nova means "Nova has heard nothing from the `nova-compute` agent of this host for
 `service_down_time` seconds". It does not mean the host is dead. When only the agent stopped, the hypervisor and the
 instances run on, and their users notice nothing. The danger is treating it as a dead host: evacuating now would
