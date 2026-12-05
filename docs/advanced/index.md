@@ -1,8 +1,8 @@
 ---
 template: home.html
 title: "Advanced topics"
-description: "Deep dives into the mechanisms under OpenStack, read in the source code: virtualization, then Open vSwitch and OVN in Kolla, OKD and the operators."
-tags: [virtualization, kvm, libvirt, ovs, ovn, ovn-kubernetes, operators, debugging, networking]
+description: "Deep dives into what runs under OpenStack, read in the source code: virtualization, live migration, then Open vSwitch and OVN in Kolla, OKD and the operators."
+tags: [virtualization, kvm, libvirt, live-migration, ovs, ovn, ovn-kubernetes, operators, debugging, networking]
 ---
 
 # Advanced topics
@@ -32,6 +32,41 @@ and KVM turn a request into a guest, and how Linux and Open vSwitch give that gu
     Tap, veth, Linux bridge, namespaces, VLAN and overlays, then
     [how the guest's card reaches Open vSwitch](virtualization/network/from-tap-to-ovs.md) through Neutron, os-vif and
     libvirt.
+
+</div>
+
+## Live migration
+
+Moving a running instance to another host is the daily tool of maintenance, and the one that fails in the most
+confusing ways. This topic explains the algorithms that move a guest's memory, how they differ, and how to choose one
+for a workload, a network and a storage.
+
+<div class="grid cards" markdown>
+
+- **[What moves during a live migration](live-migration/what-moves.md)**
+
+    ---
+
+    Memory, device state, disks and ports; the steps of Nova and libvirt; why dirty pages decide whether it ends.
+
+- **[Memory algorithms](live-migration/memory-algorithms.md)**
+
+    ---
+
+    Pre-copy, auto-converge, post-copy and Nova's hybrid of the two, multifd, and what Nova does not use.
+
+- **[Storage and transport](live-migration/storage-and-transport.md)**
+
+    ---
+
+    Shared storage or block migration, the two connections, and what is encrypted with libvirt TLS and native TLS.
+
+- **[Choose for the context](live-migration/choosing.md)**
+
+    ---
+
+    A decision path and scenarios, then [the options with Kolla-Ansible](live-migration/configure-with-kolla.md) and how
+    to watch a running migration.
 
 </div>
 
@@ -79,7 +114,7 @@ networks its pods with OVN too, the same few mechanisms decide where a packet go
   one deployment: the [Kolla-Ansible Academy](../day2/2026.1/) or the [OKD lab](../okd/).
 - **How to read:** [Learning journey](start/learning-journey.md) for the order and the time, [Conventions](start/conventions.md)
   for the evidence labels.
-- **What was read:** Kolla-Ansible `22.2.0`, Nova `33.0.2`, os-vif `4.3.1`, Neutron `28.0.2`, Open vSwitch `v3.5.4`, OVN `v26.03.3`, the OpenStack
+- **What was read:** Kolla-Ansible `22.2.0`, Nova `33.0.2` (with the QEMU and libvirt documentation for background), os-vif `4.3.1`, Neutron `28.0.2`, Open vSwitch `v3.5.4`, OVN `v26.03.3`, the OpenStack
   operators at the `18-stable` commits of the OKD lab, and the `release-4.22` branches of OKD's network operator
   ([Sources and versions](reference/sources-and-versions.md)).
 - **What was not done:** no new lab run. Observations come from the runs already recorded by the OKD lab, with their date.
