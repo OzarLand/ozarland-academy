@@ -1,7 +1,7 @@
 ---
 title: "Command quick lookup"
-description: "I want to see X: the read-only OVS and OVN commands for Kolla-Ansible, the OpenStack operators and OKD, side by side, with the page that explains each."
-tags: [commands, debugging, ovs, ovn]
+description: "I want to see X: read-only live migration, OVS and OVN commands for Kolla-Ansible, the OpenStack operators and OKD, with the page that explains each."
+tags: [commands, debugging, live-migration, ovs, ovn]
 level: practise
 impact: [read-only]
 ---
@@ -17,6 +17,19 @@ Explanations are on the linked pages.
 >
 > - Find your question in the first column, your platform in the next three.
 > - On OKD, the OVN-Kubernetes column reads pod networking; the Operators column reads OpenStack's OVN.
+
+## Live migration
+
+Kolla-Ansible only: the operators are not covered for this topic.
+
+| I want to see | Command | Explained in |
+|---|---|---|
+| The migrations of a server | `openstack server migration list --server <server>` | [Configure with Kolla-Ansible](../live-migration/configure-with-kolla.md#watch-a-migration) |
+| Progress of a running migration | `openstack server migration show <server> <migration id>` | same |
+| What libvirt sees | `nova_libvirt` on the source: `virsh domjobinfo <domain>` | same |
+| Downtime steps, timeout, post-copy switch | nova-compute log on the source | same |
+
+`force complete` and `abort` change a running migration and are not in this table.
 
 ## Open vSwitch
 
