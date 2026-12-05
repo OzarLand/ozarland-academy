@@ -26,6 +26,8 @@ seo_title: "Galera lost quorum: every API fails on database errors"
 
 # Every API fails on database errors. The Galera cluster lost quorum, or stopped on every node
 
+**In short.** When every API fails on database errors, check `wsrep_cluster_status` on every MariaDB node and take a backup before any change. One node out while the others are `Primary`: fix it and start its container. Quorum lost while the processes run: restore the network, or make the most advanced node (highest `wsrep_last_committed`) Primary again. Cluster stopped on every node: run `kolla-ansible mariadb-recovery`, which bootstraps from the most advanced node.
+
 ## Symptom
 
 Every OpenStack API, or most of them, answers with HTTP 500 or 503, or hangs. The service logs show database

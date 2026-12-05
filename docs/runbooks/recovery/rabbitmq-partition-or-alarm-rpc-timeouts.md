@@ -27,6 +27,8 @@ seo_title: "RabbitMQ partition or alarm: RPC timeouts everywhere"
 
 # RPC timeouts in every service, computes reported down. RabbitMQ is partitioned, blocked by an alarm, or a node is missing
 
+**In short.** `MessagingTimeout` in every service usually has one of four causes: a RabbitMQ node down, a network partition between the controllers, a memory or disk alarm that blocks publishers on the whole cluster, or a consuming service that stopped. Read `rabbitmqctl cluster_status` and the alarms on every node, fix that cause (start the node, repair the network, free the resource, restart the consumer), and let oslo.messaging reconnect. Resetting RabbitMQ's state is a last resort.
+
 ## Symptom
 
 Several services at once log RPC timeouts:

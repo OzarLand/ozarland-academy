@@ -469,7 +469,9 @@ class RootTest(RepoTest):
                 "day2/ussuri/sitemap.xml",
                 "day2/versions.json",
                 "index.html",
+                "index.md",
                 "lab/index.html",
+                "llms.txt",
                 "robots.txt",
                 "runbooks/index.html",
                 "sitemap-portal.xml",
@@ -533,6 +535,43 @@ class RootTest(RepoTest):
         sitemap = (self.root / "site/day2/ussuri/sitemap.xml").read_text(encoding="utf-8")
         self.assertIn(f"<loc>{base}</loc>", sitemap)
         self.assertNotIn("kit/", sitemap)
+
+    def test_sitemap_gets_the_date_of_each_page(self) -> None:
+        self.fake_root_build()
+        base = "https://example.org/portal/day2/ussuri/"
+        write(self.root, "site/day2/ussuri/index.html", "<html></html>")
+        write(self.root, "site/day2/ussuri/ops/index.html", "<html></html>")
+        updates = {"pages": [{"url": "", "updated": "2026-11-02"}, {"url": "ops/", "updated": "2026-12-01"}]}
+        write(self.root, "site/day2/ussuri/assets/data/updates.json", json.dumps(updates))
+        write(
+            self.root,
+            "site/day2/ussuri/sitemap.xml",
+            f"<urlset>\n  <url>\n    <loc>{base}</loc>\n  </url>\n  <url>\n    <loc>{base}ops/</loc>\n  </url>\n</urlset>\n",
+        )
+        releases.assemble(self.root, self.registry)
+        sitemap = (self.root / "site/day2/ussuri/sitemap.xml").read_text(encoding="utf-8")
+        self.assertIn(f"<loc>{base}</loc>\n    <lastmod>2026-11-02</lastmod>", sitemap)
+        self.assertIn(f"<loc>{base}ops/</loc>\n    <lastmod>2026-12-01</lastmod>", sitemap)
+        releases.assemble(self.root, self.registry)  # a second pass adds nothing
+        self.assertEqual(sitemap, (self.root / "site/day2/ussuri/sitemap.xml").read_text(encoding="utf-8"))
+
+    def test_robots_txt_names_the_ai_crawlers(self) -> None:
+        text = releases.robots_txt("https://example.org/")
+        for agent in ("GPTBot", "ClaudeBot", "OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"):
+            self.assertIn(f"User-agent: {agent}\n", text)
+        self.assertNotIn("Disallow", text)
+        self.assertTrue(text.endswith("Sitemap: https://example.org/sitemap.xml\n"))
+
+    def test_portal_llms_txt_lists_the_modules(self) -> None:
+        text = releases.portal_llms_txt(self.registry, "https://example.org/")
+        self.assertTrue(text.startswith("# OzarLand Academy\n\n> "))
+        module = self.registry.versioned_module
+        default = f"https://example.org/{module.id}/{module.default}/llms.txt"
+        self.assertIn(f"{default}): default release", text)
+        # A planned release has no site, hence no llms.txt.
+        for release in self.registry.releases:
+            if not release.available:
+                self.assertNotIn(f"/{release.path}/llms.txt", text)
 
     def test_assemble_writes_cname_for_a_domain(self) -> None:
         self.fake_root_build()

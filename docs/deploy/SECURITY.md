@@ -1,6 +1,7 @@
 ---
 title: "Security policy"
 description: "What security issues can arise in OzarLand pages and scripts, and how to report them."
+robots: "noindex, follow"
 ---
 
 # Security policy

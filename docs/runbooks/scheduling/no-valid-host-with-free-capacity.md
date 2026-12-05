@@ -24,6 +24,8 @@ description: "Instances fail to schedule while hypervisors show free CPU, memory
 
 # No valid host was found, although capacity exists
 
+**In short.** When the scheduler finds no valid host although hypervisors have free resources, check in this order: a new compute not mapped to a cell (`nova-manage cell_v2 discover_hosts`), Placement inventory and allocation ratios, stale allocations, a disabled or forced-down `nova-compute` service, and the filter that rejected every host (`Filter <Name> returned 0 hosts` in the scheduler log).
+
 Instances fail to schedule while hypervisors show free CPU, memory and disk. The classic cause on a platform that
 just added hosts is a compute node that exists but is not mapped to a cell; the others are Placement inventory,
 disabled services and filters.

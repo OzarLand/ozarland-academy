@@ -1,6 +1,7 @@
 ---
 title: "Security policy of the lab"
 description: "Sensitive data, unsafe scripts or exercises, and delete commands that leave resources behind: what to report and how."
+robots: "noindex, follow"
 ---
 
 # Security policy

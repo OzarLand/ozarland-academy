@@ -1,6 +1,7 @@
 ---
 title: "Security policy"
 description: "This repository holds Agent Skills that give operational advice for production OpenStack, their reference files and evaluation records."
+robots: "noindex, follow"
 ---
 
 # Security policy

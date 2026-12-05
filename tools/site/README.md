@@ -63,7 +63,10 @@ What the build writes (all git-ignored):
 | `site/day2/index.html` | Home of the day-2 module (overrides/landing.html): why it exists, a suggested learning path in the default release, and the list of the releases. |
 | `site/day2/versions.json` | The releases of the module as JSON, in the form the tool `mike` writes (`version`, `title`, `aliases`), with `status`, `default`, `openstack`, `kolla_ansible` and `tag` under `properties`. No page of the portal needs it; it is there for scripts and other tools. |
 | `site/404.html` | Not-found page of the whole portal (GitHub Pages serves it for every unknown address). See below. |
-| `site/sitemap.xml` | Index of the sitemaps of the available sites (`site/<path>/sitemap.xml`). |
+| `site/sitemap.xml` | Index of the sitemaps of the available sites (`site/<path>/sitemap.xml`). Each URL of a site's sitemap carries `<lastmod>`, the date of the last commit that changed the page (`updates.json`). |
+| `site/robots.txt` | Every robot allowed; the crawlers of AI search, user-requested fetches and AI training are named (`AI_SEARCH_AGENTS`, `AI_TRAINING_AGENTS` of `releases.py`). |
+| `site/llms.txt`, `site/index.md` | Map of the portal for AI agents ([llms.txt](https://llmstxt.org/)): the modules, each with the `llms.txt` of its site, the default release of the versioned module first. `site/day2/index.md` lists the releases. |
+| `site/<path>/llms.txt`, `site/<path>/<page>/index.md` | Written by the `llmstxt` plugin of Zensical (`zensical.base.toml`): the pages of the site, and the Markdown of each page, announced in its `<head>` (`<link rel="alternate" type="text/markdown">`). |
 | `site/CNAME` | The custom domain, when `SITE_DOMAIN` is set. See [Address of the portal](#address-of-the-portal). |
 | `site/assets/` | Theme files used by the root pages. |
 
@@ -213,7 +216,7 @@ when there is at least one error. On GitHub Actions each error is also an annota
 | `title` | error | The front matter has a non-empty `title`. |
 | `description` | error | `description` is not empty and has at most 160 characters. A missing `description` is a warning. |
 | `seo-title` | error | `seo_title`, when present, is a text of at most 60 characters. It replaces a long page title in `<title>` and `og:title` only (overrides/main.html); without it, a title longer than 70 characters with the site name keeps its first sentence there. |
-| `robots` (front matter, not a rule) | | A page with `robots: "noindex, follow"` gets that meta tag (overrides/main.html) and is dropped from the sitemap of its site by `releases.py` (`prune_sitemap`). The pages of the runbooks and of the deployment patterns also get, from their front matter, a status line under their title (`status`, `openstack_releases`, `deployment_methods`, `risk`, `last_verified`) and JSON-LD (`BreadcrumbList`, `TechArticle`). |
+| `robots` (front matter, not a rule) | | A page with `robots: "noindex, follow"` gets that meta tag (overrides/main.html) and is dropped from the sitemap of its site by `releases.py` (`prune_sitemap`). The pages of the runbooks and of the deployment patterns also get, from their front matter, a status line under their title (`status`, `openstack_releases`, `deployment_methods`, `risk`, `last_verified`) and JSON-LD (`BreadcrumbList`, `TechArticle` with `dateModified`). Every other page of a site but its home also gets a `TechArticle`; a study of the versioned module names its release in `<title>`, in its description and in the `about` of its `TechArticle`, and a study whose tag ends in `-eol` shows an "End of life" note that links to the same page of the default release. |
 | `impact` | error | Every `impact` value is one of `read-only`, `writes-config`, `pulls-images`, `restarts-on-drift`, `recreates-containers`, `critical`, `maintenance-window`, `recovery`. |
 | `tags` | warning | `tags` is a list of lowercase names. |
 | `link-file` | error | The target of a relative link or image exists, with the same letter case. |

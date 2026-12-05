@@ -1,6 +1,7 @@
 ---
 title: "Contributing to the Production guide"
 description: "How to propose a production memo: it is written from a runbook, adds nothing to it, and is checked before review."
+robots: "noindex, follow"
 ---
 
 [← Production Guide](index.md)
