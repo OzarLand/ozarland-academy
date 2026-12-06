@@ -124,3 +124,8 @@ networks its pods with OVN too, the same few mechanisms decide where a packet go
 - [Glossary](reference/glossary.md): the virtualization, OVS, OVN and OVN-Kubernetes terms.
 - [Command quick lookup](reference/command-quick-lookup.md): "I want to see X" for Kolla, OKD and the operators.
 - [Sources and versions](reference/sources-and-versions.md): what was read, at which commit, and the limits.
+
+## GPUs and AI
+
+GPUs in OpenStack (PCI passthrough, virtual GPUs, scheduling with Placement, Kolla-Ansible) and running AI workloads on
+a private cloud have their own learning path: [OzarLand AI](https://ai.ozarland.com/).
