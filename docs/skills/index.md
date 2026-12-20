@@ -79,8 +79,10 @@ cp -r ozarland-academy/docs/skills/skills/* ~/.claude/skills/        # all proje
 # or: mkdir -p .claude/skills && cp -r ozarland-academy/docs/skills/skills/* .claude/skills/
 ```
 
-**claude.ai:** `python3 tools/package_skills.py`, then upload each
-`dist/<skill>.zip` under *Settings → Capabilities → Skills* (code execution
+**claude.ai:** download the zips from the
+[latest release](https://github.com/OzarLand/ozarland-academy/releases/latest)
+(or run `python3 tools/package_skills.py`), then upload each
+`<skill>.zip` under *Settings → Capabilities → Skills* (code execution
 must be enabled).
 
 **Claude API:** upload each skill directory with the Skills API (`/v1/skills`)
@@ -194,9 +196,10 @@ What to expect:
 execution enabled, and custom skills are per user, so each person uploads
 them.
 
-1. Ask an engineer on your team to run `python3 tools/package_skills.py` in
-   `docs/skills/` of this repository and send you the four zips from `dist/`
-   (there is no ready-made download yet).
+1. Download the four zips from the
+   [latest release](https://github.com/OzarLand/ozarland-academy/releases/latest):
+   `openstack-control-assessment.zip`, `openstack-operational-decisions.zip`,
+   `openstack-change-review.zip` and `openstack-maintenance-planning.zip`.
 2. In claude.ai, upload each zip under *Settings → Capabilities → Skills*.
 3. Open a new conversation and ask your question. You don't need to name the
    skill.

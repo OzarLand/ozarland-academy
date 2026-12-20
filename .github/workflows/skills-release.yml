@@ -1,0 +1,68 @@
+# Publishes the Operator skills as zips in a GitHub release, so that people
+# without a terminal (managers, claude.ai users) can download and upload them
+# to claude.ai. Runs on a tag skills-YYYY-MM-DD, or by hand from the Actions
+# tab. The page docs/skills/index.md links to the latest release.
+name: Operator skills release
+
+on:
+  push:
+    tags:
+      - "skills-*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to create, e.g. skills-2026-12-20"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Package and publish the skills
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      # OzarLand requires actions pinned to a full commit SHA.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Package (refuses if validation fails)
+        working-directory: docs/skills
+        run: python3 tools/package_skills.py
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          cat > notes.md <<NOTES
+          Ready-made zips of the OpenStack operator skills, to upload to claude.ai
+          without cloning the repository or running a script.
+
+          **For managers and decision-makers**, start with these four:
+
+          - \`openstack-control-assessment.zip\`: "Do we really control this platform, or does one expert?"
+          - \`openstack-operational-decisions.zip\`: "Should we upgrade now or wait?"
+          - \`openstack-change-review.zip\`: "Can we approve this change tonight?"
+          - \`openstack-maintenance-planning.zip\`: "How many hosts can we patch at once?"
+
+          **Install on claude.ai** (requires a plan with code execution enabled;
+          custom skills are per user): upload each zip under
+          *Settings → Capabilities → Skills*, then ask your question in a new
+          conversation.
+
+          **What has been tested.** On 2026-10-25 the 0.1.0 versions of the skills
+          were uploaded to claude.ai without error. The zips of this release have
+          not been re-tested on claude.ai. No procedure is production-validated:
+          see the validation status on https://academy.ozarland.com/skills/.
+
+          Built from ${GITHUB_SHA} with \`docs/skills/tools/package_skills.py\`.
+          NOTES
+          gh release create "$TAG" docs/skills/dist/*.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Operator skills: zips for claude.ai ($TAG)" --notes-file notes.md
