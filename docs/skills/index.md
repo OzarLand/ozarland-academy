@@ -7,7 +7,7 @@ description: "Nine Agent Skills that make Claude follow a senior OpenStack opera
 
 <img src="assets/banner.svg" alt="OpenStack Operator Skills: senior-operator judgement for Claude" width="100%">
 
-[Install](#-install-in-one-minute) · [Skills](#-pick-a-skill) · [Validation](#-validation-status) ·
+[Install](#-install-in-one-minute) · [Skills](#-pick-a-skill) · [For managers](#-for-managers-and-decision-makers) · [Validation](#-validation-status) ·
 [Examples](docs/examples.md) · [Results](#-does-it-help) · [Contribute](CONTRIBUTING.md)
 
 **Nine [Agent Skills](https://docs.anthropic.com/en/docs/agents-and-tools/agent-skills/overview)
@@ -163,6 +163,52 @@ flowchart LR
   will it restart?"
 
 </details>
+
+## 👔 For managers and decision-makers
+
+You don't need to run OpenStack yourself to use four of the skills. They
+structure the questions a lead, a manager or a change board has to answer,
+and they make the risk, the uncertainty and the person who decides visible.
+Ask in plain words, as you would ask your senior engineer:
+
+| You ask | Skill | What you get back |
+|---|---|---|
+| "Do we really control this platform, or does one expert?" | [**control-assessment**](https://github.com/OzarLand/ozarland-academy/blob/main/docs/skills/skills/openstack-control-assessment/SKILL.md) | A control level per business capability, from *Unknown* to *Sustainable*, with its evidence and confidence; the single-expert and recovery gaps; each finding sorted into act now, plan, monitor or consciously accept |
+| "Should we upgrade now or wait?" | [**operational-decisions**](https://github.com/OzarLand/ozarland-academy/blob/main/docs/skills/skills/openstack-operational-decisions/SKILL.md) | The options, including keeping things as they are and the risk of staying; the gates each option must pass; the trade-offs; who decides; a review trigger and an exit condition |
+| "Can we approve this change tonight?" | [**change-review**](https://github.com/OzarLand/ozarland-academy/blob/main/docs/skills/skills/openstack-change-review/SKILL.md) | One verdict (*Ready*, *Ready with conditions*, *Not ready* or *Reconsider*), the top three risks, whether there is a credible way back, the stop conditions, and a minimum change decision record |
+| "How many hosts can we patch at once?" | [**maintenance-planning**](https://github.com/OzarLand/ozarland-academy/blob/main/docs/skills/skills/openstack-maintenance-planning/SKILL.md) | A capacity check per failure domain, workloads grouped by business criticality, which ones need an owner's sign-off, the sequence and the stop conditions; if the deadline cannot be met safely, it says so and describes the exposure for you to decide |
+
+What to expect:
+
+- **It asks before it concludes.** The answer is only as good as the facts
+  you give it: it lists what is missing instead of inventing it, and says how
+  confident it is.
+- **It does not decide for you.** The skills never authorize a change; they
+  name who should decide and on what basis.
+- **They are mostly a method, not tested procedures.** Control assessment and
+  operational decisions are reasoning methods from the book, with no
+  procedures to validate. Change review and maintenance planning cite a few
+  procedures, each with its status ([validation status](#-validation-status)).
+
+**Simplest way to try them: claude.ai.** It requires a plan with code
+execution enabled, and custom skills are per user, so each person uploads
+them.
+
+1. Ask an engineer on your team to run `python3 tools/package_skills.py` in
+   `docs/skills/` of this repository and send you the four zips from `dist/`
+   (there is no ready-made download yet).
+2. In claude.ai, upload each zip under *Settings → Capabilities → Skills*.
+3. Open a new conversation and ask your question. You don't need to name the
+   skill.
+
+What has been tested on claude.ai: on 2026-10-25, the 0.1.0 versions of these
+skills were uploaded without error, and maintenance planning loaded on its
+test question. The other three were uploaded but not asked a question there,
+and the current versions have not been re-tested on claude.ai
+([evaluation report, section 11](docs/evaluation-report.md)).
+
+What you paste reaches the model: remove passwords, tokens and keys
+first. Whether your company allows it is for your company to say.
 
 ## 💡 Why it matters
 
