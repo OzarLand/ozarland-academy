@@ -613,7 +613,7 @@ def portal_data(registry: Registry, base: dict, current: Release | None, root_pa
         "root_url": root_url,
         "root_path": urlsplit(root_url).path or "/",
         # `stop`: the number of the module on the path, from 0 when the first
-        # module is a prelude, from 1 otherwise (its seal is seals/stage-<stop>.svg).
+        # module is a prelude, from 1 otherwise.
         "modules": [
             dict(m.as_dict(), stop=number)
             for number, m in enumerate(registry.modules, 0 if registry.modules[0].prelude else 1)

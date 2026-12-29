@@ -14,12 +14,10 @@ and repair it, and one command that deletes it all.**
 > [!NOTE]
 > **Before you start, you need three things:** an account on any public or private cloud that runs OpenStack, with a
 > quota for one VM of 4 vCPU and 16 GB of RAM; a terminal with `ssh`; about an hour. The lab installs OpenStack
-> *inside* VMs of that cloud. **No such account?** You can still read on: [LUMO's village](../village/) explains the
+> *inside* VMs of that cloud. **No such account?** You can still read on: [Cloud basics](../village/) explains the
 > concepts with no machine at all, and the exercises and [runbooks](../runbooks/) show every command with its output.
 > **Stuck during a run?** [Ask in the Discussions](https://github.com/OzarLand/ozarland/discussions) or open a
 > [lab issue](https://github.com/OzarLand/ozarland-academy/issues/new?template=lab-failed.yml).
-
-<img src="assets/images/S1-opening.webp" width="1536" height="1024" alt="LUMO, holding a nearly blank map and a small compass, stands at a stone gateway on the harbour while a grey-haired harbour master with a coiled rope points along a wooden pier to a temporary workshop by the sea.">
 
 > [!NOTE]
 > **Status: early, tested on one cloud.** Both variants and all eleven exercises were run end to end between
@@ -34,8 +32,6 @@ and repair it, and one command that deletes it all.**
 On a prepaid cloud you cannot spend more than your credit; on any other cloud, set a budget alert first.
 
 ## Pick your lab
-
-<img src="assets/images/S1-pick-your-lab.webp" width="1536" height="1024" loading="lazy" alt="LUMO and a grey-haired harbour master sit at a table with a plan of piers, in front of a small pier with a single workshop and a larger group of linked piers with several workshops.">
 
 | | [Single VM](variants/openstack-cloud/index.md) (`openstack-cloud`) | [Multinode](variants/openstack-cloud-multinode/index.md) (`openstack-cloud-multinode`) |
 |---|---|---|
@@ -71,7 +67,7 @@ names no provider and gives no price.
   test VM, `grep -cE 'vmx|svm' /proc/cpuinfo` and `ls -l /dev/kvm` (nested virtualisation). The
   [OKD lab prerequisites](../okd/installation/prerequisites/) explain the same checks. Port security and VRRP between VMs
   cannot be read from a command alone: the multinode guide says what can tell.
-- **Without an account you can still learn:** read [LUMO's village](../village/) and the [runbooks](../runbooks/),
+- **Without an account you can still learn:** read [Cloud basics](../village/) and the [runbooks](../runbooks/),
   which show every command with its output, and the [exercises](exercises/index.md), which show what each step prints.
   A variant for a personal machine with KVM does not exist yet; it is only
   [wanted](https://github.com/OzarLand/openstack-quick-lab/issues/5).
@@ -84,15 +80,13 @@ you cannot practise volumes or these services in the lab. Where to learn them, b
 
 | Topic | Where |
 |---|---|
-| Cinder volumes, Swift objects | [Village scene 12](../village/12-the-attached-disk-and-the-archive/) |
-| Octavia, Barbican, Designate | [Village scene 15](../village/15-the-specialised-workshops/) |
+| Cinder volumes, Swift objects | [Cloud basics, page 12](../village/12-the-attached-disk-and-the-archive/) |
+| Octavia, Barbican, Designate | [Cloud basics, page 15](../village/15-the-specialised-workshops/) |
 | Cinder and Glance back ends, boot from volume | [Storage patterns](../deploy/storage/) |
 | Volume problems | [Volumes runbooks](../runbooks/volumes/) |
 | What Kolla-Ansible does for each of these services | [Day-2 module](../day2/) |
 
 ## 🔄 How it works
-
-<img src="assets/images/S1-create-use-destroy.webp" width="1536" height="1024" loading="lazy" alt="On the harbour, LUMO points at three floating piers: one being built by two workers, one in use as a workshop, and one left empty and clean.">
 
 ```mermaid
 flowchart LR
@@ -214,10 +208,8 @@ flowchart LR
 
 ## 🌍 Part of OzarLand Academy
 
-<img src="assets/images/S1-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds a nearly blank map in one hand and an open brass compass in the other, a small lantern at the belt.">
-
 This module is the first stop of [OzarLand Academy](../), the learning path of
-[OzarLand](https://github.com/OzarLand/ozarland): *a shared land for better OpenStack operations.* After the lab, the
+[OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* After the lab, the
 path goes on with deployment patterns, day-2 operations with Kolla-Ansible, VM runbooks, the production guide, the
 OKD lab and operator skills.
 Questions, corrections and reports from your cloud are welcome in the

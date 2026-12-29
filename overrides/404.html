@@ -53,14 +53,8 @@
 {% endblock %}
 
 {% block content %}
-  {#- State panel (brand/academy/templates.md, "404"): the image, a direct
-      heading, a short explanation, then the recovery links. Served for any
-      address: the image URL starts at the root of the host (portal.root_path:
-      /ozarland-academy/ on github.io, / on a domain), so that it also loads
-      in the local preview of the published portal. -#}
-  {% set site_path = portal.root_path ~ (portal.path ~ "/" if portal.path else "") %}
+  {#- A direct heading, a short explanation, then the recovery links. -#}
   <div class="oz-state">
-    <img class="oz-state__art" src="{{ site_path }}assets/images/ozarland/pages/not-found.webp" width="1200" height="600" alt="A lantern-bearing guide stands at a stone crossroads above the sea.">
     <div class="oz-state__text">
       <h1>Page not found</h1>
       {% if portal.kind == "root" %}

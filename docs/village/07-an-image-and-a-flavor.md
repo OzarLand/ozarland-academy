@@ -1,6 +1,6 @@
 ---
 title: "7. An image and a flavor"
-description: "In the library LUMO chooses the content of the starting disk; at the profile table, the size of the machine. An image and a flavor are two separate things."
+description: "An image is the content of the starting disk; a flavor is the size of the machine. They are two separate things."
 remember:
 - "An <strong>image</strong> (Glance) is the content of a starting disk, not a running machine."
 - "A <strong>flavor</strong> (Nova) is the size of an instance: vCPUs, RAM, disks, extra specs."
@@ -25,28 +25,15 @@ quiz:
 
 # 7. An image and a flavor
 
-*The image library and the profile table.*
+To ask for a virtual machine, you answer two questions.
 
-<img src="assets/images/S07-open.webp" width="1536" height="1024" alt="In the library, an elderly keeper holds a card showing a stack of disks while another keeper holds a card of different sizes, with LUMO between them.">
-
-Jae's library is full of disk tiles, each one the starting content of a house: the floor, the walls, the furniture
-already in place. "Pick one," Jae says, "and I will give the workshop a copy. I never hand out a house that is
-already lived in. Just the content to start from."
-
-Across the room, on a long table, lie the profiles: small, medium, large. Each says how many processors, how much
-memory and how much disk a house will get. LUMO picks up a tile with one hand and a profile with the other, and is
-careful not to mix them up. "What is in it" and "how big it is" are two different questions.
-
-<img src="assets/images/S07-v1.webp" width="1024" height="1024" loading="lazy" alt="LUMO crouches before a round, blank stone tile set into a library shelf.">
-
-Neri chooses a small, plain tile and a small profile. It will do for a first service.
-
-<img src="assets/images/S07-v2.webp" width="1024" height="1024" loading="lazy" alt="Neri and LUMO lean over a table where a turquoise shape links several small disks, like a road connecting houses.">
+*What does it start with?* An operating system, perhaps with some software already installed. This is the image. *How
+big is it?* So many processors, so much memory, so much disk. This is the flavor. The two are independent: the same image
+can start a small machine or a large one, and the same size can run any system.
 
 > [!IMPORTANT]
-> **Where the picture stops.** An image is not a running instance. A flavor is neither an operating system image nor a
-> floor plan. And what happens to the disk depends on how the instance boots: from a local copy of the image, or from
-> a volume.
+> **Keep in mind.** An image is not a running instance. A flavor is not an operating system image. And what happens to
+> the disk depends on how the instance boots: from a local copy of the image, or from a volume.
 
 ## What it is in OpenStack
 
@@ -56,7 +43,7 @@ Neri chooses a small, plain tile and a small profile. It will do for a first ser
   and optional extra specs (for example CPU pinning). It is what the scheduler asks Placement for.
 - To create an instance you need both: the image says what it starts with, the flavor how much it gets.
 
-## From the village to OpenStack
+## The diagram
 
 ```mermaid
 flowchart LR
@@ -72,9 +59,6 @@ openstack flavor list
 ```
 
 **On a real host.** The compute does not keep a fresh full copy for each instance: with the default local store it
-caches the base image and each instance disk is a `qcow2` overlay on it. Scene 9 shows where, with links.
+caches the base image and each instance disk is a `qcow2` overlay on it. Page 9 shows where, with links.
 
-**The lantern:** the light falls on two objects that are clearly not the same.
-
-**Next:** what is in it and how big it is are settled. Before building, the house needs a road.
-[8. The network and its attachments →](08-the-network-and-its-attachments.md)
+**Next:** [8. The network and its ports →](08-the-network-and-its-attachments.md)

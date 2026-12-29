@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-labelledby="title">
-  <title id="title">Compare stage seal</title>
-  <path d="M26 64 18 88l18-8 12 12 5-25M70 64l8 24-18-8-12 12-5-25" fill="#1F3A6B" stroke="#1F3A6B" stroke-width="3" stroke-linejoin="round"/>
-  <circle cx="48" cy="43" r="31" fill="#FBF4E4" stroke="#1F3A6B" stroke-width="3"/>
-  <circle cx="48" cy="43" r="25" fill="none" stroke="#2F6FD0" stroke-width="2"/>
-  <g fill="none" stroke="#1F3A6B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 60V49h13v11zM50 60V49h13v11zM41.5 49V38h13v11zM38 31a11 11 0 0 1 20 0M58 31l1-6M58 31l-6-1"/></g>
-</svg>

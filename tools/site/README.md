@@ -44,10 +44,10 @@ moves an existing address. How to add a release is in [CONTRIBUTING.md](../../CO
 A single module and a release are `available` or `planned`. A planned one has no `docs/<path>/` and no
 `docs/<path>.toml`. Only one module can be versioned: the release selector of the header serves that module.
 
-The learning kit of a release (the learning journey of `extra.journey`, the levels, the districts of the island with
-their banners and tab icons, the definitions on hover, Lumo's notes) is built for the versioned module only: its
+The learning kit of a release (the learning journey of `extra.journey`, the levels, the
+definitions on hover) is built for the versioned module only: its
 pages follow the sections it expects. A single module is a plain site: its configuration has no `extra.journey`, and
-its home page gets the module header of the art direction (breadcrumb, stage seal, section band, next stop) from
+its home page gets the module header (breadcrumb, stop number, next stop) from
 `overrides/main.html`.
 
 What the build writes (all git-ignored):

@@ -11,8 +11,6 @@ restart, reconfigure, enable, scale, passwords, data plane runs) and the lifecyc
 backup and restore, node maintenance, OKD upgrade). Each page was run on the lab, and says on which day and what was
 not run.
 
-<img src="../assets/images/S6-operations.webp" width="1536" height="1024" loading="lazy" alt="Kest pulls the brass lever on its stand while LUMO watches; the gears of the mechanism stay behind a rope barrier.">
-
 > [!NOTE]
 > **Key answers**
 >

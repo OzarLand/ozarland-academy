@@ -1,7 +1,7 @@
 {#-
   Place of a single module on the learning path, for its home page
-  (overrides/main.html, brand/academy/templates.md "Module home"):
-  `stop.index` (its stage seal), `stop.next` (the next module, or none).
+  (overrides/main.html):
+  `stop.index` (its number), `stop.next` (the next module, or none).
   Included where `portal` is config.extra.portal.
 -#}
 {% set stop = namespace(index=0, next=none, found=false) %}

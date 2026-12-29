@@ -1,21 +1,21 @@
-# Settings of LUMO's village (module `village` of academy.toml), stop 0 of the
-# path: the basic concepts of OpenStack, told as a story, before the Quick lab.
-# The art direction, the story and the image manifest are in brand/village/.
+# Settings of Cloud basics (module `village` of academy.toml: the address of the
+# module stays the one it was published under), stop 0 of the path: the basic
+# concepts of OpenStack, one need at a time, before the Quick lab.
 
 [project]
-site_description = "The basic concepts of OpenStack, told as a story: LUMO builds a village and learns why each piece of a cloud exists."
+site_description = "The basic concepts of OpenStack, one need at a time: why each piece of a cloud exists, and what it is called."
 
 nav = [
-  { "The village" = [
+  { "Cloud basics" = [
     "index.md",
   ] },
-  { "The town hall" = [
+  { "The services" = [
     "01-why-build-a-village.md",
     "02-the-town-hall-takes-shape.md",
     "03-the-register-and-the-passes.md",
     "04-neris-file.md",
   ] },
-  { "The first house" = [
+  { "The first instance" = [
     "05-the-shared-fields.md",
     "06-the-resource-register.md",
     "07-an-image-and-a-flavor.md",

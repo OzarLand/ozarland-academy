@@ -10,8 +10,6 @@ The reference material of the OKD study: the headline findings, the glossary, th
 operator sources, the knowledge base of day-to-day answers recorded on the lab, the versions the lab ran, and the method
 and limits of the study.
 
-<img src="../assets/images/S6-knowledge-base.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Noor, in a wheelchair with her inventory frame, stand in an archive room of tall bookcases and drawers.">
-
 ## Pages
 
 <div class="grid cards" markdown>

@@ -12,8 +12,6 @@ shown on an OpenStack service of the lab, and every behaviour of the operators i
 to take away: you no longer run a deployment tool. You declare the platform in one object, `OpenStackControlPlane`,
 and the operators keep the running services identical to it. **Write at the top, read everywhere.**
 
-<img src="../assets/images/S6-compare.webp" width="1536" height="1024" loading="lazy" alt="Jo, holding a crate, LUMO and Kest stand behind two scale models of the same size: a timber workshop and a stone citadel with brass gears.">
-
 ## Pages
 
 <div class="grid cards" markdown>

@@ -1,8 +1,9 @@
 /*
  * Kolla-Ansible Academy portal: visual identity on top of the Zensical theme.
  *
- * Neutral slate base, one accent colour, system fonts, no web fonts and no
- * animation beyond the theme defaults. Every colour is a custom property
+ * The identity of the five OzarLand sites (docs/brand/README.md of
+ * OzarLand/ozarland): night blue, one cyan accent, Archivo and IBM Plex Mono
+ * served by the site, red for failures only. Every colour is a custom property
  * defined once per scheme (light: data-md-color-scheme="default",
  * dark: "slate"). Text/background pairs meet WCAG AA in both schemes.
  *
@@ -24,16 +25,24 @@
 
 /* ------------------------------------------------------------------ 1. Tokens */
 
+@font-face {
+  font-family: Archivo;
+  src: url("../fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/plex-mono.woff2") format("woff2");
+  font-display: swap;
+}
+
 :root,
 body {
-  --portal-font-text: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
-    "Noto Sans", "Liberation Sans", Arial, sans-serif;
-  --portal-font-code: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
-    "Liberation Mono", "DejaVu Sans Mono", monospace;
-
-  /* Headings: a system serif stack, as on https://ozarland.com/ (the old
-     book of the island). No web font. */
-  --portal-font-heading: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --portal-font-text: Archivo, system-ui, -apple-system, "Segoe UI", "Noto Sans", Arial, sans-serif;
+  --portal-font-code: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
 
   /* The theme reads these two (it sets them on <body>). */
   --md-text-font-family: var(--portal-font-text);
@@ -43,47 +52,51 @@ body {
 [data-md-color-scheme="default"] {
   color-scheme: light;
 
+  --oz-button-bg: #04506f;
+  --oz-button-fg: #ffffff;
+  --oz-link-visited: #4b4f8f;
+
   --portal-bg: #ffffff;
-  --portal-surface: #f5f7f9;
-  --portal-surface-strong: #eceff3;
-  --portal-border: #dde2e8;
-  --portal-border-strong: #c3cbd5;
-  --portal-text: #1a2029;
-  --portal-text-muted: #55606e;
-  --portal-accent: #0f62a6;
-  --portal-accent-strong: #0a4a80;
-  --portal-accent-soft: #e7f0f8;
+  --portal-surface: #eaf4fb;
+  --portal-surface-strong: #d3eafa;
+  --portal-border: #bcd3e3;
+  --portal-border-strong: #8fb2c9;
+  --portal-text: #04182b;
+  --portal-text-muted: #43607a;
+  --portal-accent: #00618f;
+  --portal-accent-strong: #04506f;
+  --portal-accent-soft: #d3eafa;
 
   /* Evidence chips */
-  --portal-ev-code-fg: #3b4755;
-  --portal-ev-code-bg: #eef1f4;
-  --portal-ev-code-border: #cfd6de;
+  --portal-ev-code-fg: #2c4a63;
+  --portal-ev-code-bg: #eaf4fb;
+  --portal-ev-code-border: #bcd3e3;
   --portal-ev-na-fg: #7a4a00;
   --portal-ev-na-bg: #fdf3dc;
   --portal-ev-na-border: #e8cf94;
-  --portal-ev-lab-fg: #1f5e3a;
-  --portal-ev-lab-bg: #e5f4ea;
-  --portal-ev-lab-border: #a9d6b8;
+  --portal-ev-lab-fg: #0b6b4a;
+  --portal-ev-lab-bg: #e6f5ee;
+  --portal-ev-lab-border: #a5d8c2;
 
   /* Status hues: text, tint, border. Shared by chips, severity, admonitions. */
-  --portal-green-fg: #1b6a3b;
-  --portal-green-bg: #e9f5ed;
-  --portal-green-border: #b9dcc5;
-  --portal-slate-fg: #3b4755;
-  --portal-slate-bg: #eef1f4;
-  --portal-slate-border: #cfd6de;
-  --portal-blue-fg: #0f5a99;
-  --portal-blue-bg: #e7f0f8;
-  --portal-blue-border: #b8d3ea;
+  --portal-green-fg: #0b6b4a;
+  --portal-green-bg: #e6f5ee;
+  --portal-green-border: #a5d8c2;
+  --portal-slate-fg: #2c4a63;
+  --portal-slate-bg: #eaf4fb;
+  --portal-slate-border: #bcd3e3;
+  --portal-blue-fg: #00618f;
+  --portal-blue-bg: #eaf4fb;
+  --portal-blue-border: #bcd3e3;
   --portal-amber-fg: #7a4a00;
   --portal-amber-bg: #fdf3dc;
   --portal-amber-border: #e8cf94;
   --portal-orange-fg: #94380a;
   --portal-orange-bg: #fdece1;
   --portal-orange-border: #efc3a6;
-  --portal-red-fg: #a11b12;
-  --portal-red-bg: #fde7e4;
-  --portal-red-border: #efb5ae;
+  --portal-red-fg: #b3261e;
+  --portal-red-bg: #fdecea;
+  --portal-red-border: #eab4ae;
   --portal-violet-fg: #54389a;
   --portal-violet-bg: #f0ecfa;
   --portal-violet-border: #cfc3ec;
@@ -92,7 +105,7 @@ body {
   --portal-teal-border: #b2dcd8;
 
   /* Solid chips: the two classes that must stand out. */
-  --portal-critical-bg: #b42318;
+  --portal-critical-bg: #b3261e;
   --portal-critical-fg: #ffffff;
   --portal-window-bg: #54389a;
   --portal-window-fg: #ffffff;
@@ -101,80 +114,78 @@ body {
   --md-default-bg-color: var(--portal-bg);
   --md-default-fg-color: var(--portal-text);
   --md-default-fg-color--light: var(--portal-text-muted);
-  --md-default-fg-color--lighter: #1a202952;
-  --md-default-fg-color--lightest: #1a202912;
+  --md-default-fg-color--lighter: #04182b52;
+  --md-default-fg-color--lightest: #04182b12;
   --md-primary-fg-color: var(--portal-accent);
   --md-primary-fg-color--light: #3c82bd;
   --md-primary-fg-color--dark: var(--portal-accent-strong);
   --md-primary-bg-color: #ffffff;
   --md-primary-bg-color--light: #ffffffb3;
   --md-accent-fg-color: var(--portal-accent-strong);
-  --md-accent-fg-color--transparent: #0f62a61a;
+  --md-accent-fg-color--transparent: #00618f1a;
   --md-accent-bg-color: #ffffff;
   --md-typeset-color: var(--portal-text);
   --md-typeset-a-color: var(--portal-accent);
   --md-typeset-table-color: var(--portal-border);
-  --md-typeset-table-color--light: #1a202908;
-  --md-typeset-mark-color: #ffe58a;
-  --md-code-fg-color: #27303b;
-  --md-code-bg-color: #f2f4f7;
-  --md-code-bg-color--light: #f2f4f7e6;
-  --md-code-bg-color--lighter: #f2f4f78a;
-  --md-code-hl-comment-color: #5b6673;
-  --md-code-hl-string-color: #1a6f43;
-  --md-code-hl-number-color: #b32424;
-  --md-code-hl-keyword-color: #2a5cb0;
-  --md-code-hl-function-color: #8a3a9b;
-  --md-code-hl-constant-color: #5b47c2;
-  --md-code-hl-special-color: #b5124a;
+  --md-typeset-table-color--light: #04182b08;
+  --md-typeset-mark-color: #bfe6fb;
+  --md-code-fg-color: #04182b;
+  --md-code-bg-color: #eaf4fb;
+  --md-code-bg-color--light: #eaf4fbe6;
+  --md-code-bg-color--lighter: #eaf4fb8a;
   --md-admonition-fg-color: var(--portal-text);
   --md-admonition-bg-color: var(--portal-bg);
-  --md-footer-bg-color: #1a2029;
-  --md-footer-bg-color--dark: #12161c;
+  --md-footer-bg-color: #04101e;
+  --md-footer-bg-color--dark: #04101e;
 }
 
-[data-md-color-scheme="slate"] {
+/* The dark scheme; the home pages are dark for everyone. */
+:is([data-md-color-scheme="slate"], body:has(.oz-home)) {
   color-scheme: dark;
 
-  --portal-bg: #11151a;
-  --portal-surface: #181d24;
-  --portal-surface-strong: #1f262f;
-  --portal-border: #2a323d;
-  --portal-border-strong: #3d4856;
-  --portal-text: #dfe4ea;
-  --portal-text-muted: #a1acb9;
-  --portal-accent: #74b7ee;
-  --portal-accent-strong: #a3d0f5;
-  --portal-accent-soft: #15293b;
+  --oz-button-bg: #7fdcff;
+  --oz-button-fg: #04101e;
+  --oz-link-visited: #b3b8f0;
 
-  --portal-ev-code-fg: #c5ced8;
-  --portal-ev-code-bg: #222a33;
-  --portal-ev-code-border: #3a4552;
+  --portal-bg: #04101e;
+  --portal-surface: #0a2036;
+  --portal-surface-strong: #10304d;
+  --portal-border: #22425f;
+  --portal-border-strong: #3b6082;
+  --portal-text: #e6f3fc;
+  --portal-text-muted: #a3bdd0;
+  --portal-accent: #7fdcff;
+  --portal-accent-strong: #b5ebff;
+  --portal-accent-soft: #10304d;
+
+  --portal-ev-code-fg: #c3d7e6;
+  --portal-ev-code-bg: #0a2036;
+  --portal-ev-code-border: #22425f;
   --portal-ev-na-fg: #f0c674;
   --portal-ev-na-bg: #33290f;
   --portal-ev-na-border: #5e4a17;
-  --portal-ev-lab-fg: #9fd8b2;
-  --portal-ev-lab-bg: #14301f;
-  --portal-ev-lab-border: #2b5a3c;
+  --portal-ev-lab-fg: #7fe3b8;
+  --portal-ev-lab-bg: #0b2a2c;
+  --portal-ev-lab-border: #1f5a50;
 
-  --portal-green-fg: #8fd3a6;
-  --portal-green-bg: #14261b;
-  --portal-green-border: #24492f;
-  --portal-slate-fg: #c5ced8;
-  --portal-slate-bg: #222a33;
-  --portal-slate-border: #3a4552;
-  --portal-blue-fg: #8cc3f2;
-  --portal-blue-bg: #13273a;
-  --portal-blue-border: #214665;
+  --portal-green-fg: #7fe3b8;
+  --portal-green-bg: #0b2a2c;
+  --portal-green-border: #1f5a50;
+  --portal-slate-fg: #c3d7e6;
+  --portal-slate-bg: #0a2036;
+  --portal-slate-border: #22425f;
+  --portal-blue-fg: #7fdcff;
+  --portal-blue-bg: #0a2036;
+  --portal-blue-border: #22425f;
   --portal-amber-fg: #f0c674;
   --portal-amber-bg: #33290f;
   --portal-amber-border: #5e4a17;
   --portal-orange-fg: #f6a878;
   --portal-orange-bg: #382011;
   --portal-orange-border: #663a1d;
-  --portal-red-fg: #ff9d95;
-  --portal-red-bg: #3d1613;
-  --portal-red-border: #6f2822;
+  --portal-red-fg: #ff8a7d;
+  --portal-red-bg: #2a0f15;
+  --portal-red-border: #6b2a30;
   --portal-violet-fg: #c3b1f5;
   --portal-violet-bg: #251d3d;
   --portal-violet-border: #43357a;
@@ -182,33 +193,53 @@ body {
   --portal-teal-bg: #10292a;
   --portal-teal-border: #1d4a4a;
 
-  --portal-critical-bg: #c62f25;
-  --portal-critical-fg: #ffffff;
+  --portal-critical-bg: #ff8a7d;
+  --portal-critical-fg: #04101e;
   --portal-window-bg: #6a4bc4;
   --portal-window-fg: #ffffff;
 
   --md-default-bg-color: var(--portal-bg);
+  --md-default-bg-color--light: #04101ecc;
+  --md-default-bg-color--lighter: #04101e8a;
+  --md-default-bg-color--lightest: #04101e1f;
   --md-default-fg-color: var(--portal-text);
   --md-default-fg-color--light: var(--portal-text-muted);
-  --md-default-fg-color--lighter: #dfe4ea52;
-  --md-default-fg-color--lightest: #dfe4ea1a;
+  --md-default-fg-color--lighter: #e6f3fc52;
+  --md-default-fg-color--lightest: #e6f3fc1a;
   --md-primary-fg-color: var(--portal-accent);
   --md-primary-fg-color--light: #a3d0f5;
-  --md-primary-fg-color--dark: #4a97d8;
-  --md-primary-bg-color: #11151a;
-  --md-primary-bg-color--light: #11151ab3;
+  --md-primary-fg-color--dark: #4cb8e0;
+  --md-primary-bg-color: #04101e;
+  --md-primary-bg-color--light: #04101eb3;
   --md-accent-fg-color: var(--portal-accent-strong);
-  --md-accent-fg-color--transparent: #74b7ee24;
-  --md-accent-bg-color: #11151a;
+  --md-accent-fg-color--transparent: #7fdcff24;
+  --md-accent-bg-color: #04101e;
   --md-typeset-color: var(--portal-text);
   --md-typeset-a-color: var(--portal-accent);
   --md-typeset-table-color: var(--portal-border);
-  --md-typeset-table-color--light: #dfe4ea0a;
-  --md-typeset-mark-color: #574300;
-  --md-code-fg-color: #d5dbe2;
-  --md-code-bg-color: #181d24;
-  --md-code-bg-color--light: #181d24e6;
-  --md-code-bg-color--lighter: #181d248a;
+  --md-typeset-table-color--light: #e6f3fc0a;
+  --md-typeset-mark-color: #17506f;
+  --md-code-fg-color: #e6f3fc;
+  --md-code-bg-color: #0a2036;
+  --md-code-bg-color--light: #0a2036e6;
+  --md-code-bg-color--lighter: #0a20368a;
+  --md-admonition-fg-color: var(--portal-text);
+  --md-admonition-bg-color: var(--portal-bg);
+  --md-footer-bg-color: #04101e;
+  --md-footer-bg-color--dark: #04101e;
+}
+
+/* Commands, files and outputs are read on a dark ground in both schemes, as in a terminal. */
+.md-typeset pre:not(.mermaid),
+.md-typeset .highlight {
+  --md-code-fg-color: #e6f3fc;
+  --md-code-bg-color: #020913;
+  --md-code-bg-color--light: #020913e6;
+  --md-code-bg-color--lighter: #0209138a;
+  --md-default-fg-color--lighter: #e6f3fc52;
+  --portal-text-muted: #a3bdd0;
+  --portal-accent: #7fdcff;
+  --portal-border: #22425f;
   --md-code-hl-comment-color: #9aa5b2;
   --md-code-hl-string-color: #7fcf9c;
   --md-code-hl-number-color: #f29488;
@@ -216,10 +247,10 @@ body {
   --md-code-hl-function-color: #d79be3;
   --md-code-hl-constant-color: #b0a3f0;
   --md-code-hl-special-color: #f58cae;
-  --md-admonition-fg-color: var(--portal-text);
-  --md-admonition-bg-color: var(--portal-bg);
-  --md-footer-bg-color: #0c0f13;
-  --md-footer-bg-color--dark: #090b0e;
+}
+
+[data-md-color-scheme="default"] .md-typeset :is(pre:not(.mermaid), .highlight) {
+  --md-code-bg-color: #04101e;
 }
 
 /* ------------------------------------------------- 2. Layout and typography */
@@ -262,9 +293,8 @@ body {
 .md-typeset h1 {
   margin-bottom: 0.8em;
   font-size: 1.7rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: -0.015em;
   color: var(--portal-text);
 }
 
@@ -272,21 +302,19 @@ body {
   margin-top: 2.2em;
   padding-top: 0.9em;
   font-size: 1.2rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
   border-top: 0.05rem solid var(--portal-border);
 }
 
 .md-typeset h3 {
   margin-top: 1.9em;
   font-size: 0.98rem;
-  font-weight: 650;
-  letter-spacing: -0.005em;
+  font-weight: 600;
 }
 
 .md-typeset h4 {
   font-size: 0.82rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* The source separates sections with `---`; headings already draw that line. */
@@ -315,10 +343,9 @@ body {
   padding: 0.18em 0.5em;
   font-family: var(--portal-font-text);
   font-size: 0.72em;
-  font-weight: 650;
+  font-weight: 600;
   font-style: normal;
   line-height: 1.25;
-  letter-spacing: 0.04em;
   white-space: nowrap;
   vertical-align: 0.08em;
   border: 0.05rem solid;
@@ -372,17 +399,15 @@ body {
 .md-typeset .portal-impact__label {
   margin-right: 0.2rem;
   font-size: 0.62rem;
-  font-weight: 650;
-  letter-spacing: 0.06em;
+  font-weight: 600;
   color: var(--portal-text-muted);
-  text-transform: uppercase;
 }
 
 .md-typeset .portal-impact__chip {
   display: inline-block;
   padding: 0.22em 0.7em;
   font-size: 0.66rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--portal-slate-fg);
   text-decoration: none;
@@ -515,7 +540,6 @@ body {
   color: var(--portal-text);
   background-color: var(--portal-adm-bg);
   border: 0.05rem solid var(--portal-adm-border);
-  border-left: 0.2rem solid var(--portal-adm-fg);
   border-radius: 0.2rem;
   box-shadow: none;
 }
@@ -525,10 +549,8 @@ body {
   margin-top: 0.7rem;
   margin-bottom: 0.6em;
   font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 600;
   color: var(--portal-adm-fg);
-  text-transform: uppercase;
 }
 
 .md-typeset .admonition > .admonition-title::before,
@@ -626,7 +648,7 @@ body {
 
 .md-typeset table:not([class]) th {
   padding: 0.6em 0.9em;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--portal-text);
   vertical-align: bottom;
   background-color: var(--portal-surface);
@@ -785,7 +807,7 @@ body {
 .md-typeset table:not([class]):has(> thead th:first-child:empty + th:last-child:empty) td:first-child {
   width: 10.5rem;
   min-width: 8rem;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--portal-text);
   background-color: var(--portal-surface);
 }
@@ -841,7 +863,7 @@ body {
 
 /* Severity cells (class set by tools/site/portal_mdx/severity.py). */
 .md-typeset td.sev {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .md-typeset td.sev-low {
@@ -933,7 +955,7 @@ body {
   font-size: 0.72rem;
   background-color: var(--portal-bg);
   border: 0.05rem solid var(--portal-border);
-  border-radius: 0.3rem;
+  border-radius: 0.2rem;
 }
 
 .md-typeset .grid.cards > :is(ul, ol) > li:hover,
@@ -954,7 +976,7 @@ body {
 }
 
 .md-typeset .grid.cards > :is(ul, ol) > li > p:first-child a {
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -982,18 +1004,15 @@ body {
 .portal-hero__eyebrow {
   margin: 0 0 0.5rem;
   font-size: 0.62rem;
-  font-weight: 650;
-  letter-spacing: 0.12em;
+  font-weight: 600;
   color: var(--portal-text-muted);
-  text-transform: uppercase;
 }
 
 .portal-hero__title {
   margin: 0;
   font-size: clamp(1.45rem, 7vw, 2.1rem);
-  font-weight: 750;
+  font-weight: 600;
   line-height: 1.1;
-  letter-spacing: -0.025em;
   color: var(--portal-text);
 }
 
@@ -1021,7 +1040,7 @@ body {
   cursor: pointer;
   background-color: var(--portal-bg);
   border: 0.05rem solid var(--portal-border-strong);
-  border-radius: 0.3rem;
+  border-radius: 0.2rem;
 }
 
 .portal-search[hidden] {
@@ -1112,7 +1131,7 @@ body {
   margin: 0.6em 0 0.8em;
   list-style: none;
   border: 0.05rem solid var(--portal-border);
-  border-radius: 0.3rem;
+  border-radius: 0.2rem;
 }
 
 .md-typeset ul.portal-recent > li {
@@ -1189,6 +1208,20 @@ body {
 /* -------------------------------------------------------------------- 12. Print */
 
 @media print {
+  .md-typeset pre:not(.mermaid),
+  .md-typeset .highlight,
+  [data-md-color-scheme="default"] .md-typeset :is(pre:not(.mermaid), .highlight) {
+    --md-code-fg-color: #000000;
+    --md-code-bg-color: #ffffff;
+    --md-code-hl-comment-color: #444444;
+    --md-code-hl-string-color: #000000;
+    --md-code-hl-number-color: #000000;
+    --md-code-hl-keyword-color: #000000;
+    --md-code-hl-function-color: #000000;
+    --md-code-hl-constant-color: #000000;
+    --md-code-hl-special-color: #000000;
+  }
+
   .md-header,
   .md-tabs,
   .md-sidebar,
@@ -1310,7 +1343,7 @@ body {
   color: var(--portal-text);
   background-color: var(--portal-surface);
   border: 0.05rem solid var(--portal-border);
-  border-radius: 0.3rem;
+  border-radius: 0.2rem;
   cursor: pointer;
   list-style: none;
   user-select: none;
@@ -1371,7 +1404,7 @@ body {
   color: var(--portal-text);
   background-color: var(--portal-bg);
   border: 0.05rem solid var(--portal-border-strong);
-  border-radius: 0.3rem;
+  border-radius: 0.2rem;
   box-shadow: 0 0.3rem 0.9rem #0000002e;
 }
 
@@ -1379,10 +1412,8 @@ body {
   margin: 0;
   padding: 0.35rem 0.5rem 0.2rem;
   font-size: 0.58rem;
-  font-weight: 650;
-  letter-spacing: 0.1em;
+  font-weight: 600;
   color: var(--portal-text-muted);
-  text-transform: uppercase;
 }
 
 .portal-release__list + .portal-release__heading {
@@ -1469,7 +1500,7 @@ body {
 }
 
 .portal-hero__release-name {
-  font-weight: 650;
+  font-weight: 600;
   color: var(--portal-text);
 }
 
@@ -1484,10 +1515,8 @@ body {
 .portal-planned__eyebrow {
   margin: 0 0 0.4rem;
   font-size: 0.62rem;
-  font-weight: 650;
-  letter-spacing: 0.12em;
+  font-weight: 600;
   color: var(--portal-amber-fg);
-  text-transform: uppercase;
 }
 
 .md-typeset .portal-releases {
@@ -1520,46 +1549,11 @@ body {
   color: var(--portal-text-muted);
 }
 
-/* ------------------- 14. Landing page of the portal: OzarLand identity
-   Colours taken from the OzarLand banner (navy pennants with a cloud
-   emblem, parchment, wood, lanterns, sea, terracotta roofs). Used only by
-   overrides/landing.html (classes oz-*) and its calls to action. */
-
-[data-md-color-scheme="default"] {
-  --oz-navy: #1f3a6b;
-  --oz-navy-strong: #152a50;
-  --oz-parchment: #f3e3c3;
-  --oz-parchment-soft: #fbf4e4;
-  --oz-wood: #c4904f;
-  --oz-wood-dark: #6b4220;
-  --oz-lantern: #f0b440;
-  --oz-sea: #1e9fb5;
-  --oz-terracotta: #b55a3a;
-  --oz-hero-bg: linear-gradient(135deg, #fbf4e4 0%, #f3e3c3 55%, #dcebf7 100%);
-  --oz-cta-bg: var(--oz-navy);
-  --oz-cta-fg: #ffffff;
-  --oz-ink: #1f3a6b;
-}
-
-[data-md-color-scheme="slate"] {
-  --oz-navy: #8fb0e6;
-  --oz-navy-strong: #b7cdf0;
-  --oz-parchment: #f3e3c3;
-  --oz-parchment-soft: #1c2433;
-  --oz-wood: #d9a865;
-  --oz-wood-dark: #d9a865;
-  --oz-lantern: #f0b440;
-  --oz-sea: #4cc3d6;
-  --oz-terracotta: #e0825f;
-  --oz-hero-bg: linear-gradient(135deg, #142038 0%, #1a2a47 55%, #1d3550 100%);
-  --oz-cta-bg: #f0b440;
-  --oz-cta-fg: #1a1408;
-  --oz-ink: #f3e3c3;
-}
+/* ---------------------------------------- 14. Home of the portal and of a module */
 
 .portal-hero.oz-hero {
-  background: var(--oz-hero-bg);
-  border-bottom: 0.2rem solid var(--oz-wood);
+  background: var(--portal-bg);
+  border-bottom: 0.05rem solid var(--portal-border);
 }
 
 .oz-hero__inner {
@@ -1586,7 +1580,7 @@ body {
 
 .oz-hero__org a {
   font-weight: 600;
-  color: var(--oz-ink);
+  color: var(--portal-text);
   text-decoration: none;
 }
 
@@ -1597,25 +1591,22 @@ body {
 .oz-hero__badge {
   padding: 0.15rem 0.55rem;
   font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--oz-parchment);
-  text-transform: uppercase;
-  background-color: #1f3a6b;
-  border-bottom: 0.1rem solid var(--oz-lantern);
+  font-weight: 600;
+  color: var(--portal-text);
+  background-color: transparent;
+  border-bottom: 0.1rem solid var(--portal-accent);
   border-radius: 0.2rem;
 }
 
 .oz-hero .portal-hero__title {
-  color: var(--oz-ink);
+  color: var(--portal-text);
 }
 
 .oz-hero__tagline {
   margin: 0.5rem 0 0;
   font-size: 0.95rem;
-  font-style: italic;
   font-weight: 600;
-  color: var(--oz-wood-dark);
+  color: var(--portal-text-muted);
 }
 
 .oz-hero .portal-hero__lead {
@@ -1630,9 +1621,8 @@ body {
   display: block;
   width: 100%;
   height: auto;
-  border: 0.2rem solid var(--oz-wood);
-  border-radius: 1rem;
-  box-shadow: 0 0.4rem 1.2rem rgb(31 58 107 / 25%);
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
 }
 
 /* Calls to action (hero and closing block). */
@@ -1651,17 +1641,17 @@ body {
   min-height: 2.2rem;
   padding: 0 1rem;
   font-size: 0.8rem;
-  font-weight: 650;
-  color: var(--oz-ink);
+  font-weight: 600;
+  color: var(--portal-text);
   text-decoration: none;
   background-color: var(--portal-bg);
-  border: 0.1rem solid var(--oz-wood);
-  border-radius: 0.3rem;
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
 }
 
 .md-typeset :is(a, button).portal-cta:hover,
 :is(a, button).portal-cta:hover {
-  border-color: var(--oz-wood-dark);
+  border-color: var(--portal-text-muted);
 }
 
 :is(a, button).portal-cta:focus-visible {
@@ -1673,73 +1663,20 @@ body {
 a.portal-cta--primary,
 .md-typeset a.portal-cta--primary:hover,
 a.portal-cta--primary:hover {
-  color: var(--oz-cta-fg);
-  background-color: var(--oz-cta-bg);
-  border-color: var(--oz-cta-bg);
+  color: var(--oz-button-fg);
+  background-color: var(--oz-button-bg);
+  border-color: var(--oz-button-bg);
 }
 
 a.portal-cta--primary:hover {
   filter: brightness(1.12);
 }
 
-/* Text beside an illustration. */
-.oz-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 18rem;
-  gap: 1.6rem;
-  align-items: center;
-  max-width: 56rem;
-}
-
-.oz-split > div > :is(p, ol) {
-  max-width: 44rem;
-}
-
-.oz-split--reverse {
-  grid-template-columns: 15rem minmax(0, 1fr);
-}
-
-.oz-split--reverse > img {
-  order: -1;
-}
-
-.oz-split__art {
-  width: 100%;
-  height: auto;
-  border: 0.15rem solid var(--oz-wood);
-  border-radius: 0.8rem;
-  box-shadow: 0 0.3rem 0.9rem rgb(31 58 107 / 20%);
-}
-
-@media screen and (max-width: 44.9375em) {
-  .oz-split,
-  .oz-split--reverse {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .oz-split__art {
-    max-width: 20rem;
-    margin: 0 auto;
-  }
-
-  .oz-split--reverse > img {
-    order: 0;
-  }
-}
-
 /* Cards with an icon. */
 .md-typeset .oz-cards > ul > li {
-  border-top: 0.2rem solid var(--oz-wood);
 }
 
-.oz-icon {
-  display: block;
-  width: 2.2rem;
-  height: 2.2rem;
-  margin-bottom: 0.4rem;
-}
-
-/* Learning path: numbered wooden markers. */
+/* Learning path: numbered markers. */
 .md-typeset ol.oz-path {
   padding: 0;
   margin-left: 0;
@@ -1763,11 +1700,11 @@ a.portal-cta--primary:hover {
   width: 1.5rem;
   height: 1.5rem;
   font-size: 0.7rem;
-  font-weight: 700;
-  color: #ffffff;
+  font-weight: 600;
+  color: var(--portal-accent);
   content: counter(oz-step);
-  background-color: #1f3a6b;
-  border: 0.1rem solid var(--oz-lantern);
+  background-color: transparent;
+  border: 0.1rem solid var(--portal-accent);
   border-radius: 50%;
 }
 
@@ -1785,14 +1722,13 @@ a.portal-cta--primary:hover {
 .md-typeset .oz-steps__item {
   padding: 0.6rem 1rem;
   margin: 0;
-  background-color: var(--oz-parchment-soft);
-  border: 0.05rem solid var(--oz-wood);
-  border-left: 0.3rem solid var(--portal-accent);
-  border-radius: 0.4rem;
+  background-color: var(--portal-surface);
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
 }
 
 .md-typeset .oz-steps__item--planned {
-  border-left-color: var(--oz-wood);
+  border-left-color: var(--portal-border);
 }
 
 .md-typeset .oz-steps__item > p {
@@ -1801,10 +1737,8 @@ a.portal-cta--primary:hover {
 
 .md-typeset .oz-steps__step {
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--portal-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .md-typeset .oz-steps__title {
@@ -1813,7 +1747,7 @@ a.portal-cta--primary:hover {
   gap: 0.5rem;
   align-items: baseline;
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Closing block "Part of OzarLand". */
@@ -1821,10 +1755,9 @@ a.portal-cta--primary:hover {
   max-width: 56rem;
   padding: 0.2rem 1.2rem 1.2rem;
   margin-top: 2rem;
-  background-color: var(--oz-parchment-soft);
-  border: 0.05rem solid var(--oz-wood);
-  border-left: 0.3rem solid var(--oz-wood);
-  border-radius: 0.4rem;
+  background-color: var(--portal-surface);
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
 }
 
 .md-typeset .oz-land > h2 {
@@ -1844,40 +1777,13 @@ a.portal-cta--primary:hover {
 }
 
 /* The first heading of the landing page sits in a split block: no rule above it. */
-.md-container:has(> .oz-hero) .md-typeset > .oz-split:first-of-type h2 {
-  padding-top: 0;
-  margin-top: 1.2rem;
-  border-top: 0;
-}
-
 /* Section illustration (index page of a section, planned release, not-found
    page): a wide band cut from the painted image. */
-.md-typeset .oz-section-art {
-  max-width: 44rem;
-  margin: 1rem 0 1.4rem;
-}
-
-.md-typeset .oz-section-art img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 12 / 5;
-  object-fit: cover;
-  border: 0.15rem solid var(--oz-wood);
-  border-radius: 0.8rem;
-  box-shadow: 0 0.3rem 0.9rem rgb(21 42 80 / 15%);
-}
-
-/* Brand kit: keyboard focus ring in lantern gold. */
+/* Keyboard focus. */
 .oz-hero a:focus-visible,
 a.portal-cta:focus-visible {
-  outline: 0.1rem solid var(--oz-lantern);
+  outline: 0.1rem solid var(--portal-accent);
   outline-offset: 0.1rem;
-}
-
-.oz-icon[src] {
-  width: 2.4rem;
-  height: 2.4rem;
 }
 
 /* ------------------------------------------------- 15. Learning journey
@@ -1898,31 +1804,10 @@ a.portal-cta:focus-visible {
   align-items: center;
   padding: 0.1rem 0.6rem 0.1rem 0.45rem;
   font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 600;
   text-decoration: none;
-  text-transform: uppercase;
   border: 0.05rem solid;
-  border-radius: 1rem;
-}
-
-.md-typeset .oz-level::before {
-  width: 0.95rem;
-  height: 0.95rem;
-  content: "";
-  background: center / contain no-repeat;
-}
-
-.md-typeset .oz-level--discover::before {
-  background-image: url("../images/ozarland/badges/level-discover.svg");
-}
-
-.md-typeset .oz-level--practise::before {
-  background-image: url("../images/ozarland/badges/level-practise.svg");
-}
-
-.md-typeset .oz-level--master::before {
-  background-image: url("../images/ozarland/badges/level-master.svg");
+  border-radius: 0.2rem;
 }
 
 .md-typeset .oz-level--discover {
@@ -1950,19 +1835,19 @@ a.portal-cta:focus-visible {
   align-items: center;
   padding: 0.15rem 0.7rem;
   font-size: 0.66rem;
-  color: var(--oz-ink);
+  color: var(--portal-text);
   text-decoration: none;
-  background-color: var(--oz-parchment-soft);
-  border: 0.05rem solid var(--oz-wood);
-  border-radius: 1rem;
+  background-color: var(--portal-surface);
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
 }
 
 .md-typeset a.oz-step:hover {
-  border-color: var(--oz-wood-dark);
+  border-color: var(--portal-text-muted);
 }
 
 .oz-step__label {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* End of a journey page. */
@@ -1970,10 +1855,9 @@ a.portal-cta:focus-visible {
   max-width: 44rem;
   padding: 0.9rem 1rem;
   margin: 2rem 0 1rem;
-  background-color: var(--oz-parchment-soft);
-  border: 0.05rem solid var(--oz-wood);
-  border-left: 0.3rem solid var(--oz-wood);
-  border-radius: 0.4rem;
+  background-color: var(--portal-surface);
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
 }
 
 .oz-step-end__read {
@@ -1982,7 +1866,7 @@ a.portal-cta:focus-visible {
   align-items: center;
   margin-bottom: 0.8rem;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -2016,9 +1900,9 @@ a.portal-cta:focus-visible {
   max-width: 44rem;
   padding: 0.2rem 1rem 1rem;
   margin: 1.4rem 0;
-  background-color: var(--oz-parchment-soft);
-  border: 0.05rem solid var(--oz-wood);
-  border-radius: 0.6rem;
+  background-color: var(--portal-surface);
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
 }
 
 .md-typeset .oz-progress > h2 {
@@ -2031,20 +1915,20 @@ a.portal-cta:focus-visible {
   height: 0.7rem;
   overflow: hidden;
   background-color: var(--portal-surface-strong);
-  border-radius: 1rem;
+  border-radius: 0.2rem;
 }
 
 .oz-progress__bar > span {
   display: block;
   width: 0;
   height: 100%;
-  background: linear-gradient(90deg, var(--oz-sea), var(--portal-green-fg));
-  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--portal-accent), var(--portal-green-fg));
+  border-radius: 0.2rem;
   transition: width 0.3s ease;
 }
 
 .oz-progress.is-complete .oz-progress__bar > span {
-  background: linear-gradient(90deg, var(--oz-lantern), var(--portal-green-fg));
+  background: linear-gradient(90deg, var(--portal-accent), var(--portal-green-fg));
 }
 
 .oz-progress__reset {
@@ -2080,27 +1964,18 @@ a.portal-cta:focus-visible {
 
 [dir] .md-typeset ol.oz-stages > li.oz-stage {
   display: grid;
-  grid-template-columns: 14rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.2rem;
   align-items: start;
   padding: 1rem;
   margin: 0;
   background-color: var(--portal-bg);
   border: 0.05rem solid var(--portal-border);
-  border-top: 0.2rem solid var(--oz-wood);
-  border-radius: 0.6rem;
+  border-radius: 0.2rem;
 }
 
 .md-typeset .oz-stage.is-complete {
   border-top-color: var(--portal-green-fg);
-}
-
-.oz-stage__art {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 0.5rem;
 }
 
 @media screen and (max-width: 44.9375em) {
@@ -2108,18 +1983,13 @@ a.portal-cta:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .oz-stage__art {
-    aspect-ratio: 12 / 5;
-  }
 }
 
 .md-typeset .oz-stage__eyebrow {
   margin: 0;
   font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--oz-wood-dark);
-  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--portal-text-muted);
 }
 
 .oz-stage.is-complete .oz-stage__done {
@@ -2152,9 +2022,8 @@ a.portal-cta:focus-visible {
 .oz-read-mark {
   margin-left: 0.4rem;
   font-size: 0.62rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--portal-green-fg);
-  text-transform: uppercase;
 }
 
 .oz-read-mark::before {
@@ -2163,9 +2032,9 @@ a.portal-cta:focus-visible {
 
 /* Teaching callouts: !!! guide, !!! why, !!! lab, !!! checkpoint. */
 .md-typeset :is(.admonition, details).guide {
-  --portal-adm-fg: var(--oz-ink);
-  --portal-adm-bg: var(--oz-parchment-soft);
-  --portal-adm-border: var(--oz-wood);
+  --portal-adm-fg: var(--portal-text);
+  --portal-adm-bg: var(--portal-surface);
+  --portal-adm-border: var(--portal-border);
 }
 
 .md-typeset :is(.admonition, details).why {
@@ -2194,170 +2063,7 @@ a.portal-cta:focus-visible {
 
 
 
-/* ------------------------------------------- 16. Lumo and the learning kit
-   Lumo, the guide (assets/images/ozarland/lumo/), the island map, the seals
-   of the stages and the callout icons of the OzarLand learning kit. */
-
-.md-typeset .oz-lumo {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  max-width: 44rem;
-  margin: 1.2rem 0 1.6rem;
-}
-
-.md-typeset .oz-lumo__pose {
-  flex: none;
-  width: 8rem;
-  height: auto;
-}
-
-.md-typeset .oz-lumo--done .oz-lumo__pose {
-  width: 11rem;
-}
-
-.md-typeset .oz-lumo__bubble {
-  position: relative;
-  flex: 1;
-  padding: 0.6rem 1rem;
-  background-color: var(--oz-parchment-soft);
-  border: 0.1rem solid var(--oz-wood);
-  border-radius: 0.8rem;
-}
-
-/* The tail of the speech bubble points to Lumo. */
-.md-typeset .oz-lumo__bubble::before {
-  position: absolute;
-  top: 50%;
-  left: -0.5rem;
-  width: 0.8rem;
-  height: 0.8rem;
-  content: "";
-  background-color: var(--oz-parchment-soft);
-  border-bottom: 0.1rem solid var(--oz-wood);
-  border-left: 0.1rem solid var(--oz-wood);
-  transform: translateY(-50%) rotate(45deg);
-}
-
-.md-typeset .oz-lumo__bubble > p {
-  margin: 0.4rem 0;
-}
-
-.md-typeset .oz-lumo__name {
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--oz-wood-dark);
-  text-transform: uppercase;
-}
-
-@media screen and (max-width: 44.9375em) {
-  .md-typeset .oz-lumo {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .md-typeset .oz-lumo__pose {
-    width: 6.5rem;
-  }
-
-  .md-typeset .oz-lumo__bubble::before {
-    top: -0.5rem;
-    left: 2.5rem;
-    transform: rotate(135deg);
-  }
-}
-
-/* Island map of the journey page. */
-.md-typeset .oz-journey-map {
-  max-width: 56rem;
-  margin: 1rem 0 1.6rem;
-}
-
-.md-typeset .oz-journey-map img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 0.15rem solid var(--oz-wood);
-  border-radius: 0.8rem;
-  box-shadow: 0 0.3rem 0.9rem rgb(21 42 80 / 15%);
-}
-
-.md-typeset .oz-journey-map figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1rem;
-  justify-content: center;
-  max-width: none;
-  margin-top: 0.6rem;
-  font-size: 0.72rem;
-}
-
-.md-typeset .oz-journey-map figcaption a {
-  display: inline-flex;
-  gap: 0.35rem;
-  align-items: center;
-  color: var(--oz-ink);
-  text-decoration: none;
-}
-
-.md-typeset .oz-journey-map figcaption a:hover {
-  text-decoration: underline;
-}
-
-.oz-journey-map__n {
-  display: inline-grid;
-  place-items: center;
-  width: 1.3rem;
-  height: 1.3rem;
-  font-size: 0.64rem;
-  font-weight: 700;
-  color: #ffffff;
-  background-color: #1f3a6b;
-  border: 0.1rem solid var(--oz-lantern);
-  border-radius: 50%;
-}
-
-/* Seals: grey until the stage is complete. */
-.md-typeset ul.oz-seals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1rem;
-  padding: 0;
-  margin: 0.8rem 0;
-  list-style: none;
-}
-
-[dir] .md-typeset ul.oz-seals > li.oz-seal {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  align-items: center;
-  width: 4.6rem;
-  margin: 0;
-  font-size: 0.6rem;
-  color: var(--portal-text-muted);
-  text-align: center;
-}
-
-.oz-seal img {
-  width: 3.4rem;
-  height: 3.4rem;
-  opacity: 0.35;
-  filter: grayscale(1);
-  transition: opacity 0.3s ease, filter 0.3s ease, transform 0.3s ease;
-}
-
-.oz-seal.is-complete {
-  font-weight: 700;
-  color: var(--oz-ink);
-}
-
-.oz-seal.is-complete img {
-  opacity: 1;
-  filter: none;
-  transform: scale(1.08);
-}
+/* ------------------------------------------------- 16. Teaching callouts */
 
 .oz-visually-hidden {
   position: absolute;
@@ -2368,84 +2074,39 @@ a.portal-cta:focus-visible {
   white-space: nowrap;
 }
 
-/* Seal next to each stage of the list. */
-[dir] .md-typeset ol.oz-stages > li.oz-stage {
-  grid-template-columns: 14rem minmax(0, 1fr) 4rem;
-}
-
-.oz-stage__seal {
-  width: 4rem;
-  height: 4rem;
-  opacity: 0.3;
-  filter: grayscale(1);
-}
-
-.oz-stage.is-complete .oz-stage__seal {
-  opacity: 1;
-  filter: none;
-}
-
-@media screen and (max-width: 44.9375em) {
-  [dir] .md-typeset ol.oz-stages > li.oz-stage {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .oz-stage__seal {
-    display: none;
-  }
-}
-
-/* Lumo at the end of a page of the journey. */
-.md-typeset .oz-step-end__lumo {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-  margin: 0 0 0.8rem;
-  font-size: 0.75rem;
-}
-
-/* Lumo points along the path to the next step (page-end scene, 3:2). */
-.md-typeset .oz-step-end__lumo img {
-  flex: none;
-  width: 6rem;
-  height: auto;
-}
-
-/* Callout icons of the kit (colour drawings, not masks). */
-.md-typeset :is(.guide, .why, .lab, .checkpoint, .careful, .remember, .quiz, .scenario) > :is(.admonition-title, summary)::before {
-  width: 1.1rem;
-  height: 1.1rem;
-  background: center / contain no-repeat;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-
 .md-typeset .guide > :is(.admonition-title, summary)::before {
-  background-image: url("../images/ozarland/callouts/guide-tip.svg");
+  -webkit-mask-image: url("../images/callouts/guide-tip.svg");
+  mask-image: url("../images/callouts/guide-tip.svg");
 }
 
 .md-typeset .why > :is(.admonition-title, summary)::before {
-  background-image: url("../images/ozarland/callouts/why-it-matters.svg");
+  -webkit-mask-image: url("../images/callouts/why-it-matters.svg");
+  mask-image: url("../images/callouts/why-it-matters.svg");
 }
 
 .md-typeset .lab > :is(.admonition-title, summary)::before {
-  background-image: url("../images/ozarland/callouts/try-in-lab.svg");
+  -webkit-mask-image: url("../images/callouts/try-in-lab.svg");
+  mask-image: url("../images/callouts/try-in-lab.svg");
 }
 
 .md-typeset .checkpoint > :is(.admonition-title, summary)::before {
-  background-image: url("../images/ozarland/callouts/checkpoint.svg");
+  -webkit-mask-image: url("../images/callouts/checkpoint.svg");
+  mask-image: url("../images/callouts/checkpoint.svg");
 }
 
 .md-typeset .careful > :is(.admonition-title, summary)::before {
-  background-image: url("../images/ozarland/callouts/careful.svg");
+  -webkit-mask-image: url("../images/callouts/careful.svg");
+  mask-image: url("../images/callouts/careful.svg");
 }
 
 .md-typeset .remember > :is(.admonition-title, summary)::before {
-  background-image: url("../images/ozarland/callouts/remember.svg");
+  -webkit-mask-image: url("../images/callouts/remember.svg");
+  mask-image: url("../images/callouts/remember.svg");
 }
 
 .md-typeset .quiz > :is(.admonition-title, summary)::before {
-  background-image: url("../images/ozarland/callouts/quiz.svg");
+  -webkit-mask-image: url("../images/callouts/quiz.svg");
+  mask-image: url("../images/callouts/quiz.svg");
 }
 
 .md-typeset :is(.admonition, details).careful {
@@ -2457,9 +2118,9 @@ a.portal-cta:focus-visible {
 }
 
 .md-typeset :is(.admonition, details).remember {
-  --portal-adm-fg: var(--oz-ink);
-  --portal-adm-bg: var(--oz-parchment-soft);
-  --portal-adm-border: var(--oz-wood);
+  --portal-adm-fg: var(--portal-text);
+  --portal-adm-bg: var(--portal-surface);
+  --portal-adm-border: var(--portal-border);
 
   background-color: var(--portal-adm-bg);
 }
@@ -2470,10 +2131,6 @@ a.portal-cta:focus-visible {
   --portal-adm-border: var(--portal-violet-border);
 
   background-color: var(--portal-adm-bg);
-}
-
-.md-typeset .oz-lumo[hidden] {
-  display: none;
 }
 
 /* ------------------------------------- 17. Definitions on hover and quizzes */
@@ -2487,17 +2144,17 @@ a.portal-cta:focus-visible {
   cursor: help;
   background: none;
   border: 0;
-  border-bottom: 0.1rem dotted var(--oz-wood);
+  border-bottom: 0.1rem dotted var(--portal-border);
 }
 
 .md-typeset button.oz-term:hover,
 .md-typeset button.oz-term[aria-expanded="true"] {
   border-bottom-style: solid;
-  border-bottom-color: var(--oz-wood-dark);
+  border-bottom-color: var(--portal-text-muted);
 }
 
 .md-typeset button.oz-term:focus-visible {
-  outline: 0.1rem solid var(--oz-lantern);
+  outline: 0.1rem solid var(--portal-accent);
   outline-offset: 0.1rem;
 }
 
@@ -2508,10 +2165,9 @@ a.portal-cta:focus-visible {
   font-size: 0.7rem;
   line-height: 1.5;
   color: var(--portal-text);
-  background-color: var(--oz-parchment-soft);
-  border: 0.1rem solid var(--oz-wood);
-  border-radius: 0.5rem;
-  box-shadow: 0 0.4rem 1.2rem rgb(21 42 80 / 22%);
+  background-color: var(--portal-surface);
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
 }
 
 .oz-term-pop[hidden] {
@@ -2523,8 +2179,8 @@ a.portal-cta:focus-visible {
 }
 
 .oz-term-pop__term {
-  font-weight: 700;
-  color: var(--oz-ink);
+  font-weight: 600;
+  color: var(--portal-text);
 }
 
 .oz-term-pop__more {
@@ -2566,7 +2222,7 @@ a.portal-cta:focus-visible {
   margin: 0 0 0.8rem;
   background-color: var(--portal-bg);
   border: 0.05rem solid var(--portal-violet-border);
-  border-radius: 0.4rem;
+  border-radius: 0.2rem;
 }
 
 .md-typeset .oz-quiz__q.is-right {
@@ -2579,7 +2235,7 @@ a.portal-cta:focus-visible {
 
 .md-typeset .oz-quiz__q legend {
   padding: 0 0.3rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .md-typeset label.oz-quiz__option {
@@ -2588,7 +2244,7 @@ a.portal-cta:focus-visible {
   align-items: baseline;
   padding: 0.25rem 0.3rem;
   cursor: pointer;
-  border-radius: 0.3rem;
+  border-radius: 0.2rem;
 }
 
 .md-typeset label.oz-quiz__option:hover {
@@ -2605,14 +2261,13 @@ a.portal-cta:focus-visible {
   font-size: inherit;
   background-color: var(--portal-surface);
   border: 0;
-  border-radius: 0.3rem;
+  border-radius: 0.2rem;
 }
 
 .md-typeset details.oz-quiz__answer > summary {
   font-size: 0.64rem;
   color: var(--portal-text-muted);
   text-transform: none;
-  letter-spacing: 0;
 }
 
 .md-typeset details.oz-quiz__answer > summary::before {
@@ -2627,17 +2282,6 @@ a.portal-cta:focus-visible {
   color: var(--portal-amber-fg);
 }
 
-/* Lumo's caution (pages of a Critical operation) and cheer (page marked as read). */
-.md-typeset .oz-lumo--caution .oz-lumo__bubble,
-.md-typeset .oz-lumo--caution .oz-lumo__bubble::before {
-  background-color: var(--portal-orange-bg);
-  border-color: var(--portal-orange-border);
-}
-
-.md-typeset .oz-lumo--caution .oz-lumo__name {
-  color: var(--portal-orange-fg);
-}
-
 .md-typeset .oz-step-end__cheer {
   display: flex;
   gap: 0.6rem;
@@ -2647,101 +2291,34 @@ a.portal-cta:focus-visible {
   color: var(--portal-green-fg);
 }
 
-.md-typeset .oz-step-end__lumo[hidden],
-.md-typeset .oz-step-end__cheer[hidden] {
-  display: none;
-}
-
 .md-typeset .oz-step-end__cheer img {
   flex: none;
   width: 3.4rem;
   height: auto;
 }
 
-/* ===================================== 18. OzarLand Academy charter
-   brand/charter/README.md: the island districts, the palette applied to
-   the whole site (parchment canvas, navy header), the path stones of
-   numbered steps, the path divider, the skyline footer and the seal states.
-   Sizes are the charter's, in this theme's rem (20 px). Headings use the
-   system stack, as the rest of the page: no web font is loaded
-   (brand/academy/typography.md). */
+/* ------------------------------------------------- 18. Header, headings, footer */
 
-:root {
-  --oz-font-heading: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-[data-md-color-scheme="default"] {
-  --portal-bg: #fbf4e4;
-  --portal-surface: #fffdf8;
-  --portal-surface-strong: #f3e3c3;
-  --portal-border: #e3d4b4;
-  --portal-border-strong: #c9b894;
-  --portal-text: #152a50;
-  --portal-text-muted: #4e5a6d;
-  --portal-accent: #1f3a6b;
-  --portal-accent-strong: #152a50;
-  --portal-accent-soft: #e2effb;
-  --oz-header-bg: #152a50;
-  --oz-header-raised: #1f3a6b;
-  --oz-header-border: #2c4a7c;
-  --oz-header-text: #fbf4e4;
-  --oz-header-muted: #d6dfed;
-  --oz-link-visited: #6b4220;
-  --oz-district-harbour: #1e9fb5;
-  --oz-district-map: #2f6fd0;
-  --oz-district-library: #1f3a6b;
-  --oz-district-workshop: #c4904f;
-  --oz-district-bridge: #2c7a43;
-  --oz-district-lighthouse: #b55a3a;
-  --oz-district-citadel: #1f3a6b;
-  --oz-district-archives: #6b4220;
-  --md-footer-bg-color: #152a50;
-  --md-footer-bg-color--dark: #0f1f3d;
-}
-
-[data-md-color-scheme="slate"] {
-  --portal-bg: #11151a;
-  --portal-surface: #1c2433;
-  --portal-surface-strong: #202b3a;
-  --portal-border: #2e3a4d;
-  --portal-border-strong: #46566d;
-  --portal-text: #f3e3c3;
-  --portal-text-muted: #b2bdca;
-  --portal-accent: #a9c7f2;
-  --portal-accent-strong: #d6dfed;
-  --portal-accent-soft: #1d3147;
-  --oz-header-bg: #152038;
-  --oz-header-raised: #1d2c4a;
-  --oz-header-border: #2c3d5e;
-  --oz-header-text: #fbf4e4;
-  --oz-header-muted: #d6dfed;
-  --oz-link-visited: #f2a28b;
-  --oz-district-harbour: #4cc3d6;
-  --oz-district-map: #8fb0e6;
-  --oz-district-library: #a9c7f2;
-  --oz-district-workshop: #d9a865;
-  --oz-district-bridge: #85c693;
-  --oz-district-lighthouse: #e58b7a;
-  --oz-district-citadel: #a9c7f2;
-  --oz-district-archives: #d9a865;
-  --md-footer-bg-color: #152038;
-  --md-footer-bg-color--dark: #0e1626;
-}
-
-/* Header and tabs: navy, with parchment text. The components inside them
-   (search, release selector) read the same variables, set here. */
+/* Header, tabs and footer: the night blue of the home pages, in both schemes. */
 .md-header,
 .md-tabs {
-  --portal-bg: var(--oz-header-raised);
-  --portal-surface: var(--oz-header-raised);
-  --portal-surface-strong: var(--oz-header-border);
-  --portal-border: var(--oz-header-border);
-  --portal-border-strong: #48669a;
-  --portal-text: var(--oz-header-text);
-  --portal-text-muted: var(--oz-header-muted);
-  --portal-accent: var(--oz-color-lantern, #f0b440);
-  --md-default-fg-color: var(--oz-header-text);
-  --md-default-fg-color--light: var(--oz-header-muted);
+  --portal-bg: #04101e;
+  --portal-surface: #0a2036;
+  --portal-surface-strong: #10304d;
+  --portal-border: #22425f;
+  --portal-border-strong: #3b6082;
+  --portal-text: #e6f3fc;
+  --portal-text-muted: #a3bdd0;
+  --portal-accent: #7fdcff;
+  --md-default-bg-color--light: #04101e;
+  --md-default-fg-color: #e6f3fc;
+  --md-default-fg-color--lighter: #e6f3fc33;
+  --md-default-fg-color--lightest: #e6f3fc1a;
+  --md-default-fg-color--light: #a3bdd0;
+  --oz-header-bg: #04101e;
+  --oz-header-border: #22425f;
+  --oz-header-text: #e6f3fc;
+  --oz-header-muted: #a3bdd0;
 
   color: var(--oz-header-text);
   background-color: var(--oz-header-bg);
@@ -2752,7 +2329,7 @@ a.portal-cta:focus-visible {
 }
 
 .md-header__title {
-  font-family: var(--oz-font-heading);
+  font-family: var(--portal-font-text);
 }
 
 .md-tabs {
@@ -2773,35 +2350,14 @@ a.portal-cta:focus-visible {
 }
 
 .md-tabs__item--active {
-  box-shadow: inset 0 -0.16rem 0 #f0b440;
+  box-shadow: inset 0 -0.1rem 0 #7fdcff;
 }
 
-/* District icon before each tab label (the order of the nav of a release
-   of the versioned module, day2; the other modules have their own nav). */
-.md-header[data-oz-module="day2"] .md-tabs__link::before {
-  flex: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  content: "";
-  background-color: currentcolor;
-  -webkit-mask: var(--oz-tab-icon) center / contain no-repeat;
-  mask: var(--oz-tab-icon) center / contain no-repeat;
-}
-
-.md-header[data-oz-module="day2"] .md-tabs__item:nth-child(1) { --oz-tab-icon: url("../images/ozarland/districts/tab-harbour.svg"); }
-.md-header[data-oz-module="day2"] .md-tabs__item:nth-child(2) { --oz-tab-icon: url("../images/ozarland/districts/tab-workshop.svg"); }
-.md-header[data-oz-module="day2"] .md-tabs__item:nth-child(3) { --oz-tab-icon: url("../images/ozarland/districts/tab-bridge.svg"); }
-.md-header[data-oz-module="day2"] .md-tabs__item:nth-child(4) { --oz-tab-icon: url("../images/ozarland/districts/tab-citadel.svg"); }
-.md-header[data-oz-module="day2"] .md-tabs__item:nth-child(5) { --oz-tab-icon: url("../images/ozarland/districts/tab-lighthouse.svg"); }
-.md-header[data-oz-module="day2"] .md-tabs__item:nth-child(6) { --oz-tab-icon: url("../images/ozarland/districts/tab-library.svg"); }
-.md-header[data-oz-module="day2"] .md-tabs__item:nth-child(7) { --oz-tab-icon: url("../images/ozarland/districts/tab-archives.svg"); }
-
-/* Headings; H2 opens with the emblem of the page's district. */
+/* Headings. */
 .md-typeset :is(h1, h2, h3),
 .portal-hero__title {
-  font-family: var(--oz-font-heading);
-  font-weight: 700;
-  letter-spacing: 0;
+  font-family: var(--portal-font-text);
+  font-weight: 600;
 }
 
 .md-typeset h1 {
@@ -2811,7 +2367,7 @@ a.portal-cta:focus-visible {
 
 .md-typeset h2 {
   font-size: 1.4rem;
-  border-top: 0.1rem solid var(--portal-border);
+  border-top: 0.05rem solid var(--portal-border);
 }
 
 .md-typeset h3 {
@@ -2828,58 +2384,8 @@ a.portal-cta:focus-visible {
   }
 }
 
-.md-main:has([data-oz-district]) .md-content .md-typeset > h2::before {
-  display: inline-block;
-  width: 1.1rem;
-  height: 1.1rem;
-  margin-right: 0.45rem;
-  vertical-align: -0.12rem;
-  content: "";
-  background: var(--oz-emblem) center / contain no-repeat;
-}
-
-.md-main:has([data-oz-district="harbour"]) { --oz-accent: var(--oz-district-harbour); --oz-emblem: url("../images/ozarland/districts/harbour-emblem.svg"); }
-.md-main:has([data-oz-district="map"]) { --oz-accent: var(--oz-district-map); --oz-emblem: url("../images/ozarland/districts/map-emblem.svg"); }
-.md-main:has([data-oz-district="library"]) { --oz-accent: var(--oz-district-library); --oz-emblem: url("../images/ozarland/districts/library-emblem.svg"); }
-.md-main:has([data-oz-district="workshop"]) { --oz-accent: var(--oz-district-workshop); --oz-emblem: url("../images/ozarland/districts/workshop-emblem.svg"); }
-.md-main:has([data-oz-district="bridge"]) { --oz-accent: var(--oz-district-bridge); --oz-emblem: url("../images/ozarland/districts/bridge-emblem.svg"); }
-.md-main:has([data-oz-district="lighthouse"]) { --oz-accent: var(--oz-district-lighthouse); --oz-emblem: url("../images/ozarland/districts/lighthouse-emblem.svg"); }
-.md-main:has([data-oz-district="citadel"]) { --oz-accent: var(--oz-district-citadel); --oz-emblem: url("../images/ozarland/districts/citadel-emblem.svg"); }
-.md-main:has([data-oz-district="archives"]) { --oz-accent: var(--oz-district-archives); --oz-emblem: url("../images/ozarland/districts/archives-emblem.svg"); }
-
-/* The accent of the district marks the current page in the sidebar. */
-.md-main:has([data-oz-district]) .md-nav__link--active {
-  box-shadow: inset 0.15rem 0 0 var(--oz-accent);
-}
-
 /* Banner of a section index page; thin strip on its other pages. */
-.md-typeset .oz-banner {
-  max-width: 56rem;
-  margin: 0 0 1.2rem;
-}
-
-.md-typeset .oz-banner img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 0.1rem solid var(--portal-border-strong);
-  border-bottom: 0.2rem solid var(--oz-accent, #c4904f);
-  border-radius: 1rem;
-}
-
-.md-typeset img.oz-strip {
-  display: block;
-  width: 100%;
-  max-width: 56rem;
-  height: 3.6rem;
-  margin: -0.4rem 0 1rem;
-  object-fit: cover;
-  object-position: center 60%;
-  border-bottom: 0.15rem solid var(--oz-accent, #c4904f);
-  border-radius: 0.6rem;
-}
-
-/* Links: visited links in wood, a double focus ring (navy and lantern). */
+/* Links: visited links and the focus ring. */
 .md-content .md-typeset a:visited:not(.portal-cta, .oz-step, .oz-level, .md-content__button) {
   color: var(--oz-link-visited);
 }
@@ -2889,7 +2395,7 @@ a.portal-cta:focus-visible {
 .md-tabs__link:focus-visible {
   outline: 0.1rem solid var(--portal-accent);
   outline-offset: 0.1rem;
-  box-shadow: 0 0 0 0.25rem rgb(240 180 64 / 45%);
+  box-shadow: 0 0 0 0.25rem rgb(127 220 255 / 35%);
 }
 
 /* Numbered steps as path stones: top-level ordered lists of the content. */
@@ -2916,38 +2422,32 @@ a.portal-cta:focus-visible {
   width: 1.6rem;
   height: 1.6rem;
   font-size: 0.68rem;
-  font-weight: 700;
-  color: #152a50;
+  font-weight: 600;
+  color: var(--portal-accent);
   content: counter(oz-stone);
-  background: url("../images/ozarland/ui/step-stone-1.svg") center / contain no-repeat;
+  border: 0.05rem solid var(--portal-accent);
+  border-radius: 50%;
 }
 
 /* Section breaks: the dotted path. */
 .md-typeset hr {
-  height: 1.2rem;
+  margin: 2rem 0;
   border: 0;
-  background: url("../images/ozarland/ui/divider-path.svg") center / auto 100% no-repeat;
+  border-top: 0.05rem solid var(--portal-border);
 }
 
-/* Footer: navy, with the island skyline rising from it. */
+/* Footer. */
 .md-footer {
+  --oz-header-bg: #04101e;
+  --oz-header-border: #22425f;
+  --oz-header-text: #e6f3fc;
+  --oz-header-muted: #a3bdd0;
+
   position: relative;
+  border-top: 0.05rem solid #22425f;
   margin-top: 3rem;
   color: var(--oz-header-text);
   background-color: var(--oz-header-bg);
-}
-
-.md-footer::before {
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  left: 0;
-  height: 2.4rem;
-  content: "";
-  background-color: var(--oz-header-bg);
-  -webkit-mask: url("../images/ozarland/ui/footer-skyline.svg") bottom left / auto 100% repeat-x;
-  mask: url("../images/ozarland/ui/footer-skyline.svg") bottom left / auto 100% repeat-x;
-  pointer-events: none;
 }
 
 .md-footer__link,
@@ -2972,56 +2472,7 @@ a.portal-cta:focus-visible {
   color: var(--oz-header-text);
 }
 
-/* Seal states of the journey page: not started (locked), in progress (the
-   stage's seal, dimmed), done (the stage's seal, stamped). */
-.oz-seal img,
-.oz-stage__seal {
-  opacity: 1;
-  filter: none;
-}
-
-.oz-seal .oz-seal__progress,
-.oz-seal .oz-seal__done,
-.oz-seal:is(.is-progress, .is-complete) .oz-seal__locked {
-  display: none;
-}
-
-.oz-seal:is(.is-progress, .is-complete) .oz-seal__done {
-  display: block;
-}
-
-.oz-seal .oz-seal__locked {
-  opacity: 0.55;
-}
-
-.oz-seal.is-progress .oz-seal__done {
-  opacity: 0.5;
-}
-
-.oz-seal.is-progress {
-  color: var(--portal-text);
-}
-
-.oz-seal.is-complete .oz-seal__done {
-  animation: oz-stamp 420ms ease-out;
-}
-
-.oz-stage:not(.is-complete) .oz-stage__seal {
-  opacity: 0.3;
-  filter: grayscale(1);
-}
-
-@keyframes oz-stamp {
-  0% { transform: scale(1.35) rotate(-4deg); opacity: 0; }
-  70% { transform: scale(0.96) rotate(1deg); opacity: 1; }
-  100% { transform: scale(1.08); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .oz-seal.is-complete .oz-seal__done {
-    animation: none;
-  }
-
   .oz-progress__bar > span {
     transition: none;
   }
@@ -3046,11 +2497,6 @@ a.portal-cta:focus-visible {
   --md-default-fg-color--light: var(--oz-header-muted);
 }
 
-.md-typeset .oz-lumo__why {
-  font-size: 0.7rem;
-  color: var(--portal-text-muted);
-}
-
 /* ---------------------------------------------------------------------------
  * 19. Quiz score, quiz marks of the journey, "Continue where you left off"
  * (overrides/main.html, journey.html, partials/resume.html, learning.js).
@@ -3063,7 +2509,7 @@ a.portal-cta:focus-visible {
   margin: 0.4rem 0 0.2rem;
   background-color: var(--portal-bg);
   border: 0.05rem dashed var(--portal-amber-fg);
-  border-radius: 0.4rem;
+  border-radius: 0.2rem;
 }
 
 .md-typeset .oz-quiz__score[hidden],
@@ -3092,18 +2538,17 @@ a.portal-cta:focus-visible {
 }
 
 .oz-quiz__best {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .oz-quiz-mark {
   padding: 0 0.3rem;
   margin-left: 0.4rem;
   font-size: 0.6rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--portal-amber-fg);
-  text-transform: uppercase;
   border: 0.05rem solid currentcolor;
-  border-radius: 0.6rem;
+  border-radius: 0.2rem;
 }
 
 .oz-quiz-mark.is-perfect {
@@ -3148,9 +2593,9 @@ a.portal-cta:focus-visible {
  * overrides/main.html, learning.js). Icon: the lab callout of the kit.
  * ------------------------------------------------------------------------- */
 .md-typeset :is(.admonition, details).scenario {
-  --portal-adm-fg: var(--oz-ink);
-  --portal-adm-bg: var(--oz-parchment-soft);
-  --portal-adm-border: var(--oz-sea);
+  --portal-adm-fg: var(--portal-text);
+  --portal-adm-bg: var(--portal-surface);
+  --portal-adm-border: var(--portal-accent);
 
   max-width: 44rem;
   margin-top: 2rem;
@@ -3158,15 +2603,16 @@ a.portal-cta:focus-visible {
 }
 
 .md-typeset .scenario > .admonition-title::before {
-  background-image: url("../images/ozarland/callouts/try-in-lab.svg");
+  -webkit-mask-image: url("../images/callouts/try-in-lab.svg");
+  mask-image: url("../images/callouts/try-in-lab.svg");
 }
 
 .md-typeset fieldset.oz-scenario {
   padding: 0.5rem 0.8rem 0.6rem;
   margin: 0 0 0.8rem;
   background-color: var(--portal-bg);
-  border: 0.05rem solid var(--oz-sea);
-  border-radius: 0.4rem;
+  border: 0.05rem solid var(--portal-accent);
+  border-radius: 0.2rem;
 }
 
 .md-typeset fieldset.oz-scenario.is-best {
@@ -3183,8 +2629,8 @@ a.portal-cta:focus-visible {
 
 .md-typeset .oz-scenario legend {
   padding: 0 0.3rem;
-  font-family: var(--oz-font-heading, inherit);
-  font-weight: 700;
+  font-family: var(--portal-font-text, inherit);
+  font-weight: 600;
 }
 
 .md-typeset .oz-scenario__situation {
@@ -3193,13 +2639,12 @@ a.portal-cta:focus-visible {
 
 .md-typeset .oz-scenario__ask {
   margin: 0 0 0.3rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .md-typeset .oz-scenario__feedback {
   padding: 0.3rem 0.6rem;
   margin: 0.1rem 0 0.5rem 1.6rem;
-  border-left: 0.2rem solid var(--portal-text-muted);
   border-radius: 0 0.3rem 0.3rem 0;
   background-color: var(--portal-surface);
 }
@@ -3249,13 +2694,13 @@ a.portal-cta:focus-visible {
   font-size: inherit;
   background-color: var(--portal-violet-bg);
   border: 0.05rem solid var(--portal-violet-border);
-  border-radius: 0.4rem;
+  border-radius: 0.2rem;
   box-shadow: none;
 }
 
 .md-typeset details.oz-challenge > summary {
   padding: 0.5rem 1.8rem 0.5rem 2.4rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--portal-violet-fg);
   background-color: transparent;
 }
@@ -3265,9 +2710,9 @@ a.portal-cta:focus-visible {
   left: 0.6rem;
   width: 1.1rem;
   height: 1.1rem;
-  background: url("../images/ozarland/callouts/quiz.svg") center / contain no-repeat;
-  -webkit-mask-image: none;
-  mask-image: none;
+  background-color: var(--portal-accent);
+  -webkit-mask: url("../images/callouts/quiz.svg") center / contain no-repeat;
+  mask: url("../images/callouts/quiz.svg") center / contain no-repeat;
 }
 
 .md-typeset .oz-challenge__quiz {
@@ -3279,7 +2724,7 @@ a.portal-cta:focus-visible {
 .md-typeset .oz-stage__challenge-state {
   margin: 0.5rem 0 0;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--portal-amber-fg);
 }
 
@@ -3293,7 +2738,7 @@ a.portal-cta:focus-visible {
 
 /* ---------------------------------------------------------------------------
  * 22. "To remember": takeaways of a page (front matter `remember`,
- * overrides/main.html, learning.js). Styled as a pinned parchment note.
+ * overrides/main.html, learning.js). 
  * ------------------------------------------------------------------------- */
 .md-typeset .oz-remember {
   max-width: 44rem;
@@ -3333,8 +2778,8 @@ a.portal-cta:focus-visible {
   position: absolute;
   top: 0.05rem;
   left: 0;
-  font-weight: 700;
-  color: var(--oz-wood-dark);
+  font-weight: 600;
+  color: var(--portal-text-muted);
   content: "\2713";
 }
 
@@ -3412,8 +2857,7 @@ a.portal-cta:focus-visible {
     margin: 0 0 0.6rem;
     background-color: var(--portal-bg);
     border: 0.05rem solid var(--portal-border);
-    border-left: 0.2rem solid var(--oz-wood);
-    border-radius: 0.4rem;
+    border-radius: 0.2rem;
   }
 
   .md-typeset table:not([class])[data-portal-cards][data-portal-cards] td {
@@ -3440,18 +2884,18 @@ a.portal-cta:focus-visible {
     display: block;
     margin-bottom: 0.1rem;
     font-size: 0.85em;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--portal-text-muted);
     content: attr(data-label);
   }
 
   /* The first cell names the row: it reads as the card title. */
   .md-typeset table:not([class])[data-portal-cards][data-portal-cards] td:first-child {
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .md-typeset table:not([class])[data-portal-cards][data-portal-cards] td:first-child::before {
-    font-weight: 700;
+    font-weight: 600;
   }
 }
 
@@ -3474,170 +2918,102 @@ a.portal-cta:focus-visible {
 }
 
 /* ---------------------------------------------------------------------------
- * 26. OzarLand Academy art direction (brand/academy/): the island trail of the
- * learning path. Tokens of brand/academy/tokens/palette.css that the
- * sections above do not already define (module accents, focus keyline, risk
- * states), the learning-path home (overrides/academy.html), the module home
- * (overrides/landing.html), the state pages (overrides/planned.html,
- * overrides/404.html). Module accents are fills, borders and icon details
- * only, never small text (brand/academy/accessibility.md).
+ * 26. The learning path (overrides/academy.html), the home of a module
+ * (overrides/landing.html, main.html) and the state pages (planned, 404).
  * ------------------------------------------------------------------------- */
-[data-md-color-scheme="default"] {
-  --oz-surface: #fffdf8;
-  --oz-text: #152a50;
-  --oz-text-muted: #4e5a6d;
-  --oz-focus: #f0b440;
-  --oz-focus-keyline: #152a50;
-  --oz-module-village: #5b7f2a;
-  --oz-module-lab: #1e9fb5;
-  --oz-module-deploy: #2f6fd0;
-  --oz-module-day2: #c4904f;
-  --oz-module-runbooks: #2c7a43;
-  --oz-module-production: #b55a3a;
-  --oz-module-okd: #1f3a6b;
-  --oz-module-advanced: #2e7d6e;
-  --oz-module-skills: #6e5a9e;
-  --oz-module-book: #6b4220;
-  --oz-risk-readonly-text: #4b3b69;
-  --oz-risk-readonly-bg: #f0ecf7;
-  --oz-risk-state-text: #654100;
-  --oz-risk-state-bg: #fff1cf;
-  --oz-risk-destructive-text: #7a2430;
-  --oz-risk-destructive-bg: #f9e7ea;
-  --oz-radius-control: 0.4rem;
-  --oz-radius-card: 0.7rem;
-  --oz-radius-hero: 1rem;
-  --oz-shadow: 0 0.3rem 1rem rgb(21 42 80 / 12%);
-}
-
-[data-md-color-scheme="slate"] {
-  --oz-surface: #1c2433;
-  --oz-text: #f3e3c3;
-  --oz-text-muted: #b2bdca;
-  --oz-focus: #f0b440;
-  --oz-focus-keyline: #f3e3c3;
-  --oz-module-village: #a6c96a;
-  --oz-module-lab: #4cc3d6;
-  --oz-module-deploy: #8fb0e6;
-  --oz-module-day2: #d9a865;
-  --oz-module-runbooks: #70c78a;
-  --oz-module-production: #e0825f;
-  --oz-module-okd: #a9bde6;
-  --oz-module-advanced: #8fd3c2;
-  --oz-module-skills: #c3b2e6;
-  --oz-module-book: #d9a865;
-  --oz-risk-readonly-text: #d7c9f0;
-  --oz-risk-readonly-bg: #30293d;
-  --oz-risk-state-text: #f2d28a;
-  --oz-risk-state-bg: #3a301e;
-  --oz-risk-destructive-text: #f0b1bb;
-  --oz-risk-destructive-bg: #3d2228;
-  --oz-radius-control: 0.4rem;
-  --oz-radius-card: 0.7rem;
-  --oz-radius-hero: 1rem;
-  --oz-shadow: 0 0.4rem 1.2rem rgb(0 0 0 / 28%);
-}
-
-/* The accent of a module: one custom property, set by a class. */
-.oz-module--village { --oz-accent: var(--oz-module-village); }
-.oz-module--lab { --oz-accent: var(--oz-module-lab); }
-.oz-module--deploy { --oz-accent: var(--oz-module-deploy); }
-.oz-module--day2 { --oz-accent: var(--oz-module-day2); }
-.oz-module--runbooks { --oz-accent: var(--oz-module-runbooks); }
-.oz-module--production { --oz-accent: var(--oz-module-production); }
-.oz-module--okd { --oz-accent: var(--oz-module-okd); }
-.oz-module--advanced { --oz-accent: var(--oz-module-advanced); }
-.oz-module--skills { --oz-accent: var(--oz-module-skills); }
-.oz-module--book { --oz-accent: var(--oz-module-book); }
-
-/* Keyboard focus: a gold inner ring and a keyline (navy on the light
-   canvas, parchment on the dark one): gold alone does not reach 3:1 on the
-   pale canvas. */
+/* Keyboard focus. */
 .oz-academy-hero :is(a, button):focus-visible,
 .oz-module-hero :is(a, button):focus-visible,
 .md-typeset :is(.oz-trail, .oz-book, .oz-state, .oz-next) :is(a, button):focus-visible,
 :is(a, button).portal-cta:focus-visible {
-  outline: 0.1rem solid var(--oz-focus);
+  outline: 0.1rem solid var(--portal-accent);
   outline-offset: 0;
-  box-shadow: 0 0 0 0.2rem var(--oz-focus-keyline);
+  box-shadow: 0 0 0 0.2rem var(--portal-bg);
 }
 
 /* Hero: heading and lead on a solid plate, never on the painted pixels. */
 .oz-plate {
   padding: 1.2rem 1.4rem;
-  color: var(--oz-text);
-  background-color: var(--oz-surface);
-  border: 0.05rem solid var(--oz-wood);
-  border-radius: var(--oz-radius-hero);
-  box-shadow: var(--oz-shadow);
+  color: var(--portal-text);
+  background-color: var(--portal-surface);
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
 }
 
-.oz-academy-hero .oz-hero__inner {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
-}
-
-.oz-academy-hero .oz-hero__art img {
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  border-radius: var(--oz-radius-hero);
-}
-
-/* Learning path: five stops joined by a vertical trail. The order and the
-   rail stay the same on every width: no horizontally scrolling journey. */
+/* Learning path: the stops on one line, a ring each. */
 .md-typeset ol.oz-trail {
-  position: relative;
-  display: grid;
-  gap: 0.9rem;
-  max-width: 50rem;
+  max-width: 56rem;
   padding: 0;
   margin: 1.2rem 0 0;
   list-style: none;
 }
 
-.md-typeset ol.oz-trail::before {
-  position: absolute;
-  top: 1.6rem;
-  bottom: 1.6rem;
-  left: 1.6rem;
-  content: "";
-  border-left: 0.2rem dashed var(--oz-wood);
-}
-
 [dir] .md-typeset .oz-stop {
   position: relative;
-  display: grid;
-  grid-template-columns: 3.2rem minmax(0, 1fr);
-  gap: 1rem;
-  align-items: start;
-  padding: 0;
+  padding: 0 0 0 1.9rem;
   margin: 0;
 }
 
-.oz-stop__seal {
-  position: relative;
-  width: 3.2rem;
-  height: 3.2rem;
+.oz-stop::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.35rem;
+  width: 0.15rem;
+  content: "";
+  background-color: var(--portal-accent);
+}
+
+.oz-stop:first-child::before {
+  top: 1.4rem;
+}
+
+.oz-stop:last-child::before {
+  bottom: calc(100% - 1.4rem);
+}
+
+.oz-stop::after {
+  position: absolute;
+  top: 1.05rem;
+  left: 0;
+  box-sizing: border-box;
+  width: 0.85rem;
+  height: 0.85rem;
+  content: "";
+  background-color: var(--portal-bg);
+  border: 0.18rem solid var(--portal-accent);
+  border-radius: 50%;
 }
 
 .md-typeset .oz-stop__body {
-  padding: 0.6rem 1rem 0.7rem;
-  background-color: var(--oz-surface);
-  border: 0.05rem solid var(--oz-wood);
-  border-top: 0.25rem solid var(--oz-accent, var(--oz-wood));
-  border-radius: var(--oz-radius-card);
+  display: grid;
+  grid-template-columns: 7rem 13rem minmax(0, 1fr);
+  gap: 0.1rem 1.4rem;
+  align-items: baseline;
+  padding: 0.9rem 0;
+  border-bottom: 0.05rem solid var(--portal-border);
 }
 
 .md-typeset .oz-stop__body > p {
-  margin: 0.2rem 0;
+  margin: 0;
+}
+
+.md-typeset .oz-stop__body > .oz-stop__step {
+  font-size: 0.8rem;
+  color: var(--portal-accent);
+}
+
+@media screen and (max-width: 59.9375em) {
+  .md-typeset .oz-stop__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .oz-stop__step {
   margin: 0 0 0.2rem;
   font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--oz-text-muted);
-  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--portal-text-muted);
 }
 
 .md-typeset .oz-stop__title {
@@ -3646,32 +3022,7 @@ a.portal-cta:focus-visible {
   gap: 0.5rem;
   align-items: center;
   font-size: 0.95rem;
-  font-weight: 700;
-}
-
-.oz-stop__icon {
-  flex: none;
-  width: 1.6rem;
-  height: 1.6rem;
-  vertical-align: middle;
-}
-
-/* An icon drawn in an <img> cannot take the text colour: its strokes stay
-   navy, so in the dark scheme it sits on a small parchment disc. */
-[data-md-color-scheme="slate"] .oz-stop__icon {
-  padding: 0.12rem;
-  background-color: #f3e3c3;
-  border-radius: 50%;
-}
-
-.md-typeset .oz-stop--planned .oz-stop__body {
-  background-color: transparent;
-  border-style: dashed;
-  border-top-style: solid;
-}
-
-.md-typeset .oz-stop--planned .oz-stop__seal {
-  opacity: 0.55;
+  font-weight: 600;
 }
 
 /* The book: a separate route, set apart from the trail. */
@@ -3679,18 +3030,9 @@ a.portal-cta:focus-visible {
   max-width: 50rem;
   margin-top: 2.4rem;
   overflow: hidden;
-  background-color: var(--oz-surface);
-  border: 0.05rem solid var(--oz-wood);
-  border-left: 0.3rem solid var(--oz-accent);
-  border-radius: var(--oz-radius-card);
-}
-
-.oz-book__band {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 1;
-  object-fit: cover;
+  background-color: var(--portal-surface);
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
 }
 
 .md-typeset .oz-book__text {
@@ -3706,7 +3048,7 @@ a.portal-cta:focus-visible {
   border-top: 0;
 }
 
-/* Module home: breadcrumb, seal, the band of the module. */
+/* Module home: breadcrumb and title. */
 .oz-crumbs {
   display: flex;
   flex-wrap: wrap;
@@ -3717,12 +3059,8 @@ a.portal-cta:focus-visible {
 
 .oz-crumbs a {
   font-weight: 600;
-  color: var(--oz-text);
+  color: var(--portal-text);
   text-decoration: underline;
-}
-
-.oz-module-hero .oz-plate {
-  border-top: 0.3rem solid var(--oz-accent);
 }
 
 .oz-module-hero .oz-hero__inner {
@@ -3733,38 +3071,6 @@ a.portal-cta:focus-visible {
   display: flex;
   gap: 0.6rem;
   align-items: center;
-}
-
-.oz-module-hero__title .oz-stop__icon {
-  width: 2.4rem;
-  height: 2.4rem;
-}
-
-.oz-module-hero__seal {
-  width: 6rem;
-  height: 6rem;
-}
-
-.oz-band {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin: 1rem 0 0;
-  aspect-ratio: 4 / 1;
-  object-fit: cover;
-  border: 0.05rem solid var(--oz-wood);
-  border-radius: var(--oz-radius-card);
-}
-
-@media screen and (max-width: 60em) {
-  .oz-academy-hero .oz-hero__inner,
-  .oz-module-hero .oz-hero__inner {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .oz-module-hero__seal {
-    display: none;
-  }
 }
 
 /* Next stop and the book, at the end of a module home. */
@@ -3779,12 +3085,11 @@ a.portal-cta:focus-visible {
 .md-typeset a.oz-next__stop {
   display: block;
   padding: 0.7rem 1rem;
-  color: var(--oz-text);
+  color: var(--portal-text);
   text-decoration: none;
-  background-color: var(--oz-surface);
-  border: 0.05rem solid var(--oz-wood);
-  border-left: 0.3rem solid var(--oz-accent);
-  border-radius: var(--oz-radius-card);
+  background-color: var(--portal-surface);
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
 }
 
 .md-typeset a.oz-next__stop .oz-stop__step {
@@ -3792,27 +3097,17 @@ a.portal-cta:focus-visible {
 }
 
 .md-typeset .oz-next__title {
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
 }
 
-/* State pages (coming soon, page not found): the image beside a plain
-   heading and its explanation; stacked on phones. */
+/* State pages (coming soon, page not found). */
 .md-typeset .oz-state {
   display: grid;
-  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
   gap: 1.4rem;
   align-items: center;
   max-width: 50rem;
   margin: 0.4rem 0 1.4rem;
-}
-
-.oz-state__art {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 0.05rem solid var(--oz-wood);
-  border-radius: var(--oz-radius-card);
 }
 
 .md-typeset .oz-state h1 {
@@ -3839,8 +3134,8 @@ a.portal-cta:focus-visible {
   }
 }
 
-/* Home page of a single module (overrides/main.html): breadcrumb, stage
-   seal and band under the title written in its Markdown. */
+/* Home page of a single module (overrides/main.html): breadcrumb
+   under the title written in its Markdown. */
 .md-typeset .oz-module-head {
   max-width: 50rem;
   margin: 0.4rem 0 1.4rem;
@@ -3851,15 +3146,6 @@ a.portal-cta:focus-visible {
   gap: 0.6rem;
   align-items: center;
   margin: 0.4rem 0 0;
-}
-
-.oz-module-head__seal {
-  width: 2.8rem;
-  height: 2.8rem;
-}
-
-.md-typeset .oz-module-head .oz-band {
-  border-top: 0.25rem solid var(--oz-accent);
 }
 
 /* Navigation back home (overrides/partials/header.html, nav.html, path.html).
@@ -3892,7 +3178,7 @@ a.portal-cta:focus-visible {
 .oz-nav-out a {
   display: block;
   padding: 0.45rem 0.6rem;
-  border-radius: 0.3rem;
+  border-radius: 0.2rem;
   color: var(--md-typeset-a-color);
   font-weight: 600;
 }
@@ -3948,8 +3234,8 @@ a.portal-cta:focus-visible {
   width: 100%;
   min-height: 2.2rem;
   padding: 0.4rem 0.7rem;
-  border: 0.1rem solid var(--portal-border);
-  border-radius: 0.4rem;
+  border: 0.05rem solid var(--portal-border);
+  border-radius: 0.2rem;
   background-color: var(--md-default-bg-color);
   color: var(--md-typeset-color);
   font: inherit;
@@ -4006,8 +3292,7 @@ a.portal-cta:focus-visible {
   margin: -0.4rem 0 1.2rem;
   padding: 0.55rem 0.8rem;
   border: 0.05rem solid var(--portal-border);
-  border-left: 0.25rem solid var(--portal-slate-border);
-  border-radius: 0.3rem;
+  border-radius: 0.2rem;
   background-color: var(--portal-surface);
   font-size: 0.7rem;
   line-height: 1.5;
@@ -4033,7 +3318,7 @@ a.portal-cta:focus-visible {
   border-radius: 0.25rem;
   background-color: var(--portal-slate-bg);
   color: var(--portal-slate-fg);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -4057,19 +3342,14 @@ a.portal-cta:focus-visible {
   color: var(--portal-text-muted);
 }
 
-/* Titles in the serif stack of the OzarLand home page: the Academy and the
-   home are the same book. Body text, tables and code keep their fonts. */
-.md-typeset h1,
-.md-typeset h2,
+/* Titles: Archivo, a little wider than the text. */
+.md-typeset :is(h1, h2, h3),
 .md-header__topic,
 .portal-hero__title,
 .oz-next__title {
-  font-family: var(--portal-font-heading);
-}
-
-.md-typeset h1,
-.md-typeset h2 {
-  letter-spacing: 0;
+  font-stretch: 112%;
+  font-weight: 600;
+  text-wrap: balance;
 }
 
 
@@ -4110,10 +3390,9 @@ a.portal-cta:focus-visible {
   .md-typeset .oz-observed__table tr {
     padding: 0.4rem 0.6rem;
     margin-bottom: 0.6rem;
-    background-color: var(--oz-parchment-soft);
+    background-color: var(--portal-surface);
     border: 0.05rem solid var(--portal-border);
-    border-left: 0.2rem solid var(--oz-wood);
-    border-radius: 0.3rem;
+    border-radius: 0.2rem;
   }
 
   .md-typeset .oz-observed__table :is(th, td) {
@@ -4124,7 +3403,7 @@ a.portal-cta:focus-visible {
   .md-typeset .oz-observed__table td::before {
     display: block;
     color: var(--portal-text-muted);
-    font-weight: 700;
+    font-weight: 600;
     content: attr(data-label);
   }
 }
@@ -4132,4 +3411,84 @@ a.portal-cta:focus-visible {
 /* "What each stop was observed on": the names of the stops read as a column. */
 .oz-observed__table th {
   text-align: left;
+}
+
+/* A home page is dark for everyone: nothing to switch there. */
+.md-header:has(~ .md-container .oz-home) [data-md-component="palette"] {
+  display: none;
+}
+
+/* The first screen of the Academy home: the data hall behind the title. */
+.portal-hero.oz-academy-hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 0;
+}
+
+.oz-academy-hero__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 70%;
+}
+
+.portal-hero.oz-academy-hero::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: "";
+  background: linear-gradient(to top, #04101e 4%, #04101ed9 50%, #04101e33 95%);
+}
+
+.oz-academy-hero .portal-hero__inner {
+  position: relative;
+  z-index: 2;
+  padding-top: 8rem;
+  padding-bottom: 2rem;
+}
+
+.oz-academy-hero .portal-hero__title {
+  max-width: 16em;
+}
+
+/* The path: a cyan line, one ring per stop. */
+.oz-stop__summary {
+  color: var(--portal-text-muted);
+}
+
+/* State of the stages of the learning journey. */
+.md-typeset ul.oz-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  padding: 0;
+  margin: 0.8rem 0;
+  list-style: none;
+}
+
+[dir] .md-typeset ul.oz-marks > li {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0;
+}
+
+.oz-mark::before {
+  box-sizing: border-box;
+  width: 0.8rem;
+  height: 0.8rem;
+  content: "";
+  border: 0.1rem solid var(--portal-border);
+  border-radius: 50%;
+}
+
+.oz-mark.is-progress::before {
+  border-color: var(--portal-accent);
+}
+
+.oz-mark.is-complete::before {
+  background-color: var(--portal-accent);
+  border-color: var(--portal-accent);
 }

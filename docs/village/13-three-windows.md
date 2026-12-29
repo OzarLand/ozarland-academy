@@ -1,6 +1,6 @@
 ---
-title: "13. Three windows on the same services"
-description: "At the front desk and at the command-line table, LUMO sees the same list of instances. Horizon and the CLI are clients of the same APIs."
+title: "13. Three ways to ask"
+description: "Horizon, the command line and the libraries are clients of the same APIs."
 remember:
 - "Every OpenStack service exposes a REST API; it is the only way to talk to it."
 - "Horizon, the <code>openstack</code> CLI, SDKs and tools such as Terraform are all clients of those APIs."
@@ -23,28 +23,17 @@ quiz:
   see: "see-it-for-real"
 ---
 
-# 13. Three windows on the same services
+# 13. Three ways to ask
 
-*The Horizon front desk and the command-line table.*
+One member of the team likes the web dashboard. Another types commands. A third writes scripts. All three see the same list
+of machines.
 
-<img src="assets/images/S13-open.webp" width="1536" height="1024" alt="In a bright hall, LUMO stands between a large board on one side and a small terminal on the other, with a long corridor of counters behind.">
-
-At the front desk of the town hall, Imani shows Neri a large, clear board: the list of Neri's houses, their status,
-their addresses, a button to build another. Neri likes it at once.
-
-At the back of the room LUMO sits at a plain table and types a short line. The same list appears, as text. Behind
-both, a third window that nobody looks at directly: the town hall's own counters, where every request really goes.
-
-<img src="assets/images/S13-v1.webp" width="1024" height="1024" loading="lazy" alt="LUMO opens both arms over two screens showing the same symbol, one light and one dark.">
-
-"Which one is the real one?" Neri asks. "All three ask the same counters," Imani says. "I just make it easier to
-fill in the form."
-
-<img src="assets/images/S13-v2.webp" width="1024" height="1024" loading="lazy" alt="LUMO and Imani, a keeper with a book, look at rows of identical bound registers on the shelves behind the front desk.">
+This is not a coincidence: each tool is only a client. Behind them, the services answer through their APIs, and every
+request goes there, whatever tool sent it.
 
 > [!IMPORTANT]
-> **Where the picture stops.** Changing the client does not change the service being asked. The rights and the
-> answers depend on the cloud: if your role does not allow an action, no window will let you do it.
+> **Keep in mind.** Changing the client does not change the service being asked. The rights and the answers depend on
+> the cloud: if your role does not allow an action, no client will let you do it.
 
 ## What it is in OpenStack
 
@@ -55,7 +44,7 @@ fill in the form."
 
 All of them authenticate with Keystone, read the catalog and send the same API calls.
 
-## From the village to OpenStack
+## The diagram
 
 ```mermaid
 flowchart LR
@@ -76,7 +65,4 @@ openstack server list --debug
 
 `--debug` shows the actual API requests the client sends, and the endpoint from the catalog it sends them to.
 
-**The lantern:** one light joins three windows to the same set of services.
-
-**Next:** LUMO wants to see what lets the services of the town hall work together.
-[14. Behind the town hall →](14-behind-the-town-hall.md)
+**Next:** [14. Behind the APIs →](14-behind-the-town-hall.md)

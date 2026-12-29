@@ -1,6 +1,6 @@
 ---
-title: "6. The resource register and the choice of a host"
-description: "Noor keeps the inventory of every workshop and Sacha chooses where a new house goes. LUMO learns how Placement and the Nova scheduler work together."
+title: "6. Choosing a host"
+description: "How Placement and the Nova scheduler work together to choose the compute host of a new instance."
 remember:
 - "Placement tracks resource providers, their inventories, traits and allocations; it counts, it does not choose alone."
 - "The Nova scheduler asks Placement for candidates, then applies filters and weighers to choose a host, and claims the resources."
@@ -24,31 +24,19 @@ quiz:
   see: "what-it-is-in-openstack"
 ---
 
-# 6. The resource register and the choice of a host
+# 6. Choosing a host
 
-*The inventory room next to the workshops.*
+A team asks for a new virtual machine. The cloud has dozens of compute hosts. Which one should run it?
 
-<img src="assets/images/S06-open.webp" width="1536" height="1024" alt="In the inventory room, LUMO watches Noor and another keeper sort small tokens on a round board, next to a brass frame of drawers and a map.">
-
-Next to the workshops, Noor keeps a large register in a brass frame. For each workshop it says how many tools it has,
-how many are already in use, and what is special about it: a fast disk here, a particular processor there. "I count,"
-Noor says. "I don't choose."
-
-Choosing is Sacha's job. When a request comes in, Sacha asks Noor which workshops have enough room, then looks at the
-rest: this house must not share a workshop with that one, this one needs the fast disk, this one must stay in the
-northern quarter. Sacha weighs the candidates, keeps one, and Noor writes down what is now taken, so that nobody else
-gets the same tools.
-
-<img src="assets/images/S06-v1.webp" width="1024" height="1024" loading="lazy" alt="Neri and LUMO look at a blank board with three empty rows, a map of the island spread on the table in front of them.">
-
-LUMO had imagined the village simply picking the emptiest workshop. It is more careful than that.
-
-<img src="assets/images/S06-v2.webp" width="1024" height="1024" loading="lazy" alt="LUMO and a keeper study a tray with three paintings of workshops above three different shapes, a circle, a triangle and a square.">
+The answer needs two things. The first is an accurate count of what each host has, what is already used, and what is
+special about it: a fast disk, a particular processor. The second is a decision that respects rules: this machine must not
+share a host with that one, this one needs the fast disk, this one must stay in a given zone. In OpenStack, one service
+counts and another one chooses.
 
 > [!IMPORTANT]
-> **Where the picture stops.** It is not "find the emptiest field". Constraints, policies and capacity all count, and
-> the operators can change how hosts are filtered and weighed. Placement records what exists and what is used; it does
-> not decide alone.
+> **Keep in mind.** It is not "find the emptiest host". Constraints, policies and capacity all count, and the
+> operators can change how hosts are filtered and weighed. Placement records what exists and what is used; it does not
+> decide alone.
 
 ## What it is in OpenStack
 
@@ -60,7 +48,7 @@ LUMO had imagined the village simply picking the emptiest workshop. It is more c
   aggregates…) and **weighers** to pick a host. The resources are then **claimed** in Placement.
 - If no host passes, the instance fails with the well-known `No valid host was found`.
 
-## From the village to OpenStack
+## The diagram
 
 ```mermaid
 sequenceDiagram
@@ -93,7 +81,7 @@ openstack resource provider inventory list <PROVIDER_UUID>
 512 MB by default. `allocation_ratio` is the overcommit factor set by the operator in Nova's configuration
 (`cpu_allocation_ratio`, `ram_allocation_ratio`, `disk_allocation_ratio`): `ram_allocation_ratio` starts at 1.0, so
 memory is not overcommitted unless somebody raises it, and a ratio above 1.0 lets the instances together be promised
-more than the host has. This is also why quotas (scene 4) can add up to more than the hosts can run. To read the real
+more than the host has. This is also why quotas (page 4) can add up to more than the hosts can run. To read the real
 numbers of one host, use `openstack resource provider list --name <compute>` and then
 `openstack resource provider inventory list <PROVIDER_UUID>` (columns `total`, `reserved`, `allocation_ratio`).
 With Kolla-Ansible's defaults, a libvirt compute keeps Nova's own: when the host is first registered, its CPU ratio
@@ -105,7 +93,4 @@ and an operator may have changed the ratios: read them on your hosts. To go furt
 [Instance shut off by the host OOM killer](../runbooks/lifecycle/instance-shut-off-by-host-oom-killer/), section "Why
 the host runs out of memory".
 
-**The lantern:** the beam picks out several candidates without naming a winner before the request is made.
-
-**Next:** Neri must now say what the house should contain and how big it should be.
-[7. An image and a flavor →](07-an-image-and-a-flavor.md)
+**Next:** [7. An image and a flavor →](07-an-image-and-a-flavor.md)

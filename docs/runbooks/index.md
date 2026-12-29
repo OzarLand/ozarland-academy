@@ -25,16 +25,12 @@ description: "Community runbooks for diagnosing and resolving virtual machine pr
 > Anything else: the [full list of symptoms](#-start-from-what-you-see), or the search of this site (magnifier, top right).
 > These pages were checked on a lab, not on your platform: each one states its release and its status under its title.
 
-<img src="assets/images/S4-opening.webp" width="1536" height="1024" alt="On a stone watch post above a calm sea, LUMO reads a notebook beside Ren, a watch officer in a green coat with a prosthetic leg who holds a striped weather pennant.">
-
 No imposed tools, no single way of operating OpenStack.
 
 - 🧪 Practise these runbooks on a disposable lab with
   the [Quick lab](../lab/).
 
 ## 🧭 How a runbook works
-
-<img src="assets/images/S4-observe-before-acting.webp" width="1536" height="1024" loading="lazy" alt="At a workbench with two open blank notebooks, a lit brass lantern and a wrench, LUMO reads a field notebook and holds the other hand open above the table without touching the tool, while Ren writes in an observation notebook.">
 
 Each runbook follows the shared [runbook structure](https://github.com/OzarLand/ozarland/blob/main/docs/conventions/runbook-structure.md):
 
@@ -206,8 +202,6 @@ flowchart LR
 Click a category to open it. Source: **book** (*OpenStack, the Day After Tomorrow*, the maintainer's book), **lab run** (observed on a
 lab), **documentation** (upstream documentation and source), **production incident**.
 
-<img src="assets/images/S4-lifecycle-and-scheduling.webp" width="1536" height="1024" loading="lazy" alt="Ren and LUMO stand on a bridge watching a line of handcarts loaded with crates, waiting in a row on the roadway.">
-
 <details markdown>
 <summary><b>🔄 Lifecycle</b></summary>
 
@@ -243,8 +237,6 @@ lab), **documentation** (upstream documentation and source), **production incide
 </details>
 
 
-<img src="assets/images/S4-migration.webp" width="1536" height="1024" loading="lazy" alt="From the watch post, Ren and LUMO watch a small convoy of handcarts cross an arched bridge from one shore to the other.">
-
 <details markdown>
 <summary><b>🚚 Migration</b></summary>
 
@@ -256,8 +248,6 @@ lab), **documentation** (upstream documentation and source), **production incide
 
 </details>
 
-
-<img src="assets/images/S4-networking.webp" width="1536" height="1024" loading="lazy" alt="Linh looks through a brass spyglass over the harbour paths, footbridges and channels while LUMO takes notes.">
 
 <details markdown>
 <summary><b>🌐 Networking</b></summary>
@@ -277,8 +267,6 @@ lab), **documentation** (upstream documentation and source), **production incide
 </details>
 
 
-<img src="assets/images/S4-volumes.webp" width="1536" height="1024" loading="lazy" alt="Safa holds a metal plate up to a tall rack of wooden crates while LUMO compares notes beside her.">
-
 <details markdown>
 <summary><b>💾 Volumes</b></summary>
 
@@ -292,8 +280,6 @@ lab), **documentation** (upstream documentation and source), **production incide
 
 </details>
 
-
-<img src="assets/images/S4-diagnostics-and-logs.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Ren look out over an aqueduct that links several white towers across the hillside.">
 
 <details markdown>
 <summary><b>🩺 Diagnostics</b></summary>
@@ -339,8 +325,6 @@ lab), **documentation** (upstream documentation and source), **production incide
 
 </details>
 
-
-<img src="assets/images/S4-recovery.webp" width="1536" height="1024" loading="lazy" alt="Ren and LUMO stand by a wooden barrier at the start of a bridge as a light mist lifts over the water.">
 
 <details markdown>
 <summary><b>🚑 Recovery</b></summary>
@@ -389,10 +373,8 @@ behind it; open a *Problem solved* issue if you have one.
 
 ## 🌍 Part of OzarLand Academy
 
-<img src="assets/images/S4-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape reads a small book, with a field notebook in the satchel and a small lantern at the belt.">
-
 This module is the fourth stop of [OzarLand Academy](../), the learning path of
-[OzarLand](https://github.com/OzarLand/ozarland): *a shared land for better OpenStack operations.* Practise these
+[OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* Practise these
 runbooks on the [Quick lab](../lab/); the [deployment patterns](../deploy/) explain how the platform underneath was
 built; the production guide, the OKD lab and the operator skills come next.
 

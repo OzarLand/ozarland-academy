@@ -1,13 +1,13 @@
 ---
-title: "9. Neri's first house"
-description: "With an image, a flavor and a network, LUMO asks for Neri's first instance. Nova builds it on a chosen host; ACTIVE does not mean the service works."
+title: "9. The first instance"
+description: "With an image, a flavor and a network, Nova builds an instance on a chosen host. ACTIVE does not mean that the service works."
 remember:
 - "An instance is created by Nova from an image (or a bootable volume), a flavor and one or more networks."
 - "<code>ACTIVE</code> means Nova runs the VM; it does not prove that the guest system or the application works."
 - "A disk created from the image on the host is deleted with the instance; a volume can outlive it."
 scenarios:
 - title: "Deleting an instance to save space"
-  situation: "Neri's instance booted from its image. Neri wants to delete it to free capacity and assumes the data on its root disk \"will be kept somewhere\"."
+  situation: "An instance booted from its image. Its owner wants to delete it to free capacity and assumes that the data on its root disk \"will be kept somewhere\"."
   ask: "What would you do?"
   choices:
   - text: "Explain that a disk created from the image is deleted with the instance, and copy the data to a volume or an object store first."
@@ -21,7 +21,7 @@ scenarios:
     why: "The local root disk is deleted with the instance."
   see: "what-it-is-in-openstack"
 quiz:
-- q: "<code>openstack server show</code> says <code>ACTIVE</code>. Is Neri's service up?"
+- q: "<code>openstack server show</code> says <code>ACTIVE</code>. Is the service inside up?"
   options:
   - "Yes, ACTIVE means the application answers"
   - "Not necessarily: check the console log and the service itself"
@@ -38,30 +38,20 @@ quiz:
   see: "see-it-for-real"
 ---
 
-# 9. Neri's first house
+# 9. The first instance
 
-*A compute workshop.*
+Everything is ready: an image, a flavor, a network, and a token that allows the request. The team can now ask for its first
+virtual machine, with one command.
 
-<img src="assets/images/S09-open.webp" width="1536" height="1024" alt="Neri and LUMO watch a keeper kneel at the door of a small new stone house, joined to a path of stones and fine golden lines.">
-
-Everything is ready: the tile from the library, the small profile, the connector on Neri's road. LUMO hands the three
-to Rami at the workshop desk and signs the request with Maë's token. Rami checks the request, Sacha picks a workshop,
-Noor writes down the tools it will use, and in the chosen workshop the foreman starts the build.
-
-A few minutes later a small house stands in the workshop, connected to Neri's road. Rami's board turns from *building*
-to *active*. Neri claps. LUMO keeps the lantern steady. "Active means the house is standing and powered. It doesn't
-tell us yet that your service inside is running. Let's look."
-
-<img src="assets/images/S09-v1.webp" width="1024" height="1024" loading="lazy" alt="LUMO and a keeper look at a small brass panel where a grey light has turned green.">
-
-Neri opens the console of the house: the system inside is still starting. Two minutes later it is up.
-
-<img src="assets/images/S09-v2.webp" width="1024" height="1024" loading="lazy" alt="LUMO stands before a glowing machine at the centre of four cards: a disk, a blank tile, a stack of layers and a network cable.">
+Behind this command, all that you have seen so far works together. Keystone checks the token, the scheduler and Placement
+choose a host, Glance provides the image, Neutron connects the port, and Nova starts the machine. The status goes from
+`BUILD` to `ACTIVE`. The machine is then powered on. That does not say yet that the system inside has finished starting,
+nor that the web service answers.
 
 > [!IMPORTANT]
-> **Where the picture stops.** `ACTIVE` does not guarantee that the guest operating system or the application works:
-> it only says what Nova did. And whether the disk survives the deletion of the instance depends on how it booted: a
-> disk created from the image on the host is deleted with the instance; a volume can outlive it.
+> **Keep in mind.** `ACTIVE` does not guarantee that the guest operating system or the application works: it only says
+> what Nova did. And whether the disk survives the deletion of the instance depends on how it booted: a disk created
+> from the image on the host is deleted with the instance; a volume can outlive it.
 
 ## What it is in OpenStack
 
@@ -72,15 +62,15 @@ An **instance** (or *server*) is a virtual machine created by **Nova** from:
 - one or more **networks** or ports (where it is connected),
 - optionally a key pair, security groups, user data, and more.
 
-Nova authenticates the request, schedules it (scene 6), and asks `nova-compute` on the chosen host to create the
+Nova authenticates the request, schedules it (page 6), and asks `nova-compute` on the chosen host to create the
 virtual machine with the hypervisor, after Neutron has bound its port and Glance has provided the image. The instance
 goes through states such as `BUILD`, then `ACTIVE`, or `ERROR` if something failed.
 
-## From the village to OpenStack
+## The diagram
 
 ```mermaid
 sequenceDiagram
-    participant N as Neri
+    participant N as You
     participant NA as Nova API
     participant SC as Scheduler + Placement
     participant NC as nova-compute (chosen host)
@@ -116,7 +106,4 @@ boot from volume, the disk is not there. To go further:
 [Where instance disks live](../deploy/storage/nova-instance-disks-local-ceph-rbd-or-boot-from-volume/) and
 [Compute disk full](../runbooks/lifecycle/compute-disk-full-instance-paused/).
 
-**The lantern:** steady on the first house. It does not promise that the house will always be available.
-
-**Next:** the house is on Neri's private road. How does anyone from outside reach it?
-[10. The bridge to the outside →](10-the-bridge-to-the-outside.md)
+**Next:** [10. Reaching it from outside →](10-the-bridge-to-the-outside.md)
