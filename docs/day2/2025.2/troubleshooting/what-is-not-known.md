@@ -40,8 +40,6 @@ settles, or that concern 2024.1 or 2025.1 code which no longer exists, were remo
 new in 2025.1 are marked "New in 2025.1"; points first raised in 2024.1 keep "From 2024.1". No point here was run on a
 lab: each is left for the community to confirm, and feedback is welcome through an issue on the repository.
 
-<img src="../assets/images/S3-what-is-not-known.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Ilyan lean over a map whose centre is still blank, marked at its edge by a small navy pennant.">
-
 ## Running VMs and compute hosts
 
 | Not established by the sources | Marked [NOT AVAILABLE] in |

@@ -61,8 +61,6 @@ and the source lines and sections that show it. The seven rows of the earlier st
 since 2025.1 because loop-notify is gone ([Tags §2.4](tags.md#24-loop-notify-is-gone-since-20251-code)). The per-host work that every run pays,
 independently of restarts, closes the page.
 
-<img src="../assets/images/S3-small-change-large-effect.webp" width="1536" height="1024" loading="lazy" alt="Jo, holding a crate, and LUMO, reading, stand by a large brass gear mechanism on a bench where a small brass key lies on a parchment.">
-
 | Small change | Why it is large | Source |
 |---|---|---|
 | One option for nova-compute | `/etc/kolla/config/nova/nova-compute.conf` targets every compute, all at once with the default serial 0 (and `reconfigure` cannot be batched, [R32](risk-register.md#r32)). **Since 2025.1:** only `nova_compute` restarts; `nova_libvirt` and `nova_ssh` keep running, since their files did not change. The same option in `/etc/kolla/config/nova/<host>/nova-compute.conf` is merged into that host's `nova-compute/nova.conf` only, so it reaches one compute | `nova.yml:125-147`; `roles/nova-cell/tasks/config.yml:127-144` (sources at `:136`, `:138`); `roles/nova-cell/tasks/check-containers.yml:2-4`; `roles/service-check-containers/tasks/main.yml:34-42`; [Tags §2.4](tags.md#24-loop-notify-is-gone-since-20251-code); [Reconfigure Nova §3](../operations/reconfigure-nova.md#3-what-changes-per-type-of-change-code) |

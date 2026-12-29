@@ -15,33 +15,8 @@
 -#}
 {% extends "base.html" %}
 
-{#- Districts of the OzarLand Academy charter (brand/charter): each section of
-    a release is a district of the island, with a banner, an emblem, a tab
-    icon and an accent colour (portal.css, section 18). The first matching
-    URL prefix wins; the home page of a release is the Harbour. -#}
-{% set oz_districts = [
-  ["start/learning-journey/", "map"],
-  ["start/", "harbour"],
-  ["operations/", "workshop"],
-  ["troubleshooting/", "bridge"],
-  ["components/", "citadel"],
-  ["risk/", "lighthouse"],
-  ["concepts/", "library"],
-  ["reference/", "archives"],
-] %}
-{% set oz_banners = {
-  "harbour": "A bright island harbour with a white stone welcome gate, a sailing ship, turquoise water and the island city beyond.",
-  "map": "A parchment island map showing a winding dotted learning route, waterfalls, towers and a compass.",
-  "library": "A white stone library and observatory with an open book, brass orrery and telescope.",
-  "workshop": "An open wooden workshop with brass server machinery, tools and an unmarked parchment plan.",
-  "bridge": "A white stone aqueduct bridge spans turquoise water between green island cliffs.",
-  "lighthouse": "A white stone lighthouse stands on a green sea cliff above distant ships and terracotta roofs.",
-  "citadel": "White stone citadel towers connect through arches and aqueducts above the turquoise sea.",
-  "archives": "Open parchment scrolls, brass details and an archive room look out through white stone arches.",
-} %}
-
-{#- The learning kit of a release (journey, levels, districts, glossary on
-    hover, Lumo's notes) is built for the versioned module, day2: its pages
+{#- The learning kit of a release (journey, levels, glossary on hover,
+    notes under the title) is built for the versioned module, day2: its pages
     follow the sections it expects. The other modules are plain sites. -#}
 {% set oz_day2 = config.extra.portal.kind == "release" and config.extra.portal.module.kind == "versioned" %}
 
@@ -147,7 +122,7 @@
       from the sitemap of its site. -#}
   {% if page and page.meta and page.meta.robots %}<meta name="robots" content="{{ page.meta.robots }}">{% endif %}
   <link rel="apple-touch-icon" href="{{ 'assets/images/apple-touch-icon.png' | url }}">
-  {% set oz_preview = config.extra.portal.root_url ~ "assets/images/ozarland/social-preview.jpg" %}
+  {% set oz_preview = config.extra.portal.root_url ~ "assets/images/social-preview.jpg" %}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ config.site_name }}">
   <meta property="og:title" content="{{ oz_title }}">
@@ -156,7 +131,7 @@
   <meta property="og:image" content="{{ oz_preview }}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="An island city with towers, aqueducts and waterfalls overlooks the sea at golden hour.">
+  <meta property="og:image:alt" content="OzarLand. Learn. Share. Operate OpenStack together. Behind the words, a dark data centre aisle between two rows of racks.">
   <meta name="twitter:card" content="summary_large_image">
   {#- Structured data for search engines: where the page sits (the same
       trail as the breadcrumb of partials/path.html) and, for every page of
@@ -236,23 +211,19 @@
     {% if page and page.url != "reference/glossary/" %}
       <meta name="portal-glossary" content="{{ 'assets/data/glossary.json' | url }}">
     {% endif %}
-    {#- Lumo when the search finds nothing (learning.js copies it into the
+    {#- Help when the search finds nothing (learning.js copies it into the
         search dialog of the theme, a shadow root: hence its own styles). -#}
     <template id="oz-empty-search">
       <div class="oz-empty-search" hidden>
         <style>
-          .oz-empty-search { display: flex; gap: 0.9rem; align-items: center; margin: 0.4rem 1rem 1rem; padding: 0.8rem; border: 1px dashed #c4904f; border-radius: 0.5rem; background: rgba(243, 227, 195, 0.35); font-size: 0.85rem; line-height: 1.5; }
+          .oz-empty-search { display: flex; gap: 0.9rem; align-items: center; margin: 0.4rem 1rem 1rem; padding: 0.8rem; border: 1px solid currentColor; border-radius: 4px; font-size: 0.85rem; line-height: 1.5; }
           .oz-empty-search[hidden] { display: none; }
-          .oz-empty-search img { flex: none; width: 7.5rem; height: auto; }
           .oz-empty-search p { margin: 0 0 0.4rem; }
           .oz-empty-search p:last-child { margin: 0; }
           .oz-empty-search a { color: inherit; font-weight: 600; text-decoration: underline; }
-          @media (max-width: 40em) { .oz-empty-search { flex-direction: column; align-items: flex-start; } }
         </style>
-        <img src="{{ 'assets/images/ozarland/lumo/empty-search.webp' | url }}" width="600" height="400" alt="">
         <div>
-          <p><strong>Lumo:</strong> nothing found for "<span data-oz-query></span>" in this release. Let's look
-          another way.</p>
+          <p><strong>Nothing found</strong> for "<span data-oz-query></span>" in this release.</p>
           <p>Try a shorter word or another spelling, or the name of a command, a tag or a container.</p>
           <p>Or look the word up in the <a href="{{ 'reference/glossary/' | url }}">Glossary</a>, or start from your
           situation in <a href="{{ 'start/find-it-fast/' | url }}">Find it fast</a>, or
@@ -344,53 +315,31 @@
     {% endset %}
   {% endif %}
 
-  {#- Lumo's caution on the pages of an operation rated Critical (impact
-      class `critical`, see start/conventions), and his reading note on the
+  {#- A caution on the pages of an operation rated Critical (impact
+      class `critical`, see start/conventions), and a reading note on the
       glossary, whose terms are the definitions shown on hover. -#}
   {% if oz_day2 and "critical" in impact %}
     {% set chips %}{{ chips }}
-      <div class="oz-lumo oz-lumo--caution">
-        <img class="oz-lumo__pose" src="{{ 'assets/images/ozarland/lumo/caution.webp' | url }}" width="400" height="400" alt="Lumo holds a lantern forward and raises a palm in a careful gesture.">
-        <div class="oz-lumo__bubble">
-          <p class="oz-lumo__name">Lumo: pause here</p>
-          <p>This page covers an operation rated <strong>Critical</strong> in the
-          <a href="{{ 'risk/risk-register/' | url }}#matrix">risk register</a>. Read its risks before you run anything,
-          and try it on a test platform first.</p>
-        </div>
+      <div class="admonition caution">
+        <p class="admonition-title">Critical operation</p>
+        <p>This page covers an operation rated <strong>Critical</strong> in the
+        <a href="{{ 'risk/risk-register/' | url }}#matrix">risk register</a>. Read its risks before you run anything,
+        and try it on a test platform first.</p>
       </div>
     {% endset %}
   {% endif %}
   {% if oz_day2 and page.url == "reference/glossary/" %}
     {% set chips %}{{ chips }}
-      <div class="oz-lumo">
-        <img class="oz-lumo__pose" src="{{ 'assets/images/ozarland/lumo/reading.webp' | url }}" width="400" height="400" alt="Lumo sits on a wooden crate and reads an open book beside a lantern.">
-        <div class="oz-lumo__bubble">
-          <p class="oz-lumo__name">Lumo</p>
-          <p>You do not need to learn this page by heart. On every other page, the first time one of these terms
-          appears it is underlined: hover it or tap it to see its meaning here, and where it is defined.</p>
-        </div>
+      <div class="admonition guide">
+        <p class="admonition-title">No need to learn this page</p>
+        <p>On every other page, the first time one of these terms appears it is underlined: hover it or tap it to see
+        its meaning here, and where it is defined.</p>
       </div>
     {% endset %}
   {% endif %}
 
-  {#- District of the page: its banner under the title. A section index
-      page shows the whole banner; another page a thin decorative strip.
-      The home page and the journey page have their own art. -#}
-  {% set dz = namespace(id=none) %}
-  {% if oz_day2 %}
-    {% for prefix, district in oz_districts %}
-      {% if not dz.id and page.url[:prefix | length] == prefix %}{% set dz.id = district %}{% endif %}
-    {% endfor %}
-    {% if not dz.id %}{% set dz.id = "harbour" %}{% endif %}
-  {% endif %}
-  {% if dz.id %}
-    {% set banner %}<span class="oz-district" data-oz-district="{{ dz.id }}" hidden></span>{% if page.url and page.url != config.extra.journey.page %}{% if (page.url | split("/") | list | length) == 2 %}<figure class="oz-banner"><img src="{{ ('assets/images/ozarland/districts/' ~ dz.id ~ '-banner.webp') | url }}" width="1400" height="350" alt="{{ oz_banners[dz.id] }}"></figure>{% else %}<img class="oz-strip" src="{{ ('assets/images/ozarland/districts/' ~ dz.id ~ '-banner.webp') | url }}" width="1400" height="350" alt="">{% endif %}{% endif %}{% endset %}
-    {% set chips %}{{ banner }}{{ chips }}{% endset %}
-  {% endif %}
-
   {#- Home page of a single module: its place on the learning path under
-      the title (breadcrumb, stage seal, section band of the module), and
-      the next stop at the end of the page. -#}
+      the title (breadcrumb, stop number), and the next stop at the end of the page. -#}
   {% set portal = config.extra.portal %}
   {% set module_home = portal.kind == "release" and portal.module.kind == "single" and page.url in ("", "./", "index.html") %}
   {#- The next stop also closes the home of a release of the versioned
@@ -401,7 +350,6 @@
     {% set root = (base_url if base_url[-1:] == "/" else base_url ~ "/") ~ portal.up %}
   {% endif %}
   {% if module_home %}
-    {% set img = 'assets/images/ozarland/' | url %}
     {% set chips %}
       <div class="oz-module-head oz-module--{{ portal.module.id }}">
         <nav class="oz-crumbs" aria-label="Breadcrumb">
@@ -412,10 +360,8 @@
           <span aria-current="page">{{ portal.module.title }}</span>
         </nav>
         <p class="oz-module-head__stop">
-          <img class="oz-module-head__seal" src="{{ img }}seals/stage-{{ stop.index }}.svg" width="96" height="96" alt="">
           <span class="oz-stop__step">Stop {{ stop.index }} · {{ portal.module.step }}</span>
         </p>
-        <img class="oz-band" src="{{ img }}bands/{{ portal.module.id }}.webp" width="1600" height="400" alt="">
       </div>
     {{ chips }}{% endset %}
   {% endif %}
@@ -514,9 +460,8 @@
     <section class="admonition remember oz-remember" aria-labelledby="to-remember" data-oz-remember>
       <p class="admonition-title" id="to-remember">To remember</p>
       <div class="oz-remember__body">
-        <img src="{{ 'assets/images/ozarland/lumo/reading.webp' | url }}" width="400" height="400" alt="">
         <div>
-          <p class="oz-remember__lead"><strong>Lumo:</strong> if you keep only {{ page.meta.remember | length }} things from this page, keep these.</p>
+          <p class="oz-remember__lead">If you keep only {{ page.meta.remember | length }} things from this page, keep these.</p>
           <ul class="oz-remember__list">
             {% for item in page.meta.remember %}
               <li>{{ item | safe }}</li>
@@ -539,9 +484,8 @@
     <section class="admonition scenario oz-scenarios" aria-labelledby="what-would-you-do">
       <p class="admonition-title" id="what-would-you-do">What would you do?</p>
       <div class="oz-quiz__intro">
-        <img src="{{ 'assets/images/ozarland/lumo/lab.webp' | url }}" width="400" height="400" alt="">
-        <p><strong>Lumo:</strong> a situation you could meet on a real platform, and three ways to react. Pick the one
-        you would choose: I will tell you what this page says about it. Nothing is recorded.</p>
+        <p>A situation you could meet on a real platform, and three ways to react. Pick the one
+        you would choose to see what this page says about it. Nothing is recorded.</p>
       </div>
       {% for sc in page.meta.scenarios %}
         {% set sn = loop.index %}
@@ -579,8 +523,7 @@
     <section class="admonition quiz oz-quiz" aria-labelledby="check-yourself" data-oz-quiz data-oz-release="{{ config.extra.portal.current }}" data-oz-page="{{ page.url }}">
       <p class="admonition-title" id="check-yourself">Check yourself</p>
       <div class="oz-quiz__intro">
-        <img src="{{ 'assets/images/ozarland/lumo/thinking.webp' | url }}" width="400" height="400" alt="">
-        <p><strong>Lumo:</strong> {{ page.meta.quiz | length }} quick questions to check the main ideas of this page.
+        <p>{{ page.meta.quiz | length }} quick questions to check the main ideas of this page.
         Choose an answer to see the explanation and the section that gives the evidence. Your score counts your first
         choices and stays in this browser only.<span class="oz-quiz__best" data-oz-quiz-best hidden></span></p>
       </div>
@@ -600,8 +543,6 @@
       {% endfor %}
       {#- Shown by learning.js once every question has an answer. -#}
       <div class="oz-quiz__score" data-oz-quiz-score hidden>
-        <img data-oz-quiz-pose="right" src="{{ 'assets/images/ozarland/lumo/celebrating.webp' | url }}" width="400" height="400" alt="" hidden>
-        <img data-oz-quiz-pose="again" src="{{ 'assets/images/ozarland/lumo/pointing.webp' | url }}" width="400" height="400" alt="" hidden>
         <div>
           <p role="status" data-oz-quiz-result></p>
           <button type="button" class="portal-cta" data-oz-quiz-retry>Try the questions again</button>
@@ -613,13 +554,8 @@
   {#- End of a journey page: mark as read (learning.js) and the next step. -#}
   {% if oz.found %}
     <nav class="oz-step-end" aria-label="Learning journey">
-      <p class="oz-step-end__lumo" data-oz-lumo-line>
-        <img src="{{ 'assets/images/ozarland/lumo/page-end.webp' | url }}" width="600" height="400" alt="">
-        <span><strong>Lumo:</strong> {% if oz.next %}ready for the next step? Take your time: you can come back to this page whenever you need it.{% else %}this is the last page of the journey. Well done for coming this far!{% endif %}</span>
-      </p>
       <p class="oz-step-end__cheer" data-oz-cheer hidden>
-        <img src="{{ 'assets/images/ozarland/lumo/celebrating.webp' | url }}" width="400" height="400" alt="">
-        <span><strong>Lumo:</strong> nicely done! One more page on your journey.</span>
+        <span>One more page of the journey read.</span>
       </p>
       <label class="oz-step-end__read" data-oz-read hidden>
         <input type="checkbox" data-oz-read-toggle data-oz-release="{{ config.extra.portal.current }}" data-oz-page="{{ page.url }}">

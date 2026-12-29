@@ -1,6 +1,6 @@
 ---
-title: "4. Neri's file"
-description: "LUMO opens a file for Neri at the town hall. A project is the scope that owns resources; a quota is a limit on what the project may use, not a reservation."
+title: "4. Projects and quotas"
+description: "A project is the scope that owns resources; a quota is a limit on what the project may use, not a reservation."
 remember:
 - "A <strong>project</strong> owns resources and is the scope in which users get roles."
 - "A <strong>quota</strong> is a ceiling on what a project may use, per resource type."
@@ -21,7 +21,7 @@ scenarios:
     why: "A quota is not a reservation and says nothing about how many vCPUs the hosts really provide."
   see: "what-it-is-in-openstack"
 quiz:
-- q: "Neri's project has a quota of 10 instances and uses 2. Is a 3rd instance guaranteed?"
+- q: "A project has a quota of 10 instances and uses 2. Is a 3rd instance guaranteed?"
   options:
   - "Yes, the quota reserves room for it"
   - "No: the quota allows it, but the cloud must also have free capacity"
@@ -30,31 +30,19 @@ quiz:
   see: "what-it-is-in-openstack"
 ---
 
-# 4. Neri's file
+# 4. Projects and quotas
 
-*The administration office.*
+Several teams share the cloud. Their machines, networks and disks must not be mixed up, and one team must not be able
+to use everything.
 
-<img src="assets/images/S04-open.webp" width="1536" height="1024" alt="Neri and LUMO sit at a desk of the administration office and open a new file with a leather notebook, a compass and a quill beside them.">
-
-To let Neri ask for anything, LUMO opens a file in Neri's name at the administration office. Everything Neri asks for
-will be recorded in that file: the machines, the networks, the disks. Neri may invite friends to work in the same
-file later.
-
-On the first page of the file LUMO writes limits: so many machines, so many processors, so much memory, so much disk.
-"Is that what I get?" asks Neri. LUMO shakes the lantern gently. "No. That is the most you may ask for. Whether it is
-there when you ask depends on what the village has left."
-
-<img src="assets/images/S04-v1.webp" width="1024" height="1024" loading="lazy" alt="On a desk lie a closed folder tied with a cord and a leather-bound register, with a compass, a lantern and Neri's rolled bedroll.">
-
-Neri looks out of the window at the fields. "So there is no fence around a corner of land with my name on it?"
-"No fence," LUMO says. "Just a file, and a limit."
-
-<img src="assets/images/S04-v2.webp" width="1024" height="1024" loading="lazy" alt="From a balcony, Neri and LUMO look over the village, where small coloured pennants mark the files of different people without any fences between them.">
+So each team works in a project. All that it creates belongs to this project, and several people can work in the same
+one. The project also has limits: so many machines, so many processors, so much memory, so much disk. This is the most
+the team may ask for. Whether there is room when it asks depends on what the cloud has left.
 
 > [!IMPORTANT]
-> **Where the picture stops.** A project does not reserve a physical plot or a guaranteed share of the capacity. A
-> quota is a ceiling on what the project may use, not a reservation: two projects can each have room left in their
-> quota while the cloud itself is full.
+> **Keep in mind.** A project does not reserve a physical server or a guaranteed share of the capacity. A quota is a
+> ceiling on what the project may use, not a reservation: two projects can each have room left in their quota while
+> the cloud itself is full.
 
 ## What it is in OpenStack
 
@@ -64,12 +52,12 @@ Neri looks out of the window at the fields. "So there is no fence around a corne
   networks, ports… Each service enforces its own quotas.
 - Neither of them says anything about *where* the resources run. The scheduler decides that, later, for each request.
 
-## From the village to OpenStack
+## The diagram
 
 ```mermaid
 flowchart TB
-    D["Domain"] --> P["Project: neri-project"]
-    U["User: neri"] -.->|"role: member"| P
+    D["Domain"] --> P["Project: web-team"]
+    U["User: alex"] -.->|"role: member"| P
     P --> R1["Instances"]
     P --> R2["Networks, ports"]
     P --> R3["Volumes"]
@@ -87,7 +75,4 @@ openstack quota show <PROJECT>
 
 `quota show` gives the limits; whether there is room for a request depends on the cloud's free capacity too.
 
-**The lantern:** the light falls on a file with clear edges, without drawing a fence around any field.
-
-**Next:** LUMO can now look at the shared ground where the work is done.
-[5. The shared fields →](05-the-shared-fields.md)
+**Next:** [5. The servers that run the machines →](05-the-shared-fields.md)

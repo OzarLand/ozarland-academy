@@ -47,8 +47,6 @@ does: the operators and their custom resources, as the `18-stable` build impleme
 > - **The bridge to OpenStack is one-way:** an existing Keystone user keeps its password [CODE]
 >   ([Kubernetes resource versus OpenStack resource](#kubernetes-resource-versus-openstack-resource)).
 
-<img src="../assets/images/S6-reconciliation.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Kest watch a brass arm place a crate back in its marked slot, below a wall plan that shows three crates in three slots.">
-
 ## CRD and custom resource
 
 Kubernetes ships with built-in types (Pod, Service, Secret...). A **Custom

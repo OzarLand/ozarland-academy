@@ -6,8 +6,8 @@
  *   page of the journey (overrides/main.html).
  * - [data-oz-progress]: the progress block of the journey page
  *   (overrides/journey.html), with [data-oz-page] items, [data-oz-stage]
- *   stages, [data-oz-seal] seals (lit when a stage is complete) and
- *   [data-oz-complete], Lumo's message at the end of the journey.
+ *   stages, [data-oz-mark] marks (set when a stage is complete) and
+ *   [data-oz-complete], the message at the end of the journey.
  *
  * - [data-oz-quiz]: the "Check yourself" block of a page; the best score of
  *   each page is kept under its own key (QUIZ_PREFIX).
@@ -68,10 +68,8 @@
     box.checked = pages.indexOf(page) !== -1;
     box.closest("[data-oz-read]").hidden = false;
     var cheer = document.querySelector("[data-oz-cheer]");
-    var line = document.querySelector("[data-oz-lumo-line]");
     box.addEventListener("change", function () {
       if (cheer) cheer.hidden = !box.checked;
-      if (line) line.hidden = box.checked;
       var current = load(release) || [];
       var at = current.indexOf(page);
       if (box.checked && at === -1) current.push(page);
@@ -87,12 +85,12 @@
     return "Good start: one page at a time.";
   }
 
-  function setSeal(id, complete, started) {
-    var seal = document.querySelector('[data-oz-seal="' + id + '"]');
-    if (!seal) return;
-    seal.classList.toggle("is-complete", complete);
-    seal.classList.toggle("is-progress", !complete && !!started);
-    var state = seal.querySelector("[data-oz-seal-state]");
+  function setMark(id, complete, started) {
+    var mark = document.querySelector('[data-oz-mark="' + id + '"]');
+    if (!mark) return;
+    mark.classList.toggle("is-complete", complete);
+    mark.classList.toggle("is-progress", !complete && !!started);
+    var state = mark.querySelector("[data-oz-mark-state]");
     if (state) state.textContent = complete ? "completed" : started ? "in progress" : "not started";
   }
 
@@ -138,12 +136,12 @@
           state.classList.toggle("is-passed", passed);
           state.textContent = passed
             ? "Final challenge passed (" + best.score + " of " + best.total + ")" +
-              (pagesRead ? ": seal earned." : ". Mark the pages of the stage as read to earn the seal.")
+              (pagesRead ? ": stage complete." : ". Mark the pages of the stage as read to complete it.")
             : best
-              ? "Final challenge: best score " + best.score + " of " + best.total + ", " + need + " needed for the seal."
-              : "Final challenge: not taken yet (" + need + " right answers needed for the seal).";
+              ? "Final challenge: best score " + best.score + " of " + best.total + ", " + need + " needed to pass."
+              : "Final challenge: not taken yet (" + need + " right answers needed).";
         }
-        setSeal(id, complete, doneItems.length > 0 || !!best);
+        setMark(id, complete, doneItems.length > 0 || !!best);
       });
       var scores = loadScores(release) || {};
       var taken = 0;
@@ -167,7 +165,7 @@
           " with every answer right on the first try.";
       }
       var finished = total > 0 && read >= total && stagesDone === stagesAll;
-      setSeal("journey", finished, read > 0);
+      setMark("journey", finished, read > 0);
       var done = block.querySelector("[data-oz-complete]");
       if (done) done.hidden = !finished;
       var bar = block.querySelector("[role=progressbar]");
@@ -177,7 +175,7 @@
       block.querySelector("[data-oz-progress-message]").textContent = !finished && pagesWaiting
         ? (read >= total ? "Every page is read: pass" : "Pass") + " the final challenge of " +
           (pagesWaiting === 1 ? "a stage whose pages are all read" : pagesWaiting + " stages whose pages are all read") +
-          " to earn its seal."
+          " to complete it."
         : message(read, total);
       block.classList.toggle("is-complete", finished);
     }
@@ -203,7 +201,7 @@
    * from the glossary, with a link to the section that defines it. */
 
   var SKIP = "a, h1, h2, h3, h4, h5, h6, pre, button, label, legend, summary, script, style, " +
-    ".admonition-title, .portal-impact, .oz-pagebar, .oz-step-end, .oz-lumo, .oz-quiz, .oz-scenarios, .oz-remember, .md-source-file, " +
+    ".admonition-title, .portal-impact, .oz-pagebar, .oz-step-end, .oz-quiz, .oz-scenarios, .oz-remember, .md-source-file, " +
     ".md-content__button, .oz-term, .oz-term-pop, .ev, .md-tags, .portal-updated";
 
   function escapeRegExp(text) {
@@ -395,20 +393,16 @@
       var all = right === total;
       if (challenge) {
         var ok = right >= pass;
-        result.innerHTML = "<strong>Lumo:</strong> " + right + " of " + total + " right on the first try. " + (ok
+        result.innerHTML = right + " of " + total + " right on the first try. " + (ok
           ? (all ? "A perfect run! " : "Challenge passed! ") + (stageRead()
-            ? "The seal of this stage is yours."
-            : "Mark every page of the stage as read and its seal is yours.")
+            ? "This stage is complete."
+            : "Mark every page of the stage as read to complete it.")
           : pass + " are needed to pass. Have another look at the pages linked in the answers, then try again.");
         all = ok;
-      } else result.innerHTML = "<strong>Lumo:</strong> " + (all
-        ? "all " + total + " right on the first try. You have the main ideas of this page" +
+      } else result.innerHTML = (all
+        ? "All " + total + " right on the first try. You have the main ideas of this page" +
           (document.querySelector("[data-oz-read-toggle]") ? ": you can mark it as read below." : ".")
-        : right + " of " + total + " right on the first try. Read the sections linked in the answers, then try again: " +
-          "that is how it sticks.");
-      section.querySelectorAll("[data-oz-quiz-pose]").forEach(function (img) {
-        img.hidden = img.getAttribute("data-oz-quiz-pose") !== (all ? "right" : "again");
-      });
+        : right + " of " + total + " right on the first try. Read the sections linked in the answers, then try again.");
       scoreBox.classList.toggle("is-perfect", all);
       scoreBox.hidden = false;
       var scores = loadScores(release, prefix);
@@ -493,7 +487,7 @@
   /* ----------------------------------------------------- empty search help
    * The search dialog of the theme lives in an open shadow root, without
    * classes to rely on: its status (role=status) says "No results" and its
-   * result list (role=listbox) is empty. Lumo's help, from
+   * result list (role=listbox) is empty. The help of
    * <template id="oz-empty-search">, goes right after that list. If the
    * theme changes its markup, nothing is shown and search works as before. */
 

@@ -24,10 +24,8 @@
 {% endfor %}
 
 {% block content %}
-  {#- State panel (brand/academy/templates.md, "Coming soon"): the image
-      beside a plain heading and one explanatory sentence. -#}
+  {#- A plain heading and one explanatory sentence. -#}
   <div class="oz-state">
-    <img class="oz-state__art" src="{{ root }}assets/images/ozarland/pages/coming-soon.webp" width="1200" height="600" alt="A guide in a navy cape stands beside a wooden sailing ship under construction in a sunny harbour.">
     <div class="oz-state__text">
       {% if page.meta.portal_release %}
         {% for release in portal.releases if release.id == page.meta.portal_release %}

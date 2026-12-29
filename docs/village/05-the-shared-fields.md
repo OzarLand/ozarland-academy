@@ -1,6 +1,6 @@
 ---
-title: "5. The shared fields"
-description: "LUMO visits the workshops where the machines will run. Compute hosts run a hypervisor that shares their processors and memory between many virtual machines."
+title: "5. The servers that run the machines"
+description: "Compute hosts run a hypervisor that shares their processors and memory between many virtual machines."
 remember:
 - "A compute host is a physical server whose hypervisor (usually KVM through libvirt) runs virtual machines."
 - "<code>nova-compute</code> on each host receives instructions from the control plane and drives the hypervisor."
@@ -14,7 +14,7 @@ quiz:
   answer: 0
   explain: "<code>nova-compute</code> receives instructions from the control plane and creates, stops and deletes VMs through the hypervisor."
   see: "what-it-is-in-openstack"
-- q: "Do Neri's instances always land on the same host?"
+- q: "Do the instances of one project always land on the same host?"
   options:
   - "Yes, each project has its own host"
   - "No, the scheduler places each instance where it fits"
@@ -23,40 +23,28 @@ quiz:
   see: "what-it-is-in-openstack"
 ---
 
-# 5. The shared fields
+# 5. The servers that run the machines
 
-*The terraces of the compute workshops.*
+The virtual machines have to run somewhere. They run on physical servers, the compute hosts, which bring the processors,
+the memory and often a local disk.
 
-<img src="assets/images/S05-open.webp" width="1536" height="1024" alt="LUMO and Neri stand above terraces where people work at shared workshops spread across the village.">
-
-Below the town hall, on wide terraces, stand the workshops. Each one is a solid building full of tools: processors,
-memory, local disk. LUMO walks from one to the next. In each, several small houses are being built at the same time,
-side by side, sharing the same tools.
-
-"Which workshop is mine?" asks Neri. "None of them, and all of them," LUMO says. "Your houses will go wherever there is
-room, like everyone else's. When a workshop is busy, the next house goes elsewhere."
-
-<img src="assets/images/S05-v1.webp" width="1024" height="1024" loading="lazy" alt="LUMO, chin in hand, studies a metal cabinet of servers on a workbench in one of the workshops.">
-
-Rami, who runs the workshops, adds one thing: inside each workshop a foreman keeps the houses apart, so that what
-happens in one does not spill into its neighbour.
-
-<img src="assets/images/S05-v2.webp" width="1024" height="1024" loading="lazy" alt="LUMO raises the lantern over a square where several small houses are being built side by side in the same workshop yard.">
+One server can run many virtual machines at the same time, and they often belong to different teams. A program on the
+server, the hypervisor, keeps them apart, so that what happens in one does not spill into its neighbour. When a server
+is full, the next machine goes to another one.
 
 > [!IMPORTANT]
-> **Where the picture stops.** A project does not own a host. Its instances land wherever the scheduler finds a fit,
-> and they share each host with other projects' instances. Free capacity and usage change all the time across the
-> cloud.
+> **Keep in mind.** A project does not own a host. Its instances land wherever the scheduler finds a fit, and they
+> share each host with other projects' instances. Free capacity and usage change all the time across the cloud.
 
 ## What it is in OpenStack
 
 - A **compute host** (or compute node) is a physical server that runs virtual machines for the cloud.
 - On it, a **hypervisor** (in most OpenStack clouds KVM, driven through libvirt and QEMU) runs each **instance** as an
-  isolated virtual machine with its own virtual CPUs, memory and disks: the foreman.
+  isolated virtual machine with its own virtual CPUs, memory and disks.
 - The **nova-compute** service on each host receives instructions from the control plane and drives the hypervisor.
 - The capacity of a host is shared: several instances, from any project, can run on it at once.
 
-## From the village to OpenStack
+## The diagram
 
 ```mermaid
 flowchart TB
@@ -83,7 +71,4 @@ openstack compute service list --service nova-compute
 The first lists the hypervisors the cloud knows; the second shows whether `nova-compute` is up and enabled on each
 host.
 
-**The lantern:** the beam spreads over several workshops instead of a single plot.
-
-**Next:** before asking for anything, LUMO wants to know what is actually available.
-[6. The resource register and the choice of a host →](06-the-resource-register.md)
+**Next:** [6. Choosing a host →](06-the-resource-register.md)

@@ -282,6 +282,8 @@ directory, the URL segment and the key of the registry.
    make docs-preview                 # the built portal, to try the release selector
    ```
 
+The colours, type and pictures of the portal follow `docs/brand/README.md` of `OzarLand/ozarland`.
+
 Nothing is copied per release: the templates, the stylesheet, the scripts, the logo and the vendored Mermaid are in
 `overrides/` and are shared. The workflow needs no change: it builds every available site of `academy.toml`.
 
@@ -418,9 +420,9 @@ risk pages and on the Nova deep dive.
 per stage id of `extra.journey` (`discover`, `understand`, `practise`, `judge`, `master`). It has the format of a page
 quiz, except that `see` is the path of the page that gives the answer, from the root of the release
 (`risk/tags/#4-practical-consequences`). The questions cover the whole stage, at least three of its pages, and do not
-repeat the quizzes of the pages. The seal of a stage lights up once its pages are marked as read and its challenge has
-all answers but one right on the first try (`learning.js`, key `kolla-ansible-academy:challenge:<release>`); the seal
-of the journey needs every stage seal.
+repeat the quizzes of the pages. A stage is complete once its pages are marked as read and its challenge has
+all answers but one right on the first try (`learning.js`, key `kolla-ansible-academy:challenge:<release>`); the
+journey is complete when every stage is.
 
 ## Moving a repository into a module
 

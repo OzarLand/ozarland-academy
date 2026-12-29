@@ -15,7 +15,7 @@ and that the twentieth and the two-hundredth look like the first. The rules belo
 ## Principles
 
 1. **One memo, one lesson.** If a memo needs two lessons, it is two memos.
-2. **Ink on paper, colour for risk.** Colour never decorates and never marks a category. It says one thing: how
+2. **Dark ink on a light page, colour for risk.** Colour never decorates and never marks a category. It says one thing: how
    risky an action is, or whether a state is healthy.
 3. **The picture shows the mechanism.** A diagram earns its place by showing where a request stops, which case
    applies, or what differs between two things that look alike. No illustration, no screenshot, no ornament.
@@ -44,10 +44,10 @@ Four things make a memo recognisable without its name:
 - **The lesson band**: the bottom of every memo is a full-width ink band with the operational lesson in large
   type. It is the first thing read in a feed and the last thing remembered.
 - **Square-bullet section labels** in spaced monospace capitals: `■ FIRST CHECKS`, `■ THINK BEFORE ACTING`.
-- **Warm paper, white card**: the page is off-white, and the diagram sits on the only white card.
+- **Light page, white card**: the page is a very light blue, and the diagram sits on the only white card.
 
-The OzarLand mark ([`assets/brand/ozarland-mark.svg`](https://github.com/OzarLand/ozarland-academy/blob/main/docs/production/assets/brand/ozarland-mark.svg)) is a cloud above a ground
-line on an ink square: the cloud of the OzarLand banner, and the "shared land". It appears once, small, in the
+The OzarLand mark ([`assets/brand/ozarland-mark.svg`](https://github.com/OzarLand/ozarland-academy/blob/main/docs/production/assets/brand/ozarland-mark.svg)) is the
+sign of every OzarLand site: a ring around two servers. It appears once, small, in the
 header, next to `OzarLand / production guide`, the name of this module of OzarLand Academy.
 
 ## Layout
@@ -70,11 +70,11 @@ The height left over once every zone has its natural size is shared between the 
 
 | Token | Value | Use |
 |---|---|---|
-| `--paper` | `#f4f1ea` | Page background |
+| `--paper` | `#f3f8fc` | Page background |
 | `--card` | `#ffffff` | Diagram card |
-| `--ink` | `#0e1a2b` | Text, memo tab, lesson band, neutral diagram nodes |
-| `--ink-2`, `--ink-3` | `#435268`, `#76839a` | Secondary text, labels |
-| `--line` | `#d8d3c6` | Borders |
+| `--ink` | `#04101e` | Text, memo tab, lesson band, neutral diagram nodes |
+| `--ink-2`, `--ink-3` | `#35506a`, `#5d7a92` | Secondary text, labels |
+| `--line` | `#bcd3e3` | Borders |
 | `--ok`, `--ok-bg`, `--ok-line` | `#15803d`, `#dcfce7`, `#16a34a` | Read-only, healthy |
 | `--warn`, `--warn-bg`, `--warn-line` | `#b45309`, `#fef3c7`, `#d97706` | State-changing, waiting, degraded |
 | `--stop`, `--stop-bg`, `--stop-line` | `#b91c1c`, `#fee2e2`, `#dc2626` | Destructive, failed, to avoid |

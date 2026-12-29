@@ -1,6 +1,6 @@
 ---
-title: "14. Behind the town hall"
-description: "Behind the offices, Pax carries messages between services and Talia keeps their records: the message queue and the databases of the control plane."
+title: "14. Behind the APIs"
+description: "The message queue and the databases of the control plane: what they carry, what they keep, and why operators watch them first."
 remember:
 - "RabbitMQ carries messages between the parts of the services (RPC and notifications), not the traffic of the VMs."
 - "Each service keeps its state in its own SQL database, usually MariaDB with Galera in production."
@@ -23,28 +23,19 @@ quiz:
   see: "what-it-is-in-openstack"
 ---
 
-# 14. Behind the town hall
+# 14. Behind the APIs
 
-*The service corridor.*
+The users of the cloud never see two of its most important parts.
 
-<img src="assets/images/S14-open.webp" width="1536" height="1024" alt="LUMO walks the service corridor behind the town hall, where keepers sort sealed capsules and closed registers.">
-
-Behind the offices runs a narrow corridor that visitors never see. Pax hurries along it with sealed capsules:
-messages from one office to another. "Build this house." "That house is ready." "This workshop is still alive." Pax
-does not read them and never carries the visitors themselves. Pax carries the town hall's own mail.
-
-At the end of the corridor Talia keeps the closed registers of every office: which houses exist, on which roads,
-with which connectors, in whose file. "If these were lost, the houses would still stand," Talia says, "but the town
-hall would no longer know they are there." The operators check on Pax and Talia every morning, before anything else.
-
-<img src="assets/images/S14-v1.webp" width="1024" height="1024" loading="lazy" alt="Outside a small door of the town hall, LUMO watches two symbols, one for messages and one for stacked records, travel back and forth along curved arrows.">
-
-<img src="assets/images/S14-v2.webp" width="1024" height="1024" loading="lazy" alt="LUMO leans over a map of the village where small capsules move along the paths between the town hall and the other buildings.">
+The programs of a service often run on different servers, and they have to talk to each other: build this machine, that
+machine is ready, this host is still alive. A message queue carries these messages. The services also have to remember what
+exists: which machines, on which networks, in which projects. Databases keep this state. If it were lost, the machines
+would still run, but the cloud would no longer know about them. This is why operators look at these two first.
 
 > [!IMPORTANT]
-> **Where the picture stops.** These components do not hold the disks of the virtual machines or their traffic. They
-> hold the state and the internal messages of the control plane. Their exact role, and how they are made highly
-> available, depend on the architecture that was deployed.
+> **Keep in mind.** These components do not hold the disks of the virtual machines or their traffic. They hold the
+> state and the internal messages of the control plane. Their exact role, and how they are made highly available,
+> depend on the architecture that was deployed.
 
 ## What it is in OpenStack
 
@@ -57,7 +48,7 @@ hall would no longer know they are there." The operators check on Pax and Talia 
 When RabbitMQ or the database is in trouble, the whole control plane is in trouble. Several of the
 [VM runbooks](../runbooks/) start there.
 
-## From the village to OpenStack
+## The diagram
 
 ```mermaid
 flowchart LR
@@ -89,7 +80,4 @@ The client is `mariadb`: the Academy [lab](../lab/exercises/10-lose-one-controll
 [runbooks](../runbooks/recovery/galera-cluster-lost-quorum-database-unavailable/) were written on 2026.1, whose MariaDB
 image has no `mysql` command. The Academy does not say whether the images of older releases still have one.
 
-**The lantern:** it lights the corridor without suggesting that one component explains everything.
-
-**Next:** further down, specialised workshops add more to the village.
-[15. The specialised workshops →](15-the-specialised-workshops.md)
+**Next:** [15. Four more services →](15-the-specialised-workshops.md)

@@ -45,8 +45,8 @@
 [[module]]
 id = "village"
 step = "Begin"
-title = "LUMO's village"
-summary = "The basic concepts of OpenStack, told as a story: LUMO builds a village and learns why each piece of a cloud exists."
+title = "Cloud basics"
+summary = "The basic concepts of OpenStack, one need at a time: why each piece of a cloud exists, and what it is called."
 kind = "single"
 status = "available"
 # Stop 0: the prelude of the path, before the Quick lab.

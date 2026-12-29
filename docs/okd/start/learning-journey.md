@@ -10,8 +10,6 @@ The path through the study for an OpenStack operator who knows Kolla-Ansible and
 the way the lab is learned: get your bearings, understand the model, build, practise, judge the risks, then go deeper.
 Each stage lists its pages in reading order.
 
-<img src="../assets/images/S6-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds a book and a full-size brass lantern, with a small brass key hanging from the belt.">
-
 > [!NOTE]
 > **Key answers**
 >

@@ -1,21 +1,18 @@
 {#-
   Root of the portal (/index.html), built from a stub that
   tools/site/releases.py generates: the learning path of OzarLand Academy,
-  laid out as brand/academy/templates.md ("Learning-path home") describes:
-  a hero, the stops of the island trail in the order of academy.toml,
-  the book as a separate deeper-reading route, and the shared-learning note.
+  a hero, the stops of the path in the order of academy.toml, the book as a
+  separate route, and the shared-learning note. `oz-home` makes the page dark
+  for every reader (portal.css).
 
-  Each stop shows the stage seal of its position (seals/stage-N.svg), its
-  icon (icons/<module id>.svg) and its accent (.oz-module--<module id>,
-  portal.css section 19). A planned module leads to its "coming soon" page.
-  The primary call to action opens the first available module and carries
+  A planned module leads to its "coming soon" page. The primary call to action opens the first available module and carries
   data-portal-start; each stop link carries data-portal-module. Both are
   checked by tools/site/check_site.py.
 -#}
 {% extends "main.html" %}
 {% set portal = config.extra.portal %}
 {% set root = (base_url if base_url[-1:] == "/" else base_url ~ "/") %}
-{% set img = root ~ "assets/images/ozarland/" %}
+{% set img = root ~ "assets/images/" %}
 {% set hub = "https://github.com/OzarLand/ozarland" %}
 {% set home = "https://ozarland.com/" %}
 {#- Shortcuts for an operator already on a platform: the modules they need
@@ -39,18 +36,13 @@
 {% endblock %}
 
 {% block hero %}
-  <section class="portal-hero oz-hero oz-academy-hero" aria-label="Introduction">
-    <div class="md-grid portal-hero__inner oz-hero__inner">
-      <div class="oz-hero__text oz-plate">
-        <p class="oz-hero__org">
-          <a href="{{ home }}"><span aria-hidden="true">←</span> OzarLand</a>
-          <span class="oz-hero__badge">An OzarLand project</span>
-        </p>
-        <h1 class="portal-hero__title" id="welcome">{{ config.site_name }}</h1>
-        <p class="oz-hero__tagline">A shared land for better OpenStack operations.</p>
+  <section class="portal-hero oz-hero oz-academy-hero oz-home" aria-label="Introduction">
+    <img class="oz-academy-hero__art" src="{{ img }}data-hall.webp" width="1600" height="900" fetchpriority="high" alt="A whole data hall seen from above, rows of racks under lines of light.">
+    <div class="md-grid portal-hero__inner">
+      <div class="oz-hero__text">
+        <h1 class="portal-hero__title" id="welcome">Learn to run OpenStack, from the first concept to production</h1>
         <p class="portal-hero__lead">
-          One learning path to run OpenStack, in {{ portal.modules | length }} stops: start with a story, discover it on
-          a lab, deploy it, operate it, intervene on instances and hypervisors, take it to production, then go further.
+          One path in {{ portal.modules | length }} stops. Follow it in order, or go straight to the one you need tonight.
         </p>
         <p class="portal-hero__actions">
           {% if first.module %}
@@ -65,9 +57,6 @@
           </p>
         {% endif %}
       </div>
-      <figure class="oz-hero__art">
-        <img src="{{ img }}hero/path-hero.webp" width="1600" height="1000" fetchpriority="high" alt="A group of travellers studies a map on a wooden terrace above an island city, waterfalls and sea.">
-      </figure>
     </div>
   </section>
 {% endblock %}
@@ -105,24 +94,18 @@
 
   <h2 id="path">The learning path</h2>
   <p>
-    {{ portal.modules | length }} stops across one island, from the harbour to the lighthouse and beyond. Each stop is a module with its own pages,
-    navigation and search: follow them in order, or go straight to the one you need.
-  </p>
-  <p>
-    The order is the one of the list below. The lab sends you to a few pages of later stops (a runbook for each
+    Each stop is a module with its own pages, navigation and search. The order is the one of the list below. The lab sends you to a few pages of later stops (a runbook for each
     repair, a deployment pattern for two exercises): open them at the step that names them. The
-    <a href="{{ hub }}/tree/main/newcomers">newcomer path</a> of the OzarLand hub is not a stop: it comes after the village,
+    <a href="{{ hub }}/tree/main/newcomers">newcomer path</a> of the OzarLand hub is not a stop: it comes after Cloud basics,
     and you can read it beside the lab.
   </p>
   <ol class="oz-trail">
     {% for module in portal.modules %}
       {% set planned = module.status != "available" %}
       <li class="oz-stop oz-module--{{ module.id }}{% if planned %} oz-stop--planned{% endif %}">
-        <img class="oz-stop__seal" src="{{ img }}seals/stage-{{ module.stop }}.svg" width="96" height="96" alt="">
         <div class="oz-stop__body">
-          <p class="oz-stop__step">Stop {{ module.stop }} · {{ module.step }}</p>
+          <p class="oz-stop__step">{{ module.step }}</p>
           <p class="oz-stop__title">
-            <img class="oz-stop__icon" src="{{ img }}icons/{{ module.id }}.svg" width="48" height="48" alt="">
             <a href="{{ root }}{{ module.path }}/" data-portal-module="{{ module.id }}">{{ module.title }}</a>
             {% if planned %}<span class="portal-release__soon">coming soon</span>{% endif %}
           </p>
@@ -144,7 +127,7 @@
       skills: docs/skills/index.md). "not stated" means that home page does
       not say. When one of those pages changes, update the cell. -#}
   {% set observed = {
-    "village": ["not stated", "Kolla-Ansible (scene 2)", "not stated"],
+    "village": ["not stated", "Kolla-Ansible (page 2)", "not stated"],
     "lab": ["2026.1", "Kolla-Ansible 22.2.0", "Open vSwitch"],
     "deploy": ["2026.1", "Kolla-Ansible 22.2.0", "Open vSwitch in the lab patterns; Open vSwitch and OVN compared"],
     "runbooks": ["2026.1", "Kolla-Ansible 22.2.0", "Mostly ML2/OVS; OVN largely untested"],
@@ -213,16 +196,14 @@
   </section>
 
   <section class="oz-book oz-module--book" aria-labelledby="book">
-    <img class="oz-book__band" src="{{ img }}bands/book.webp" width="1600" height="400" loading="lazy" alt="">
     <div class="oz-book__text">
       <h2 id="book">
-        <img class="oz-stop__icon" src="{{ img }}icons/book.svg" width="48" height="48" alt="">
-        Deeper reading: the OzarLand book
+        Deeper reading: the book
       </h2>
       <p>
-        The book is the island's archive: a separate route for readers who want more detail, not a stop of the
-        path. <em>OpenStack, the Day After Tomorrow</em> follows LUMO across the archipelago of control, from the
-        first unknowns of an inherited platform to a team that runs it for the long term.
+        <em>OpenStack, the Day After Tomorrow</em> is a separate route for readers who want more detail, not a stop of
+        the path: how a team takes over an inherited platform, finds out what it does not control, and learns to run it
+        for the long term.
       </p>
       <p class="oz-land__actions">
         <a class="portal-cta portal-cta--primary" href="https://book.ozarland.com/">Read the book</a>
@@ -233,7 +214,7 @@
   <section class="oz-land" aria-labelledby="ozarland">
     <h2 id="ozarland">Part of OzarLand</h2>
     <p>
-      <strong>OzarLand: a shared land for better OpenStack operations.</strong> It started as a personal initiative by
+      <strong>OzarLand: learn, share, operate OpenStack together.</strong> It started as a personal initiative by
       Soufian Zaouam to share practical OpenStack operational knowledge, and it is meant to grow into a space where
       operators exchange experience, document solutions and help each other run more reliable platforms. It is open
       to everyone: your knowledge, questions and corrections are welcome.
@@ -242,7 +223,7 @@
       <thead><tr><th>Repository</th><th>What it holds</th></tr></thead>
       <tbody>
         <tr><td><a href="{{ hub }}">ozarland</a></td><td>Start here: newcomer path, community rules, <a href="{{ hub }}/discussions">Discussions</a></td></tr>
-        <tr class="oz-land__here"><td><a href="https://github.com/OzarLand/ozarland-academy"><strong>ozarland-academy</strong></a> (you are here)</td><td>The sources of this learning path: LUMO's village, lab, deployment, day-2 operations, runbooks, production, OKD lab, operator skills (also a Claude Code plugin)</td></tr>
+        <tr class="oz-land__here"><td><a href="https://github.com/OzarLand/ozarland-academy"><strong>ozarland-academy</strong></a> (you are here)</td><td>The sources of this learning path: Cloud basics, lab, deployment, day-2 operations, runbooks, production, OKD lab, operator skills (also a Claude Code plugin)</td></tr>
       </tbody>
     </table>
     <p class="oz-land__actions">

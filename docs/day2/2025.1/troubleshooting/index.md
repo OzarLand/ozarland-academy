@@ -11,8 +11,6 @@ index](#symptom-index) names what an operator sees, restates in one or two sente
 code does, and links to the section that establishes it. The page also says where to look for one component, what is
 already known as a bug or as an open point, and which checks the study names.
 
-<img src="../assets/images/S3-what-is-not-known.webp" width="1536" height="1024" loading="lazy" alt="LUMO and Ilyan lean over a map whose centre is still blank, marked at its edge by a small navy pennant.">
-
 > [!IMPORTANT]
 > The study rests only on reading source code: kolla-ansible `2025.1-eom`, the kolla image repository `2025.1-eom`,
 > ansible-collection-kolla `2025.1-eom` and the ansible-core 2.18.20 source. Nothing was run against a host, there are

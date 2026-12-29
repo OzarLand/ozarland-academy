@@ -1,6 +1,6 @@
 ---
-title: "3. The register and the passes"
-description: "Maë keeps the register of the town hall. LUMO learns what Keystone does: identity, roles and tokens, and the catalog that lists where each service answers."
+title: "3. Who may ask for what"
+description: "What Keystone does: identity, roles and tokens, and the catalog that lists where each service answers."
 remember:
 - "Keystone authenticates users and issues <strong>tokens</strong>; every request to a service carries one."
 - "A <strong>role</strong> says what a user may do, always in a <strong>scope</strong>: a project or a domain."
@@ -23,31 +23,18 @@ quiz:
   see: "what-it-is-in-openstack"
 ---
 
-# 3. The register and the passes
+# 3. Who may ask for what
 
-*The register office of the town hall.*
+The services are running. The first question any of them must answer is: who is asking, and is this person allowed to?
 
-<img src="assets/images/S03-open.webp" width="1024" height="1024" alt="At the counter of the register, under the arches of the town hall, Maë, with short silver hair and a brown waistcoat, smiles at LUMO, who has just been handed the plain brass token now lying on the counter.">
-
-The first office past the door belongs to Maë, who keeps the register. Nobody gets further without going through
-it. LUMO gives a name and a password; Maë checks them against the register and hands over a small brass token, plain
-and unengraved.
-
-"With this you can ask the other offices for things," Maë says. "They will look at the token, and at your role, to
-decide what you may do." LUMO turns the token over. "And how do I find the other offices?" Maë unrolls a long sheet:
-the catalog. Every office of the town hall is on it, with the address where it answers.
-
-<img src="assets/images/S03-v1.webp" width="1024" height="1024" loading="lazy" alt="At the counter of the register, Maë unrolls a long parchment catalog where each office of the town hall is drawn as a small door, while LUMO, the brass token in hand, follows one of the doors with a finger.">
-
-LUMO notices something: Maë does not walk anyone to the other offices, and does not build anything. The register says
-who you are, what you may do, and where to go. The rest is up to you and to the other offices.
-
-<img src="assets/images/S03-v2.webp" width="1024" height="1024" loading="lazy" alt="LUMO points at a large stone board with a small door for each office of the town hall, each marked with a simple symbol, while Maë watches.">
+If each service kept its own list of users, there would be as many passwords as services. OpenStack has one identity
+service instead. You prove who you are once, and you get a token. You then show this token to the other services. The
+same answer also tells you where these services are: it is the catalog.
 
 > [!IMPORTANT]
-> **Where the picture stops.** The catalog says where to reach a service; Keystone does not build the machine and
-> does not route the requests itself. A token is not a key to every door: what it allows depends on the roles given
-> in a scope, and on each service's own policy.
+> **Keep in mind.** The catalog says where to reach a service; Keystone does not build the machine and does not route
+> the requests itself. A token does not allow everything: what it allows depends on the roles given in a scope, and on
+> each service's own policy.
 
 ## What it is in OpenStack
 
@@ -60,13 +47,11 @@ issued and that the service checks.
 - The **service catalog** lists each service and its **endpoints**: the URLs where its API answers. Clients read it
   to know where to send each request.
 
-<img src="assets/images/S03-bridge-keystone.webp" width="1600" height="1000" loading="lazy" alt="On the left, the keeper of the register hands LUMO a plain brass token across the counter of the town hall; on the right, a drawing shows an identity card and a role combining into one token, and a catalog that points to the doors of three services.">
-
-## From the village to OpenStack
+## The diagram
 
 ```mermaid
 sequenceDiagram
-    participant N as Neri (client)
+    participant N as You (client)
     participant K as Keystone
     participant S as Another service (e.g. Nova)
     N->>K: name + password, for a project
@@ -86,7 +71,4 @@ openstack catalog list
 
 The first shows the token you got and the project it is scoped to; the second lists the services and their endpoints.
 
-**The lantern:** a regular flame lights the register and several of the offices.
-
-**Next:** Neri has a way in. In which scope will Neri's resources live?
-[4. Neri's file →](04-neris-file.md)
+**Next:** [4. Projects and quotas →](04-neris-file.md)

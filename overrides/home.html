@@ -1,8 +1,7 @@
 {#-
   Home page (front matter `template: home.html`).
   The hero shows the project identity (an OzarLand project), the release of
-  the site, the page's `description`, a search trigger and the illustration
-  of the OzarLand brand kit; everything below it is the page's Markdown.
+  the site, the page's `description` and a search trigger; everything below it is the page's Markdown.
 -#}
 {% extends "main.html" %}
 
@@ -38,10 +37,6 @@
         <kbd class="portal-search__kbd" aria-hidden="true"></kbd>
       </button>
       </div>
-      {#- OzarLand brand kit illustration, as on the portal's welcome page. -#}
-      <figure class="oz-hero__art">
-        <img src="{{ 'assets/images/ozarland/hero.webp' | url }}" width="1200" height="750" fetchpriority="high" alt="A diverse group of travellers studies a map on a wooden terrace above a bright island city and sea.">
-      </figure>
     </div>
   </section>
 {% endblock %}
@@ -67,20 +62,15 @@
       {% include ".icons/" ~ (config.theme.icon.view or "material/file-eye-outline") ~ ".svg" %}
     </a>
   {% endif %}
-  {#- Lumo, the guide of the OzarLand learning kit, leads to the journey. -#}
+  {#- The way into the learning journey. -#}
   {% if config.extra.journey %}
-    <div class="oz-lumo">
-      <img class="oz-lumo__pose" src="{{ 'assets/images/ozarland/lumo/welcome.webp' | url }}" width="400" height="400" alt="Lumo, the guide, waves hello while raising a glowing brass lantern.">
-      <div class="oz-lumo__bubble">
-        <p class="oz-lumo__name">Hi, I'm Lumo, your guide</p>
-        <p>New to Kolla-Ansible Day-2 operations? We'll take this one step at a time. The learning journey walks you
-        through five stages, and every page tells you where you are and what to read next. (My name comes from
-        <em lang="la">lumen</em>, Latin for light: like my lantern, the Academy sheds light on what the code really
-        does.)</p>
-        <p><a class="portal-cta portal-cta--primary" href="{{ config.extra.journey.page | url }}" data-oz-resume-start>Start the learning journey</a></p>
-        {% set journey = config.extra.journey %}
-        {% include "partials/resume.html" %}
-      </div>
+    <div class="admonition guide">
+      <p class="admonition-title">New to Kolla-Ansible Day-2 operations?</p>
+      <p>The learning journey walks you through five stages. Every page tells you where you are and what to read
+      next.</p>
+      <p><a class="portal-cta portal-cta--primary" href="{{ config.extra.journey.page | url }}" data-oz-resume-start>Start the learning journey</a></p>
+      {% set journey = config.extra.journey %}
+      {% include "partials/resume.html" %}
     </div>
   {% endif %}
   {% if "</h1>" in page.content %}

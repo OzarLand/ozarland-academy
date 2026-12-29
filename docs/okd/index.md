@@ -7,8 +7,6 @@ tags: [operators, okd, reconciliation, risk, evidence, unknowns]
 
 # OpenStack on OKD
 
-<img src="assets/images/S6-opening.webp" width="1536" height="1024" alt="LUMO and Kest, a bearded keeper in a navy coat resting a hand on a brass lever, stand at the gate of a seaside citadel where brass arms move identical crates along rails.">
-
 ## Start from what you need
 
 <div class="grid cards" markdown>
@@ -125,8 +123,6 @@ Every change is in the
 </div>
 
 ## How to read this portal
-
-<img src="assets/images/S6-lumo-pose.webp" width="280" height="280" loading="lazy" alt="LUMO in a navy cape holds a book and a full-size brass lantern, with a small brass key hanging from the belt.">
 
 Every statement carries one of three evidence labels, defined in [Evidence labels](start/conventions.md#evidence-labels):
 
