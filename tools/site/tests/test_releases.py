@@ -22,7 +22,6 @@ import releases  # noqa: E402
 REGISTRY = """
 [[module]]
 id = "lab"
-step = "Discover"
 title = "Quick lab"
 summary = "A lab."
 kind = "single"
@@ -30,7 +29,6 @@ status = "planned"
 
 [[module]]
 id = "day2"
-step = "Operate"
 title = "Day two"
 summary = "Day-2 operations."
 kind = "versioned"
@@ -51,7 +49,6 @@ kolla_ansible = "16.x"
 
 [[module]]
 id = "runbooks"
-step = "Intervene"
 title = "Runbooks"
 summary = "Runbooks."
 kind = "single"
@@ -188,19 +185,15 @@ class RegistryTest(NoDomain):
         self.assert_problem(REGISTRY + 'date = "2027"\n', "unknown key `date`")
         self.assert_problem('latest = "x"\n' + REGISTRY, "unknown key `latest`")
         day3 = (
-            '\n[[module]]\nid = "day3"\nstep = "S"\ntitle = "T"\nsummary = "S."\nkind = "versioned"\n'
+            '\n[[module]]\nid = "day3"\ntitle = "T"\nsummary = "S."\nkind = "versioned"\n'
             'default = "a"\n\n[[module.release]]\nid = "a"\nstatus = "available"\nopenstack = "A"\n'
             'kolla_ansible = "1.x"\ntag = "a"\n'
         )
         self.assert_problem(REGISTRY + day3, "only one module can be versioned")
 
-    def test_prelude_is_stop_zero(self) -> None:
+    def test_stage_of_a_module(self) -> None:
         registry = parse(REGISTRY)
-        self.assertFalse(registry.modules[0].prelude)
-        prelude = parse(REGISTRY.replace('id = "lab"', 'id = "lab"\nprelude = true', 1))
-        self.assertTrue(prelude.modules[0].prelude)
-        self.assert_problem(REGISTRY.replace('id = "runbooks"', 'id = "runbooks"\nprelude = true'), "only the first module")
-        self.assert_problem(REGISTRY.replace('id = "lab"', 'id = "lab"\nprelude = "yes"', 1), "must be true or false")
+        self.assertEqual([m.as_dict()["stage"] for m in registry.modules], ["deploy", "operate", "repair"])
 
     def test_every_problem_is_listed_at_once(self) -> None:
         text = REGISTRY.replace('tag = "ussuri-eol"', "").replace('status = "planned"\nopenstack', 'status = "soon"\nopenstack')
@@ -219,7 +212,7 @@ class RegistryTest(NoDomain):
         registry = releases.load_registry(releases.ROOT)
         module = registry.versioned_module
         readme = (releases.ROOT / "README.md").read_text(encoding="utf-8")
-        heading = f"## {module.step}: {module.title} (`{module.id}`)"
+        heading = f"## Operate: {module.title} (`{module.id}`)"
         self.assertIn(heading, readme)
         section = readme.split(heading, 1)[1].split("\n## ", 1)[0].split("\n### ", 1)[0]
         listed = {}

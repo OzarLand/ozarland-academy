@@ -88,7 +88,7 @@
       {% for module in portal.modules %}
         <li>
           <a href="{{ oz_base }}{{ module.path }}/">{{ module.title }}</a>
-          <span class="portal-releases__note">{{ module.step }}{% if module.status != "available" %} · coming soon{% endif %}</span>
+          <span class="portal-releases__note">{% for stage in portal.stages if stage.id == module.stage %}Stage {{ stage.number }}, {{ stage.name }}{% endfor %}{% if module.status != "available" %} · coming soon{% endif %}</span>
         </li>
       {% endfor %}
     </ul>

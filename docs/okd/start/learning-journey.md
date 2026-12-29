@@ -1,6 +1,6 @@
 ---
 title: "Learning journey"
-description: "A guided path through the OKD study for an operator who knows Kolla-Ansible: six stages, from the conventions to the findings, with three shorter paths."
+description: "A guided path through the OKD study for an operator who knows Kolla-Ansible: six parts, from the conventions to the findings, with three shorter paths."
 tags: [learning, beginner, reading-path]
 ---
 
@@ -8,7 +8,7 @@ tags: [learning, beginner, reading-path]
 
 The path through the study for an OpenStack operator who knows Kolla-Ansible and little Kubernetes. The stages follow
 the way the lab is learned: get your bearings, understand the model, build, practise, judge the risks, then go deeper.
-Each stage lists its pages in reading order.
+Each part lists its pages in reading order.
 
 > [!NOTE]
 > **Key answers**

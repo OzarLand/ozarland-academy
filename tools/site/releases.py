@@ -76,6 +76,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import stages
+
 if sys.version_info < (3, 11):  # pragma: no cover - depends on the interpreter
     sys.exit("releases: Python 3.11 or newer is required (tomllib)")
 
@@ -200,15 +202,12 @@ class Release:
 @dataclass(frozen=True)
 class Module:
     id: str
-    step: str
     title: str
     summary: str
     kind: str
     status: str
     default: str = ""
     releases: tuple[Release, ...] = ()
-    #: The module comes before the path, as its stop 0 (only the first module).
-    prelude: bool = False
 
     @property
     def versioned(self) -> bool:
@@ -231,13 +230,12 @@ class Module:
         return {
             "id": self.id,
             "path": self.id,
-            "step": self.step,
             "title": self.title,
             "summary": self.summary,
             "kind": self.kind,
             "status": AVAILABLE if self.available else PLANNED,
             "default": self.default,
-            "prelude": self.prelude,
+            "stage": (stages.stage_of(self.id) or {}).get("id", ""),
         }
 
 
@@ -384,7 +382,7 @@ def parse_registry(data: object) -> Registry:
     for key in sorted(set(data) - {"module"}):
         problems.append(f"unknown key `{key}`")
 
-    known = {"id", "step", "title", "summary", "kind", "status", "default", "release", "prelude"}
+    known = {"id", "title", "summary", "kind", "status", "default", "release"}
     modules: list[Module] = []
     seen: set[str] = set()
     for number, block in enumerate(blocks, 1):
@@ -403,16 +401,10 @@ def parse_registry(data: object) -> Registry:
         seen.add(module_id)
         for key in sorted(set(block) - known):
             problems.append(f"{where}: unknown key `{key}`")
-        values = {key: _text(block, key, where, problems) for key in ("step", "title", "summary", "kind", "status", "default")}
-        for key in ("step", "title", "summary"):
+        values = {key: _text(block, key, where, problems) for key in ("title", "summary", "kind", "status", "default")}
+        for key in ("title", "summary"):
             if not values[key]:
                 problems.append(f"{where}: `{key}` is missing")
-        prelude = block.get("prelude", False)
-        if not isinstance(prelude, bool):
-            problems.append(f"{where}: `prelude` must be true or false")
-            prelude = False
-        elif prelude and number != 1:
-            problems.append(f"{where}: only the first module can be the prelude (stop 0) of the path")
         kind = values["kind"]
         releases: list[Release] = []
         if kind == SINGLE:
@@ -436,14 +428,12 @@ def parse_registry(data: object) -> Registry:
         modules.append(
             Module(
                 id=module_id,
-                step=values["step"],
                 title=values["title"],
                 summary=values["summary"],
                 kind=kind,
                 status=values["status"] if kind == SINGLE else "",
                 default=values["default"] if kind == VERSIONED else "",
                 releases=tuple(releases),
-                prelude=prelude,
             )
         )
     if sum(1 for m in modules if m.versioned) > 1:
@@ -612,12 +602,12 @@ def portal_data(registry: Registry, base: dict, current: Release | None, root_pa
         "default": registry.default,
         "root_url": root_url,
         "root_path": urlsplit(root_url).path or "/",
-        # `stop`: the number of the module on the path, from 0 when the first
-        # module is a prelude, from 1 otherwise.
-        "modules": [
-            dict(m.as_dict(), stop=number)
-            for number, m in enumerate(registry.modules, 0 if registry.modules[0].prelude else 1)
-        ],
+        "modules": [m.as_dict() for m in registry.modules],
+        # The path of OzarLand (stages.py): its stages, the stages of the
+        # addresses of this site, and its pages that are steps.
+        "stages": stages.stages(),
+        "places": stages.places(current.path) if current else [],
+        "steps": stages.steps(current.path) if current else [],
         "releases": [release.as_dict() for release in module_releases],
         "sites": [release.as_dict() for release in registry.releases],
     }

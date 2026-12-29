@@ -191,7 +191,7 @@ class PrebuildTest(unittest.TestCase):
         write(
             self.repo,
             "academy.toml",
-            '[[module]]\nid = "day2"\nstep = "Operate"\ntitle = "Day two"\nsummary = "S."\n'
+            '[[module]]\nid = "day2"\ntitle = "Day two"\nsummary = "S."\n'
             'kind = "versioned"\ndefault = "ussuri"\n'
             '[[module.release]]\nid = "ussuri"\nstatus = "available"\nopenstack = "Ussuri"\n'
             'kolla_ansible = "10.x"\ntag = "ussuri-eol"\n'

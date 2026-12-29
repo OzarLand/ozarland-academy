@@ -6,6 +6,6 @@
 -#}
 <p class="oz-resume" data-oz-resume data-oz-release="{{ config.extra.portal.current }}" hidden>
   {% for stage in journey.stages %}{% set stage_n = loop.index %}{% for item in stage.pages %}
-    <a class="portal-cta portal-cta--primary" href="{{ item[0] | url }}" data-oz-resume-page="{{ item[0] }}" hidden>Continue where you left off: {{ item[1] }} <span class="oz-resume__stage">(stage {{ stage_n }})</span> <span aria-hidden="true">→</span></a>
+    <a class="portal-cta portal-cta--primary" href="{{ item[0] | url }}" data-oz-resume-page="{{ item[0] }}" hidden>Continue where you left off: {{ item[1] }} <span class="oz-resume__stage">(part {{ stage_n }})</span> <span aria-hidden="true">→</span></a>
   {% endfor %}{% endfor %}
 </p>

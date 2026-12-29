@@ -1,5 +1,5 @@
 # Settings of Cloud basics (module `village` of academy.toml: the address of the
-# module stays the one it was published under), stop 0 of the path: the basic
+# module stays the one it was published under): the basic
 # concepts of OpenStack, one need at a time, before the Quick lab.
 
 [project]

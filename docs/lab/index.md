@@ -208,7 +208,7 @@ flowchart LR
 
 ## 🌍 Part of OzarLand Academy
 
-This module is the first stop of [OzarLand Academy](../), the learning path of
+This module belongs to stage 3, Deploy, of the path of [OzarLand Academy](../) and of
 [OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* After the lab, the
 path goes on with deployment patterns, day-2 operations with Kolla-Ansible, VM runbooks, the production guide, the
 OKD lab and operator skills.

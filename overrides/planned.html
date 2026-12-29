@@ -15,7 +15,7 @@
   <meta name="robots" content="noindex">
 {% endblock %}
 
-{#- The first available module: "the available path stop" of the state panel. -#}
+{#- The first available module, for the state panel. -#}
 {% set first = namespace(module=none) %}
 {#- The test is in the body: the condition of a `for … if` is evaluated for
     every item before the body runs, so it cannot see `first.module`. -#}
@@ -38,7 +38,7 @@
         {% endfor %}
       {% else %}
         {% for module in portal.modules if module.id == page.meta.portal_module %}
-          <p class="portal-planned__eyebrow">{{ module.step }} · coming soon</p>
+          <p class="portal-planned__eyebrow">Coming soon</p>
           <h1>{{ module.title }}</h1>
           <p>{{ module.summary }}</p>
           <p>This module of OzarLand Academy is being moved into the portal. It has no page other than this one yet.</p>
@@ -53,7 +53,7 @@
         {% elif first.module %}
           <a class="portal-cta portal-cta--primary" href="{{ root }}{{ first.module.path }}/">Go to {{ first.module.title }}</a>
         {% endif %}
-        <a class="portal-cta" href="{{ root }}">Back to the learning path</a>
+        <a class="portal-cta" href="{{ root }}">Academy home</a>
       </p>
     </div>
   </div>

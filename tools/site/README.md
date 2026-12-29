@@ -27,7 +27,7 @@ Related files at the root of the repository: [Makefile](../../Makefile),
 
 ## Modules and releases: layout of the sources and of the portal
 
-OzarLand Academy is one learning path in eight stops (0 to 7); each stop is a **module**. A module is either one site
+OzarLand Academy is the reading side of the path of OzarLand, in **modules**. A module is either one site
 (`kind = "single"`) or, for the day-2 module, one site per OpenStack release (`kind = "versioned"`). Every site is
 self-contained and published under its own URL prefix, its *path*: `<module>/` or `<module>/<release>/`. So the search,
 the navigation and the "recently updated" list of a site cover that site only, and adding a module or a release never
@@ -35,7 +35,8 @@ moves an existing address. How to add a release is in [CONTRIBUTING.md](../../CO
 
 | Source | What it is |
 |---|---|
-| `academy.toml` | The registry: one `[[module]]` block per module, in the order of the path (`id`, `step`, `title`, `summary`, `kind`, and `status` or `default`), and for the versioned module one `[[module.release]]` block per release (`id`, `status`, `openstack`, `kolla_ansible`, `tag`, optional `title`). Every tool reads it; nothing else lists the modules or the releases. |
+| `academy.toml` | The registry: one `[[module]]` block per module, in the order of the path (`id`, `title`, `summary`, `kind`, and `status` or `default`), and for the versioned module one `[[module.release]]` block per release (`id`, `status`, `openstack`, `kolla_ansible`, `tag`, optional `title`). Every tool reads it; nothing else lists the modules or the releases. |
+| `tools/site/path.json` | The path of OzarLand in six stages, across its five sites: its stages, its steps, and the stage of each module (`places`). Read by `stages.py`, it gives the bar at the top of every page, the place of a page on the path and the steps before and after it. It is a copy of `site/path.json` of [OzarLand/ozarland](https://github.com/OzarLand/ozarland), as `overrides/assets/stylesheets/bar.css` is a copy of its `site/assets/bar.css`: change them there first. |
 | `zensical.base.toml` | The site configuration shared by all sites: theme, palette, Markdown extensions, validation, the default address of the portal root. It is not given to Zensical as it is. |
 | `docs/<path>/` | The Markdown of an available site: `docs/<module>/` or `docs/day2/<release>/`. |
 | `docs/<path>.toml` | The settings of that site: `site_description` and `nav`. Its `[project]` table is merged over the one of `zensical.base.toml`: tables are merged, lists and plain values replace those of the base. |
@@ -47,7 +48,7 @@ A single module and a release are `available` or `planned`. A planned one has no
 The learning kit of a release (the learning journey of `extra.journey`, the levels, the
 definitions on hover) is built for the versioned module only: its
 pages follow the sections it expects. A single module is a plain site: its configuration has no `extra.journey`, and
-its home page gets the module header (breadcrumb, stop number, next stop) from
+its home page gets the module header (breadcrumb, stage, next module) from
 `overrides/main.html`.
 
 What the build writes (all git-ignored):
@@ -55,11 +56,11 @@ What the build writes (all git-ignored):
 | Path | Content |
 |---|---|
 | `.zensical.<name>.toml` | Configuration of one available site (`<name>` is the path with `/` replaced by `_`, such as `day2_2024.1`): base and site settings merged, then `docs_dir = "docs/<path>"`, `site_dir = "site/<path>"`, `site_url = "<portal address><path>/"`, `edit_uri = "blob/main/docs/<path>/"`, `site_name` (the title of the module) and `extra.portal` (the modules and releases of the registry, read by the templates). `edit_uri` and `site_name` may be set in `docs/<path>.toml`; `docs_dir`, `site_dir` and `site_url` may not. |
-| `.zensical._root.toml`, `.build/root/` | Configuration, Markdown stubs and output of the root site: the learning path, the home of the versioned module, the not-found page and one page per planned module or release. The text of these pages is in the templates `overrides/academy.html`, `overrides/landing.html`, `overrides/planned.html` and `overrides/404.html`; the stubs only carry a title. |
+| `.zensical._root.toml`, `.build/root/` | Configuration, Markdown stubs and output of the root site: the list of the modules, the home of the versioned module, the not-found page and one page per planned module or release. The text of these pages is in the templates `overrides/academy.html`, `overrides/landing.html`, `overrides/planned.html` and `overrides/404.html`; the stubs only carry a title. |
 | `docs/<path>/assets/data/updates.json` | Written by `prebuild.py`. |
 | `site/<path>/` | Site of an available module or release. |
 | `site/<path>/index.html` | The only page of a planned module or release ("coming soon"). |
-| `site/index.html` | The learning path (overrides/academy.html): the modules in order, a planned one marked "coming soon". |
+| `site/index.html` | The Academy home (overrides/academy.html): the modules in order, under the stages of the path, a planned one marked "coming soon". |
 | `site/day2/index.html` | Home of the day-2 module (overrides/landing.html): why it exists, a suggested learning path in the default release, and the list of the releases. |
 | `site/day2/versions.json` | The releases of the module as JSON, in the form the tool `mike` writes (`version`, `title`, `aliases`), with `status`, `default`, `openstack`, `kolla_ansible` and `tag` under `properties`. No page of the portal needs it; it is there for scripts and other tools. |
 | `site/404.html` | Not-found page of the whole portal (GitHub Pages serves it for every unknown address). See below. |
@@ -78,7 +79,7 @@ directory of its configuration file, and its TOML format has no include.
 - A page of a site: `<portal address><path>/<page>/`, for example
   `https://academy.ozarland.com/day2/ussuri/operations/reconfigure-nova/`. The canonical link, the
   sitemap and "View source" (`blob/main/docs/<path>/<page>.md`) follow.
-- The root address is the learning path. `day2/` is the home of the day-2 module; its main button opens the default
+- The root address lists the modules under the stages of the path. `day2/` is the home of the day-2 module; its main button opens the default
   release.
 - Any address under a planned module or release leads to its one page, `/<path>/`.
 - Anything else shows the not-found page, which lists the modules and the releases.
@@ -310,7 +311,7 @@ On the root of the portal:
 
 | Rule | Level | What is checked |
 |---|---|---|
-| `portal-root` | error | The learning path lists the modules of `academy.toml` in their order, and its call to action opens the first available module (`data-portal-start`). Every module has its home page. The home of the versioned module links to its default release (`data-portal-default`), that release is built, and `<module>/versions.json` is valid JSON and says what `academy.toml` says. The not-found page knows the same sites with the same statuses. Every available site is built. Every planned module or release has its page, which names it and says that it is not available yet, and has no other file. No directory of `site/` belongs to no module or release. |
+| `portal-root` | error | The Academy home lists the modules of `academy.toml` in their order, and its call to action opens the first available module (`data-portal-start`). Every module has its home page. The home of the versioned module links to its default release (`data-portal-default`), that release is built, and `<module>/versions.json` is valid JSON and says what `academy.toml` says. The not-found page knows the same sites with the same statuses. Every available site is built. Every planned module or release has its page, which names it and says that it is not available yet, and has no other file. No directory of `site/` belongs to no module or release. |
 
 The summary gives, for each site, the number of pages built and of search entries, then the number of pages,
 internal links, links with an anchor and element ids of the portal, and the hosts of the external links.

@@ -336,7 +336,7 @@ class CheckSiteTest(Repo):
     def test_learning_path_lists_the_modules(self) -> None:
         text = (self.root / "site/index.html").read_text(encoding="utf-8")
         write(self.root, "site/index.html", text.replace('data-portal-module="lab"', ""))
-        self.expect("the learning path lists ['day2', 'runbooks']")
+        self.expect("the page of the modules lists ['day2', 'runbooks']")
         write(self.root, "site/index.html", text.replace('data-portal-start="day2"', 'data-portal-start="lab"'))
         self.expect("the call to action does not open the first available module `day2`")
 

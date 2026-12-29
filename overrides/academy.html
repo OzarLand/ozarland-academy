@@ -1,12 +1,12 @@
 {#-
   Root of the portal (/index.html), built from a stub that
-  tools/site/releases.py generates: the learning path of OzarLand Academy,
-  a hero, the stops of the path in the order of academy.toml, the book as a
-  separate route, and the shared-learning note. `oz-home` makes the page dark
+  tools/site/releases.py generates: a hero, the modules of the Academy
+  under the stages of the path of OzarLand (tools/site/stages.py), what each
+  one was observed on, and the shared-learning note. `oz-home` makes the page dark
   for every reader (portal.css).
 
   A planned module leads to its "coming soon" page. The primary call to action opens the first available module and carries
-  data-portal-start; each stop link carries data-portal-module. Both are
+  data-portal-start; each module link carries data-portal-module. Both are
   checked by tools/site/check_site.py.
 -#}
 {% extends "main.html" %}
@@ -42,13 +42,13 @@
       <div class="oz-hero__text">
         <h1 class="portal-hero__title" id="welcome">Learn to run OpenStack, from the first concept to production</h1>
         <p class="portal-hero__lead">
-          One path in {{ portal.modules | length }} stops. Follow it in order, or go straight to the one you need tonight.
+          {{ portal.modules | length }} modules to read, in the order of the path of OzarLand. Follow the path, or open the one you need tonight.
         </p>
         <p class="portal-hero__actions">
           {% if first.module %}
             <a class="portal-cta portal-cta--primary" href="{{ root }}{{ first.module.path }}/" data-portal-start="{{ first.module.id }}">Start with {{ first.module.title }}</a>
           {% endif %}
-          <a class="portal-cta" href="#path">See the path</a>
+          <a class="portal-cta" href="#path">See the modules</a>
         </p>
         {% if quick.runbooks or quick.day2 or quick.production %}
           <p class="oz-hero__shortcut">
@@ -82,7 +82,7 @@
       opens the page; each site keeps its own full-text search. -#}
   <section class="oz-search-all" aria-labelledby="search" data-portal-search-all="{{ root }}assets/data/portal-search.json" data-portal-root="{{ root }}">
     <h2 id="search">Search every module</h2>
-    <p class="oz-search-all__lead">Page titles and section headings of every stop, in one place. For a word deep inside
+    <p class="oz-search-all__lead">Page titles and section headings of every module, in one place. For a word deep inside
     a page, open its module and use its own search.</p>
     <form class="oz-search-all__form" role="search" data-portal-search-all-form>
       <label class="md-visually-hidden" for="oz-search-all-input">Search every module</label>
@@ -92,34 +92,47 @@
     <ol class="oz-search-all__results" data-portal-search-all-results></ol>
   </section>
 
-  <h2 id="path">The learning path</h2>
+  <h2 id="path">The modules, stage by stage</h2>
   <p>
-    Each stop is a module with its own pages, navigation and search. The order is the one of the list below. The lab sends you to a few pages of later stops (a runbook for each
-    repair, a deployment pattern for two exercises): open them at the step that names them. The
-    <a href="{{ hub }}/tree/main/newcomers">newcomer path</a> of the OzarLand hub is not a stop: it comes after Cloud basics,
-    and you can read it beside the lab.
+    The <a href="{{ home }}">path of OzarLand</a> has six stages and mixes reading with labs in the browser. These are
+    the modules you read, each with its own pages, navigation and search.
   </p>
-  <ol class="oz-trail">
-    {% for module in portal.modules %}
-      {% set planned = module.status != "available" %}
-      <li class="oz-stop oz-module--{{ module.id }}{% if planned %} oz-stop--planned{% endif %}">
-        <div class="oz-stop__body">
-          <p class="oz-stop__step">{{ module.step }}</p>
-          <p class="oz-stop__title">
-            <a href="{{ root }}{{ module.path }}/" data-portal-module="{{ module.id }}">{{ module.title }}</a>
-            {% if planned %}<span class="portal-release__soon">coming soon</span>{% endif %}
-          </p>
-          <p class="oz-stop__summary">{{ module.summary }}</p>
-        </div>
-      </li>
-    {% endfor %}
-  </ol>
+  {% for stage in portal.stages %}
+    <section class="oz-modules" aria-labelledby="stage-{{ stage.id }}">
+      <h3 id="stage-{{ stage.id }}"><a href="{{ stage.url }}"><span class="oz-modules__number">{{ stage.number }}</span> {{ stage.name }}</a></h3>
+      <ul class="oz-trail">
+        {% for module in portal.modules if module.stage == stage.id %}
+          <li class="oz-trail__item">
+            <p class="oz-trail__title">
+              <a href="{{ root }}{{ module.path }}/" data-portal-module="{{ module.id }}">{{ module.title }}</a>
+              {% if module.status != "available" %}<span class="portal-release__soon">coming soon</span>{% endif %}
+            </p>
+            <p class="oz-trail__summary">{{ module.summary }}</p>
+          </li>
+        {% endfor %}
+        {#- The other places where a stage happens: the labs, the other sites. -#}
+        {% for title, url, about in {
+          "use": [["The first labs", home ~ "use/", "This stage is all practice: labs in your browser, with nothing to install."]],
+          "repair": [["Exercises of the Quick lab", root ~ "lab/exercises/", "Break your own OpenStack, then repair it with a runbook."]],
+          "advanced": [
+            ["OzarLand AI", "https://ai.ozarland.com/", "GPUs in OpenStack and AI workloads on a private cloud."],
+            ["The book", "https://book.ozarland.com/", "OpenStack, the Day After Tomorrow: take over an inherited platform, and keep control of it for years."],
+          ]
+        }[stage.id] | d([]) %}
+          <li class="oz-trail__item">
+            <p class="oz-trail__title"><a href="{{ url }}">{{ title }}</a></p>
+            <p class="oz-trail__summary">{{ about }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endfor %}
 
-  {#- "What each stop was observed on" (issue 64). The stop, its title and the
+  {#- "What each module was observed on" (issue 64). The module, its title and the
       releases of the Kolla-Ansible Academy come from academy.toml through
       `portal.modules` and `portal.releases` (on the root site, the releases
       of the versioned module). academy.toml does not know the release, the
-      deployment tool or the network back end that the other stops were
+      deployment tool or the network back end that the other modules were
       observed on: those cells are written here, by hand, from what the home
       page of each module states (lab: docs/lab/index.md and its variants;
       deploy: docs/deploy/index.md; runbooks: docs/runbooks/index.md;
@@ -133,29 +146,29 @@
     "runbooks": ["2026.1", "Kolla-Ansible 22.2.0", "Mostly ML2/OVS; OVN largely untested"],
     "production": ["2026.1", "Mostly Kolla-Ansible", "Mostly ML2/OVS"],
     "okd": ["2023.1 Antelope", "openstack-k8s-operators, on OKD", "OVN"],
-    "advanced": ["2026.1, and the operators of the OKD stop", "Kolla-Ansible 22.2.0; openstack-k8s-operators on OKD", "From KVM and libvirt to Open vSwitch and OVN"],
+    "advanced": ["2026.1, and the operators of the OKD module", "Kolla-Ansible 22.2.0; openstack-k8s-operators on OKD", "From KVM and libvirt to Open vSwitch and OVN"],
     "skills": ["2026.1 (one skill also lists 2025.1)", "Kolla-Ansible, mostly 22.x", "ML2/OVS"]
   } %}
   <section class="oz-observed" id="observed" aria-labelledby="observed-title">
-    <h2 id="observed-title">What each stop was observed on</h2>
+    <h2 id="observed-title">What each module was observed on</h2>
     <p>
-      The stops do not all use the same OpenStack release or the same network back end. This table says what each one was
+      The modules do not all use the same OpenStack release or the same network back end. This table says what each one was
       written, studied or tested on, so that you can read it with that in mind. It does not recommend a release.
     </p>
     <p>
       How to read it: each page states its own release under its title or in its text. The concepts carry over from one
       release to another; the exact commands, options and defaults may not. Check the release and the network back end
-      of your own platform before you act on a page. "Not stated" means that the home page of the stop does not say.
+      of your own platform before you act on a page. "Not stated" means that the home page of the module does not say.
     </p>
     <table class="oz-observed__table">
-      <caption class="md-visually-hidden">OpenStack release, deployment tool and network back end of each stop</caption>
+      <caption class="md-visually-hidden">OpenStack release, deployment tool and network back end of each module</caption>
       <thead>
-        <tr><th scope="col">Stop</th><th scope="col">OpenStack release</th><th scope="col">Deployment tool</th><th scope="col">Network back end</th></tr>
+        <tr><th scope="col">Module</th><th scope="col">OpenStack release</th><th scope="col">Deployment tool</th><th scope="col">Network back end</th></tr>
       </thead>
       <tbody>
         {% for module in portal.modules %}
           <tr>
-            <th scope="row"><a href="{{ root }}{{ module.path }}/">Stop {{ module.stop }} · {{ module.title }}</a></th>
+            <th scope="row"><a href="{{ root }}{{ module.path }}/">{{ module.title }}</a></th>
             {% if module.kind == "versioned" %}
               <td data-label="OpenStack release">
                 {% for release in portal.releases if release.status == "available" %}
@@ -195,22 +208,6 @@
     </p>
   </section>
 
-  <section class="oz-book oz-module--book" aria-labelledby="book">
-    <div class="oz-book__text">
-      <h2 id="book">
-        Deeper reading: the book
-      </h2>
-      <p>
-        <em>OpenStack, the Day After Tomorrow</em> is a separate route for readers who want more detail, not a stop of
-        the path: how a team takes over an inherited platform, finds out what it does not control, and learns to run it
-        for the long term.
-      </p>
-      <p class="oz-land__actions">
-        <a class="portal-cta portal-cta--primary" href="https://book.ozarland.com/">Read the book</a>
-      </p>
-    </div>
-  </section>
-
   <section class="oz-land" aria-labelledby="ozarland">
     <h2 id="ozarland">Part of OzarLand</h2>
     <p>
@@ -223,7 +220,7 @@
       <thead><tr><th>Repository</th><th>What it holds</th></tr></thead>
       <tbody>
         <tr><td><a href="{{ hub }}">ozarland</a></td><td>Start here: newcomer path, community rules, <a href="{{ hub }}/discussions">Discussions</a></td></tr>
-        <tr class="oz-land__here"><td><a href="https://github.com/OzarLand/ozarland-academy"><strong>ozarland-academy</strong></a> (you are here)</td><td>The sources of this learning path: Cloud basics, lab, deployment, day-2 operations, runbooks, production, OKD lab, operator skills (also a Claude Code plugin)</td></tr>
+        <tr class="oz-land__here"><td><a href="https://github.com/OzarLand/ozarland-academy"><strong>ozarland-academy</strong></a> (you are here)</td><td>The sources of these modules: Cloud basics, lab, deployment, day-2 operations, runbooks, production, OKD lab, operator skills (also a Claude Code plugin)</td></tr>
       </tbody>
     </table>
     <p class="oz-land__actions">

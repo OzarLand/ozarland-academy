@@ -289,7 +289,7 @@ Click a category to open it.
 
 ## 🌍 Part of OzarLand Academy
 
-This module is the second stop of [OzarLand Academy](../), the learning path of
+This module belongs to stage 3, Deploy, of the path of [OzarLand Academy](../) and of
 [OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* Before it, the
 [Quick lab](../lab/) gives you a disposable OpenStack to practise on; after it, the path goes on with day-2
 operations with Kolla-Ansible, VM runbooks, the production guide, the OKD lab and operator skills.

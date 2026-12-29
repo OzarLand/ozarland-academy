@@ -16,17 +16,17 @@
   {#- Teaching callouts (styles: portal.css, section 15). -#}
   <div class="admonition guide">
     <p class="admonition-title">How to use the journey</p>
-    <p>Open a page of the stage you are at, read it, then tick <strong>Mark this page as read</strong> at the bottom.
+    <p>Open a page of the part you are at, read it, then tick <strong>Mark this page as read</strong> at the bottom.
     The bar under the title of each page tells you where you are, and the buttons take you to the previous or next
-    step. Many pages end with <strong>To remember</strong>, the few ideas to keep, then <strong>What would you do?</strong>, a situation from a real platform with three ways to
-    react, and <strong>Check yourself</strong>, a short quiz. Each stage ends with a <strong>final challenge</strong>
-    below: read its pages and pass the challenge to complete the stage. Your progress is kept in this browser
+    page. Many pages end with <strong>To remember</strong>, the few ideas to keep, then <strong>What would you do?</strong>, a situation from a real platform with three ways to
+    react, and <strong>Check yourself</strong>, a short quiz. Each part ends with a <strong>final challenge</strong>
+    below: read its pages and pass the challenge to complete the part. Your progress is kept in this browser
     only: nothing is sent anywhere.</p>
   </div>
   <div class="admonition why">
     <p class="admonition-title">Why this order</p>
-    <p>The first stages explain how the pages are written and what happens when a command runs. With that in mind,
-    the procedures of the later stages make sense instead of being recipes to copy.</p>
+    <p>The first parts explain how the pages are written and what happens when a command runs. With that in mind,
+    the procedures of the later parts make sense instead of being recipes to copy.</p>
   </div>
   <div class="admonition careful">
     <p class="admonition-title">Practise safely</p>
@@ -38,10 +38,10 @@
   <section class="oz-progress" data-oz-progress data-oz-release="{{ config.extra.portal.current }}" data-oz-total="{{ total.n }}" hidden aria-labelledby="your-progress">
     <h2 id="your-progress">Your progress</h2>
     <div class="oz-progress__bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ total.n }}" aria-valuenow="0" aria-labelledby="your-progress"><span data-oz-progress-fill></span></div>
-    <p class="oz-progress__text"><strong data-oz-progress-count>0</strong> of {{ total.n }} pages read. <span data-oz-progress-message>Start with stage 1 below.</span></p>
+    <p class="oz-progress__text"><strong data-oz-progress-count>0</strong> of {{ total.n }} pages read. <span data-oz-progress-message>Start with part 1 below.</span></p>
     <p class="oz-progress__quiz" data-oz-quiz-summary hidden></p>
     {% include "partials/resume.html" %}
-    <ul class="oz-marks" aria-label="State of the stages">
+    <ul class="oz-marks" aria-label="State of the parts">
       {% for stage in journey.stages %}
         <li class="oz-mark" data-oz-mark="{{ stage.id }}">
           <span>{{ stage.name }}</span>
@@ -66,12 +66,12 @@
     <li><span class="oz-level oz-level--master">Master</span> the components in depth and the detailed evidence: to go further.</li>
   </ul>
 
-  <h2 id="stages">The five stages</h2>
+  <h2 id="stages">The five parts</h2>
   <ol class="oz-stages">
     {% for stage in journey.stages %}
       <li class="oz-stage" id="stage-{{ stage.id }}" data-oz-stage>
         <div class="oz-stage__body">
-          <p class="oz-stage__eyebrow">Stage {{ loop.index }} of {{ journey.stages | length }}<span class="oz-stage__done" data-oz-stage-done hidden> · completed</span></p>
+          <p class="oz-stage__eyebrow">Part {{ loop.index }} of {{ journey.stages | length }}<span class="oz-stage__done" data-oz-stage-done hidden> · completed</span></p>
           <h3 class="oz-stage__name">{{ stage.name }}</h3>
           <p class="oz-stage__goal">{{ stage.goal }}</p>
           <ol class="oz-stage__pages">
@@ -91,11 +91,11 @@
           {% set questions = page.meta.challenges[stage.id] %}
           {% set pass = (questions | length) - 1 %}
           <details class="oz-challenge" id="challenge-{{ stage.id }}">
-            <summary>Final challenge of the stage: {{ questions | length }} questions</summary>
+            <summary>Final challenge of the part: {{ questions | length }} questions</summary>
             <section class="oz-quiz oz-challenge__quiz" data-oz-quiz data-oz-quiz-kind="challenge" data-oz-pass="{{ pass }}" data-oz-release="{{ config.extra.portal.current }}" data-oz-quiz-key="{{ stage.id }}" aria-label="Final challenge: {{ stage.name }}">
               <div class="oz-quiz__intro">
-                <p>{{ questions | length }} questions on the whole stage. Get at least {{ pass }}
-                right on the first try, with every page of the stage marked as read, to complete
+                <p>{{ questions | length }} questions on the whole part. Get at least {{ pass }}
+                right on the first try, with every page of the part marked as read, to complete
                 {{ stage.name }}. You can try again as often as you like.<span class="oz-quiz__best" data-oz-quiz-best hidden></span></p>
               </div>
               {% for item in questions %}

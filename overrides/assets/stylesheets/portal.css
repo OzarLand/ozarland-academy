@@ -2924,7 +2924,7 @@ a.portal-cta:focus-visible {
 /* Keyboard focus. */
 .oz-academy-hero :is(a, button):focus-visible,
 .oz-module-hero :is(a, button):focus-visible,
-.md-typeset :is(.oz-trail, .oz-book, .oz-state, .oz-next) :is(a, button):focus-visible,
+.md-typeset :is(.oz-trail, .oz-modules, .oz-state, .oz-next) :is(a, button):focus-visible,
 :is(a, button).portal-cta:focus-visible {
   outline: 0.1rem solid var(--portal-accent);
   outline-offset: 0;
@@ -2940,112 +2940,69 @@ a.portal-cta:focus-visible {
   border-radius: 0.2rem;
 }
 
-/* Learning path: the stops on one line, a ring each. */
-.md-typeset ol.oz-trail {
+/* The modules under the stages of the path. */
+.md-typeset .oz-modules {
   max-width: 56rem;
-  padding: 0;
-  margin: 1.2rem 0 0;
-  list-style: none;
+  margin-top: 1.6rem;
 }
 
-[dir] .md-typeset .oz-stop {
-  position: relative;
-  padding: 0 0 0 1.9rem;
+.md-typeset .oz-modules h3 {
+  padding-bottom: 0.4rem;
   margin: 0;
+  font-size: 1.1rem;
+  border-bottom: 0.1rem solid var(--portal-accent);
 }
 
-.oz-stop::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0.35rem;
-  width: 0.15rem;
-  content: "";
-  background-color: var(--portal-accent);
+.md-typeset .oz-modules h3 a:not(.headerlink) {
+  color: var(--portal-text);
 }
 
-.oz-stop:first-child::before {
-  top: 1.4rem;
-}
-
-.oz-stop:last-child::before {
-  bottom: calc(100% - 1.4rem);
-}
-
-.oz-stop::after {
-  position: absolute;
-  top: 1.05rem;
-  left: 0;
-  box-sizing: border-box;
-  width: 0.85rem;
-  height: 0.85rem;
-  content: "";
-  background-color: var(--portal-bg);
-  border: 0.18rem solid var(--portal-accent);
-  border-radius: 50%;
-}
-
-.md-typeset .oz-stop__body {
-  display: grid;
-  grid-template-columns: 7rem 13rem minmax(0, 1fr);
-  gap: 0.1rem 1.4rem;
-  align-items: baseline;
-  padding: 0.9rem 0;
-  border-bottom: 0.05rem solid var(--portal-border);
-}
-
-.md-typeset .oz-stop__body > p {
-  margin: 0;
-}
-
-.md-typeset .oz-stop__body > .oz-stop__step {
-  font-size: 0.8rem;
+.oz-modules__number {
+  margin-right: 0.3rem;
   color: var(--portal-accent);
 }
 
+.md-typeset ul.oz-trail {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+[dir] .md-typeset .oz-trail__item {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: 0.1rem 1.4rem;
+  align-items: baseline;
+  padding: 0.8rem 0;
+  margin: 0;
+  border-bottom: 0.05rem solid var(--portal-border);
+}
+
+.md-typeset .oz-trail__item > p {
+  margin: 0;
+}
+
+.md-typeset .oz-trail__title {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.md-typeset .oz-trail__summary {
+  color: var(--portal-text-muted);
+}
+
 @media screen and (max-width: 59.9375em) {
-  .md-typeset .oz-stop__body {
+  [dir] .md-typeset .oz-trail__item {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.oz-stop__step {
-  margin: 0 0 0.2rem;
-  font-size: 0.65rem;
+/* Place of a page on the path: its stage, its step. */
+.md-typeset .oz-place {
+  margin: 0.4rem 0 1.2rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--portal-text-muted);
-}
-
-.md-typeset .oz-stop__title {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-/* The book: a separate route, set apart from the trail. */
-.md-typeset .oz-book {
-  max-width: 50rem;
-  margin-top: 2.4rem;
-  overflow: hidden;
-  background-color: var(--portal-surface);
-  border: 0.05rem solid var(--portal-border);
-  border-radius: 0.2rem;
-}
-
-.md-typeset .oz-book__text {
-  padding: 0 1.2rem 0.6rem;
-}
-
-.md-typeset .oz-book h2 {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  padding-top: 0;
-  margin-top: 1rem;
-  border-top: 0;
 }
 
 /* Module home: breadcrumb and title. */
@@ -3073,7 +3030,7 @@ a.portal-cta:focus-visible {
   align-items: center;
 }
 
-/* Next stop and the book, at the end of a module home. */
+/* Next module at the end of a module home; steps before and after on the path. */
 .md-typeset .oz-next {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
@@ -3082,7 +3039,7 @@ a.portal-cta:focus-visible {
   margin-top: 2rem;
 }
 
-.md-typeset a.oz-next__stop {
+.md-typeset a.oz-next__link {
   display: block;
   padding: 0.7rem 1rem;
   color: var(--portal-text);
@@ -3092,8 +3049,17 @@ a.portal-cta:focus-visible {
   border-radius: 0.2rem;
 }
 
-.md-typeset a.oz-next__stop .oz-stop__step {
+.oz-next__label {
   display: block;
+  margin: 0 0 0.2rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--portal-text-muted);
+}
+
+/* One "Next" on a step of the path: the one of the path. */
+body:has(.oz-turn) .md-footer__inner {
+  display: none;
 }
 
 .md-typeset .oz-next__title {
@@ -3141,16 +3107,31 @@ a.portal-cta:focus-visible {
   margin: 0.4rem 0 1.4rem;
 }
 
-.md-typeset .oz-module-head__stop {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-  margin: 0.4rem 0 0;
+/* Navigation back home (overrides/partials/header.html, nav.html, path.html).
+   "Academy" leads to the Academy home, the site name to the home of the site;
+   in the drawer, a way out of the site to the learning path and ozarland.com. */
+.oz-academy-home {
+  flex: none;
+  padding: 0.4rem 0.2rem 0.4rem 0;
+  font-size: 0.75rem;
+  color: var(--portal-text-muted);
 }
 
-/* Navigation back home (overrides/partials/header.html, nav.html, path.html).
-   The logo leads to the Academy home, the site name to the home of the site;
-   in the drawer, a way out of the site to the learning path and ozarland.com. */
+.oz-academy-home::after {
+  margin-left: 0.5rem;
+  content: "/";
+}
+
+.md-header .md-header__title {
+  margin-left: 0.4rem;
+}
+
+@media screen and (max-width: 59.9375em) {
+  .oz-academy-home {
+    display: none;
+  }
+}
+
 .md-header__topic > .oz-site-home {
   display: block;
   color: inherit;
@@ -3353,7 +3334,7 @@ a.portal-cta:focus-visible {
 }
 
 
-/* "What each stop was observed on" (overrides/academy.html). A table on wide
+/* "What each module was observed on" (overrides/academy.html). A table on wide
    screens; on a phone each row becomes a block whose cells carry their
    column name (data-label), so that the page never scrolls sideways. */
 .md-typeset .oz-observed {
@@ -3408,7 +3389,7 @@ a.portal-cta:focus-visible {
   }
 }
 
-/* "What each stop was observed on": the names of the stops read as a column. */
+/* "What each module was observed on": the names of the stops read as a column. */
 .oz-observed__table th {
   text-align: left;
 }
@@ -3451,11 +3432,6 @@ a.portal-cta:focus-visible {
 
 .oz-academy-hero .portal-hero__title {
   max-width: 16em;
-}
-
-/* The path: a cyan line, one ring per stop. */
-.oz-stop__summary {
-  color: var(--portal-text-muted);
 }
 
 /* State of the stages of the learning journey. */

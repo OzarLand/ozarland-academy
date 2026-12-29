@@ -190,7 +190,7 @@
       {% set oz_graph = [
         {"@type": "WebSite", "@id": oz_root ~ "#website", "name": "OzarLand Academy", "url": oz_root, "description": config.site_description, "inLanguage": "en",
          "publisher": {"@type": "Organization", "@id": "https://ozarland.com/#organization", "name": "OzarLand", "url": "https://ozarland.com/"}},
-        {"@type": "ItemList", "name": "The learning path of OzarLand Academy", "itemListOrder": "https://schema.org/ItemListOrderAscending", "itemListElement": oz_list.items},
+        {"@type": "ItemList", "name": "The modules of OzarLand Academy", "itemListOrder": "https://schema.org/ItemListOrderAscending", "itemListElement": oz_list.items},
       ] %}
     {% else %}
       {% for release in config.extra.portal.releases if release.status == "available" %}
@@ -245,6 +245,13 @@
     <script defer src="{{ 'assets/vendor/mermaid/mermaid.min.js' | url }}"></script>
     <script defer src="{{ 'assets/javascripts/portal-mermaid.js' | url }}"></script>
   {% endif %}
+{% endblock %}
+
+{#- The bar of the path, above the header of the site. It scrolls away; the
+    header of the site stays. -#}
+{% block header %}
+  {% include "partials/bar.html" %}
+  {{ super() }}
 {% endblock %}
 
 {#- The root site has no navigation: no sidebars. -#}
@@ -309,7 +316,7 @@
           <a class="oz-level oz-level--{{ oz.level | e }}" href="{{ journey.page | url }}#levels" title="Level of this page">{{ {"discover": "Discover", "practise": "Practise", "master": "Master"}[oz.level] | d(oz.level) }}</a>
         {% endif %}
         {% if oz.found %}
-          <a class="oz-step" href="{{ journey.page | url }}#stages"><span class="oz-step__label">Learning journey</span> Stage {{ oz.stage }} of {{ journey.stages | length }}: {{ oz.stage_name }} · page {{ oz.pos }} of {{ oz.count }}</a>
+          <a class="oz-step" href="{{ journey.page | url }}#stages"><span class="oz-step__label">Learning journey</span> Part {{ oz.stage }} of {{ journey.stages | length }}: {{ oz.stage_name }} · page {{ oz.pos }} of {{ oz.count }}</a>
         {% endif %}
       </div>
     {% endset %}
@@ -338,20 +345,26 @@
     {% endset %}
   {% endif %}
 
-  {#- Home page of a single module: its place on the learning path under
-      the title (breadcrumb, stop number), and the next stop at the end of the page. -#}
+  {#- Home page of a single module: its place on the path of OzarLand under
+      the title, and the next module at the end of the page. -#}
   {% set portal = config.extra.portal %}
   {% set module_home = portal.kind == "release" and portal.module.kind == "single" and page.url in ("", "./", "index.html") %}
-  {#- The next stop also closes the home of a release of the versioned
-      module and the last page of a site, where the footer has no "Next". -#}
-  {% set next_stop = portal.kind == "release" and (page.url in ("", "./", "index.html") or not page.next_page) %}
-  {% if next_stop %}
-    {% include "partials/module-stop.html" %}
-    {% set root = (base_url if base_url[-1:] == "/" else base_url ~ "/") ~ portal.up %}
+  {% set root = (base_url if base_url[-1:] == "/" else base_url ~ "/") ~ portal.up %}
+  {#- A page that is a step of the path (tools/site/stages.py) says which one,
+      and leads to the step before and the step after, on any site. -#}
+  {% set oz_page_url = "" if page.url in ("./", "index.html") else page.url %}
+  {% set oz_step = namespace(here=none, stage=none) %}
+  {% for item in portal.steps if item.page == oz_page_url %}{% set oz_step.here = item %}{% endfor %}
+  {% if oz_step.here %}
+    {% for stage in portal.stages if stage.id == oz_step.here.stage %}{% set oz_step.stage = stage %}{% endfor %}
   {% endif %}
+  {#- The next module also closes the home of a release of the versioned
+      module and the last page of a site, where the footer has no "Next". -#}
+  {% set next_module = portal.kind == "release" and not oz_step.here and (page.url in ("", "./", "index.html") or not page.next_page) %}
+  {% include "partials/module-place.html" %}
   {% if module_home %}
     {% set chips %}
-      <div class="oz-module-head oz-module--{{ portal.module.id }}">
+      <div class="oz-module-head">
         <nav class="oz-crumbs" aria-label="Breadcrumb">
           <a href="https://ozarland.com/">OzarLand</a>
           <span aria-hidden="true">/</span>
@@ -359,10 +372,15 @@
           <span aria-hidden="true">/</span>
           <span aria-current="page">{{ portal.module.title }}</span>
         </nav>
-        <p class="oz-module-head__stop">
-          <span class="oz-stop__step">Stop {{ stop.index }} · {{ portal.module.step }}</span>
-        </p>
+        {% if place.stage and not oz_step.here %}
+          <p class="oz-place"><a href="{{ place.stage.url }}">Stage {{ place.stage.number }}, {{ place.stage.name }}</a></p>
+        {% endif %}
       </div>
+    {{ chips }}{% endset %}
+  {% endif %}
+  {% if oz_step.here %}
+    {% set chips %}
+      <p class="oz-place"><a href="{{ oz_step.stage.url }}">Stage {{ oz_step.stage.number }}, {{ oz_step.stage.name }}</a> · step {{ oz_step.here.step }} of {{ oz_step.here.of }}</p>
     {{ chips }}{% endset %}
   {% endif %}
 
@@ -438,19 +456,8 @@
   {#- What a page template adds after the Markdown (overrides/journey.html). -#}
   {% block page_extra %}{% endblock %}
 
-  {% if next_stop %}
-    <nav class="oz-next" aria-label="Learning path">
-      {% if stop.next %}
-        <a class="oz-next__stop oz-module--{{ stop.next.id }}" href="{{ root }}{{ stop.next.path }}/">
-          <span class="oz-stop__step">Next stop · {{ stop.next.step }}</span>
-          <span class="oz-next__title">{{ stop.next.title }}{% if stop.next.status != "available" %} (coming soon){% endif %} <span aria-hidden="true">→</span></span>
-        </a>
-      {% endif %}
-      <a class="oz-next__stop" href="{{ root }}">
-        <span class="oz-stop__step">OzarLand Academy</span>
-        <span class="oz-next__title">The whole learning path</span>
-      </a>
-    </nav>
+  {% if next_module %}
+    {% include "partials/module-next.html" %}
   {% endif %}
 
   {#- "Remember": the `remember` of the front matter, 3 to 5 short
@@ -562,13 +569,27 @@
         Mark this page as read
       </label>
       <div class="oz-step-end__links">
-        {% if oz.prev %}<a class="portal-cta" href="{{ oz.prev[0] | url }}"><span aria-hidden="true">←</span> Previous step: {{ oz.prev[1] }}</a>{% endif %}
+        {% if oz.prev %}<a class="portal-cta" href="{{ oz.prev[0] | url }}"><span aria-hidden="true">←</span> Previous in the journey: {{ oz.prev[1] }}</a>{% endif %}
         {% if oz.next %}
-          <a class="portal-cta portal-cta--primary" href="{{ oz.next[0] | url }}">Next step: {{ oz.next[1] }} <span aria-hidden="true">→</span></a>
+          <a class="portal-cta portal-cta--primary" href="{{ oz.next[0] | url }}">Next in the journey: {{ oz.next[1] }} <span aria-hidden="true">→</span></a>
         {% else %}
           <a class="portal-cta portal-cta--primary" href="{{ journey.page | url }}#your-progress">You reached the end of the journey <span aria-hidden="true">→</span></a>
         {% endif %}
       </div>
+    </nav>
+  {% endif %}
+
+  {#- The step before and the step after on the path, wherever they are. -#}
+  {% if oz_step.here %}
+    <nav class="oz-next oz-turn" aria-label="Previous and next on the path">
+      <a class="oz-next__link" href="{{ oz_step.here.before.url }}">
+        <span class="oz-next__label">Previous on the path</span>
+        <span class="oz-next__title">{{ oz_step.here.before.title }}</span>
+      </a>
+      <a class="oz-next__link" href="{{ oz_step.here.after.url }}">
+        <span class="oz-next__label">Next on the path</span>
+        <span class="oz-next__title">{{ oz_step.here.after.title }}</span>
+      </a>
     </nav>
   {% endif %}
 

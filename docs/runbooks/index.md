@@ -373,7 +373,7 @@ behind it; open a *Problem solved* issue if you have one.
 
 ## 🌍 Part of OzarLand Academy
 
-This module is the fourth stop of [OzarLand Academy](../), the learning path of
+This module belongs to stage 5, Repair, of the path of [OzarLand Academy](../) and of
 [OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* Practise these
 runbooks on the [Quick lab](../lab/); the [deployment patterns](../deploy/) explain how the platform underneath was
 built; the production guide, the OKD lab and the operator skills come next.

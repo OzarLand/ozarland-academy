@@ -1,7 +1,7 @@
 ---
 template: journey.html
 title: Your learning journey
-description: "A guided path for beginners through the Kolla-Ansible 2026.1 study: five stages, from the conventions to the findings, progress kept in your browser."
+description: "A guided path for beginners through the Kolla-Ansible 2026.1 study: five parts, from the conventions to the findings, progress kept in your browser."
 tags: [learning, beginner]
 challenges:
   discover:
@@ -123,7 +123,7 @@ challenges:
 
 # Your learning journey
 
-New to Kolla-Ansible Day-2 operations? Follow these five stages in order. Each stage groups a few pages of this study,
+New to Kolla-Ansible Day-2 operations? Follow these five parts in order. Each part groups a few pages of this study,
 from the easiest to the most detailed. You do not need to read everything at once: come back whenever you like.
 
 ## Where this journey starts
@@ -134,7 +134,7 @@ to know](ten-things-to-know.md), start from such a cloud. If your first cloud is
 Academy's [Quick lab](../../../lab/variants/openstack-cloud/), you have no 2025.1 cloud and no earlier run to compare
 with: those items are not about your cloud, but the rest of the study is about the same release.
 
-You can still learn from it. The five stages teach how Kolla-Ansible is built and how a command becomes tasks,
+You can still learn from it. The five parts teach how Kolla-Ansible is built and how a command becomes tasks,
 restarts and risks. Start with [Conventions](conventions.md) to read the evidence labels. Then read
 [Repository architecture](../concepts/repository-architecture.md) and [Deployment execution
 flow](../concepts/deployment-execution-flow.md). Skip the "cloud deployed by 2025.1" parts on a first pass.

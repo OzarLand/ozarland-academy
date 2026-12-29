@@ -66,7 +66,7 @@
   {% if config.extra.journey %}
     <div class="admonition guide">
       <p class="admonition-title">New to Kolla-Ansible Day-2 operations?</p>
-      <p>The learning journey walks you through five stages. Every page tells you where you are and what to read
+      <p>The learning journey walks you through five parts. Every page tells you where you are and what to read
       next.</p>
       <p><a class="portal-cta portal-cta--primary" href="{{ config.extra.journey.page | url }}" data-oz-resume-start>Start the learning journey</a></p>
       {% set journey = config.extra.journey %}
@@ -79,23 +79,11 @@
     {{ page.content }}
   {% endif %}
   <p class="portal-updated" data-portal-updated="{{ page.url }}" hidden></p>
-  {#- The place of the module on the learning path, as on a module home
-      (overrides/main.html). -#}
+  {#- The next module, as on a module home (overrides/main.html). -#}
   {% set portal = config.extra.portal %}
   {% if portal.kind == "release" %}
-    {% include "partials/module-stop.html" %}
+    {% include "partials/module-place.html" %}
     {% set root = (base_url if base_url[-1:] == "/" else base_url ~ "/") ~ portal.up %}
-    <nav class="oz-next" aria-label="Learning path">
-      {% if stop.next %}
-        <a class="oz-next__stop oz-module--{{ stop.next.id }}" href="{{ root }}{{ stop.next.path }}/">
-          <span class="oz-stop__step">Next stop · {{ stop.next.step }}</span>
-          <span class="oz-next__title">{{ stop.next.title }}{% if stop.next.status != "available" %} (coming soon){% endif %} <span aria-hidden="true">→</span></span>
-        </a>
-      {% endif %}
-      <a class="oz-next__stop" href="{{ root }}">
-        <span class="oz-stop__step">OzarLand Academy · Stop {{ stop.index }}</span>
-        <span class="oz-next__title">The whole learning path</span>
-      </a>
-    </nav>
+    {% include "partials/module-next.html" %}
   {% endif %}
 {% endblock %}
