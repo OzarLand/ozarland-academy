@@ -1,0 +1,24 @@
+{#-
+  End of a module home and of the last page of a site: the next module, and
+  the stage on ozarland.com. After module-place.html, where `root` is the
+  address of the portal root.
+-#}
+<nav class="oz-next" aria-label="Next module">
+  {% if place.between %}
+    <a class="oz-next__link" href="{{ place.between.url }}">
+      <span class="oz-next__label">Next stage</span>
+      <span class="oz-next__title">Stage {{ place.between.number }}, {{ place.between.name }}: labs in your browser</span>
+    </a>
+  {% elif place.next %}
+    <a class="oz-next__link" href="{{ root }}{{ place.next.path }}/">
+      <span class="oz-next__label">Next module{% if place.next_stage %} · Stage {{ place.next_stage.number }}, {{ place.next_stage.name }}{% endif %}</span>
+      <span class="oz-next__title">{{ place.next.title }}{% if place.next.status != "available" %} (coming soon){% endif %}</span>
+    </a>
+  {% endif %}
+  {% if place.stage %}
+    <a class="oz-next__link" href="{{ place.stage.url }}">
+      <span class="oz-next__label">The path in six stages</span>
+      <span class="oz-next__title">All the steps of stage {{ place.stage.number }}, {{ place.stage.name }}</span>
+    </a>
+  {% endif %}
+</nav>

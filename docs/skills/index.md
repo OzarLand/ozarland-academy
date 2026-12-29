@@ -484,9 +484,9 @@ assets/                         images used in this README
 
 ## 🌍 Part of OzarLand Academy
 
-This module is a stop of [OzarLand Academy](../), the learning path of
-[OzarLand](https://github.com/OzarLand/ozarland): *a shared land for better OpenStack operations.* The skills apply
-what the other stops teach: the [VM runbooks](../runbooks/), the [Deployment patterns](../deploy/) and the
+This module belongs to stage 6, Advanced, of the path of [OzarLand Academy](../) and of
+[OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* The skills apply
+what the other modules teach: the [VM runbooks](../runbooks/), the [Deployment patterns](../deploy/) and the
 [Production guide](../production/), and the method of the book
 [*OpenStack, the Day After Tomorrow*](https://book.ozarland.com/).
 

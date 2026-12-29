@@ -255,7 +255,7 @@ does not fit the canvas: the template never shrinks text to make it fit.
 
 ## 🌍 Part of OzarLand Academy
 
-This module is the fifth stop of [OzarLand Academy](../), the learning path of
+This module belongs to stage 5, Repair, of the path of [OzarLand Academy](../) and of
 [OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* Each memo comes
 from a page of the [VM runbooks](../runbooks/); the [Quick lab](../lab/) is where to try them, and the
 [deployment patterns](../deploy/) and [Kolla-Ansible Academy](../day2/) explain the platform underneath. After it, the path goes on with the [OKD lab](../okd/) and the

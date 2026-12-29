@@ -5,8 +5,8 @@ description: "The basic concepts of OpenStack, one need at a time: why each piec
 
 # Cloud basics
 
-**Before the lab, the ideas.** A small team has one web service to run, and nowhere to run it. The sixteen pages of this
-stop follow that need from the first question to a working cloud. On the way, you meet each piece of OpenStack at the
+**Before the lab, the ideas.** A small team has one web service to run, and nowhere to run it. The sixteen pages of this module
+follow that need from the first question to a working cloud. On the way, you meet each piece of OpenStack at the
 moment it becomes necessary: who may ask for what, where a machine runs, how it is reached, where its data lives, and what
 keeps the whole thing running.
 
@@ -17,7 +17,7 @@ keeps the whole thing running.
 > **For complete beginners.** No OpenStack, Linux or networking experience is needed. Each page takes about ten
 > minutes, so the sixteen pages are a little under three hours in all. Short on time? Pages 1, 3, 5 and 9 give
 > the main picture. The commands are there to show what the real thing looks like; you will run them yourself in the
-> [Quick lab](../lab/), the next stop.
+> [first labs](https://ozarland.com/use/), the next stage.
 
 ## The sixteen pages
 
@@ -78,18 +78,15 @@ Each page has the same parts:
 
 ## In which order to read the Academy
 
-The order of the stops is the one on the [home page of the Academy](../): these basics (stop 0), then 1 Quick lab,
-2 Deployment patterns, 3 Kolla-Ansible Academy, 4 VM runbooks, 5 Production guide, 6 OKD OpenStack lab,
-7 Advanced topics and 8 Operator skills. Each stop is also made to be entered from the one before it, but you may go straight to the
-one you need.
+The [path of OzarLand](https://ozarland.com/) has six stages: Understand (these basics), Use, Deploy, Operate, Repair and
+Advanced. It mixes reading with labs that run in your browser. The [home page of the Academy](../) lists its modules in
+the same order. You may also go straight to the one you need.
 
-- **Basics, then lab.** Read the pages in order, then do the lab. In the lab you meet pages of later stops, because the exercises
-  repair what they break with a runbook of stop 4 (exercises 10 and 11 use pages of stop 2). Open them when the
-  exercise tells you to, at that step, and not before: the [exercises page](../lab/exercises/) says how.
-- **The newcomer path.** It is not a stop of the Academy. It is five short pages in the
-  [OzarLand hub](https://github.com/OzarLand/ozarland/tree/main/newcomers), and the hub itself places it after this
-  stop. The lab says it explains the vocabulary "as you go": read it beside the lab, whenever a word is new.
-- **The rest.** Stops 2 to 8 go deeper on what the lab only used. You can read them in the order of the home page, or start from
-  the question you have.
-- **Which OpenStack release each stop was observed on** is not the same for all stops: the table "What each stop was observed on" on the
-  [home page of the Academy](../) lists it.
+- **Basics, then labs.** Read the pages in order. Then do the labs of the stage [Use](https://ozarland.com/use/): you
+  create your first machine there, with nothing to install.
+- **The Quick lab comes later.** It is an OpenStack of your own, on cloud VMs, at the end of the stage Deploy. Its
+  exercises open a runbook at the step that needs it: the [exercises page](../lab/exercises/) says how.
+- **The newcomer pages.** They are five short pages in the
+  [OzarLand hub](https://github.com/OzarLand/ozarland/tree/main/newcomers). Read them beside the labs, whenever a word is new.
+- **Which OpenStack release each module was observed on** is not the same for all of them: the table "What each module was
+  observed on" on the [home page of the Academy](../) lists it.

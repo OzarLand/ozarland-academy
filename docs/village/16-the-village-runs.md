@@ -79,7 +79,7 @@ In Horizon, the region selector is at the top of the page when the cloud has sev
 
 ## Where to go next
 
-You know why each piece of a cloud exists. The next stop is the [Quick lab](../lab/): a real, disposable OpenStack in
+You know why each piece of a cloud exists. For an OpenStack of your own, there is the [Quick lab](../lab/): a real, disposable OpenStack in
 about an hour, with exercises to break it and repair it. To try a few commands first, with nothing to install, open the
 [labs in your browser](https://labs.ozarland.com/).
 

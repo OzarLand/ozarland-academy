@@ -3,20 +3,20 @@
 **Learn to run OpenStack, step by step.** Part of [OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate
 OpenStack together.*
 
-OzarLand Academy is one learning path, in steps. Each step is a module, with its own pages under `docs/<module>/`
-and its own site in the portal:
+OzarLand Academy is the reading side of the [path of OzarLand](https://ozarland.com/), in six stages: Understand, Use,
+Deploy, Operate, Repair, Advanced. Each module has its own pages under `docs/<module>/` and its own site in the portal:
 
-| Step | Module | What it gives you | Sources | Status |
+| Stage | Module | What it gives you | Sources | Status |
 |---|---|---|---|---|
-| Begin (stop 0) | Cloud basics | The basic concepts of OpenStack, one need at a time: why each piece of a cloud exists, and what it is called | [docs/village/](docs/village/index.md) | available |
-| Discover | Quick lab | A disposable OpenStack lab on cloud VMs in about an hour, with break-and-repair exercises | [docs/lab/](docs/lab/index.md) | available |
-| Deploy | Deployment patterns | Ways to deploy OpenStack with Kolla-Ansible, compared rather than prescribed | [docs/deploy/](docs/deploy/index.md) | available |
-| Operate | Kolla-Ansible Academy | Kolla-Ansible Day-2 operations learned from the source code, one study per OpenStack release | [docs/day2/](docs/day2/2024.1/index.md) | available |
-| Intervene | VM runbooks | Symptom-driven runbooks for instance and hypervisor problems | [docs/runbooks/](docs/runbooks/index.md) | available |
-| Go to production | Production guide | Visual memos for production: one operational lesson per page | [docs/production/](docs/production/index.md) | available |
-| Compare | OKD OpenStack lab | OpenStack run by Kubernetes operators on OKD: a reproducible lab for operators who know Kolla-Ansible | [docs/okd/](docs/okd/index.md) | available |
-| Deepen | Advanced topics | Deep dives into the mechanisms under OpenStack: compute and network virtualization (KVM, libvirt, Nova, Linux networking), Open vSwitch, OVN, how OKD and the OpenStack operators use OVN, and how to debug them | [docs/advanced/](docs/advanced/index.md) | available |
-| Equip | Operator skills | Nine Agent Skills that make Claude follow a senior OpenStack operator's method, with a validation status for every procedure | [docs/skills/](docs/skills/index.md) | available |
+| 1 Understand | Cloud basics | The basic concepts of OpenStack, one need at a time: why each piece of a cloud exists, and what it is called | [docs/village/](docs/village/index.md) | available |
+| 3 Deploy | Quick lab | A disposable OpenStack lab on cloud VMs in about an hour, with break-and-repair exercises | [docs/lab/](docs/lab/index.md) | available |
+| 3 Deploy | Deployment patterns | Ways to deploy OpenStack with Kolla-Ansible, compared rather than prescribed | [docs/deploy/](docs/deploy/index.md) | available |
+| 4 Operate | Kolla-Ansible Academy | Kolla-Ansible Day-2 operations learned from the source code, one study per OpenStack release | [docs/day2/](docs/day2/2024.1/index.md) | available |
+| 5 Repair | VM runbooks | Symptom-driven runbooks for instance and hypervisor problems | [docs/runbooks/](docs/runbooks/index.md) | available |
+| 5 Repair | Production guide | Visual memos for production: one operational lesson per page | [docs/production/](docs/production/index.md) | available |
+| 6 Advanced | OKD OpenStack lab | OpenStack run by Kubernetes operators on OKD: a reproducible lab for operators who know Kolla-Ansible | [docs/okd/](docs/okd/index.md) | available |
+| 6 Advanced | Advanced topics | Deep dives into the mechanisms under OpenStack: compute and network virtualization (KVM, libvirt, Nova, Linux networking), Open vSwitch, OVN, how OKD and the OpenStack operators use OVN, and how to debug them | [docs/advanced/](docs/advanced/index.md) | available |
+| 6 Advanced | Operator skills | Nine Agent Skills that make Claude follow a senior OpenStack operator's method, with a validation status for every procedure | [docs/skills/](docs/skills/index.md) | available |
 
 The modules come from separate OzarLand repositories, moved here one at a time with their history: their pages keep
 the history of the former repository (`git log --follow docs/<module>/index.md`).
@@ -40,7 +40,7 @@ The marketplace keeps the name it had in its former repository, so the plugin na
 
 **<https://academy.ozarland.com/>**
 
-The portal is the recommended way to read the academy: its root is the learning path, and every module (and every
+The portal is the recommended way to read the academy: its root lists the modules under the stages of the path, and every module (and every
 release of the day-2 module) is a site of its own, with its search, its navigation and its "recently updated" list.
 The Docs workflow ([.github/workflows/docs.yml](.github/workflows/docs.yml)) rebuilds and publishes it on every push to
 `main` that changes the documentation.

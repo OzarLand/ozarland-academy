@@ -11,12 +11,6 @@
 {% set portal = config.extra.portal %}
 {% set root = (base_url if base_url[-1:] == "/" else base_url ~ "/") ~ portal.up %}
 {% set start = root ~ portal.default ~ "/" %}
-{#- Position of the module on the path (its number) and the next stop. -#}
-{% set stop = namespace(index=0, next=none, found=false) %}
-{% for module in portal.modules %}
-  {% if stop.found and not stop.next %}{% set stop.next = module %}{% endif %}
-  {% if module.id == portal.module.id %}{% set stop.index = module.stop %}{% set stop.found = true %}{% endif %}
-{% endfor %}
 {% set default = namespace(title=portal.default) %}
 {% for release in portal.releases if release.path == portal.default %}
   {% set default.title = release.title %}
@@ -36,7 +30,8 @@
           <span aria-hidden="true">/</span>
           <span aria-current="page">{{ portal.module.title }}</span>
         </nav>
-        <p class="oz-stop__step">Stop {{ stop.index }} · {{ portal.module.step }}</p>
+        {% include "partials/module-place.html" %}
+        {% if place.stage %}<p class="oz-place"><a href="{{ place.stage.url }}">Stage {{ place.stage.number }}, {{ place.stage.name }}</a></p>{% endif %}
         <h1 class="portal-hero__title oz-module-hero__title" id="welcome">
           {{ page.title }}
         </h1>
@@ -119,7 +114,7 @@
     </ul>
   </div>
 
-  <h2 id="learning-path">A learning journey in five stages</h2>
+  <h2 id="learning-path">A learning journey in five parts</h2>
   <p>
     In {{ default.title }}, the <a href="{{ start }}start/learning-journey/">learning journey</a> takes you from the
     first page to the detailed evidence. Each page tells you where you are and what to read next, and you can mark
@@ -140,17 +135,6 @@
   {% set release_heading = 3 %}
   {% include "partials/release-lists.html" %}
 
-  {#- Next stop of the path, and the book as a separate route. -#}
-  <nav class="oz-next" aria-label="Learning path">
-    {% if stop.next %}
-      <a class="oz-next__stop oz-module--{{ stop.next.id }}" href="{{ root }}{{ stop.next.path }}/">
-        <span class="oz-stop__step">Next stop · {{ stop.next.step }}</span>
-        <span class="oz-next__title">{{ stop.next.title }}{% if stop.next.status != "available" %} (coming soon){% endif %} <span aria-hidden="true">→</span></span>
-      </a>
-    {% endif %}
-    <a class="oz-next__stop oz-module--book" href="{{ root }}#book">
-      <span class="oz-stop__step">Deeper reading</span>
-      <span class="oz-next__title">OpenStack, the Day After Tomorrow</span>
-    </a>
-  </nav>
+  {% include "partials/module-place.html" %}
+  {% include "partials/module-next.html" %}
 {% endblock %}

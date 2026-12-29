@@ -1,0 +1,30 @@
+{#-
+  The bar of the path, the same at the top of the five sites of OzarLand
+  (assets/stylesheets/bar.css). The stage of the page is the most precise of
+  `places`; on the root site, it is the one of the module the page is about.
+-#}
+{% set portal = config.extra.portal %}
+{% set oz_page_url = page.url if page and page.url else "" %}
+{% set oz_bar = namespace(id="", stage=none) %}
+{% for item in portal.places if oz_page_url[:item.prefix | length] == item.prefix %}
+  {% set oz_bar.id = item.stage %}
+{% endfor %}
+{% if portal.kind == "root" %}
+  {% for module in portal.modules if oz_page_url[:module.path | length + 1] == module.path ~ "/" %}
+    {% set oz_bar.id = module.stage %}
+  {% endfor %}
+{% endif %}
+{% for stage in portal.stages if stage.id == oz_bar.id %}{% set oz_bar.stage = stage %}{% endfor %}
+{% set oz_links %}
+  {%- for stage in portal.stages -%}
+    <a href="{{ stage.url }}"{% if stage.id == oz_bar.id %} aria-current="true"{% endif %}><span>{{ stage.number }}</span>{{ stage.name }}</a>
+  {%- endfor -%}
+{% endset %}
+<header class="ozb">
+  <div class="ozb__row">
+    <a class="ozb__brand" href="https://ozarland.com/"><img src="{{ 'assets/images/favicon.svg' | url }}" alt="" width="30" height="30">OzarLand</a>
+    <nav class="ozb__stages" aria-label="Stages of the path">{{ oz_links }}</nav>
+    <div class="ozb__side"><a href="https://ozarland.com/search/">Search</a><a class="ozb__incident" href="https://ozarland.com/incident/">Incident</a></div>
+  </div>
+  <details class="ozb__pick"><summary>{% if oz_bar.stage %}Stage {{ oz_bar.stage.number }} of {{ portal.stages | length }}: {{ oz_bar.stage.name }}{% else %}The path in six stages{% endif %}</summary><nav aria-label="All the stages">{{ oz_links }}</nav></details>
+</header>

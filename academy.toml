@@ -1,16 +1,16 @@
 # Registry of OzarLand Academy. Every tool reads this file
 # (tools/site/releases.py); nothing else lists the modules or the releases.
 #
-# The academy is one learning path in nine stops (0 to 8). Each stop is a module,
+# The academy holds the reading of the path of OzarLand, in modules. Each one is
 # published under its own URL segment; the order of the [[module]] blocks is
-# the order of the path.
+# the order of the path. The stage of a module is in tools/site/path.json,
+# under `places`.
 #
 # One [[module]] block per module:
 #
 #   id        directory under docs/ and URL segment: lowercase letters,
 #             digits and hyphens ("day2"). An address of the portal: once
 #             published, do not change it.
-#   step      the step of the path, a verb ("Discover")
 #   title     display title of the module
 #   summary   one sentence: what the module gives the reader
 #   kind      "single":    one site, docs/<id>/ and docs/<id>.toml
@@ -22,8 +22,6 @@
 #             content, the portal publishes one "coming soon" page at /<id>/
 #   default   versioned modules only: the release its home page leads to. It
 #             must be available.
-#   prelude   optional, first module only: true makes it stop 0 of the path, a
-#             prelude before the steps (their numbers start at 1 after it)
 #
 # One [[module.release]] block per release of a versioned module, in the
 # order of the version selector:
@@ -44,17 +42,13 @@
 
 [[module]]
 id = "village"
-step = "Begin"
 title = "Cloud basics"
 summary = "The basic concepts of OpenStack, one need at a time: why each piece of a cloud exists, and what it is called."
 kind = "single"
 status = "available"
-# Stop 0: the prelude of the path, before the Quick lab.
-prelude = true
 
 [[module]]
 id = "lab"
-step = "Discover"
 title = "Quick lab"
 summary = "A disposable OpenStack lab on cloud VMs in about an hour, with break-and-repair exercises."
 kind = "single"
@@ -62,7 +56,6 @@ status = "available"
 
 [[module]]
 id = "deploy"
-step = "Deploy"
 title = "Deployment patterns"
 summary = "Ways to deploy OpenStack with Kolla-Ansible, compared rather than prescribed."
 kind = "single"
@@ -70,7 +63,6 @@ status = "available"
 
 [[module]]
 id = "day2"
-step = "Operate"
 title = "Kolla-Ansible Academy"
 summary = "Kolla-Ansible Day-2 operations learned from the source code, one study per OpenStack release."
 kind = "versioned"
@@ -178,7 +170,6 @@ tag = "23.0.0"
 
 [[module]]
 id = "runbooks"
-step = "Intervene"
 title = "VM runbooks"
 summary = "Symptom-driven runbooks for instance and hypervisor problems."
 kind = "single"
@@ -186,7 +177,6 @@ status = "available"
 
 [[module]]
 id = "production"
-step = "Go to production"
 title = "Production guide"
 summary = "Visual memos for production: one operational lesson per page."
 kind = "single"
@@ -194,7 +184,6 @@ status = "available"
 
 [[module]]
 id = "okd"
-step = "Compare"
 title = "OKD OpenStack lab"
 summary = "OpenStack run by Kubernetes operators on OKD: a reproducible lab for operators who know Kolla-Ansible."
 kind = "single"
@@ -202,7 +191,6 @@ status = "available"
 
 [[module]]
 id = "advanced"
-step = "Deepen"
 title = "Advanced topics"
 summary = "Deep dives into the mechanisms under OpenStack: compute and network virtualization (KVM, libvirt, Nova, Linux networking), live migration algorithms and how to choose them, Open vSwitch, OVN, how OKD and the OpenStack operators use OVN, and how to debug them."
 kind = "single"
@@ -210,7 +198,6 @@ status = "available"
 
 [[module]]
 id = "skills"
-step = "Equip"
 title = "Operator skills"
 summary = "Nine Agent Skills that make Claude follow a senior OpenStack operator's method, with a validation status for every procedure."
 kind = "single"

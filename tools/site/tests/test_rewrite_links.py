@@ -22,7 +22,6 @@ SPEC.loader.exec_module(rewrite_links)
 REGISTRY = """
 [[module]]
 id = "lab"
-step = "Discover"
 title = "Quick lab"
 summary = "Lab."
 kind = "single"
@@ -30,7 +29,6 @@ status = "available"
 
 [[module]]
 id = "day2"
-step = "Operate"
 title = "Day 2"
 summary = "Day 2."
 kind = "versioned"
@@ -45,7 +43,6 @@ tag = "ussuri-eol"
 
 [[module]]
 id = "runbooks"
-step = "Intervene"
 title = "VM runbooks"
 summary = "Runbooks."
 kind = "single"
@@ -53,7 +50,6 @@ status = "available"
 
 [[module]]
 id = "production"
-step = "Go to production"
 title = "Production guide"
 summary = "Production."
 kind = "single"

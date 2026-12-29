@@ -3,9 +3,10 @@
   changes; compare it with the theme's file when Zensical is upgraded.
 
   1. The release selector (partials/releases.html) sits after the title, on
-     every page. The logo leads to the home of OzarLand Academy (the portal
-     root) from every site, and the site name to the home of this site: the
-     two homes are one click away from any page.
+     every page. The bar of the path, above, has the logo: "Academy" stands
+     here in its place and leads to the home of OzarLand Academy (the portal
+     root), and the site name to the home of this site: the two homes are one
+     click away from any page.
   2. The root site of the portal (landing page, not-found page, pages of the
      planned releases) has no navigation and no search of its own: its header
      has no drawer button, no search and no tabs.
@@ -21,9 +22,9 @@
 {% endif %}
 <header class="{{ class }}" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="{{ lang.t('header') }}">
-    <a href="{{ oz_root }}" title="OzarLand Academy home" class="md-header__button md-logo" aria-label="OzarLand Academy home" data-md-component="logo">
-      {% include "partials/logo.html" %}
-    </a>
+    {% if not portal_root %}
+      <a href="{{ oz_root }}" class="oz-academy-home">Academy</a>
+    {% endif %}
     {% if not portal_root %}
       <label class="md-header__button md-icon" for="__drawer">
         {% set icon = config.theme.icon.menu or "material/menu" %}

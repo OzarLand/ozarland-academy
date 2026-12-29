@@ -1,0 +1,19 @@
+{#-
+  Place of the current module on the path, for its home page (main.html,
+  home.html, landing.html): `place.stage` (its stage, or none), `place.next` (the next module, or none) and
+  `place.between` (the stage that comes before the next module and has no
+  module of its own: its steps are labs).
+  Included where `portal` is config.extra.portal.
+-#}
+{% set place = namespace(stage=none, next=none, next_stage=none, between=none, found=false) %}
+{% for module in portal.modules %}
+  {% if place.found and not place.next %}{% set place.next = module %}{% endif %}
+  {% if module.id == portal.module.id %}{% set place.found = true %}{% endif %}
+{% endfor %}
+{% for stage in portal.stages %}
+  {% if stage.id == portal.module.stage %}{% set place.stage = stage %}{% endif %}
+  {% if place.next and stage.id == place.next.stage %}{% set place.next_stage = stage %}{% endif %}
+{% endfor %}
+{% if place.stage and place.next_stage and place.next_stage.number > place.stage.number + 1 %}
+  {% for stage in portal.stages if stage.number == place.stage.number + 1 %}{% set place.between = stage %}{% endfor %}
+{% endif %}

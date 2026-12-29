@@ -47,7 +47,7 @@ use_directory_urls = true
 # Stylesheets, scripts, images and the vendored Mermaid are shared by every
 # release: they live once in overrides/assets/ and Zensical copies the static
 # files of the theme directory (custom_dir) into each built site.
-extra_css = ["assets/stylesheets/portal.css"]
+extra_css = ["assets/stylesheets/portal.css", "assets/stylesheets/bar.css"]
 extra_javascript = ["assets/javascripts/portal.js", "assets/javascripts/learning.js"]
 
 [project.theme]

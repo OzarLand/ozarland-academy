@@ -79,7 +79,7 @@
   }
 
   function message(read, total) {
-    if (read === 0) return "Start with stage 1 below.";
+    if (read === 0) return "Start with part 1 below.";
     if (read >= total) return "Journey complete: well done! Keep the reference pages close when you work.";
     if (read / total >= 0.5) return "More than halfway there: keep going.";
     return "Good start: one page at a time.";
@@ -136,7 +136,7 @@
           state.classList.toggle("is-passed", passed);
           state.textContent = passed
             ? "Final challenge passed (" + best.score + " of " + best.total + ")" +
-              (pagesRead ? ": stage complete." : ". Mark the pages of the stage as read to complete it.")
+              (pagesRead ? ": part complete." : ". Mark the pages of the part as read to complete it.")
             : best
               ? "Final challenge: best score " + best.score + " of " + best.total + ", " + need + " needed to pass."
               : "Final challenge: not taken yet (" + need + " right answers needed).";
@@ -174,7 +174,7 @@
       block.querySelector("[data-oz-progress-count]").textContent = String(read);
       block.querySelector("[data-oz-progress-message]").textContent = !finished && pagesWaiting
         ? (read >= total ? "Every page is read: pass" : "Pass") + " the final challenge of " +
-          (pagesWaiting === 1 ? "a stage whose pages are all read" : pagesWaiting + " stages whose pages are all read") +
+          (pagesWaiting === 1 ? "a part whose pages are all read" : pagesWaiting + " parts whose pages are all read") +
           " to complete it."
         : message(read, total);
       block.classList.toggle("is-complete", finished);
@@ -395,8 +395,8 @@
         var ok = right >= pass;
         result.innerHTML = right + " of " + total + " right on the first try. " + (ok
           ? (all ? "A perfect run! " : "Challenge passed! ") + (stageRead()
-            ? "This stage is complete."
-            : "Mark every page of the stage as read to complete it.")
+            ? "This part is complete."
+            : "Mark every page of the part as read to complete it.")
           : pass + " are needed to pass. Have another look at the pages linked in the answers, then try again.");
         all = ok;
       } else result.innerHTML = (all

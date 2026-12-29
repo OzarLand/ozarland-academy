@@ -655,12 +655,12 @@ class Site:
 
         # Learning path: every module, in order; the first available one is the start.
         if "index.html" not in self.files:
-            error("index.html", "the page of the learning path is missing")
+            error("index.html", "the page of the modules is missing")
         else:
             text = text_of("index.html")
             listed = re.findall(r'data-portal-module="([^"]*)"', text)
             if listed != [m.id for m in registry.modules]:
-                error("index.html", f"the learning path lists {listed}, {releases.REGISTRY_FILE} has {[m.id for m in registry.modules]}")
+                error("index.html", f"the page of the modules lists {listed}, {releases.REGISTRY_FILE} has {[m.id for m in registry.modules]}")
             start = re.search(r'data-portal-start="([^"]*)"', text)
             first = next((m for m in registry.modules if m.available), None)
             if first is not None and (not start or start.group(1) != first.id):
