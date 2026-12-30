@@ -288,6 +288,7 @@ ML2/OVS, 2026-10-27.
 - [VM creation fails platform-wide: check the shared dependencies first](../diagnostics/vm-creation-fails-platform-wide-check-shared-dependencies.md)
 - [The API returns 503, an HAProxy backend is DOWN](api-returns-503-haproxy-backend-down-or-vip-flapping.md): a
   ProxySQL that stops answering also moves the VIP.
+- [What the command proves: SHOW STATUS LIKE 'wsrep_%'](../../investigations/commands/control-plane/17-galera-wsrep-status/)
 
 ---
 

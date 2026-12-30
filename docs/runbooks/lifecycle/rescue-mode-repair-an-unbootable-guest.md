@@ -212,6 +212,8 @@ ping or SSH, and the console log showed `Starting network: /etc/rc3.d/S40-networ
 - [New instance has an address, but no SSH key](../networking/new-instance-boots-without-metadata.md): when the key was
   never injected, rather than lost inside the guest.
 - Nova 2026.1: [rescue an instance](https://docs.openstack.org/nova/2026.1/user/rescue.html)
+- [What the command proves: openstack console log show](../../investigations/commands/instance/06-openstack-console-log-show/)
+- [Incident case: Kernel upgrade: a VM no longer boots](../../investigations/cases/kernel-upgrade-console-recovery/)
 
 ---
 

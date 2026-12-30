@@ -24,6 +24,8 @@ The procedure itself, with every command and its limits, stays in
 the [VM runbooks](../runbooks/): every memo links to the runbook it was
 written from.
 
+To learn how to investigate, command by command, see [Investigations](../investigations/).
+
 No imposed tools, no single way of operating OpenStack.
 
 > **One memo = one operational lesson = one memorable visual.**

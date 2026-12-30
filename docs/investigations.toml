@@ -1,0 +1,75 @@
+# Settings of the Investigations site (module `investigations` of
+# academy.toml), merged with zensical.base.toml by tools/site/releases.py. The
+# pages come from the OpenStack Production Guide of Soufian Zaouam. The images
+# of memos/ are rendered from the JSON files beside them by memos/render.cjs;
+# the generator and its sources are not part of the site.
+
+[project]
+exclude_docs = """
+/memos/*.json
+/memos/*.cjs
+"""
+site_description = "Learn to investigate an OpenStack incident: twenty commands and what they prove, incident cases with their decisions, error messages, and a method."
+
+nav = [
+  { "Home" = [
+    "index.md",
+  ] },
+  { "Commands" = [
+    "commands/index.md",
+    { "1. The instance" = [
+      "commands/instance/index.md",
+      "commands/instance/01-openstack-server-show.md",
+      "commands/instance/02-openstack-compute-service-list.md",
+      "commands/instance/03-openstack-hypervisor-show.md",
+      "commands/instance/04-virsh-list-domstate.md",
+      "commands/instance/05-virsh-dumpxml-qemu-log.md",
+      "commands/instance/06-openstack-console-log-show.md",
+    ] },
+    { "2. The network" = [
+      "commands/network/index.md",
+      "commands/network/07-openstack-port-show.md",
+      "commands/network/08-openstack-network-agent-list.md",
+      "commands/network/09-ovs-vsctl-ofctl.md",
+      "commands/network/10-ovn-nbctl-sbctl.md",
+      "commands/network/11-ip-netns.md",
+    ] },
+    { "3. The storage" = [
+      "commands/storage/index.md",
+      "commands/storage/12-openstack-volume-show.md",
+      "commands/storage/13-os-brick-block-devices.md",
+      "commands/storage/14-ceph-status.md",
+    ] },
+    { "4. The control plane" = [
+      "commands/control-plane/index.md",
+      "commands/control-plane/15-placement-allocations.md",
+      "commands/control-plane/16-rabbitmq-cluster-status.md",
+      "commands/control-plane/17-galera-wsrep-status.md",
+      "commands/control-plane/18-request-id-log-correlation.md",
+      "commands/control-plane/19-compute-host-as-a-machine.md",
+      "commands/control-plane/20-complete-investigation.md",
+    ] },
+  ] },
+  { "Cases" = [
+    "cases/index.md",
+    "cases/evacuation-fencing-shared-storage.md",
+    "cases/kernel-upgrade-console-recovery.md",
+    "cases/rabbitmq-partition-api-stop.md",
+    "cases/patching-campaign-limited-capacity.md",
+    "cases/cpu-pinning-steal-time-live-migration.md",
+    "cases/ceph-full-osd-crush-weights.md",
+  ] },
+  { "Error messages" = [
+    "errors.md",
+  ] },
+  { "Method" = [
+    "method/index.md",
+    "method/production-troubleshooting.md",
+    "method/before-you-act.md",
+    "method/changes-and-rollback.md",
+    "method/escalation-checklist.md",
+    "method/root-cause-analysis.md",
+    "method/incident-record-template.md",
+    "method/decision-record-template.md",
+  ] },
+]

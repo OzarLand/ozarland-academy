@@ -275,6 +275,8 @@ cgroup-level OOM of one running `m1.tiny` CirrOS instance, by writing `50M` to `
   the other common reason for instances found `SHUTOFF`.
 - Nova 2026.1: [configuration reference](https://docs.openstack.org/nova/2026.1/configuration/config.html),
   [scheduling](https://docs.openstack.org/nova/2026.1/admin/scheduling.html)
+- [What the command proves: virsh dumpxml and the QEMU log](../../investigations/commands/instance/05-virsh-dumpxml-qemu-log/)
+- [What the command proves: dmesg, systemctl, ss: the host](../../investigations/commands/control-plane/19-compute-host-as-a-machine/)
 
 ---
 

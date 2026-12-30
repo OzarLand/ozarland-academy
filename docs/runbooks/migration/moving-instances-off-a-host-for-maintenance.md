@@ -211,6 +211,7 @@ verification were observed on a small lab on 2026.1 (see Lab observations).
 - [Compute host failure: fence before evacuate](../recovery/compute-host-failure-fence-before-evacuate.md): never use evacuation on a host that may still be running its instances.
 - [CPU steal on pinned instances](cpu-steal-on-pinned-instances.md): pinned instances need extra care when moved.
 - Source: *OpenStack, the Day After Tomorrow* (S. Zaouam), chapter 20.
+- [Incident case: Patching with limited capacity](../../investigations/cases/patching-campaign-limited-capacity/)
 
 ---
 

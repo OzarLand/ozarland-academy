@@ -201,6 +201,8 @@ outage or when the agent started again.
   [configuration reference](https://docs.openstack.org/neutron/latest/configuration/neutron.html)
   (`allow_automatic_l3agent_failover`)
 - Source: lab reproduction by @soufian-zaouam (OpenStack 2026.1, Kolla-Ansible 22.2.0).
+- [What the command proves: openstack network agent list](../../investigations/commands/network/08-openstack-network-agent-list/)
+- [What the command proves: ip netns](../../investigations/commands/network/11-ip-netns/)
 
 ---
 

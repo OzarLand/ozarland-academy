@@ -267,6 +267,7 @@ compute-1 by 100 bytes, as a network change nobody told Neutron about would.
 - Kolla-Ansible: [Neutron networking](https://docs.openstack.org/kolla-ansible/latest/reference/networking/neutron.html),
   [service configuration overrides](https://docs.openstack.org/kolla-ansible/latest/admin/advanced-configuration.html)
 - Source: lab reproduction by @soufian-zaouam (OpenStack 2026.1, Kolla-Ansible 22.2.0).
+- [What the command proves: ovs-vsctl, ovs-ofctl, ofproto/trace](../../investigations/commands/network/09-ovs-vsctl-ofctl/)
 
 ---
 

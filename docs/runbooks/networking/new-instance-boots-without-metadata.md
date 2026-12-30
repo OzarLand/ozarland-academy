@@ -222,6 +222,8 @@ repeated cause 1 for about 5 minutes:
   [Config drives](https://docs.openstack.org/nova/latest/admin/config-drive.html)
 - Neutron: [metadata agent configuration](https://docs.openstack.org/neutron/latest/configuration/metadata-agent.html)
 - Source: lab reproduction by @soufian-zaouam (OpenStack 2026.1, Kolla-Ansible 22.2.0).
+- [What the command proves: openstack console log show](../../investigations/commands/instance/06-openstack-console-log-show/)
+- [What the command proves: ip netns](../../investigations/commands/network/11-ip-netns/)
 
 ---
 

@@ -183,6 +183,13 @@ kind = "single"
 status = "available"
 
 [[module]]
+id = "investigations"
+title = "Investigations"
+summary = "Learn to find the cause of an incident: twenty commands and what each one proves, six incident cases with their decisions, an index of error messages, and a method."
+kind = "single"
+status = "available"
+
+[[module]]
 id = "okd"
 title = "OKD OpenStack lab"
 summary = "OpenStack run by Kubernetes operators on OKD: a reproducible lab for operators who know Kolla-Ansible."

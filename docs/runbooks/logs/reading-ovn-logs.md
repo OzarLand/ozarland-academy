@@ -167,6 +167,7 @@ stopped; if Nova timed out, see [waiting for vif_plugged](../lifecycle/instance-
 - [Waiting for vif_plugged](../lifecycle/instance-stuck-in-build-waiting-for-vif-plugged.md)
 - [Where the OpenStack logs are, and how to read one log line](where-openstack-logs-are-and-how-to-read-a-line.md)
 - [Logs index](index.md)
+- [What the command proves: ovn-nbctl, ovn-sbctl, ovn-trace](../../investigations/commands/network/10-ovn-nbctl-sbctl/)
 
 ---
 

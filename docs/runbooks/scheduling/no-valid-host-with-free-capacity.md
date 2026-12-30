@@ -230,6 +230,8 @@ Not covered: scheduling failures specific to Ironic bare-metal nodes.
 - [Instance stuck in BUILD waiting for vif-plugged](../lifecycle/instance-stuck-in-build-waiting-for-vif-plugged.md): the failure that happens after a host was selected.
 - [Stale records](../lifecycle/stale-records-stuck-instances-orphan-ports-attachments.md).
 - Source: *OpenStack, the Day After Tomorrow* (S. Zaouam), chapter 5.
+- [What the command proves: openstack hypervisor show](../../investigations/commands/instance/03-openstack-hypervisor-show/)
+- [What the command proves: nova-manage placement audit](../../investigations/commands/control-plane/15-placement-allocations/)
 
 ---
 

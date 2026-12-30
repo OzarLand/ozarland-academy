@@ -310,6 +310,8 @@ nova_compute Exited (137)
 - Nova: [Evacuate instances](https://docs.openstack.org/nova/latest/admin/evacuate.html),
   [Recover from a failed compute node](https://docs.openstack.org/nova/latest/admin/node-down.html).
 - Source: lab reproduction by @soufian-zaouam (OpenStack 2026.1, Kolla-Ansible 22.2.0).
+- [What the command proves: openstack compute service list](../../investigations/commands/instance/02-openstack-compute-service-list/)
+- [Incident case: Evacuation and fencing on shared storage](../../investigations/cases/evacuation-fencing-shared-storage/)
 
 ---
 

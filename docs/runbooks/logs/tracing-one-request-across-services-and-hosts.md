@@ -282,6 +282,7 @@ boot followed by the `create` request id from `openstack server event list`.
 - [Clock skew on one compute](../diagnostics/compute-clock-skew.md)
 - [Logs index](index.md)
 - journalctl manual: https://www.freedesktop.org/software/systemd/man/latest/journalctl.html
+- [What the command proves: server event list and request IDs](../../investigations/commands/control-plane/18-request-id-log-correlation/)
 
 ---
 

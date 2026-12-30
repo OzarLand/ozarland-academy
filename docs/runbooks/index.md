@@ -27,6 +27,8 @@ description: "Community runbooks for diagnosing and resolving virtual machine pr
 
 No imposed tools, no single way of operating OpenStack.
 
+- 🔎 Learn what each command proves, and how others decided, in [Investigations](../investigations/). You have an exact error
+  message? Open its [index](../investigations/errors/).
 - 🧪 Practise these runbooks on a disposable lab with
   the [Quick lab](../lab/).
 

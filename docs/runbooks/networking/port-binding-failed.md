@@ -281,6 +281,8 @@ flat `physnet1` external network mapped on the controllers only), Neutron server
   pre-checks.
 - Kolla-Ansible: [provider networks](../../deploy/networking/provider-networks-instances-on-flat-or-vlan-networks/)
 - Neutron 2026.1: [ML2 configuration](https://docs.openstack.org/neutron/2026.1/admin/config-ml2.html)
+- [What the command proves: openstack port show](../../investigations/commands/network/07-openstack-port-show/)
+- [What the command proves: ovn-nbctl, ovn-sbctl, ovn-trace](../../investigations/commands/network/10-ovn-nbctl-sbctl/)
 
 ---
 

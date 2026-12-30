@@ -236,6 +236,7 @@ Kolla-Ansible, a Galera recovery, HAProxy `MAINT`, OVN, Mnesia.
 - [VM creation fails platform-wide: check the shared dependencies first](../diagnostics/vm-creation-fails-platform-wide-check-shared-dependencies.md).
 - [Stale records](../lifecycle/stale-records-stuck-instances-orphan-ports-attachments.md).
 - Source: *OpenStack, the Day After Tomorrow* (S. Zaouam), chapters 1, 10, 11 and 19.
+- [Incident case: RabbitMQ partition: stopping the APIs](../../investigations/cases/rabbitmq-partition-api-stop/)
 
 ---
 

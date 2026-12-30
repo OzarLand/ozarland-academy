@@ -252,6 +252,7 @@ network's DHCP namespace:
 - [Port binding failed](port-binding-failed.md)
 - Neutron 2026.1: [security groups](https://docs.openstack.org/neutron/2026.1/admin/intro-os-networking.html),
   [native OVS firewall](https://docs.openstack.org/neutron/2026.1/admin/config-ovsfwdriver.html)
+- [What the command proves: openstack port show](../../investigations/commands/network/07-openstack-port-show/)
 
 ---
 

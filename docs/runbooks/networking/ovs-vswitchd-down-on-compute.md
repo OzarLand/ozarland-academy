@@ -279,6 +279,7 @@ request every 0.5 s from the router namespace:
 - Neutron, Open vSwitch self-service networks: https://docs.openstack.org/neutron/latest/admin/deploy-ovs-selfservice.html
 - Neutron, Open vSwitch agent internals: https://docs.openstack.org/neutron/latest/contributor/internals/openvswitch_agent.html
 - Source: lab reproduction by @soufian-zaouam (OpenStack 2026.1, Kolla-Ansible 22.2.0).
+- [What the command proves: ovs-vsctl, ovs-ofctl, ofproto/trace](../../investigations/commands/network/09-ovs-vsctl-ofctl/)
 
 ---
 

@@ -136,7 +136,7 @@
       observed on: those cells are written here, by hand, from what the home
       page of each module states (lab: docs/lab/index.md and its variants;
       deploy: docs/deploy/index.md; runbooks: docs/runbooks/index.md;
-      production: docs/production/index.md; okd: docs/okd/index.md; advanced: docs/advanced/index.md;
+      production: docs/production/index.md; investigations: docs/investigations/index.md; okd: docs/okd/index.md; advanced: docs/advanced/index.md;
       skills: docs/skills/index.md). "not stated" means that home page does
       not say. When one of those pages changes, update the cell. -#}
   {% set observed = {
@@ -145,6 +145,7 @@
     "deploy": ["2026.1", "Kolla-Ansible 22.2.0", "Open vSwitch in the lab patterns; Open vSwitch and OVN compared"],
     "runbooks": ["2026.1", "Kolla-Ansible 22.2.0", "Mostly ML2/OVS; OVN largely untested"],
     "production": ["2026.1", "Mostly Kolla-Ansible", "Mostly ML2/OVS"],
+    "investigations": ["Not tied to a release; checked on documentation and source code, not on a lab", "Any; plain commands, few Kolla-Ansible paths", "Open vSwitch and OVN"],
     "okd": ["2023.1 Antelope", "openstack-k8s-operators, on OKD", "OVN"],
     "advanced": ["2026.1, and the operators of the OKD module", "Kolla-Ansible 22.2.0; openstack-k8s-operators on OKD", "From KVM and libvirt to Open vSwitch and OVN"],
     "skills": ["2026.1 (one skill also lists 2025.1)", "Kolla-Ansible, mostly 22.x", "ML2/OVS"]
@@ -220,7 +221,7 @@
       <thead><tr><th>Repository</th><th>What it holds</th></tr></thead>
       <tbody>
         <tr><td><a href="{{ hub }}">ozarland</a></td><td>Start here: newcomer path, community rules, <a href="{{ hub }}/discussions">Discussions</a></td></tr>
-        <tr class="oz-land__here"><td><a href="https://github.com/OzarLand/ozarland-academy"><strong>ozarland-academy</strong></a> (you are here)</td><td>The sources of these modules: Cloud basics, lab, deployment, day-2 operations, runbooks, production, OKD lab, operator skills (also a Claude Code plugin)</td></tr>
+        <tr class="oz-land__here"><td><a href="https://github.com/OzarLand/ozarland-academy"><strong>ozarland-academy</strong></a> (you are here)</td><td>The sources of these modules: Cloud basics, lab, deployment, day-2 operations, runbooks, production, investigations, OKD lab, operator skills (also a Claude Code plugin)</td></tr>
       </tbody>
     </table>
     <p class="oz-land__actions">

@@ -6,6 +6,9 @@
 > - Deployment patterns: [docs/deploy/CONTRIBUTING.md](docs/deploy/CONTRIBUTING.md)
 > - Quick lab: [docs/lab/CONTRIBUTING.md](docs/lab/CONTRIBUTING.md)
 > - Production guide: [docs/production/CONTRIBUTING.md](docs/production/CONTRIBUTING.md)
+> - Investigations: every command is checked on a primary source, cited in the *Sources* of the page, and carries its
+>   safety label (READ ONLY, STATE CHANGING, POTENTIALLY DISRUPTIVE). A memo is changed in `docs/investigations/memos/NN-memo.json`,
+>   then rendered with `node docs/investigations/memos/render.cjs NN`
 > - Operator skills: [docs/skills/CONTRIBUTING.md](docs/skills/CONTRIBUTING.md)
 >
 > The rest of this page is for the day-2 module, Kolla-Ansible Academy, and for the tooling of the portal.
