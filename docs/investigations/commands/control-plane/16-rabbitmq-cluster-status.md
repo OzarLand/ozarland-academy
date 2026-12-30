@@ -11,6 +11,8 @@ Episode 16 of [One Command, One Investigation](../index.md), part 4: the control
 
 **Command:** `rabbitmqctl cluster_status`, `rabbitmqctl list_queues`, `rabbitmq-diagnostics check_*`, `rabbitmq-queues quorum_status` · **Safety:** READ ONLY · **Layer:** RabbitMQ, oslo.messaging RPC and notifications · **Level:** advanced
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -21,16 +23,16 @@ The pattern is the one the book's control-plane incident began with: the data pl
 
 ## 2. The command
 
-On a RabbitMQ node (or inside its container):
+On a controller, in the `rabbitmq` container:
 
 ```bash
-rabbitmqctl cluster_status
-rabbitmq-diagnostics check_running && rabbitmq-diagnostics check_local_alarms && rabbitmq-diagnostics check_port_connectivity
-rabbitmqctl list_queues -p / name messages messages_unacknowledged consumers type state
-rabbitmq-queues check_if_node_is_quorum_critical
+sudo docker exec rabbitmq rabbitmqctl cluster_status
+sudo docker exec rabbitmq rabbitmq-diagnostics check_running && sudo docker exec rabbitmq rabbitmq-diagnostics check_local_alarms && sudo docker exec rabbitmq rabbitmq-diagnostics check_port_connectivity
+sudo docker exec rabbitmq rabbitmqctl list_queues -p / name messages messages_unacknowledged consumers type state
+sudo docker exec rabbitmq rabbitmq-queues check_if_node_is_quorum_critical
 ```
 
-**READ ONLY.** They query the local node and the cluster metadata; none of them changes queues, policies or membership. `rabbitmqctl` needs the Erlang cookie (root on the node, or the container's user).
+**READ ONLY.** They query the local node and the cluster metadata; none of them changes queues, policies or membership. `rabbitmqctl` needs the Erlang cookie, which the user of the container has.
 
 What travels on the bus, so that the queue names make sense:
 
@@ -120,7 +122,7 @@ And nothing here says which OpenStack operation is waiting. The reply queue name
 Running Nodes < Disk Nodes                          → a node down or partitioned                            → that node, network between nodes
 Network Partitions non-empty on some nodes          → split brain in progress or unresolved                  → partition handling mode, logs
 Alarms: memory or disk on any node                  → publishers blocked cluster-wide                        → what grew: notifications queues, disk
-compute.<host> consumers = 0                         → that nova-compute is not on the bus                    → #02, host journal
+compute.<host> consumers = 0                         → that nova-compute is not on the bus                    → #02, its log
 conductor / scheduler consumers = 0                  → control plane with nobody listening                   → those services, their hosts
 conductor messages_unacknowledged stuck             → conductor blocked, usually on the database             → #17
 notifications.* in the millions                     → nobody consumes; memory and disk on the way            → consumer missing, policy
@@ -135,24 +137,24 @@ client logs: SSL handshake failed, broker fine       → TLS: certificates, CA, 
 Read-only, from the bus outward:
 
 ```bash
-rabbitmq-diagnostics log_tail -N 200
-rabbitmqctl list_connections peer_host peer_port state channels
-rabbitmqctl list_consumers -p /
-rabbitmq-diagnostics memory_breakdown
+sudo tail -n 200 /var/log/kolla/rabbitmq/rabbit@<hostname>.log
+sudo docker exec rabbitmq rabbitmqctl list_connections peer_host peer_port state channels
+sudo docker exec rabbitmq rabbitmqctl list_consumers -p /
+sudo docker exec rabbitmq rabbitmq-diagnostics memory_breakdown
 ```
 
 And from the services inward, at the timestamps the bus gives:
 
 ```bash
-journalctl -u nova-conductor --since "<T>" | grep -E "MessagingTimeout|AMQP|Reconnected"
-journalctl -u nova-compute --since "<T>" | grep -E "AMQP server|unreachable|Reconnected"
+sudo grep -E "MessagingTimeout|AMQP|Reconnected" /var/log/kolla/nova/nova-conductor.log | tail -n 50       # on the controllers
+sudo grep -E "AMQP server|unreachable|Reconnected" /var/log/kolla/nova/nova-compute.log | tail -n 50      # on a compute
 ```
 
 If the conductor is the one not acknowledging, episode [#17](17-galera-wsrep-status.md) is next.
 
 What we do not do at this stage:
 
-- `rabbitmqctl stop_app` / `start_app`, `systemctl restart rabbitmq-server` — POTENTIALLY DISRUPTIVE. On a node that `check_if_node_is_quorum_critical` flags, it takes queues offline; on a partitioned cluster it can pick the wrong side; on any cluster it disconnects every consumer, and every service reconnects at once. The book's incident was resolved with a deliberate restart, after the APIs were stopped and the decision was written down, which is not this stage.
+- `rabbitmqctl stop_app` / `start_app`, `sudo systemctl restart kolla-rabbitmq-container.service` — POTENTIALLY DISRUPTIVE. On a node that `check_if_node_is_quorum_critical` flags, it takes queues offline; on a partitioned cluster it can pick the wrong side; on any cluster it disconnects every consumer, and every service reconnects at once. The book's incident was resolved with a deliberate restart, after the APIs were stopped and the decision was written down, which is not this stage.
 - `rabbitmqctl forget_cluster_node`, `force_boot`, `force_reset`, `reset` — POTENTIALLY DISRUPTIVE and, for `force_reset`, destructive: they change membership or wipe the node's data. They are recovery decisions for a documented partition, never diagnostics.
 - `rabbitmqctl purge_queue` — STATE CHANGING. Purging `notifications.info` to clear an alarm is a legitimate decision when nothing consumes it; purging an RPC topic queue drops in-flight requests whose callers will time out and retry, or not.
 - `rabbitmqctl set_policy`, changing `cluster_partition_handling`, enabling or disabling quorum queues in oslo.messaging — STATE CHANGING with a platform-wide blast radius; oslo.messaging's own option text for HA queues says that changing it requires wiping the RabbitMQ database.
@@ -197,12 +199,12 @@ This page helps you find the cause. To act, open the runbook of the situation:
 
 ## Version notes
 
-- oslo.messaging defaults: `rpc_response_timeout = 60`, `[oslo_messaging_rabbit] heartbeat_timeout_threshold = 60`, `heartbeat_rate = 3`, `rabbit_quorum_queue = False`, `rabbit_transient_quorum_queue = False`, `rabbit_stream_fanout = False`, `rabbit_ha_queues = False` ("If you change this option, you must wipe the RabbitMQ database"), `rabbit_qos_prefetch_count = 0`. Deployment tools increasingly enable quorum queues; the `type` column tells you what is in force.
+- oslo.messaging defaults: `rpc_response_timeout = 60`, `[oslo_messaging_rabbit] heartbeat_timeout_threshold = 60`, `heartbeat_rate = 3`, `rabbit_quorum_queue = False`, `rabbit_transient_quorum_queue = False`, `rabbit_stream_fanout = False`, `rabbit_ha_queues = False` ("If you change this option, you must wipe the RabbitMQ database"), `rabbit_qos_prefetch_count = 0`. Kolla-Ansible 2026.1 sets `rabbit_quorum_queue = true` in the services, and `pause_minority` as partition handling; the `type` column tells you what is in force.
 - Classic mirrored queues (`ha-mode` policies) are deprecated and removed in RabbitMQ 4.x; quorum queues and streams replace them. On RabbitMQ 4.x with Khepri as the metadata store, `cluster_partition_handling` no longer applies and partitions are handled by Raft; on Mnesia-based clusters (3.x), the mode (`ignore`, `autoheal`, `pause_minority`) decides what happens after a partition. Check the version in `cluster_status` before interpreting `Network Partitions`.
 - `leader`, `members` and `online` are not `list_queues` columns; use `rabbitmq-queues quorum_status <queue>` for quorum queue membership.
 - `rabbitmq-diagnostics check_if_node_is_quorum_critical` is an alias of the `rabbitmq-queues` command of the same name; `check_if_node_is_mirror_sync_critical` concerns classic mirrored queues only.
 - oslo.messaging reply queues are named `reply_<uuid>`; fanout queues `<topic>_fanout_<uuid>`; with `use_queue_manager = True` (recent releases) queue names become consistent instead of random.
-- Container names (Kolla Ansible): `rabbitmq`; commands run as `docker exec rabbitmq rabbitmqctl ...`.
+- Kolla-Ansible puts every service on the virtual host `/` by default (`om_rpc_vhost`, `om_notify_vhost`).
 
 ## Sources
 

@@ -11,6 +11,8 @@ Episode 08 of [One Command, One Investigation](../index.md), part 2: the network
 
 **Command:** `openstack network agent list`, `openstack network agent show` · **Safety:** READ ONLY · **Layer:** Neutron agents (ML2/OVS) and OVN chassis (ML2/OVN) · **Level:** intermediate
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -111,9 +113,9 @@ And nothing here concerns OVS or OVN internals: the tag on the port, the OpenFlo
 
 ```text
 all agents XXX at once                     → the report path: RabbitMQ (OVS) or SB DB access (OVN)   → #16
-one host XXX, ports ACTIVE, traffic flows  → agent process or its bus connection, data plane intact   → agent journal
+one host XXX, ports ACTIVE, traffic flows  → agent process or its bus connection, data plane intact   → agent log
 binding_failed + missing bridge mapping    → configuration gap on that host, binding refused           → host config, PR
-started_at = a few minutes ago             → the agent restarted; rewiring in progress or failed       → agent journal, #09
+started_at = a few minutes ago             → the agent restarted; rewiring in progress or failed       → agent log, #09
 DHCP agent alive, no lease for the port    → dnsmasq or the namespace, not the agent                    → #11
 OVN chassis alive, cross-host traffic fails → tunnel: encap IP, MTU, firewall between hosts             → #10
 agent UP but XXX for hours                 → nobody noticed; monitoring gap before any network fix       → observability
@@ -124,8 +126,8 @@ agent UP but XXX for hours                 → nobody noticed; monitoring gap be
 On the host, read-only, for the agent that owns the symptom:
 
 ```bash
-systemctl status neutron-openvswitch-agent          # or the container: docker ps --filter name=neutron_openvswitch_agent
-journalctl -u neutron-openvswitch-agent --since "<heartbeat_timestamp - 10 min>"
+sudo systemctl status kolla-neutron_openvswitch_agent-container.service
+sudo grep "<YYYY-MM-DD HH:MM>" /var/log/kolla/neutron/neutron-openvswitch-agent.log     # around heartbeat_timestamp
 ```
 
 Lines to look for: `AMQP server ... unreachable`, `Agent out of sync with plugin!`, `Port ... not present in bridge br-int`, `Error while processing VIF ports`, `ofctl request ... timed out`.
@@ -133,16 +135,16 @@ Lines to look for: `AMQP server ... unreachable`, `Agent out of sync with plugin
 For ML2/OVN, the equivalent is ovn-controller's own state:
 
 ```bash
-ovs-vsctl get Open_vSwitch . external_ids
-ovn-sbctl list Chassis_Private <chassis-name>
-journalctl -u ovn-controller --since "<time>"
+sudo docker exec openvswitch_vswitchd ovs-vsctl get Open_vSwitch . external_ids
+sudo docker exec ovn_sb_db ovn-sbctl --no-leader-only list Chassis_Private <chassis-name>     # on a controller
+sudo tail -n 200 /var/log/kolla/openvswitch/ovn-controller.log
 ```
 
 Then the bridge, in [#09](09-ovs-vsctl-ofctl.md) (OVS) or [#10](10-ovn-nbctl-sbctl.md) (OVN).
 
 What we do not do at this stage:
 
-- `systemctl restart neutron-openvswitch-agent` — STATE CHANGING, and misunderstood. On restart the agent re-examines every port on the host; with the OVS firewall driver, it may reprogram flows for all of them. On a host with hundreds of ports this is minutes of partial connectivity, and it is also how the current incident may have started. It is a decision with a blast radius equal to the host, not a diagnostic step.
+- `sudo systemctl restart kolla-neutron_openvswitch_agent-container.service` — STATE CHANGING, and misunderstood. On restart the agent re-examines every port on the host; with the OVS firewall driver, it may reprogram flows for all of them. On a host with hundreds of ports this is minutes of partial connectivity, and it is also how the current incident may have started. It is a decision with a blast radius equal to the host, not a diagnostic step.
 - `openstack network agent set --disable` / `--enable` — STATE CHANGING. Disabling an L3 or DHCP agent triggers rescheduling of routers and networks to other agents: routers move, addresses of DHCP ports change, and the incident spreads to VMs that were not part of it.
 - `openstack network agent delete` on an agent that looks stale — POTENTIALLY DISRUPTIVE. Deleting a live agent's record while its host still runs ports makes Neutron forget who wires them; rebinding fails afterwards.
 - `openstack router set` / `openstack network agent add router|network` to move resources by hand — STATE CHANGING, and a change to a symptom before the cause is known.
@@ -157,7 +159,7 @@ openstack network agent list --host      alive? UP? which agents exist on that h
 openstack network agent show             heartbeat, started_at, bridge mappings, devices
         ↓
   all XXX ───────────────────────────→  report path (RabbitMQ / SB DB)          → #16
-  one XXX ───────────────────────────→  agent journal at heartbeat_timestamp
+  one XXX ───────────────────────────→  agent log at heartbeat_timestamp
   alive, mapping missing ────────────→  configuration gap, binding refused
   alive, restarted recently ─────────→  rewiring; then the bridge               → #09 / #10
   alive, everything looks right ─────→  the bridge and the namespaces           → #09 / #10, #11
@@ -187,7 +189,7 @@ This page helps you find the cause. To act, open the runbook of the situation:
 - ML2/OVN synthesises agents from the OVN southbound database: `OVN Controller agent` and `OVN Controller Gateway agent` (chassis with `enable-chassis-as-gw` in `ovn-cms-options`), `OVN Metadata agent`, and `OVN Neutron agent` on recent releases. Their liveness uses `Chassis_Private.nb_cfg` compared with `NB_Global.nb_cfg` and `nb_cfg_timestamp` against `agent_down_time` (source: `neutron/plugins/ml2/drivers/ovn/agent/neutron_agent.py`). The metadata agent is reported down whenever its chassis' ovn-controller is down.
 - `--agent-type` accepted values in the client: `bgp, dhcp, open-vswitch, linux-bridge, ofa, l3, loadbalancer, metering, metadata, macvtap, nic, baremetal, ovn-controller, ovn-controller-gateway, ovn-metadata, ovn-agent`.
 - Restart cost of the OVS agent depends on the release and on the firewall driver; since the introduction of the native OpenFlow driver and flow cookies, restarts avoid dropping all flows, but ports are still re-examined and, with the OVS firewall, may be reprogrammed.
-- Container and unit names vary by deployment tool (`neutron_openvswitch_agent`, `neutron_dhcp_agent`, `neutron_l3_agent`, `ovn_controller` in Kolla Ansible).
+- Containers of the agents with Kolla-Ansible: `neutron_openvswitch_agent`, `neutron_dhcp_agent`, `neutron_l3_agent`, `neutron_metadata_agent` with ML2/OVS (its default); `ovn_controller` and `neutron_ovn_metadata_agent` with ML2/OVN.
 
 ## Sources
 

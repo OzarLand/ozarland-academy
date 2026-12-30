@@ -10,6 +10,8 @@ tags: [ceph, storage, incident, decision]
 
 > Composite of real situations from production Ceph-backed OpenStack platforms, generalised. No platform, organisation or person is identifiable; names, counts, percentages and timestamps are illustrative. The investigation is run command by command in [episode #20 of One Command, One Investigation](../commands/control-plane/20-complete-investigation.md); this page is the incident record.
 
+The commands are written for a Kolla-Ansible 2026.1 platform: [containers and logs](../commands/index.md#where-the-commands-run).
+
 ## 1. Context
 
 A production platform with Ceph as the storage backend for boot volumes (Cinder on RBD) and ephemeral disks. Forty-eight OSDs over several hosts; a `vms` pool for Nova and a `volumes` pool for Cinder. Three weeks before the incident, a host with disks half the size of the others had been added, and its OSDs had been given a CRUSH weight set by hand to match the larger disks. The OpenStack dashboards were green; the Ceph health page was not on any dashboard the platform team looked at.
@@ -64,7 +66,7 @@ Twenty-two minutes from the first alert to the root cause; nothing changed.
 
 **Rejected as a first step: reweight only.** Correct and slow: hours of backfill before the full OSD drops below the ratio, VMs paused the whole time.
 
-**What was done.**
+**What was done**, from an admin node of the Ceph cluster, which has the `ceph` and `rbd` clients:
 
 ```text
 # READ ONLY — what can be reclaimed with certainty

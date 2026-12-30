@@ -11,6 +11,8 @@ Episode 09 of [One Command, One Investigation](../index.md), part 2: the network
 
 **Command:** `ovs-vsctl`, `ovs-ofctl`, `ovs-appctl ofproto/trace` · **Safety:** READ ONLY (the forms used here) · **Layer:** Open vSwitch on the compute node, ML2/OVS · **Level:** advanced
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -26,14 +28,14 @@ From [#05](../instance/05-virsh-dumpxml-qemu-log.md) we have the tap name (`<tar
 On the compute node:
 
 ```bash
-ovs-vsctl show
-ovs-vsctl --columns=name,ofport,error,external_ids find Interface external_ids:iface-id=<port-id>
-ovs-vsctl get Port <tap-name> tag
-ovs-ofctl -O OpenFlow13 dump-flows br-int
-ovs-appctl ofproto/trace br-int in_port=<tap-name>,dl_src=<mac>,dl_dst=<dst-mac>,dl_type=0x0800,nw_src=<ip>,nw_dst=<dst-ip>
+sudo docker exec openvswitch_vswitchd ovs-vsctl show
+sudo docker exec openvswitch_vswitchd ovs-vsctl --columns=name,ofport,error,external_ids find Interface external_ids:iface-id=<port-id>
+sudo docker exec openvswitch_vswitchd ovs-vsctl get Port <tap-name> tag
+sudo docker exec openvswitch_vswitchd ovs-ofctl -O OpenFlow13 dump-flows br-int
+sudo docker exec openvswitch_vswitchd ovs-appctl ofproto/trace br-int in_port=<tap-name>,dl_src=<mac>,dl_dst=<dst-mac>,dl_type=0x0800,nw_src=<ip>,nw_dst=<dst-ip>
 ```
 
-**READ ONLY**, all of them: they query `ovsdb-server` and `ovs-vswitchd` and change nothing. In containerised deployments they run inside the `openvswitch_vswitchd` container or through the host's `ovs-*` binaries pointing at the same sockets.
+**READ ONLY**, all of them: they query `ovsdb-server` and `ovs-vswitchd` and change nothing. With Kolla-Ansible the tools are in the `openvswitch_vswitchd` container; the bridges they read are those of the host.
 
 ```text
 VM (virtio NIC)
@@ -115,10 +117,10 @@ And nothing here knows about Neutron's intent. A tag of 12 is right or wrong dep
 
 ```text
 interface absent from br-int, or ofport -1     → plug failed: os-vif, libvirt, device name       → nova-compute log, #05
-tag missing                                    → the agent has not processed the port            → agent journal, #08
-tag 4095                                       → port put on the dead VLAN by the agent           → agent journal: why
+tag missing                                    → the agent has not processed the port            → agent log, #08
+tag 4095                                       → port put on the dead VLAN by the agent           → agent log: why
 tag ≠ other VMs of the same network on host    → mapping error, stale port record                → other_config, agent
-firewall tables without this port's rules      → security groups not programmed                  → agent journal
+firewall tables without this port's rules      → security groups not programmed                  → agent log
 trace drops in table 24/25                     → anti-spoofing: MAC/IP not allowed                → allowed_address_pairs (#07)
 trace drops in table 72/82                     → a security group rule                           → rule list (#07)
 trace output:vxlan-<remote>, nothing arrives   → underlay, MTU, remote host                       → remote host, MTU test
@@ -130,10 +132,10 @@ counters rx>0, tx=0                            → the return path              
 Read-only, on the same host:
 
 ```bash
-ovs-vsctl get Port <tap-name> other_config
-ovs-ofctl -O OpenFlow13 dump-ports br-int <tap-name>
-ovs-ofctl -O OpenFlow13 dump-flows br-tun | grep -E "tun_id|vlan_tci"
-ovs-appctl fdb/show br-int
+sudo docker exec openvswitch_vswitchd ovs-vsctl get Port <tap-name> other_config
+sudo docker exec openvswitch_vswitchd ovs-ofctl -O OpenFlow13 dump-ports br-int <tap-name>
+sudo docker exec openvswitch_vswitchd ovs-ofctl -O OpenFlow13 dump-flows br-tun | grep -E "tun_id|vlan_tci"
+sudo docker exec openvswitch_vswitchd ovs-appctl fdb/show br-int
 ```
 
 And, when the trace leaves through a tunnel, the same set on the remote host, plus the underlay:
@@ -148,7 +150,7 @@ What we do not do at this stage:
 
 - `ovs-vsctl set Port <tap> tag=<n>` or `ovs-vsctl del-port` / `add-port` — STATE CHANGING, behind the agent's back. The agent owns these objects and will rewrite them at its next sync; the change disappears and, until then, the bridge and the agent disagree.
 - `ovs-ofctl add-flow` / `del-flows` / `mod-flows` — POTENTIALLY DISRUPTIVE. `del-flows br-int` without a match deletes every flow on the bridge and takes every VM on the host off the network until the agent resyncs. There is no rollback except the agent's own.
-- Restarting `ovs-vswitchd` or `openvswitch` — POTENTIALLY DISRUPTIVE for the whole host: every bridge, every port, every flow is rebuilt, and the agent must resync afterwards.
+- Restarting the `openvswitch_vswitchd` or `openvswitch_db` container — POTENTIALLY DISRUPTIVE for the whole host: every bridge, every port, every flow is rebuilt, and the agent must resync afterwards.
 - `ovs-appctl ofproto/trace` with the `-generate` option, or `ovs-ofctl packet-out` — these inject real packets. The trace form used here does not; keep it that way during an investigation.
 
 ## 7. Investigation chain
@@ -196,7 +198,7 @@ This page helps you find the cause. To act, open the runbook of the situation:
 - The OVS firewall driver (`[securitygroup] firewall_driver = openvswitch`) uses tables 71–94 on `br-int` and conntrack; the iptables hybrid driver (`iptables_hybrid`) uses the `qbr`/`qvb`/`qvo` chain and iptables in the host namespace. `binding:vif_details.ovs_hybrid_plug` ([#07](07-openstack-port-show.md)) says which one a port uses.
 - `ovs-appctl ofproto/trace` accepts port names for `in_port` on current OVS releases; older releases need the `ofport` number. The `-generate` flag makes it inject a real packet: not used here.
 - `other_config` on the Port row (`net_uuid`, `network_type`, `physical_network`, `segmentation_id`, `tag`) is written by the agent and is the link between the local tag and the Neutron network.
-- Container names (Kolla Ansible): `openvswitch_vswitchd`, `openvswitch_db`, `neutron_openvswitch_agent`.
+- Containers with Kolla-Ansible: `openvswitch_vswitchd`, `openvswitch_db`, `neutron_openvswitch_agent`. Log of the agent: `/var/log/kolla/neutron/neutron-openvswitch-agent.log`.
 
 ## Sources
 

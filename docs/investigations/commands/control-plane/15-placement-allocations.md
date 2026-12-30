@@ -11,6 +11,8 @@ Episode 15 of [One Command, One Investigation](../index.md), part 4: the control
 
 **Command:** `openstack resource provider allocation show`, `resource provider usage show`, `nova-manage placement audit` · **Safety:** READ ONLY (without `--delete`) · **Layer:** Placement, the scheduler's ledger · **Level:** advanced
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -27,10 +29,10 @@ Three symptoms, one ledger. Placement keeps, for every resource provider (a comp
 openstack resource provider allocation show <consumer-uuid>
 openstack resource provider usage show <rp-uuid>
 openstack resource provider show --allocations <rp-uuid>
-nova-manage placement audit --verbose
+sudo docker exec nova_api nova-manage placement audit --verbose
 ```
 
-**READ ONLY**, as long as `--delete` is absent from the last one. All need the Placement endpoint and an admin-capable token; `nova-manage` runs on a controller with access to the Nova API database.
+**READ ONLY**, as long as `--delete` is absent from the last one. All need the Placement endpoint and an admin-capable token; `nova-manage` runs on a controller, in the `nova_api` container.
 
 ```text
 nova-scheduler
@@ -100,7 +102,7 @@ During a live migration or a resize, the expected picture is different and legit
 ### The audit
 
 ```bash
-nova-manage placement audit --verbose
+sudo docker exec nova_api nova-manage placement audit --verbose
 ```
 
 It walks every provider and every allocation, and reports the consumers that correspond to no instance and no in-progress migration. Return code 0: nothing orphaned; 3: orphans found; 4 only with `--delete`. `--resource_provider <uuid>` limits the walk to one host. It is the read-only census of the problem, and its output is the list to reconcile, one consumer at a time, against the events of [#18](18-request-id-log-correlation.md).

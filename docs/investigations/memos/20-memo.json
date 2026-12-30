@@ -4,57 +4,21 @@
   "command": "the nineteen commands, in the order the answers choose",
   "safety": "READ ONLY → DECISION",
   "source_of_truth": "Each layer's own witness, asked in turn — then a decision with its blast radius written down.",
-  "diagram": [
-    "server show → service/agent list → virsh domstate → QEMU log → volume show → ceph -s → osd df tree",
-    "~22 minutes · 9 commands · nothing changed"
-  ],
+  "diagram": ["server show → service/agent list → virsh domstate → QEMU log → volume show → ceph -s → osd df tree", "~22 minutes · 9 commands · nothing changed"],
   "fields": [
-    [
-      "#01 server show",
-      "ACTIVE, UP, 5 hosts — not a host, not Nova"
-    ],
-    [
-      "#02 #08 lists",
-      "all up — not the bus"
-    ],
-    [
-      "#04 domstate --reason",
-      "paused (I/O error) — storage, not network"
-    ],
-    [
-      "#05 QEMU log",
-      "ENOSPC on rbd, same minute everywhere"
-    ],
-    [
-      "#14 ceph -s · osd df tree",
-      "one full OSD; wrong CRUSH weights"
-    ],
-    [
-      "decision",
-      "reclaim confirmed space · reweight · full_ratio untouched"
-    ]
+    ["#01 server show", "ACTIVE, UP, 5 hosts — not a host, not Nova"],
+    ["#02 #08 lists", "all up — not the bus"],
+    ["#04 domstate --reason", "paused (I/O error) — storage, not network"],
+    ["#05 QEMU log", "ENOSPC on rbd, same minute everywhere"],
+    ["#14 ceph -s · osd df tree", "one full OSD; wrong CRUSH weights"],
+    ["decision", "reclaim confirmed space · reweight · full_ratio untouched"]
   ],
   "do_not_assume": [
-    [
-      "unreachable",
-      "reboot"
-    ],
-    [
-      "ACTIVE",
-      "not paused by QEMU"
-    ],
-    [
-      "green dashboards",
-      "a healthy cluster"
-    ],
-    [
-      "the fastest fix",
-      "the right one (margin)"
-    ],
-    [
-      "server unpause",
-      "possible (Nova still says ACTIVE)"
-    ]
+    ["unreachable", "reboot"],
+    ["ACTIVE", "not paused by QEMU"],
+    ["green dashboards", "a healthy cluster"],
+    ["the fastest fix", "the right one (margin)"],
+    ["server unpause", "possible (Nova still says ACTIVE)"]
   ],
   "path": [
     "alert",

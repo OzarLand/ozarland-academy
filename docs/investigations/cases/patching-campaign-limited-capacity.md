@@ -10,6 +10,8 @@ tags: [maintenance, capacity, incident, decision]
 
 > Composite of real situations from production OpenStack platforms, generalised. No platform, organisation or person is identifiable; counts and durations are illustrative. The decision is told in chapter 20 of the book; this page carries the campaign's technical file.
 
+The commands are written for a Kolla-Ansible 2026.1 platform: [containers and logs](../commands/index.md#where-the-commands-run).
+
 ## 1. Context
 
 A production platform of a few hundred compute hosts, in several racks that form the failure domains, running workloads whose business criticality the platform team does not know: Nova sees instances, not business processes. A security requirement imposes an operating-system patch on every host, with a deadline. The patch requires a reboot. Rebooting a host without disrupting the instances it runs means moving them first.
@@ -53,7 +55,7 @@ Per rack, the sum of free memory after `reserved` and `allocation_ratio` against
 openstack server show <server> -c flavor -c properties          # API 2.47: extra_specs inline (hw:cpu_policy, pci_passthrough:alias, hw:mem_page_size)
 openstack port list --server <server> -c ID -f value | xargs -n1 openstack port show -c binding_vnic_type -f value   # direct = SR-IOV
 openstack resource provider trait list <rp-uuid> | grep HW_CPU_   # CPU feature traits per host (cpu_info left hypervisor show in API 2.88)
-virsh capabilities | grep -A3 '<cpu>'                           # on the host, the model from libvirt
+sudo docker exec nova_libvirt virsh capabilities | grep -A3 '<cpu>'                           # on the host, the model from libvirt
 ```
 
 Live migration has constraints a campaign runs into directly. The destination's CPU model must be compatible with the source's; migration from a newer libvirt/QEMU to an older one is not supported, so once some hosts are patched instances can move onto them but not back, and the order of patching decides where instances can go. Instances with PCI passthrough or SR-IOV direct ports cannot be live-migrated; instances with a NUMA topology (pinned CPUs, huge pages) can since Train. Memory-intensive workloads whose pages change faster than they copy do not converge unless auto-converge or post-copy is enabled. For all of those, a restart is a technical necessity, not a business choice, and the table had to say so before the owners were asked.

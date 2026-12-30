@@ -10,6 +10,8 @@ tags: [guest, console, incident, decision]
 
 > Composite of real situations from production OpenStack platforms, generalised. No platform, organisation or person is identifiable; names, versions and timestamps are illustrative.
 
+The commands are written for a Kolla-Ansible 2026.1 platform: [containers and logs](../commands/index.md#where-the-commands-run).
+
 ## 1. Context
 
 A production platform hosting a VM that carries a business process: data, configuration and integrations accumulated over years, none of it reproducible from an image and a playbook in less than days. The VM's owners applied a routine operating-system update inside the guest, which installed a new kernel, and rebooted. The platform team was called forty minutes later.

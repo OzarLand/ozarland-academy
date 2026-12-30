@@ -11,6 +11,8 @@ Episode 01 of [One Command, One Investigation](../index.md), part 1: the instanc
 
 **Command:** `openstack server show` · **Safety:** READ ONLY · **Layer:** Nova API / Nova database · **Level:** foundation
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -133,8 +135,8 @@ openstack server event list <server-id>
 Then, on the compute node, still read-only:
 
 ```bash
-virsh list --all
-virsh domstate --reason <instance_name>
+sudo docker exec nova_libvirt virsh list --all
+sudo docker exec nova_libvirt virsh domstate --reason <instance_name>
 ```
 
 This is the first moment we leave Nova's database and ask the hypervisor.

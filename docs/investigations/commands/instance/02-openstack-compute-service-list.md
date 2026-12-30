@@ -11,6 +11,8 @@ Episode 02 of [One Command, One Investigation](../index.md), part 1: the instanc
 
 **Command:** `openstack compute service list` · **Safety:** READ ONLY · **Layer:** nova-compute heartbeat, Nova API · **Level:** foundation
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -67,7 +69,7 @@ Forced Down     (--long, microversion 2.11+) true if someone declared the host f
 
 `State: down` means one thing only: no heartbeat has reached the database for more than `service_down_time`. It is an absence, not a diagnosis.
 
-`Updated At` is the most useful timestamp on the platform right now. It is the exact moment the host went silent, and every other log you will read (nova-compute journal, RabbitMQ, the host's own kernel log, the out-of-band console) should be opened at that time, minus a few minutes.
+`Updated At` is the most useful timestamp on the platform right now. It is the exact moment the host went silent, and every other log you will read (the nova-compute log, RabbitMQ, the host's own kernel log, the out-of-band console) should be opened at that time, minus a few minutes.
 
 `Forced Down: True` means an operator, or an automated fencing tool, told Nova the host is dead and that it is safe to evacuate from it. It is a claim, and one with consequences; we will come back to it.
 
@@ -100,8 +102,8 @@ And nothing here concerns the VMs. The data plane does not need the control plan
 
 ```text
 every service down at once              → heartbeat path: RabbitMQ, conductor, DB     → #16, #17
-one host down, Updated At = T           → what happened on that host at T?            → OOB console, journal
-one host down, VMs still answering      → nova-compute or its bus connection, not host → journal, ss
+one host down, Updated At = T           → what happened on that host at T?            → OOB console, log
+one host down, VMs still answering      → nova-compute or its bus connection, not host → log, ss
 status disabled, reason filled          → someone's maintenance; read the reason        → the person, the ticket
 up and enabled, VM still unreachable    → the problem is below Nova                   → #03, #04
 forced_down true                        → someone claimed the host is fenced; verify   → OOB power state
@@ -112,12 +114,13 @@ forced_down true                        → someone claimed the host is fenced; 
 On the host if it answers, at the time given by `Updated At`:
 
 ```bash
-systemctl status nova-compute
-journalctl -u nova-compute --since "<Updated At minus 10 minutes>"
-ss -tnp | grep -E ':5671|:5672'
+sudo systemctl status kolla-nova_compute-container.service
+sudo docker ps -a --filter name=nova_compute
+sudo grep "<YYYY-MM-DD HH:MM>" /var/log/kolla/nova/nova-compute.log     # the minutes around Updated At
+sudo ss -tnp | grep -E ':5671|:5672'
 ```
 
-In containerised deployments the unit name and the journal differ (`docker ps --filter name=nova_compute`, `docker logs nova_compute`), but the questions are the same: is the process alive, what did it log when it went silent, does it still hold a connection to RabbitMQ? The lines to look for are `AMQP server on ... is unreachable`, `Timed out waiting for a reply`, and anything mentioning libvirt.
+`Updated At` is in UTC; the log uses the time zone of the host. The service writes to the file, so `docker logs nova_compute` is nearly empty. Three questions: is the container up, what did it log when it went silent, does it still hold a connection to RabbitMQ? The lines to look for are `AMQP server on ... is unreachable`, `Timed out waiting for a reply`, and anything mentioning libvirt.
 
 Then Nova's own view of the hypervisor, which is where episode [#03](03-openstack-hypervisor-show.md) starts:
 
@@ -129,7 +132,7 @@ What we do not do at this stage:
 
 - `openstack compute service set --down <host> nova-compute` — STATE CHANGING. `forced_down` is a declaration that the host has been fenced, "either hard powered off, or network unplugged", in the API's own words. The same documentation warns that setting it without completely fencing the host "will likely result in the corruption of VMs on that host". It is a decision, taken after out-of-band confirmation, never a troubleshooting step.
 - `openstack server evacuate` — POTENTIALLY DISRUPTIVE, for the same reason: it rebuilds VMs elsewhere while the original may still be running.
-- `systemctl restart nova-compute` — STATE CHANGING. It does not stop running VMs, but it aborts in-flight operations on that host (migrations, volume attachments) and it erases the evidence of why the service went silent. Read the journal first.
+- `sudo systemctl restart kolla-nova_compute-container.service` — STATE CHANGING. It does not stop running VMs, but it aborts in-flight operations on that host (migrations, volume attachments) and it hides why the service went silent. Read the log first.
 
 ## 7. Investigation chain
 
@@ -142,7 +145,7 @@ Updated At = T                         the moment to open every other log
         ↓
 Out-of-band power state                the only evidence that bypasses the host
         ↓
-nova-compute journal at T              hung, crashed, or cut off from RabbitMQ?
+nova-compute log at T                  hung, crashed, or cut off from RabbitMQ?
         ↓
 openstack hypervisor show              Nova's record of the hypervisor      → #03
         ↓

@@ -1,13 +1,10 @@
 {
   "episode": "04",
   "problem": "Nova says ACTIVE, Running, service up. The VM does not answer. Time to ask libvirt.",
-  "command": "virsh list --all",
+  "command": "sudo docker exec nova_libvirt virsh list --all",
   "safety": "READ ONLY",
   "source_of_truth": "The libvirt daemon on the compute node — not the Nova database.",
-  "diagram": [
-    "virsh → libvirtd / virtqemud → qemu-kvm process → KVM",
-    "~Nova DB : not consulted · if virsh hangs, that is evidence"
-  ],
+  "diagram": ["virsh → libvirtd / virtqemud → qemu-kvm process → KVM", "~Nova DB : not consulted · if virsh hangs, that is evidence"],
   "fields": [
     ["Id · Name · State", "does the domain exist here, in which state?"],
     ["domstate --reason", "paused (I/O error) · shut off (crashed) · migrating"],
@@ -24,13 +21,18 @@
     ["libvirt view", "Nova view"]
   ],
   "path": [
-    "virsh list --all", "domstate --reason", "dominfo (CPU time)", "dumpxml", "QEMU log · dmesg",
-    "migration list · events", "root cause"
+    "virsh list --all",
+    "domstate --reason",
+    "dominfo (CPU time)",
+    "dumpxml",
+    "QEMU log · dmesg",
+    "migration list · events",
+    "root cause"
   ],
   "next_check": [
-    "virsh domstate --reason <instance_name>",
-    "virsh dominfo <instance_name>",
-    "virsh dumpxml <instance_name>",
+    "sudo docker exec nova_libvirt virsh domstate --reason <instance_name>",
+    "sudo docker exec nova_libvirt virsh dominfo <instance_name>",
+    "sudo docker exec nova_libvirt virsh dumpxml <instance_name>",
     "openstack server migration list --server <server-id>"
   ],
   "not_yet": "Not yet: virsh resume · start · destroy · undefine · server reboot --hard"

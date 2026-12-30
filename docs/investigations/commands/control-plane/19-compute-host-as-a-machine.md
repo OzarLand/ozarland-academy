@@ -11,6 +11,8 @@ Episode 19 of [One Command, One Investigation](../index.md), part 4: the control
 
 **Command:** `dmesg -T`, `journalctl -k`, `systemctl --failed`, `top`, `free`, `df`, `ss -s`, `ip -s link` · **Safety:** READ ONLY · **Layer:** the Linux host under nova-compute, libvirt, OVS and os-brick · **Level:** intermediate
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -24,12 +26,13 @@ Each of those has an OpenStack-shaped symptom and a cause that OpenStack cannot 
 On the host:
 
 ```bash
-dmesg -T | tail -n 200
-journalctl -k --since "<T - 30 min>"
+sudo dmesg -T | tail -n 200
+sudo journalctl -k --since "<T - 30 min>"
 systemctl --failed
+sudo docker ps -a --format '{{.Names}} {{.Status}}'        # a container Exited, Restarting or unhealthy?
 top -b -n 1 | head -n 20
 free -m
-df -h / /var/lib/nova /var/lib/libvirt /var/log
+df -h / /var/lib/docker /var/log                         # /var/lib/docker holds the volumes: instances and logs
 ss -s
 ip -s link
 ```
@@ -81,7 +84,7 @@ kernel: clocksource: ... / time jumped
 
 ### The services: `systemctl --failed`, `journalctl -p err`
 
-`systemctl --failed` lists units in the `failed` state: a `multipathd` or `iscsid` that did not start after a reboot, an `openvswitch` unit that failed, a `chronyd` that is not running (and [#18](18-request-id-log-correlation.md)'s timeline with it). `journalctl -p err --since "<T>"` is every error from every unit, which is where a service that stopped without logging in its own file left its trace (segfaults, `Main process exited, code=killed, status=9/KILL`).
+`systemctl --failed` lists units in the `failed` state. Each container of Kolla-Ansible is one of them: a `kolla-iscsid-container.service` that did not start after a reboot, a `kolla-openvswitch_vswitchd-container.service` that failed, or, outside the containers, a `chronyd` that is not running (and [#18](18-request-id-log-correlation.md)'s timeline with it). `journalctl -p err --since "<T>"` is every error from every unit, which is where a service that stopped without logging in its own file left its trace (segfaults, `Main process exited, code=killed, status=9/KILL`).
 
 ### CPU: `top`, `mpstat -P ALL`
 
@@ -95,7 +98,7 @@ The header lines of `top` carry three numbers that matter: load average against 
 
 ### Disks: `df -h`, `df -i`, `iostat -x`
 
-`/var/lib/nova/instances` holds ephemeral disks (qcow2 that grow), console logs (#06), and downloaded images: at 100 % every guest with a local disk pauses on ENOSPC with the same `paused (I/O error)` as a full Ceph pool ([#04](../instance/04-virsh-list-domstate.md)). `/var/log` full stops every service from logging, which is the incident with no logs. `df -i` catches the inode exhaustion that `df -h` hides. `iostat -x 1` gives per-device `%util` and `await`: a local SSD at 100 % utilisation with 200 ms waits is a Galera node applying slowly ([#17](17-galera-wsrep-status.md)) or a host whose ephemeral disks are contending.
+`/var/lib/nova/instances`, in the `nova_compute` volume under `/var/lib/docker/volumes/`, holds ephemeral disks (qcow2 that grow), console logs (#06), and downloaded images: at 100 % every guest with a local disk pauses on ENOSPC with the same `paused (I/O error)` as a full Ceph pool ([#04](../instance/04-virsh-list-domstate.md)). `/var/log` full stops every service from logging, which is the incident with no logs. `df -i` catches the inode exhaustion that `df -h` hides. `iostat -x 1` gives per-device `%util` and `await`: a local SSD at 100 % utilisation with 200 ms waits is a Galera node applying slowly ([#17](17-galera-wsrep-status.md)) or a host whose ephemeral disks are contending.
 
 ### Network: `ss -s`, `ip -s link`, `ethtool -S`
 
@@ -141,8 +144,8 @@ chronyc offset in seconds                         → every cross-host timeline 
 Read-only, to turn a snapshot into a timeline:
 
 ```bash
-journalctl --list-boots
-journalctl -b -1 -k | tail -n 100                 # the previous boot's last kernel lines, after an unexplained reboot
+sudo journalctl --list-boots
+sudo journalctl -b -1 -k | tail -n 100                 # the previous boot's last kernel lines, after an unexplained reboot
 sar -u -r -d -n DEV -s <HH:MM> -e <HH:MM>          # if sysstat collects on this host
 iostat -x 1 5
 mpstat -P ALL 1 5
@@ -155,7 +158,7 @@ And the out-of-band side, which is the only witness of a host that is not answer
 What we do not do at this stage:
 
 - `echo 3 > /proc/sys/vm/drop_caches`, `sysctl` changes, `swapoff` — STATE CHANGING. Dropping caches on a compute node stalls every guest doing I/O; `swapoff` on a host that is swapping is an OOM by hand.
-- `systemctl restart` of `openvswitch`, `libvirtd`, `multipathd`, `iscsid`, the network service, or a reboot — POTENTIALLY DISRUPTIVE for every VM on the host. Each of them was covered in its own episode; here, the host-wide version of the same rule: a restart is a decision with an evacuation plan or a maintenance window behind it, not a diagnostic.
+- A restart of the `openvswitch_vswitchd`, `nova_libvirt`, `multipathd` or `iscsid` container, of Docker, of the network service, or a reboot — POTENTIALLY DISRUPTIVE for every VM on the host. Each of them was covered in its own episode; here, the host-wide version of the same rule: a restart is a decision with an evacuation plan or a maintenance window behind it, not a diagnostic.
 - `ip link set <iface> down/up`, `ethtool` settings changes, MTU changes — POTENTIALLY DISRUPTIVE; a bond member bounced by hand takes the tunnels and the storage sessions with it.
 - `kill -9` of a `D`-state process — it will not die (that is what `D` means) and the attempt teaches nothing.
 - Deleting files under `/var/lib/nova/instances` or `/var/log` to free space — POTENTIALLY DISRUPTIVE and destructive: a "stale" disk file may belong to a shelved or migrating instance, and a log being read is evidence. Identify what grew, decide with the owners, then act.
@@ -210,7 +213,7 @@ This page helps you find the cause. To act, open the runbook of the situation:
 - `free -m`: the `available` column (procps-ng ≥ 3.3.10) estimates memory usable without swapping; `/proc/meminfo` exposes `HugePages_*` and `MemAvailable`.
 - PSI (`/proc/pressure/{cpu,memory,io}`) exists on kernels 4.20 and later when enabled.
 - `ss -s` and `ss -tnp` are iproute2; `ethtool -S` counters are driver-specific, and their names differ between NIC vendors.
-- Kolla Ansible and other containerised deployments keep services in containers but the kernel, the interfaces, the filesystems and the journal are the host's; `docker ps` and `docker logs` complement `systemctl`.
+- With Kolla-Ansible the services are in containers, but the kernel, the interfaces, the filesystems and the journal are those of the host.
 
 ## Sources
 

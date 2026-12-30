@@ -4,10 +4,7 @@
   "command": "openstack port show <port-id>",
   "safety": "READ ONLY",
   "source_of_truth": "The Neutron database — binding decided, plug built, status reported.",
-  "diagram": [
-    "Nova → Neutron API / ML2 (binding) → os-vif plug → agent / ovn-controller → status",
-    "~three lives: decided · built · reported"
-  ],
+  "diagram": ["Nova → Neutron API / ML2 (binding) → os-vif plug → agent / ovn-controller → status", "~three lives: decided · built · reported"],
   "fields": [
     ["binding_host_id", "must equal the Nova host (#01)"],
     ["binding_vif_type", "ovs · unbound · binding_failed"],
@@ -24,13 +21,18 @@
     ["DOWN", "a network problem (may be control plane)"]
   ],
   "path": [
-    "port list --server", "port show", "binding vs Nova host", "security group rules", "network agent list",
-    "bridge on the host (OVS / OVN)", "root cause"
+    "port list --server",
+    "port show",
+    "binding vs Nova host",
+    "security group rules",
+    "network agent list",
+    "bridge on the host (OVS / OVN)",
+    "root cause"
   ],
   "next_check": [
     "openstack security group rule list <sg-id> --long",
     "openstack network agent list --host <binding_host_id>",
-    "ovs-vsctl find Interface external_ids:iface-id=<port-id>",
+    "sudo docker exec openvswitch_vswitchd ovs-vsctl find Interface external_ids:iface-id=<port-id>",
     "openstack server event list <server-id>"
   ],
   "not_yet": "Not yet: port set --disable/--enable · --host · --no-security-group · port delete"

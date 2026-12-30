@@ -10,9 +10,13 @@ tags: [rabbitmq, galera, incident, decision]
 
 > Composite of real situations from production OpenStack platforms, generalised. No platform, organisation or person is identifiable; names, counts and timestamps are illustrative. The decision itself is told in chapter 19 of the book; this page carries the technical file.
 
+The commands are written for a Kolla-Ansible 2026.1 platform: [containers and logs](../commands/index.md#where-the-commands-run).
+
 ## 1. Context
 
 A production platform with a highly available control plane: three controllers, RabbitMQ clustered across them, MariaDB Galera across them, the APIs behind HAProxy with a virtual IP. RabbitMQ of the Mnesia era (before 3.13, or upgraded in place since), with `cluster_partition_handling` left at its default, `ignore`. Nobody knew that last fact until the RCA.
+
+Kolla-Ansible does not leave that default: it sets `cluster_partition_handling` to `pause_minority`, so the smaller side stops by itself instead of running alone. An override can still change it: read the value on your platform.
 
 ## 2. Timeline
 
@@ -44,9 +48,9 @@ The risk that shaped the decision was invisible. A control plane that keeps acce
 ### The bus — [`rabbitmqctl cluster_status`](../commands/control-plane/16-rabbitmq-cluster-status.md) — READ ONLY
 
 ```text
-rabbitmqctl cluster_status
-rabbitmq-diagnostics check_running
-rabbitmqctl list_queues name messages consumers | sort -k2 -n -r | head
+sudo docker exec rabbitmq rabbitmqctl cluster_status
+sudo docker exec rabbitmq rabbitmq-diagnostics check_running
+sudo docker exec rabbitmq rabbitmqctl list_queues name messages consumers | sort -k2 -n -r | head
 ```
 
 On a Mnesia-era cluster the output has a `partitions` section; when it is not empty, the cluster has split and each side believes the other is gone. The logs on the affected nodes carry the line `Mnesia(rabbit@<node>): ** ERROR ** mnesia_event got {inconsistent_database, running_partitioned_network, …}`. On a Khepri-based cluster (the default for new clusters in recent 4.x releases) there is no such section: an unreachable node is simply missing from `running_nodes`, and the queue state is read with `rabbitmq-queues quorum_status <queue>`.
@@ -56,7 +60,7 @@ On a Mnesia-era cluster the output has a `partitions` section; when it is not em
 ### The database — [`SHOW STATUS LIKE 'wsrep_%'`](../commands/control-plane/17-galera-wsrep-status.md) — READ ONLY
 
 ```text
-mysql -e "SHOW STATUS WHERE Variable_name IN ('wsrep_cluster_status','wsrep_cluster_size','wsrep_local_state_comment','wsrep_flow_control_paused','wsrep_local_recv_queue')"
+sudo docker exec -it mariadb mariadb -uroot -p -e "SHOW STATUS WHERE Variable_name IN ('wsrep_cluster_status','wsrep_cluster_size','wsrep_local_state_comment','wsrep_flow_control_paused','wsrep_local_recv_queue')"
 ```
 
 On each node. `wsrep_cluster_status Primary` and `wsrep_cluster_size 3` everywhere: the cluster had not lost quorum. But one node was `Donor/Desynced` after an earlier event and `wsrep_flow_control_paused` was rising, which is the whole cluster slowing down to the pace of its slowest node. That explained the intermittent 504s: HAProxy sends writes to one node, and that node was waiting.
@@ -83,30 +87,31 @@ Known: the bus was partitioned, the database was under flow control, half the pl
 
 ```text
 # STATE CHANGING — no new API requests reach the services; running instances are unaffected
-echo "disable server nova_api/<controller>" | socat stdio /var/run/haproxy.sock      # for each API backend, each controller
-# (the exact backend and server names depend on the deployment; list them first with "show stat")
+echo "disable server nova_api_back/<controller>" | sudo docker exec -i keepalived socat stdio unix-connect:/var/lib/kolla/haproxy/haproxy.sock      # for each API backend, each controller
+# list the exact names first with "show stat"; the socket accepts "disable" only with haproxy_socket_level_admin: true
+# without it, stop the API containers on each controller: sudo systemctl stop kolla-nova_api-container.service (and the other APIs)
 ```
 
 Stopping the APIs does not silence the platform: conductors, schedulers and agents keep their own work going, and every agent on every host reconnects at once when the bus returns, which on a large platform is a load to expect.
 
 ```text
 # POTENTIALLY DISRUPTIVE — in-flight RPC messages are discarded, not replayed
-rabbitmqctl stop_app                      # on every node
-rabbitmqctl start_app                     # on the trusted node first: purge_queue needs a running node
-rabbitmqctl purge_queue <queue>           # per queue, on that node; or a reset of the node state, see below
-rabbitmqctl start_app                     # then on the other nodes, one at a time
-rabbitmqctl cluster_status                # READ ONLY: one cluster, no partitions section, all nodes running
+sudo docker exec rabbitmq rabbitmqctl stop_app                      # on every node
+sudo docker exec rabbitmq rabbitmqctl start_app                     # on the trusted node first: purge_queue needs a running node
+sudo docker exec rabbitmq rabbitmqctl purge_queue <queue>           # per queue, on that node; or a reset of the node state, see below
+sudo docker exec rabbitmq rabbitmqctl start_app                     # then on the other nodes, one at a time
+sudo docker exec rabbitmq rabbitmqctl cluster_status                # READ ONLY: one cluster, no partitions section, all nodes running
 ```
 
 The queues were purged deliberately: the backlog accumulated during the split was RPC traffic for operations whose state in the database no longer matched, and replaying it against a database that was about to be restarted would have created more inconsistency, not less. The services redeclare their queues when they reconnect, so an empty bus is a valid starting point for oslo.messaging. `purge_queue` is the documented per-queue command; the heavier alternative, returning the node to its initial state with `rabbitmqctl reset` (and `force_reset` on Mnesia clusters, which is deprecated and unsupported with Khepri), removes cluster membership as well and requires rejoining the nodes. Whichever is chosen, the RabbitMQ partition documentation's rule applies: the first node started is from the trusted side.
 
 ```text
 # STATE CHANGING — one node at a time; the cluster stays Primary
-systemctl restart mariadb                                    # node 1; wait for Synced before node 2
-mysql -e "SHOW STATUS LIKE 'wsrep_local_state_comment'"      # READ ONLY, on the restarted node: Synced
+sudo systemctl restart kolla-mariadb-container.service     # node 1; wait for Synced before node 2
+sudo docker exec -it mariadb mariadb -uroot -p -e "SHOW STATUS LIKE 'wsrep_local_state_comment'"      # READ ONLY, on the restarted node: Synced
 ```
 
-The database restart was rolling because quorum had never been lost. A cluster that has lost quorum is a different operation, the one to rehearse: bootstrap from the most advanced node, identified by `grastate.dat` and `safe_to_bootstrap`, after `--wsrep-recover` when every node reports an unknown sequence number. Bootstrapping the wrong node discards the transactions the others had committed.
+The database restart was rolling because quorum had never been lost. A cluster that has lost quorum is a different operation, the one to rehearse: bootstrap from the most advanced node, identified by `grastate.dat` and `safe_to_bootstrap`, after `--wsrep-recover` when every node reports an unknown sequence number. With Kolla-Ansible, `kolla-ansible mariadb-recovery` does that search and that bootstrap. Bootstrapping the wrong node discards the transactions the others had committed.
 
 **Three verifications before reopening**, written before the stop:
 
@@ -141,10 +146,10 @@ The database restart was rolling because quorum had never been lost. A cluster t
 ## 9. What you can reproduce
 
 ```text
-rabbitmqctl cluster_status                                   # READ ONLY: which metadata store? is there a partitions section? what is cluster_partition_handling?
-rabbitmqctl environment | grep -A1 cluster_partition_handling  # READ ONLY (Mnesia era)
-mysql -e "SHOW STATUS LIKE 'wsrep_flow_control_paused'"      # READ ONLY, on each node: is one node pacing the cluster today?
-echo "show stat" | socat stdio /var/run/haproxy.sock | cut -d, -f1,2,18 | head   # READ ONLY: do you know how to close the APIs in one command, and who may decide it?
+sudo docker exec rabbitmq rabbitmqctl cluster_status                                   # READ ONLY: which metadata store? is there a partitions section? what is cluster_partition_handling?
+sudo docker exec rabbitmq rabbitmqctl environment | grep -A1 cluster_partition_handling  # READ ONLY (Mnesia era)
+sudo docker exec -it mariadb mariadb -uroot -p -e "SHOW STATUS LIKE 'wsrep_flow_control_paused'"      # READ ONLY, on each node: is one node pacing the cluster today?
+echo "show stat" | sudo docker exec -i keepalived socat stdio unix-connect:/var/lib/kolla/haproxy/haproxy.sock | cut -d, -f1,2,18 | head   # READ ONLY: do you know how to close the APIs in one command, and who may decide it?
 ```
 
 And two questions: who has the authority to stop this platform, and did they know before reading this page?

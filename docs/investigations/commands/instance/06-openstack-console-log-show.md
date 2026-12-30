@@ -11,6 +11,8 @@ Episode 06 of [One Command, One Investigation](../index.md), part 1: the instanc
 
 **Command:** `openstack console log show` · **Safety:** READ ONLY · **Layer:** guest OS, through nova-compute and libvirt · **Level:** foundation
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -45,10 +47,10 @@ libvirt                  reads the console device from the domain XML
 
 Unlike `server show`, this call needs the message bus and nova-compute on that host to work. A `409 Conflict` or a timeout here is not information about the guest; it is information about the control plane path, and it sends you back to episode [#02](02-openstack-compute-service-list.md).
 
-When that path is broken, or when you are already on the host, the file itself is readable with root:
+When that path is broken, or when you are already on the host, the file itself is readable, as root inside the container:
 
 ```bash
-tail -n 100 /var/lib/nova/instances/<uuid>/console.log
+sudo docker exec -u root nova_compute tail -n 100 /var/lib/nova/instances/<uuid>/console.log
 ```
 
 The API documentation describes the content as "the text of the console since boot". The file is what the guest kernel writes to its serial console, provided the image was built with one (`console=ttyS0` on the kernel command line; every mainstream cloud image has it).
@@ -141,7 +143,7 @@ openstack volume show <volume-id>
 
 What we do not do at this stage:
 
-- `openstack server reboot` — STATE CHANGING. A reboot rewrites the console log from the top. The current log is the only record of what the guest saw; if a reboot is decided later, the file is copied first (`cp /var/lib/nova/instances/<uuid>/console.log /root/incident-<id>/`), with the QEMU log next to it.
+- `openstack server reboot` — STATE CHANGING. A reboot rewrites the console log from the top. The current log is the only record of what the guest saw; if a reboot is decided later, the file is copied first (`sudo docker cp nova_compute:/var/lib/nova/instances/<uuid>/console.log .`), with the QEMU log next to it.
 - Logging into the guest through the VNC console to "fix" the network configuration. That is a change inside a customer's system, made during an investigation, on a hypothesis. If the guest's network configuration is the cause, it is the guest owner's change, agreed and recorded.
 - `openstack server rescue` — STATE CHANGING. It replaces the boot device and reboots. Useful later, if a broken root filesystem is the diagnosis; destructive to the evidence if it is a guess.
 

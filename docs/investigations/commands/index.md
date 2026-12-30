@@ -39,6 +39,43 @@ The twenty episodes follow one VM from end to end, then the control plane behind
 
 Each one ends with a **memo**, the same content on one page to keep at hand, the **procedures** to act, and its **sources**.
 
+## Where the commands run
+
+The commands are written for a platform deployed with **Kolla-Ansible 2026.1** and Docker: every service runs in a container, and
+writes its log in a file under `/var/log/kolla/`. With Podman, write `podman` in place of `docker`.
+
+| You want | Where | How |
+|---|---|---|
+| `openstack ...` | A machine with the client, for example the deployment host | `. /etc/kolla/admin-openrc.sh`, then the command |
+| `virsh ...` | The compute | `sudo docker exec nova_libvirt virsh ...` |
+| `ovs-vsctl`, `ovs-ofctl`, `ovs-appctl` | The compute or network node | `sudo docker exec openvswitch_vswitchd ...` |
+| `ovn-nbctl`; `ovn-sbctl` and `ovn-trace` | A controller | `sudo docker exec ovn_nb_db ...`; `sudo docker exec ovn_sb_db ...` |
+| `iscsiadm`; `multipath` | The compute | `sudo docker exec iscsid ...`; `sudo docker exec multipathd ...`, where these containers are deployed |
+| `rbd ...` | The node that runs `cinder_volume` | `sudo docker exec cinder_volume rbd --id cinder ...` |
+| `ceph ...` | An admin node of the Ceph cluster | As written: Kolla-Ansible connects to Ceph, it does not deploy it |
+| `rabbitmqctl`, `rabbitmq-diagnostics` | A controller | `sudo docker exec rabbitmq ...` |
+| SQL | A controller | `sudo docker exec -it mariadb mariadb -uroot -p`, with `database_password` of `passwords.yml` |
+| `nova-manage` | A controller | `sudo docker exec nova_api nova-manage ...` |
+| `ip netns`, `ss`, `dmesg`, `ps`, `lsblk` | The host itself | As written, with `sudo` |
+
+The logs, on the node where the service runs:
+
+| Service | Log |
+|---|---|
+| Nova, Neutron, Cinder, Placement | `/var/log/kolla/<service>/<program>.log`, for example `/var/log/kolla/nova/nova-compute.log` |
+| libvirt; one QEMU process | `/var/log/kolla/libvirt/libvirtd.log`; `/var/log/libvirt/qemu/<instance_name>.log` **inside** `nova_libvirt` |
+| Open vSwitch and OVN | `/var/log/kolla/openvswitch/` |
+| RabbitMQ; MariaDB | `/var/log/kolla/rabbitmq/rabbit@<hostname>.log`; `/var/log/kolla/mariadb/mariadb.log` |
+
+`docker logs` is nearly empty for most services: read the file. A container is a systemd unit, `kolla-<container>-container.service`:
+its state is read with `systemctl status`, and a restart, when it is decided, is `systemctl restart` on that unit.
+
+The names come from the code of Kolla-Ansible 22.2.0: the `container_name` and the volumes in the
+[role defaults](https://github.com/openstack/kolla-ansible/tree/stable/2026.1/ansible/roles), the unit name in
+[`kolla_systemd_worker.py`](https://github.com/openstack/kolla-ansible/blob/stable/2026.1/ansible/module_utils/kolla_systemd_worker.py).
+A container exists only if its service is enabled: `multipathd` is off by default, `iscsid` follows the iSCSI backend of Cinder.
+More in [Where the OpenStack logs are](../../runbooks/logs/where-openstack-logs-are-and-how-to-read-a-line/).
+
 ## Safety labels
 
 | Label | Meaning |

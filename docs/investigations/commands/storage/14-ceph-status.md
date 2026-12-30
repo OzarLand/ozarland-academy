@@ -11,6 +11,8 @@ Episode 14 of [One Command, One Investigation](../index.md), part 3: the storage
 
 **Command:** `ceph -s`, `ceph health detail`, `ceph df`, `rbd status` · **Safety:** READ ONLY · **Layer:** Ceph cluster behind Cinder, Nova and Glance · **Level:** advanced
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -21,14 +23,14 @@ Every OpenStack witness is telling the truth about itself. When every layer of t
 
 ## 2. The command
 
-From a node with a Ceph client and a keyring (a controller, a Ceph monitor, or the deployment's Ceph container):
+Kolla-Ansible connects OpenStack to a Ceph cluster that it does not deploy. So the `ceph` commands run on an admin node of that cluster (in `sudo cephadm shell` when cephadm deployed it), and `rbd` on the node that runs `cinder_volume`:
 
 ```bash
 ceph -s
 ceph health detail
 ceph df
 ceph osd df tree
-rbd -p <pool> status volume-<volume-id>
+sudo docker exec cinder_volume rbd --id cinder -p volumes status volume-<volume-id>
 ```
 
 **READ ONLY.** `ceph -s` (`ceph status`) and `ceph health detail` query the monitors; `ceph df` and `ceph osd df` read usage; `rbd status` reads watchers. None of them changes cluster state. Access needs a keyring that can read: the `admin` key does far more than read, and an investigation should run with the least capable key that works (`client.cinder` or a dedicated read-only key).
@@ -143,7 +145,7 @@ ceph osd perf                              commit and apply latency per OSD
 From the compute node, to separate cluster from path:
 
 ```bash
-rbd -p <pool> status volume-<volume-id>    hangs here, works on the monitor → the network between
+sudo docker exec nova_compute rbd --id cinder -p volumes status volume-<volume-id>   # hangs here, works on the monitor → the network between
 ping -M do -s <mtu-28> <osd-host-storage-ip>
 ```
 
@@ -196,7 +198,7 @@ This page helps you find the cause. To act, open the runbook of the situation:
 - Health check names and their definitions are from the Ceph health checks documentation (`OSD_DOWN`, `OSD_FULL`, `OSD_NEARFULL`, `OSD_BACKFILLFULL`, `POOL_FULL`, `PG_AVAILABILITY`, `PG_DEGRADED`, `SLOW_OPS`); older releases (before Luminous) print different messages ("requests are blocked > 32 sec").
 - Default ratios: `mon_osd_full_ratio` 0.95, `mon_osd_backfillfull_ratio` 0.90, `mon_osd_nearfull_ratio` 0.85; the live values are in `ceph osd dump | grep full_ratio` and changed with `ceph osd set-full-ratio` (not done here).
 - `mon_osd_down_out_interval` defaults to 600 seconds: the delay before a down OSD is marked out and recovery starts.
-- In containerised deployments (cephadm, Kolla with an external Ceph, ceph-ansible), `ceph` and `rbd` run inside a container (`cephadm shell`, `docker exec ceph-mon-<host> ceph -s`) or on the controllers with a client keyring; the commands and their output are the same.
+- Kolla-Ansible gives its containers a `ceph.conf` and the keyring of one user each (`cinder` for `cinder_volume` and `nova_compute` by default), enough for `rbd status`. The state of the cluster is read with a Ceph key that may read it, on the Ceph side.
 - `ceph daemon osd.N ...` uses the admin socket and runs on the OSD's own host; `ceph tell osd.N ...` works from any client but sends a command to the daemon: the `dump_historic_ops` form used here is read-only in both.
 
 ## Sources
