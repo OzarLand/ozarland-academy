@@ -47,7 +47,7 @@ Four things make a memo recognisable without its name:
 - **Light page, white card**: the page is a very light blue, and the diagram sits on the only white card.
 
 The OzarLand mark ([`assets/brand/ozarland-mark.svg`](https://github.com/OzarLand/ozarland-academy/blob/main/docs/production/assets/brand/ozarland-mark.svg)) is the
-sign of every OzarLand site: a ring around two servers. It appears once, small, in the
+sign of every OzarLand site: a banner with a cloud and a magnifying glass. It appears once, small, in the
 header, next to `OzarLand / production guide`, the name of this module of OzarLand Academy.
 
 ## Layout
