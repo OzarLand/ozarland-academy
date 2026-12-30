@@ -309,6 +309,7 @@ How the shared dependencies fail together: [VM creation fails platform-wide](../
 - [VM creation fails platform-wide: check the shared dependencies first](../diagnostics/vm-creation-fails-platform-wide-check-shared-dependencies.md)
 - [Reopening provisioning after a control-plane incident](../recovery/reopening-provisioning-after-control-plane-incident.md)
 - [Logs index](index.md)
+- [What the command proves: rabbitmqctl cluster_status](../../investigations/commands/control-plane/16-rabbitmq-cluster-status/)
 
 ---
 

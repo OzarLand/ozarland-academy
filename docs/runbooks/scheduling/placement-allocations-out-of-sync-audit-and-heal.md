@@ -392,6 +392,7 @@ deleted (cause 3).
   the evacuation that leaves source allocations behind.
 - Nova 2026.1: [Orphaned resource allocations](https://docs.openstack.org/nova/2026.1/admin/troubleshooting/orphaned-allocations.html),
   [nova-manage placement](https://docs.openstack.org/nova/2026.1/cli/nova-manage.html#placement-commands).
+- [What the command proves: nova-manage placement audit](../../investigations/commands/control-plane/15-placement-allocations/)
 
 ---
 

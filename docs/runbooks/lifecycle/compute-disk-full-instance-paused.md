@@ -307,6 +307,9 @@ directory of `nova_compute`:
 - Nova configuration: [`disk_allocation_ratio`](https://docs.openstack.org/nova/latest/configuration/config.html#DEFAULT.disk_allocation_ratio),
   [`reserved_host_disk_mb`](https://docs.openstack.org/nova/latest/configuration/config.html#DEFAULT.reserved_host_disk_mb).
 - Source: lab reproduction by @soufian-zaouam (OpenStack 2026.1, Kolla-Ansible 22.2.0).
+- [What the command proves: virsh domstate --reason](../../investigations/commands/instance/04-virsh-list-domstate/)
+- [What the command proves: ceph -s and ceph health detail](../../investigations/commands/storage/14-ceph-status/)
+- [Incident case: Ceph full OSD: six VMs paused](../../investigations/cases/ceph-full-osd-crush-weights/)
 
 ---
 

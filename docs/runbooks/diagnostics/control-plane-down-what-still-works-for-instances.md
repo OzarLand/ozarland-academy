@@ -113,6 +113,7 @@ behaviour, not covered here.
 - [Reopening provisioning after a control-plane incident](../recovery/reopening-provisioning-after-control-plane-incident.md).
 - [VM creation fails platform-wide](vm-creation-fails-platform-wide-check-shared-dependencies.md).
 - Source: *OpenStack, the Day After Tomorrow* (S. Zaouam), chapter 1, technical note on control plane and data plane.
+- [Incident case: RabbitMQ partition: stopping the APIs](../../investigations/cases/rabbitmq-partition-api-stop/)
 
 ---
 

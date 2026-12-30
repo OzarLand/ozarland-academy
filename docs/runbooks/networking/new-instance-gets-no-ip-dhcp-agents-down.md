@@ -247,6 +247,8 @@ A lab review on a second platform (all-in-one, one DHCP agent, same releases) re
 - Neutron: [DHCP agent high availability](https://docs.openstack.org/neutron/latest/admin/config-dhcp-ha.html),
   [DHCP agent configuration](https://docs.openstack.org/neutron/latest/configuration/dhcp-agent.html)
 - Source: lab reproduction by @soufian-zaouam (OpenStack 2026.1, Kolla-Ansible 22.2.0).
+- [What the command proves: openstack network agent list](../../investigations/commands/network/08-openstack-network-agent-list/)
+- [What the command proves: ip netns](../../investigations/commands/network/11-ip-netns/)
 
 ---
 

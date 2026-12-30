@@ -149,6 +149,12 @@ over both databases.
 | 3. The compute could not connect to the storage (attach) | `os_brick` exception in `nova-compute.log`; the volume is not in `domblklist` |
 | 4. The guest did not release the device (detach) | Detach timeout in `nova-compute.log`; the volume is still in `domblklist` |
 
+A volume in `error_attaching` belongs to cause 3: the compute could not connect. Look for the `os_brick` lines of
+`nova-compute.log` on that host: iSCSI login, multipath, or the Ceph keyring and its capabilities *(not run on the lab)*.
+
+Before any change, compare three views: the record of Cinder (`volume show`), the one of Nova (`server volume list`), and
+what QEMU has open (`virsh domblklist`). Where they disagree is the fault, and a status changed by hand would hide it.
+
 ## Resolution
 
 Fix the service first (causes 1 and 2), then make the records match the hypervisor. Never force a status before you
@@ -314,6 +320,8 @@ clean-up of leftover iSCSI sessions or multipath devices on the compute.
 - [Stale records: stuck instances, orphan ports and attachments, phantom allocations](../lifecycle/stale-records-stuck-instances-orphan-ports-attachments.md)
 - Nova, [Manage volumes](https://docs.openstack.org/nova/2026.1/admin/manage-volumes.html)
 - Block Storage API, [attachments](https://docs.openstack.org/api-ref/block-storage/v3/#attachments)
+- [What the command proves: openstack volume show](../../investigations/commands/storage/12-openstack-volume-show/)
+- [What the command proves: virsh domblklist, multipath, rbd status](../../investigations/commands/storage/13-os-brick-block-devices/)
 
 ---
 

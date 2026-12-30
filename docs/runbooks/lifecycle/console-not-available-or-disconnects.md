@@ -252,6 +252,8 @@ Open the URL within the token's lifetime: the guest's screen appears, and the pr
 - [New instance has an address, but no SSH key](../networking/new-instance-boots-without-metadata.md): often the
   reason users need the console.
 - Nova 2026.1: [remote console access](https://docs.openstack.org/nova/2026.1/admin/remote-console-access.html)
+- [What the command proves: openstack console log show](../../investigations/commands/instance/06-openstack-console-log-show/)
+- [Incident case: Kernel upgrade: a VM no longer boots](../../investigations/cases/kernel-upgrade-console-recovery/)
 
 ---
 

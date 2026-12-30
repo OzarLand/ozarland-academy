@@ -319,6 +319,8 @@ Then a test build, and the clean-up of what stayed stuck:
 - Kolla-Ansible 2026.1: [RabbitMQ](https://docs.openstack.org/kolla-ansible/2026.1/reference/message-queues/rabbitmq.html)
 - RabbitMQ 4.2: [partitions](https://www.rabbitmq.com/docs/4.2/partitions), [alarms](https://www.rabbitmq.com/docs/4.2/alarms),
   [metadata store](https://www.rabbitmq.com/docs/4.2/metadata-store), [quorum queues](https://www.rabbitmq.com/docs/4.2/quorum-queues)
+- [What the command proves: rabbitmqctl cluster_status](../../investigations/commands/control-plane/16-rabbitmq-cluster-status/)
+- [Incident case: RabbitMQ partition: stopping the APIs](../../investigations/cases/rabbitmq-partition-api-stop/)
 
 ---
 

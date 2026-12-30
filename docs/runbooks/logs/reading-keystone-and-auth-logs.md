@@ -124,6 +124,23 @@ sudo sh -c 'grep -h "Unable to validate token" /var/log/kolla/*/*.log' | sed 's/
 sudo grep -c "Authorization failed for token" /var/log/kolla/nova/nova-api.log
 ```
 
+## 401 or 403
+
+| Code | Meaning | Look at |
+|---|---|---|
+| 401 | Not authenticated: credentials, token, or the validation of the token | This page |
+| 403 | Authenticated, but not allowed: `Policy doesn't allow <rule> to be performed` | The roles of the user on the project, the scope of the token, the policy of the service that answered |
+
+```bash
+openstack role assignment list --user <user> --project <project> --names
+```
+
+A 403 that appears after an upgrade often comes from the policy defaults: OpenStack moved to new personas (reader, member,
+manager) and scopes, controlled by `[oslo_policy] enforce_new_defaults` and `enforce_scope` in each service. Try the
+automation accounts against the new release before production, and review the local policy overrides at each upgrade.
+
+*(Section not run on the lab. Source: the [Investigations](../../investigations/) module, from the documentation and source code it lists.)*
+
 ## Clock and certificates
 
 Token expiry is checked against Keystone's clock; a Keystone node whose clock is wrong rejects tokens as expired or

@@ -94,6 +94,15 @@ sudo tail -n 50 /var/log/kolla/mariadb/mariadb.log
 | Every running node `non-Primary`, `wsrep_ready` `OFF` | Case B: the cluster lost quorum, the processes still run |
 | No node running, or containers restarting in a loop | Case C: the cluster stopped on every node |
 
+A cluster that is whole can still be slow or split. Three more variables of the same `SHOW STATUS` tell it *(not run on the
+lab)*:
+
+| Variable | Healthy | Otherwise |
+|---|---|---|
+| `wsrep_cluster_state_uuid` | The same on every node | The nodes belong to different clusters: stop, and do not bootstrap before you know which history to keep |
+| `wsrep_flow_control_paused` | Close to 0 | A slow node holds back the writes of the whole cluster |
+| `wsrep_local_recv_queue_avg` | Low | This node applies the changes too slowly: it is the one to look at |
+
 ## Diagnosis
 
 ### How Galera decides who may write
@@ -310,6 +319,7 @@ Kolla-Ansible 22.2.0 (2026.1), three controllers with Galera and ProxySQL, two c
   [MariaDB backup and restore](https://docs.openstack.org/kolla-ansible/2026.1/admin/mariadb-backup-and-restore.html)
 - Galera: [crash recovery](https://galeracluster.com/library/documentation/crash-recovery.html),
   [quorum reset](https://galeracluster.com/library/documentation/quorum-reset.html)
+- [What the command proves: SHOW STATUS LIKE 'wsrep_%'](../../investigations/commands/control-plane/17-galera-wsrep-status/)
 
 ---
 

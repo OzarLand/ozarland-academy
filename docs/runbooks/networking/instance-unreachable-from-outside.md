@@ -77,6 +77,18 @@ openstack network show <external-network-id> -c router:external -c status
 
 Each check rules out one cause. Go through them in order: most cases end at check 2 or 3.
 
+When the records look right, try to reach the instance from several points. The place where it stops names the layer:
+
+| It answers from | It does not answer from | Suspect |
+|---|---|---|
+| Nowhere, not even its own network | | The guest, its port, the security groups of that port |
+| Its own network | The router, the outside | The gateway configured in the guest, the router interface, the node that hosts the router |
+| The router namespace | The outside | Floating IP, SNAT, the external network, the upstream route |
+| Everywhere with small packets (ping) | Everywhere with large ones (SSH, TLS) | [The MTU of the path](tunnel-mtu-mismatch-large-packets-dropped.md) |
+| Every point, for instances of other hosts | Every point, for instances of one host | That host: its agent or `ovn-controller`, its tunnels, its network card |
+
+*(Table not run on the lab. Source: the [Investigations](../../investigations/) module, from the documentation and source code it lists.)*
+
 ## Diagnosis
 
 ### Security groups
@@ -263,6 +275,7 @@ Not covered: DVR, BGP-announced floating IPs, IPv6 without NAT, provider network
 - [L3 agent dead, instances still reachable, router not moved](router-stuck-on-dead-l3-agent.md)
 - Neutron 2026.1: [networking introduction](https://docs.openstack.org/neutron/2026.1/admin/intro-os-networking.html),
   [OVN routing](https://docs.openstack.org/neutron/2026.1/admin/ovn/routing.html)
+- [What the command proves: openstack server show](../../investigations/commands/instance/01-openstack-server-show/)
 
 ---
 

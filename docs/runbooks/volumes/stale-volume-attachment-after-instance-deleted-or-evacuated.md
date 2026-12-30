@@ -327,6 +327,7 @@ are kept), host-side clean-up of leftover iSCSI sessions or multipath devices, a
 - Nova, [Manage volumes](https://docs.openstack.org/nova/2026.1/admin/manage-volumes.html) and
   [nova-manage volume_attachment](https://docs.openstack.org/nova/2026.1/cli/nova-manage.html#volume-attachment-commands)
 - Block Storage API, [attachments](https://docs.openstack.org/api-ref/block-storage/v3/#attachments)
+- [What the command proves: openstack volume show](../../investigations/commands/storage/12-openstack-volume-show/)
 
 ---
 

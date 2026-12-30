@@ -214,6 +214,7 @@ sent every 0.5 s to one instance on each compute.
 - Neutron, Open vSwitch agent internals: https://docs.openstack.org/neutron/latest/contributor/internals/openvswitch_agent.html
 - Neutron, `openvswitch_agent.ini` options (`drop_flows_on_start`): https://docs.openstack.org/neutron/latest/configuration/openvswitch-agent.html
 - Source: lab reproduction by @soufian-zaouam (OpenStack 2026.1, Kolla-Ansible 22.2.0).
+- [What the command proves: openstack network agent list](../../investigations/commands/network/08-openstack-network-agent-list/)
 
 ---
 

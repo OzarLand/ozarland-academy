@@ -66,6 +66,23 @@ talks to its agents over RabbitMQ as well; OVN uses its own databases instead. E
 own database. A user-visible failure can therefore originate in any service, in the bus, in the database cluster,
 or in the network and storage underneath.
 
+## A request that does not move
+
+An instance that stays in the same task state is waiting for something. Before any log, two fields say where:
+
+```bash
+openstack server show <server-id> -c status -c OS-EXT-STS:task_state -c OS-EXT-SRV-ATTR:host
+```
+
+| `task_state` | Host set? | The request waits in | Look at |
+|---|---|---|---|
+| `scheduling` | No | Conductor, scheduler, Placement, or the message bus between them | `nova-conductor.log`, `nova-scheduler.log`, RabbitMQ |
+| `networking` | Yes | Port creation and binding | `neutron-server.log`, the agent or `ovn-controller` of that host |
+| `block_device_mapping` | Yes | Volume creation or attachment | The status of the volume, `cinder-scheduler.log`, `cinder-volume.log` |
+| `spawning` | Yes | Image download, start of the domain, or the wait for `network-vif-plugged` | `nova-compute.log` of that host, then libvirt and QEMU |
+
+*(Not run on the lab. Source: the [Investigations](../../investigations/) module, from the documentation and source code it lists.)*
+
 ## Tracing one request
 
 Every API request carries a request id (`req-<uuid>`) that the services propagate in their logs. Get it, then
@@ -138,6 +155,8 @@ libvirt and cell-mapping rows of the table.
 
 - [VM creation fails platform-wide: check the shared dependencies first](vm-creation-fails-platform-wide-check-shared-dependencies.md).
 - Source: *OpenStack, the Day After Tomorrow* (S. Zaouam), chapters 5, 8 and 9.
+- [What the command proves: server event list and request IDs](../../investigations/commands/control-plane/18-request-id-log-correlation/)
+- [What the command proves: A complete investigation](../../investigations/commands/control-plane/20-complete-investigation/)
 
 ---
 

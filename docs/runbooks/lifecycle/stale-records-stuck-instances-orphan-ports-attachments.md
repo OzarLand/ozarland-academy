@@ -250,6 +250,7 @@ objects, which have their own clean-up logic.
 - [No valid host with free capacity](../scheduling/no-valid-host-with-free-capacity.md): where phantom allocations show up first.
 - [Compute host failure: fence before evacuate](../recovery/compute-host-failure-fence-before-evacuate.md): the main producer of stale records.
 - Source: *OpenStack, the Day After Tomorrow* (S. Zaouam), chapter 10, "The state that lies".
+- [What the command proves: openstack server show](../../investigations/commands/instance/01-openstack-server-show/)
 
 ---
 

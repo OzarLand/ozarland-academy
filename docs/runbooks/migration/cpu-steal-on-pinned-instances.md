@@ -164,6 +164,7 @@ the emulator threads with `hw:emulator_threads_policy=share`. Host isolation and
 
 - [Moving instances off a host for planned maintenance](moving-instances-off-a-host-for-maintenance.md).
 - Source: *OpenStack, the Day After Tomorrow* (S. Zaouam), chapter 15, "From the field" and technical note on pinned CPUs.
+- [Incident case: CPU pinning, steal time and migration](../../investigations/cases/cpu-pinning-steal-time-live-migration/)
 
 ---
 
