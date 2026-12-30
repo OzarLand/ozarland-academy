@@ -11,6 +11,8 @@ Episode 07 of [One Command, One Investigation](../index.md), part 2: the network
 
 **Command:** `openstack port show` · **Safety:** READ ONLY · **Layer:** Neutron API, ML2 port binding · **Level:** intermediate
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -120,7 +122,7 @@ openstack network agent list --host <binding_host_id>
 And on the compute node, the object the tap was plugged into, to be read in [#09](09-ovs-vsctl-ofctl.md) (OVS) or [#10](10-ovn-nbctl-sbctl.md) (OVN):
 
 ```bash
-ovs-vsctl --columns=name,ofport,error,external_ids find Interface external_ids:iface-id=<port-id>
+sudo docker exec openvswitch_vswitchd ovs-vsctl --columns=name,ofport,error,external_ids find Interface external_ids:iface-id=<port-id>
 ```
 
 What we do not do at this stage:

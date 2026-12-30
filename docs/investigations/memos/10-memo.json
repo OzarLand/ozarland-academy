@@ -1,60 +1,24 @@
 {
   "episode": "10",
   "problem": "Port ACTIVE, chassis alive, no traffic — ML2/OVN. Which handover did not happen?",
-  "command": "ovn-sbctl find Port_Binding logical_port=<port-id>",
+  "command": "sudo docker exec ovn_sb_db ovn-sbctl --no-leader-only find Port_Binding logical_port=<port-id>",
   "safety": "READ ONLY",
   "source_of_truth": "Three stages, three databases: intent (NB), binding (SB), execution (ovn-controller).",
-  "diagram": [
-    "Neutron → NB (intent) → northd → SB (binding) → ovn-controller → br-int (execution)",
-    "~names: neutron-<net> · <port-id> · pg_<sg>"
-  ],
+  "diagram": ["Neutron → NB (intent) → northd → SB (binding) → ovn-controller → br-int (execution)", "~names: neutron-<net> · <port-id> · pg_<sg>"],
   "fields": [
-    [
-      "LSP up · enabled",
-      "bound? admin_state_up?"
-    ],
-    [
-      "LSP addresses · port_security",
-      "anti-spoofing: VIP missing?"
-    ],
-    [
-      "options requested-chassis",
-      "the host Neutron asked for"
-    ],
-    [
-      "Port_Binding chassis",
-      "empty = nobody claimed it"
-    ],
-    [
-      "Chassis encaps · nb_cfg",
-      "tunnel IP · how far behind"
-    ],
-    [
-      "acl-list pg_<sg>",
-      "the security group as enforced"
-    ]
+    ["LSP up · enabled", "bound? admin_state_up?"],
+    ["LSP addresses · port_security", "anti-spoofing: VIP missing?"],
+    ["options requested-chassis", "the host Neutron asked for"],
+    ["Port_Binding chassis", "empty = nobody claimed it"],
+    ["Chassis encaps · nb_cfg", "tunnel IP · how far behind"],
+    ["acl-list pg_<sg>", "the security group as enforced"]
   ],
   "do_not_assume": [
-    [
-      "NB intent",
-      "a bound port"
-    ],
-    [
-      "SB chassis",
-      "flows complete"
-    ],
-    [
-      "trace output",
-      "arrival through the tunnel"
-    ],
-    [
-      "chassis alive",
-      "encap IP reachable"
-    ],
-    [
-      "SB",
-      "the present (northd may be behind)"
-    ]
+    ["NB intent", "a bound port"],
+    ["SB chassis", "flows complete"],
+    ["trace output", "arrival through the tunnel"],
+    ["chassis alive", "encap IP reachable"],
+    ["SB", "the present (northd may be behind)"]
   ],
   "path": [
     "nbctl list LSP",
@@ -66,10 +30,10 @@
     "root cause"
   ],
   "next_check": [
-    "ovn-nbctl lsp-get-up <port-id>",
-    "ovn-trace --minimal neutron-<net-id> 'inport == \"<port-id>\" && ...'",
-    "ovs-vsctl get Open_vSwitch . external_ids",
-    "ovn-appctl -t ovn-controller connection-status"
+    "sudo docker exec ovn_nb_db ovn-nbctl --no-leader-only lsp-get-up <port-id>",
+    "sudo docker exec ovn_sb_db ovn-trace --no-leader-only --minimal neutron-<net-id> 'inport == \"<port-id>\" && ...'",
+    "sudo docker exec openvswitch_vswitchd ovs-vsctl get Open_vSwitch . external_ids",
+    "sudo docker exec ovn_controller ovn-appctl -t ovn-controller connection-status"
   ],
   "not_yet": "Not yet: nbctl/sbctl writes · restart ovn-controller · db-sync-util repair"
 }

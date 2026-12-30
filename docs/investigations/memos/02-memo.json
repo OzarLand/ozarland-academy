@@ -4,10 +4,7 @@
   "command": "openstack compute service list --host <host>",
   "safety": "READ ONLY",
   "source_of_truth": "The services table — the last heartbeat that reached the database.",
-  "diagram": [
-    "nova-compute → RabbitMQ → nova-conductor → DB ← nova-api",
-    "~heartbeat every 10 s · down after 60 s without one"
-  ],
+  "diagram": ["nova-compute → RabbitMQ → nova-conductor → DB ← nova-api", "~heartbeat every 10 s · down after 60 s without one"],
   "fields": [
     ["Status", "enabled / disabled — a decision"],
     ["State", "up / down — a computation"],
@@ -24,13 +21,18 @@
     ["disabled", "broken"]
   ],
   "path": [
-    "compute service list", "Updated At = T", "out-of-band power state", "nova-compute journal at T",
-    "RabbitMQ connection", "hypervisor show", "virsh list --all"
+    "compute service list",
+    "Updated At = T",
+    "out-of-band power state",
+    "nova-compute journal at T",
+    "RabbitMQ connection",
+    "hypervisor show",
+    "virsh list --all"
   ],
   "next_check": [
     "openstack compute service list",
-    "journalctl -u nova-compute --since \"<T - 10 min>\"",
-    "ss -tnp | grep -E ':5671|:5672'"
+    "sudo grep \"<YYYY-MM-DD HH:MM>\" /var/log/kolla/nova/nova-compute.log",
+    "sudo ss -tnp | grep -E ':5671|:5672'"
   ],
   "not_yet": "Not yet: compute service set --down · server evacuate · restart nova-compute"
 }

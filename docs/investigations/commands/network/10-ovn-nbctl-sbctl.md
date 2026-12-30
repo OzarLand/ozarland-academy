@@ -11,6 +11,8 @@ Episode 10 of [One Command, One Investigation](../index.md), part 2: the network
 
 **Command:** `ovn-nbctl`, `ovn-sbctl`, `ovn-trace` · **Safety:** READ ONLY (the forms used here) · **Layer:** OVN northbound and southbound databases, ovn-controller, ML2/OVN · **Level:** advanced
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -21,18 +23,18 @@ That changes the shape of the investigation. With ML2/OVS, intent lived in Neutr
 
 ## 2. The command
 
-From a node with access to the OVN databases (a controller, or through the deployment's container):
+On a controller, in the containers of the two OVN databases:
 
 ```bash
-ovn-nbctl show neutron-<network-id>
-ovn-nbctl lsp-get-up <port-id>
-ovn-nbctl list Logical_Switch_Port <port-id>
-ovn-sbctl find Port_Binding logical_port=<port-id>
-ovn-sbctl list Chassis <chassis-name>
-ovn-trace --minimal neutron-<network-id> 'inport == "<port-id>" && eth.src == <mac> && ip4.src == <ip> && ip4.dst == <dst-ip>'
+sudo docker exec ovn_nb_db ovn-nbctl --no-leader-only show neutron-<network-id>
+sudo docker exec ovn_nb_db ovn-nbctl --no-leader-only lsp-get-up <port-id>
+sudo docker exec ovn_nb_db ovn-nbctl --no-leader-only list Logical_Switch_Port <port-id>
+sudo docker exec ovn_sb_db ovn-sbctl --no-leader-only find Port_Binding logical_port=<port-id>
+sudo docker exec ovn_sb_db ovn-sbctl --no-leader-only list Chassis <chassis-name>
+sudo docker exec ovn_sb_db ovn-trace --no-leader-only --minimal neutron-<network-id> 'inport == "<port-id>" && eth.src == <mac> && ip4.src == <ip> && ip4.dst == <dst-ip>'
 ```
 
-**READ ONLY.** `ovn-nbctl` and `ovn-sbctl` `show`, `list`, `find`, `lsp-*get*` and `acl-list` only read; `ovn-trace` simulates a packet through the logical pipeline and sends nothing.
+**READ ONLY.** `ovn-nbctl` and `ovn-sbctl` `show`, `list`, `find`, `lsp-*get*` and `acl-list` only read; `ovn-trace` simulates a packet through the logical pipeline and sends nothing. `--no-leader-only` accepts the answer of any member of the database cluster: without it, the command waits on a node that is not the leader.
 
 ```text
 Neutron (ML2/OVN driver)
@@ -56,7 +58,7 @@ Neutron's naming makes the mapping mechanical: the logical switch is `neutron-<n
 ### Northbound: what Neutron asked for
 
 ```bash
-ovn-nbctl list Logical_Switch_Port <port-id>
+sudo docker exec ovn_nb_db ovn-nbctl --no-leader-only list Logical_Switch_Port <port-id>
 ```
 
 ```text
@@ -80,7 +82,7 @@ external_ids      neutron:device_id, neutron:device_owner, neutron:host_id,
 ### Southbound: where the port actually is
 
 ```bash
-ovn-sbctl find Port_Binding logical_port=<port-id>
+sudo docker exec ovn_sb_db ovn-sbctl --no-leader-only find Port_Binding logical_port=<port-id>
 ```
 
 ```text
@@ -132,15 +134,15 @@ NB nb_cfg ≫ SB / chassis nb_cfg               → northd or controllers behind
 On the compute node the port is supposed to live on, read-only:
 
 ```bash
-ovs-vsctl get Open_vSwitch . external_ids
-ovn-appctl -t ovn-controller connection-status
-ovs-vsctl --columns=name,ofport,external_ids find Interface external_ids:iface-id=<port-id>
-ovs-appctl ofproto/trace br-int in_port=<tap>,dl_src=<mac>,dl_dst=<dst-mac>,dl_type=0x0800,nw_src=<ip>,nw_dst=<dst-ip>
+sudo docker exec openvswitch_vswitchd ovs-vsctl get Open_vSwitch . external_ids
+sudo docker exec ovn_controller ovn-appctl -t ovn-controller connection-status
+sudo docker exec openvswitch_vswitchd ovs-vsctl --columns=name,ofport,external_ids find Interface external_ids:iface-id=<port-id>
+sudo docker exec openvswitch_vswitchd ovs-appctl ofproto/trace br-int in_port=<tap>,dl_src=<mac>,dl_dst=<dst-mac>,dl_type=0x0800,nw_src=<ip>,nw_dst=<dst-ip>
 ```
 
 `external_ids` gives `system-id` (the chassis name to look for in the southbound), `ovn-remote`, `ovn-encap-ip`, `ovn-bridge-mappings`. When the chassis name in `Port_Binding` and `system-id` on the host differ, the two sides are talking about different machines.
 
-For an address problem: `ovn-nbctl list DHCP_Options` and the `dhcpv4_options` reference on the port. For metadata: the `ovnmeta-<network-id>` namespace on the compute, in [#11](11-ip-netns.md).
+For an address problem, back on the controller: `ovn-nbctl list DHCP_Options` and the `dhcpv4_options` reference on the port. For metadata: the `ovnmeta-<network-id>` namespace on the compute, in [#11](11-ip-netns.md).
 
 What we do not do at this stage:
 
@@ -195,7 +197,7 @@ This page helps you find the cause. To act, open the runbook of the situation:
 - `Logical_Switch_Port.up` is set by ovn-northd when the port is bound in the southbound; Neutron's OVN driver turns that into port `status` ACTIVE / DOWN ([#07](07-openstack-port-show.md)).
 - `Chassis_Private` (with `nb_cfg` and `nb_cfg_timestamp`) exists since OVN 20.06; older OVN keeps `nb_cfg` on `Chassis`. Neutron's agent liveness ([#08](08-openstack-network-agent-list.md)) reads `Chassis_Private`.
 - `ovn-trace` needs access to the southbound database (`--db=` or the default socket on a node that runs it); `--minimal`, `--summary` and `--detailed` change the verbosity.
-- Database access differs by deployment: on Kolla Ansible the tools run inside `ovn_nb_db` / `ovn_sb_db` / `ovn_northd` containers or with `--db=tcp:<ip>:6641` / `6642`; clustered databases (RAFT) require pointing at the leader for writes, which is irrelevant here since nothing is written.
+- With Kolla-Ansible the databases are the `ovn_nb_db` and `ovn_sb_db` containers, on ports 6641 and 6642. In a cluster (RAFT) the tools ask the leader by default; `--no-leader-only` reads from the local member, which can be a moment behind.
 - `neutron-ovn-db-sync-util --ovn-neutron_sync_mode log` reports differences between Neutron and the northbound without changing anything; `repair` mode rewrites the northbound.
 
 ## Sources

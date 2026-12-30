@@ -11,6 +11,8 @@ Episode 12 of [One Command, One Investigation](../index.md), part 3: the storage
 
 **Command:** `openstack volume show`, `openstack volume attachment list`, `openstack server volume list` · **Safety:** READ ONLY · **Layer:** Cinder API, attachments, Nova block device mappings · **Level:** intermediate
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -157,7 +159,7 @@ openstack server event list <server-id>
 Then the host from `host_name`, with `connection_info` and the volume serial in hand, for episode [#13](13-os-brick-block-devices.md):
 
 ```bash
-virsh domblklist <instance_name>
+sudo docker exec nova_libvirt virsh domblklist <instance_name>
 lsblk -o NAME,SERIAL,SIZE,TYPE,MOUNTPOINT
 ```
 

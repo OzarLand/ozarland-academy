@@ -4,10 +4,7 @@
   "command": "openstack volume show <volume-id>",
   "safety": "READ ONLY",
   "source_of_truth": "Cinder's and Nova's records — the last step that wrote, not the disk.",
-  "diagram": [
-    "reserve → connector → export → connect (os-brick) → libvirt → complete → BDM",
-    "~witnesses: Nova · Cinder · the host · the guest"
-  ],
+  "diagram": ["reserve → connector → export → connect (os-brick) → libvirt → complete → BDM", "~witnesses: Nova · Cinder · the host · the guest"],
   "fields": [
     ["status", "in-use · reserved · attaching · detaching · error"],
     ["attachments host_name", "must equal the Nova host"],
@@ -24,14 +21,19 @@
     ["--state available", "a fix"]
   ],
   "path": [
-    "server volume list", "volume show", "attachment show", "host_name vs Nova host", "volume service list",
-    "events at updated_at", "the host (domblklist, lsblk)"
+    "server volume list",
+    "volume show",
+    "attachment show",
+    "host_name vs Nova host",
+    "volume service list",
+    "events at updated_at",
+    "the host (domblklist, lsblk)"
   ],
   "next_check": [
     "openstack volume attachment list   (read its Volume ID column)",
     "openstack volume service list",
     "openstack server event list <server-id>",
-    "virsh domblklist <instance_name>"
+    "sudo docker exec nova_libvirt virsh domblklist <instance_name>"
   ],
   "not_yet": "Not yet: volume set --state · attachment delete · remove/add volume · DB edits"
 }

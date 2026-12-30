@@ -10,6 +10,8 @@ tags: [evacuation, nova, ceph, incident, decision]
 
 > Composite of real situations from production OpenStack platforms, generalised. No platform, organisation or person is identifiable; names, counts and timestamps are illustrative.
 
+The commands are written for a Kolla-Ansible 2026.1 platform: [containers and logs](../commands/index.md#where-the-commands-run).
+
 ## 1. Context
 
 A production platform with Ceph as the storage backend for instance disks: boot volumes on RBD, no local instance storage that matters. Compute hosts have an out-of-band management interface (BMC), reachable from the operations network and not from the platform's own management network. There is no automatic fencing: nothing powers a host off when it stops reporting, and no host-evacuation automation is in place.
@@ -64,8 +66,8 @@ ipmitool -I lanplus -H <bmc-address> -U <user> -E sel list | tail -20
 ### What Ceph knows — [`rbd status`](../commands/storage/13-os-brick-block-devices.md) — READ ONLY
 
 ```text
-rbd status vms/<instance-uuid>_disk
-rbd status volumes/volume-<uuid>
+sudo docker exec cinder_volume rbd --id cinder status vms/<instance-uuid>_disk
+sudo docker exec cinder_volume rbd --id cinder status volumes/volume-<uuid>
 ```
 
 Each image listed one watcher, from the address `cmp-17` uses on the storage network. A watcher is a client with the image open; a QEMU process is such a client. The host was not only powered on: it had the images open.
@@ -92,7 +94,7 @@ ipmitool -I lanplus -H <bmc-address> -U <user> -E chassis power off
 ipmitool -I lanplus -H <bmc-address> -U <user> -E chassis power status      # READ ONLY: confirm "off"
 
 # READ ONLY — no client must still hold the images
-rbd status vms/<instance-uuid>_disk
+sudo docker exec cinder_volume rbd --id cinder status vms/<instance-uuid>_disk
 
 # POTENTIALLY DISRUPTIVE — rebuilds the instance elsewhere; requires the compute service to be down
 openstack server evacuate --wait <server>
@@ -131,7 +133,7 @@ On your own platform, read-only, in a quiet moment:
 
 ```text
 openstack compute service list --service nova-compute --long          # is forced_down ever True? who set it, and why?
-rbd status <pool>/<image>                                              # do you know which address each host uses on the storage network?
+sudo docker exec cinder_volume rbd --id cinder status <pool>/<image>                                              # do you know which address each host uses on the storage network?
 ipmitool -I lanplus -H <bmc-address> -U <user> -E chassis power status  # can you reach every BMC from where you would be during an incident?
 ```
 

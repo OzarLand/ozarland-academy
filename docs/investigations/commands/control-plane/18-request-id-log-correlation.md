@@ -9,7 +9,9 @@ tags: [logs, request-id, diagnostics]
 
 Episode 18 of [One Command, One Investigation](../index.md), part 4: the control plane, and correlation.
 
-**Command:** `openstack server event list`, `openstack server event show`, `journalctl`, `grep req-<id>` · **Safety:** READ ONLY · **Layer:** instance actions, request IDs, service logs across the platform · **Level:** intermediate
+**Command:** `openstack server event list`, `openstack server event show`, `grep req-<id>` · **Safety:** READ ONLY · **Layer:** instance actions, request IDs, service logs across the platform · **Level:** intermediate
+
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
 
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
@@ -29,11 +31,11 @@ openstack server event show <server-id> <request-id>
 Then, with the request ID and the timestamps in hand, on each host involved:
 
 ```bash
-journalctl -u nova-compute --since "<start>" --until "<finish>" | grep "req-<id>"
-grep -h "req-<id>" /var/log/nova/*.log /var/log/neutron/*.log /var/log/cinder/*.log
+sudo grep "req-<id>" /var/log/kolla/nova/nova-compute.log                       # on the computes
+sudo grep -rh "req-<id>" /var/log/kolla/nova /var/log/kolla/neutron /var/log/kolla/cinder | sort     # on the controllers
 ```
 
-**READ ONLY.** The event API is owner or admin (traceback and host fields admin by default); the logs need root or the log group on each host.
+**READ ONLY.** The event API is owner or admin (traceback and host fields admin by default); the logs need root on each host.
 
 ```text
 client ──X-Openstack-Request-Id: req-<uuid>──▶ nova-api        [req-<uuid> user project]
@@ -156,9 +158,9 @@ clocks disagreeing by seconds across hosts                      → NTP; every t
 Read-only, to complete the timeline:
 
 ```bash
-journalctl -u nova-conductor -u nova-scheduler --since "<start>" --until "<finish>" | grep -E "req-<id>|<instance-id>"
-grep -h "<port-id>\|<volume-id>" /var/log/neutron/server.log /var/log/cinder/*.log | sort
-journalctl -u libvirtd --since "<start>" --until "<finish>"
+sudo grep -hE "req-<id>|<instance-id>" /var/log/kolla/nova/nova-conductor.log /var/log/kolla/nova/nova-scheduler.log | sort
+sudo grep -rhE "<port-id>|<volume-id>" /var/log/kolla/neutron /var/log/kolla/cinder | sort
+sudo tail -n 200 /var/log/kolla/libvirt/libvirtd.log      # on the compute; its times are in UTC
 chronyc tracking
 ```
 
@@ -169,7 +171,7 @@ What we do not do at this stage:
 - Retrying the failed action "to see if it works now" — STATE CHANGING. It creates a second request ID, a second set of events, and, if the first one left half a state behind (a port binding, a migration allocation, a reserved volume), a second half-state on top of it. The retry comes after the reconciliation, not instead of it.
 - `openstack server set --state`, `nova-manage` or SQL to "clear" the stuck action — STATE CHANGING; [#01](../instance/01-openstack-server-show.md) and [#12](../storage/12-openstack-volume-show.md) covered why editing a state is not resolving it.
 - Turning on `debug = True` on a production service during the incident — STATE CHANGING, and the restart it usually requires is a bigger event than the log lines it will add. Debug logging is a decision taken for a reproduction, on one service, for a bounded time.
-- Deleting or rotating logs to make room, on a host where the incident is being read — the evidence goes with them; copy first (`journalctl -u nova-compute --since ... > /root/incident-<id>/nova-compute.log`), then decide.
+- Deleting or rotating logs to make room, on a host where the incident is being read — the evidence goes with them; copy first (`sudo cp /var/log/kolla/nova/nova-compute.log <directory of the incident>`), then decide.
 
 ## 7. Investigation chain
 
@@ -215,7 +217,7 @@ This page helps you find the cause. To act, open the runbook of the situation:
 - Instance actions: `GET /servers/{id}/os-instance-actions` and `/{request_id}`; actions of deleted instances are returned from microversion 2.21; `events.host` and `events.hostId` from 2.62 (`host` admin by default); `events.details` from 2.84; `traceback` admin by default (`os_compute_api:os-instance-actions:events`); pagination with `--changes-since` (2.58) and `--changes-before` (2.66).
 - Global request IDs: header `X-Openstack-Request-Id`, format `req-<uuid4>`, accepted from Compute API microversion 2.46 and propagated by oslo.context/oslo.middleware; each service also returns its own `X-Compute-Request-Id` / `X-Openstack-Request-Id` in responses.
 - oslo.log defaults: `logging_context_format_string = %(asctime)s.%(msecs)03d %(process)d %(levelname)s %(name)s [%(global_request_id)s %(request_id)s %(user_identity)s] %(instance)s%(message)s`; `logging_default_format_string` (no context) prints `[-]`. Deployments that ship logs to a central store (Loki, OpenSearch) keep the same fields, and the request ID is the query.
-- File locations differ by deployment: `/var/log/nova/*.log` (packages), `/var/log/kolla/nova/*.log` (Kolla Ansible), journald (`journalctl -u <unit>`) on systemd-managed services, `docker logs <container>` for container stdout.
+- Kolla-Ansible writes one directory per service under `/var/log/kolla/`, on the node where the container runs. The files are rotated: for an older incident, look at the `.log.1` and `.gz` files, or in OpenSearch when `enable_central_logging` is on.
 - `openstack server event list` needs the instance UUID (names are resolved); `--long` adds user and project; `server event show` takes the request ID as printed.
 
 ## Sources
@@ -227,7 +229,7 @@ This page helps you find the cause. To act, open the runbook of the situation:
 - oslo.context, request and global request IDs: https://docs.openstack.org/oslo.context/latest/
 - oslo.middleware, middleware reference (`RequestId`): https://docs.openstack.org/oslo.middleware/latest/reference/index.html
 - python-openstackclient, `server event list --changes-since/--changes-before/--long`, `server event show`: https://docs.openstack.org/python-openstackclient/latest/cli/command-objects/server.html
-- systemd, `journalctl` manual (`-u`, `--since`, `--until`, `-k`): https://man7.org/linux/man-pages/man1/journalctl.1.html
+- Kolla-Ansible, central logging: https://docs.openstack.org/kolla-ansible/2026.1/reference/logging-and-monitoring/central-logging-guide.html
 - oslo.log, usage (context formatter, instance-prefixed lines): https://docs.openstack.org/oslo.log/latest/user/usage.html
 
 Previous: [**#17 — Galera**](17-galera-wsrep-status.md). Next: [**#19 — `dmesg -T`, `journalctl -k`, `top`, `df`, `ss -s`**](19-compute-host-as-a-machine.md): the compute node as a machine.

@@ -1,60 +1,24 @@
 {
   "episode": "11",
   "problem": "No address from DHCP, or metadata unreachable. Port and bridge are fine. Find the process that should answer.",
-  "command": "ip netns exec qdhcp-<net-id> ss -lnup",
+  "command": "sudo ip netns exec qdhcp-<net-id> ss -lnup",
   "safety": "READ ONLY",
   "source_of_truth": "Ordinary Linux processes in ordinary namespaces on some host.",
-  "diagram": [
-    "OVS: qdhcp-<net> dnsmasq:67 · qrouter-<router> haproxy:9697 + NAT · DVR: snat- · fip-",
-    "~OVN: ovnmeta-<net> haproxy:80 only — DHCP and routing live in the flows"
-  ],
+  "diagram": ["OVS: qdhcp-<net> dnsmasq:67 · qrouter-<router> haproxy:9697 + NAT · DVR: snat- · fip-", "~OVN: ovnmeta-<net> haproxy:80 only — DHCP and routing live in the flows"],
   "fields": [
-    [
-      "ip netns list",
-      "does the namespace exist on this host?"
-    ],
-    [
-      "ip -n <ns> addr · route",
-      "ns-* / qr-* / qg-*, floating /32s"
-    ],
-    [
-      "ss -lnup / -lntp",
-      "dnsmasq on 67 · haproxy on 9697 / 80"
-    ],
-    [
-      ".../dhcp/<net>/host",
-      "reservations: is the VM's MAC there?"
-    ],
-    [
-      ".../dhcp/<net>/leases · opts",
-      "what was offered · router, dns, mtu"
-    ],
-    [
-      "iptables -t nat -S",
-      "REDIRECT 9697 · DNAT per floating IP"
-    ]
+    ["ip netns list", "does the namespace exist on this host?"],
+    ["ip -n <ns> addr · route", "ns-* / qr-* / qg-*, floating /32s"],
+    ["ss -lnup / -lntp", "dnsmasq on 67 · haproxy on 9697 / 80"],
+    [".../dhcp/<net>/host", "reservations: is the VM's MAC there?"],
+    [".../dhcp/<net>/leases · opts", "what was offered · router, dns, mtu"],
+    ["iptables -t nat -S", "REDIRECT 9697 · DNAT per floating IP"]
   ],
   "do_not_assume": [
-    [
-      "dnsmasq listening",
-      "DHCPDISCOVER arrives"
-    ],
-    [
-      "lease present",
-      "the guest accepted it"
-    ],
-    [
-      "curl OK (router)",
-      "the guest can reach it"
-    ],
-    [
-      "namespace present",
-      "on the right host (DVR)"
-    ],
-    [
-      "no dnsmasq (OVN)",
-      "DHCP is broken"
-    ]
+    ["dnsmasq listening", "DHCPDISCOVER arrives"],
+    ["lease present", "the guest accepted it"],
+    ["curl OK (router)", "the guest can reach it"],
+    ["namespace present", "on the right host (DVR)"],
+    ["no dnsmasq (OVN)", "DHCP is broken"]
   ],
   "path": [
     "agent list --network",
@@ -66,10 +30,10 @@
     "agent log"
   ],
   "next_check": [
-    "grep -i <mac> /var/lib/neutron/dhcp/<net-id>/host",
-    "ip netns exec qrouter-<id> iptables -t nat -S",
-    "ip netns exec qrouter-<id> curl -sI http://169.254.169.254/openstack",
-    "journalctl -u neutron-dhcp-agent --since \"<port updated_at>\""
+    "sudo docker exec neutron_dhcp_agent grep -i <mac> /var/lib/neutron/dhcp/<net-id>/host",
+    "sudo ip netns exec qrouter-<id> iptables -t nat -S",
+    "sudo ip netns exec qrouter-<id> curl -sI http://169.254.169.254/openstack",
+    "sudo grep \"<YYYY-MM-DD HH:MM>\" /var/log/kolla/neutron/neutron-dhcp-agent.log"
   ],
   "not_yet": "Not yet: netns delete · kill dnsmasq/haproxy · iptables -F · move networks/routers"
 }

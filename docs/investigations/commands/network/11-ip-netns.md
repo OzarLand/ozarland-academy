@@ -11,6 +11,8 @@ Episode 11 of [One Command, One Investigation](../index.md), part 2: the network
 
 **Command:** `ip netns`, `ip -n <ns> addr`, `ip netns exec <ns> ss` · **Safety:** READ ONLY (listing; probes noted) · **Layer:** network namespaces on network and compute nodes, DHCP, L3, metadata · **Level:** intermediate
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -24,13 +26,13 @@ Neither is a port problem: [#07](07-openstack-port-show.md) showed both ports `A
 On the node that hosts the namespace (network node, or the compute with DVR / OVN):
 
 ```bash
-ip netns list
-ip -n <namespace> addr
-ip -n <namespace> route
-ip netns exec <namespace> ss -lntup
+sudo ip netns list
+sudo ip -n <namespace> addr
+sudo ip -n <namespace> route
+sudo ip netns exec <namespace> ss -lntup
 ```
 
-**READ ONLY.** Root. The namespace names are Neutron's convention:
+**READ ONLY.** Root, on the host: Kolla-Ansible shares `/run/netns` with the containers of the agents, so the namespaces are visible outside them. The files of dnsmasq are not: they stay in the `neutron_dhcp_agent` container. The namespace names are Neutron's convention:
 
 ```text
 ML2/OVS
@@ -79,13 +81,13 @@ Neutron's dnsmasq serves reservations, not a pool. A MAC that is not in `host` g
 
 `ip netns exec qrouter-<router> iptables -t nat -S` lists the NAT the L3 agent programmed: `neutron-l3-agent-PREROUTING` with the `REDIRECT --to-ports 9697` for metadata and the `DNAT` per floating IP, `neutron-l3-agent-float-snat` and `neutron-l3-agent-snat` for the return path. Listing is read-only; the rules are the router's configuration made visible.
 
-`ss -lntp` in the router or metadata namespace must show `haproxy` on `9697` (router) or `80` (isolated or OVN metadata). No listener means the proxy was not spawned: the agent's log, or the `metadata_proxy_socket` it should forward to, is next. The proxy's own configuration, `/var/lib/neutron/ns-metadata-proxy/<router-id>.conf` or `/var/lib/neutron/ovn-metadata-proxy/<net-id>.conf`, shows the socket path and the headers it adds.
+`ss -lntp` in the router or metadata namespace must show `haproxy` on `9697` (router) or `80` (isolated or OVN metadata). No listener means the proxy was not spawned: the agent's log, or the `metadata_proxy_socket` it should forward to, is next. The proxy's own configuration, `/var/lib/neutron/ns-metadata-proxy/<router-id>.conf` in the `neutron_l3_agent` container or `/var/lib/neutron/ovn-metadata-proxy/<net-id>.conf` in `neutron_ovn_metadata_agent`, shows the socket path and the headers it adds.
 
 Two probes complete the picture. They send packets, but nothing else, and they are the shortest path to a fact:
 
 ```bash
-ip netns exec qdhcp-<net> ping -c 2 <vm-ip>
-ip netns exec qrouter-<router> curl -s -o /dev/null -w '%{http_code}\n' http://169.254.169.254/openstack
+sudo ip netns exec qdhcp-<net> ping -c 2 <vm-ip>
+sudo ip netns exec qrouter-<router> curl -s -o /dev/null -w '%{http_code}\n' http://169.254.169.254/openstack
 ```
 
 The first says whether the DHCP namespace can reach the VM at L3 (the return path of a DHCP offer). The second says whether the metadata chain answers from inside the router: a `200`, `404` or `403` means haproxy, the agent and Nova all answered; a timeout means the chain is broken after the namespace.
@@ -124,11 +126,11 @@ curl answers, guest still fails                      → guest side: route, SG, 
 Still read-only:
 
 ```bash
-cat /var/lib/neutron/dhcp/<net-id>/host | grep -i <mac>
-ip netns exec qrouter-<router> ip rule
-ip -n qrouter-<router> neigh
-journalctl -u neutron-dhcp-agent --since "<port updated_at>"
-journalctl -u neutron-metadata-agent --since "<boot time>"       # or neutron-ovn-metadata-agent
+sudo docker exec neutron_dhcp_agent cat /var/lib/neutron/dhcp/<net-id>/host | grep -i <mac>
+sudo ip netns exec qrouter-<router> ip rule
+sudo ip -n qrouter-<router> neigh
+sudo grep "<YYYY-MM-DD HH:MM>" /var/log/kolla/neutron/neutron-dhcp-agent.log          # around the updated_at of the port
+sudo grep "<YYYY-MM-DD HH:MM>" /var/log/kolla/neutron/neutron-metadata-agent.log      # around the boot; neutron-ovn-metadata-agent.log with OVN
 ```
 
 For a floating IP that answers from the router but not from outside, the question leaves OpenStack and enters the provider network: the upstream router's ARP table and the VLAN on the switch port of this node.
@@ -187,7 +189,7 @@ This page helps you find the cause. To act, open the runbook of the situation:
 - With ML2/OVN, `neutron-ovn-metadata-agent` runs on every compute and creates one `ovnmeta-<network-id>` namespace per network that has a VM on that host, with haproxy listening on `169.254.169.254:80` behind an OVN `localport`; DHCP is served by ovn-controller from `DHCP_Options` rows, without dnsmasq.
 - dnsmasq files live under `dhcp_confs` (default `$state_path/dhcp`, usually `/var/lib/neutron/dhcp/<network-id>/`); Neutron passes reservations through `--dhcp-hostsfile` and options through `--dhcp-optsfile`, so a MAC unknown to Neutron receives no lease.
 - DVR splits the router across `qrouter-` (every compute with a VM on the router), `snat-` (network node) and `fip-` (compute) namespaces; `ip rule` in `qrouter-` shows the policy routing between them.
-- `ss`, `ip`, `iptables` inside a namespace need root; `ip -n <ns>` is shorthand for `ip netns exec <ns> ip`. Container deployments (Kolla Ansible) keep the namespaces in the host's network stack, so the commands run on the host.
+- `ss`, `ip`, `iptables` inside a namespace need root; `ip -n <ns>` is shorthand for `ip netns exec <ns> ip`. The `/run/netns` directory is mounted in the `neutron_dhcp_agent`, `neutron_l3_agent` and `neutron_ovn_metadata_agent` containers of Kolla-Ansible.
 
 ## Sources
 

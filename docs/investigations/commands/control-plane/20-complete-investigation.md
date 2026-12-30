@@ -11,6 +11,8 @@ Episode 20 of [One Command, One Investigation](../index.md), part 4: the control
 
 **Command:** all of them, in order · **Safety:** READ ONLY until the decision, then one change with its rationale written down · **Layer:** the whole platform · **Level:** advanced
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation

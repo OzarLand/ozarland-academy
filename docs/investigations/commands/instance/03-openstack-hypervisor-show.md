@@ -11,6 +11,8 @@ Episode 03 of [One Command, One Investigation](../index.md), part 1: the instanc
 
 **Command:** `openstack hypervisor show` · **Safety:** READ ONLY · **Layer:** resource tracker, compute_nodes, Placement · **Level:** intermediate
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -132,18 +134,18 @@ Then ask the scheduler's question directly:
 openstack allocation candidate list --resource VCPU=2 --resource MEMORY_MB=4096 --resource DISK_GB=20
 ```
 
-If this returns candidates and the build still fails, the rejection comes from the filters, and the nova-scheduler log for the request ID (`openstack server event list` gives it) will name the filter that returned zero hosts.
+If this returns candidates and the build still fails, the rejection comes from the filters, and the scheduler log on the controllers (`/var/log/kolla/nova/nova-scheduler.log`), read for the request ID (`openstack server event list` gives it) will name the filter that returned zero hosts.
 
-For orphaned allocations, read-only as long as `--delete` is absent:
+For orphaned allocations, on a controller, read-only as long as `--delete` is absent:
 
 ```bash
-nova-manage placement audit --verbose
+sudo docker exec nova_api nova-manage placement audit --verbose
 ```
 
 What we do not do at this stage:
 
 - `nova-manage placement audit --delete` and `nova-manage placement heal_allocations` — STATE CHANGING. They edit Placement. Right after a failed migration, an allocation that looks orphaned may belong to a migration record that is still being cleaned up.
-- Changing `cpu_allocation_ratio` or `ram_allocation_ratio` in `nova.conf` to "make room" — STATE CHANGING with a region-wide blast radius: it changes every scheduling decision from that moment on, and it is how overcommitted hosts are born.
+- Changing `cpu_allocation_ratio` or `ram_allocation_ratio` in `nova.conf` (in the Kolla-Ansible overrides, `/etc/kolla/config/nova.conf`) to "make room" — STATE CHANGING with a region-wide blast radius: it changes every scheduling decision from that moment on, and it is how overcommitted hosts are born.
 - `openstack compute service set --enable` on the host under investigation, to get capacity back. It is exactly the wrong order: enable after understanding, not to relieve pressure.
 
 ## 7. Investigation chain

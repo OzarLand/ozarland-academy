@@ -11,6 +11,8 @@ Episode 05 of [One Command, One Investigation](../index.md), part 1: the instanc
 
 **Command:** `virsh dumpxml`, the QEMU domain log, `ps` · **Safety:** READ ONLY · **Layer:** libvirt domain definition, QEMU/KVM process · **Level:** advanced
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -24,12 +26,12 @@ The answer is in three places on the compute node, and none of them is a databas
 ## 2. The command
 
 ```bash
-virsh dumpxml <instance_name>
-tail -n 100 /var/log/libvirt/qemu/<instance_name>.log
-pgrep -af "guest=<instance_name>"
+sudo docker exec nova_libvirt virsh dumpxml <instance_name>
+sudo docker exec nova_libvirt tail -n 100 /var/log/libvirt/qemu/<instance_name>.log
+sudo pgrep -af "guest=<instance_name>"
 ```
 
-**READ ONLY.** All three need root (or libvirt group membership for the first). In containerised deployments the log path is inside the libvirt container, or mounted on the host under a deployment-specific path.
+**READ ONLY.** The first two run in the `nova_libvirt` container. The QEMU log is inside that container, not under `/var/log/kolla`, and it is **lost when the container is recreated**, on an upgrade for example. The QEMU process itself is visible from the host.
 
 ```text
 nova-compute            builds the domain XML from flavor, image, ports, volumes
@@ -103,7 +105,7 @@ Unable to map backing store for guest RAM        hugepages or memory exhausted a
 ### The process
 
 ```bash
-pgrep -af "guest=<instance_name>"
+sudo pgrep -af "guest=<instance_name>"
 ps -o pid,etimes,rss,pcpu,stat,wchan -p <pid>
 ```
 
@@ -112,7 +114,7 @@ ps -o pid,etimes,rss,pcpu,stat,wchan -p <pid>
 Then the kernel:
 
 ```bash
-dmesg -T | grep -iE "out of memory|killed process|qemu|kvm"
+sudo dmesg -T | grep -iE "out of memory|killed process|qemu|kvm"
 ```
 
 `Out of memory: Killed process 31337 (qemu-kvm)` closes the case for a `shut off (crashed)` domain and opens another one about host memory, overcommit and reservations ([#19](../control-plane/19-compute-host-as-a-machine.md)).
@@ -149,10 +151,10 @@ process etimes < last start in log                  → the domain was restarted
 Still on the host, read-only, to turn the XML into the next two branches:
 
 ```bash
-virsh domblklist <instance_name>        disks: target device → source
-virsh domiflist <instance_name>         interfaces: tap → bridge → MAC
-virsh vcpupin <instance_name>           the pinning in force, to compare across domains
-virsh dommemstat <instance_name>        balloon and RSS as libvirt sees them
+sudo docker exec nova_libvirt virsh domblklist <instance_name>    # disks: target device → source
+sudo docker exec nova_libvirt virsh domiflist <instance_name>     # interfaces: tap → bridge → MAC
+sudo docker exec nova_libvirt virsh vcpupin <instance_name>       # the pinning in force, to compare across domains
+sudo docker exec nova_libvirt virsh dommemstat <instance_name>    # balloon and RSS as libvirt sees them
 ```
 
 On the API side, at the timestamps found in the log:
@@ -173,7 +175,7 @@ What we do not do at this stage:
 - `virsh edit` or any hand-written change to the XML — STATE CHANGING, and lost at the next Nova operation. If a pinning or a device needs to change, it changes in the flavor or the image properties, through Nova, followed by a resize or a rebuild that the team decides on.
 - `kill <pid>` or `virsh destroy` — POTENTIALLY DISRUPTIVE. A frozen guest may be recoverable (an I/O-error pause is), and killing the process destroys its memory and its state before anyone understood them.
 - `virsh qemu-monitor-command` — libvirt's own manual describes it as a debugging aid that bypasses libvirt, which then cannot account for what was done on the monitor. If it is used at all, it is `--hmp 'info status'` or `'info block'`, nothing that changes state, and it is noted in the incident record.
-- `openstack server reboot --hard` — STATE CHANGING. It writes a new command line into the QEMU log and a new `shutting down, reason=destroyed` line, and it erases the process, its memory and the current console log. Copy the QEMU log and the console log before, if a reboot is decided.
+- `openstack server reboot --hard` — STATE CHANGING. It writes a new command line into the QEMU log and a new `shutting down, reason=destroyed` line, and it erases the process, its memory and the current console log. Copy both logs before, if a reboot is decided: `sudo docker cp nova_libvirt:/var/log/libvirt/qemu/<instance_name>.log .`
 
 ## 7. Investigation chain
 
@@ -218,7 +220,7 @@ This page helps you find the cause. To act, open the runbook of the situation:
 - The QEMU binary name in the log and in `ps` varies: `qemu-kvm` (RHEL/CentOS family), `qemu-system-x86_64` (Debian/Ubuntu). The `-name guest=<domain>,debug-threads=on` argument is added by libvirt and is the reliable pattern for `pgrep -f`.
 - Nova does not set a disk `error_policy` by default; QEMU's defaults (`werror=enospc`, `rerror=report`) apply unless the deployment overrides them. The `<driver>` element in the XML shows what is in force.
 - The `nova:ports` element in the metadata namespace exists in the 1.1 version of Nova's libvirt metadata schema (recent releases); older XML carries flavor, owner, creation time and root disk only.
-- Log location and rotation: `/var/log/libvirt/qemu/<domain>.log` is libvirt's default; some deployments rotate it with logrotate, so the history may be in `.log.1`, `.log.2.gz`. The console log path is defined in the XML, under `instances_path` (`/var/lib/nova/instances` by default).
+- Log location and rotation: `/var/log/libvirt/qemu/<domain>.log` is libvirt's default, and Kolla-Ansible mounts no volume there: the file lives in the layer of the `nova_libvirt` container. The console log path is defined in the XML, under `instances_path` (`/var/lib/nova/instances` by default).
 
 ## Sources
 

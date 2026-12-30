@@ -40,9 +40,10 @@ For a compute host:
 
 ```bash
 # compute node, read-only
-virsh list --all
-virsh dumpxml <instance_name>
-journalctl -u <nova-compute unit> --since "<start time>"   # unit name and log location vary by distribution
+sudo docker exec nova_libvirt virsh list --all
+sudo docker exec nova_libvirt virsh dumpxml <instance_name>
+sudo grep "<YYYY-MM-DD HH:MM>" /var/log/kolla/nova/nova-compute.log   # the minutes around the start
+sudo docker ps -a --format '{{.Names}} {{.Status}}'
 ```
 
 ## Before sending

@@ -41,7 +41,7 @@ answers correctly with what it knows. The cause is two services away from the me
 ## Quick reference
 
 Read-only commands, by question. `[cp]` runs with the `openstack` client, `[ctl]` on a controller, `[node]` on a compute or network
-node. The commands of a shared component run on the nodes of that component.
+node. The commands are written for a platform deployed with Kolla-Ansible: [where each one runs](commands/index.md#where-the-commands-run).
 
 ### Scope
 
@@ -62,7 +62,7 @@ More: episodes [01](commands/instance/01-openstack-server-show.md), [04](command
 | Did the guest boot? | `[cp] openstack console log show <vm>` |
 | Its ports and volumes? | `[cp] openstack port list --server <vm>` · `openstack server volume list <vm>` |
 | Its libvirt domain name? | `[cp] openstack server show <vm> -c OS-EXT-SRV-ATTR:instance_name` |
-| Does the hypervisor agree? | `[node] virsh domstate <instance_name>` · `virsh domblklist <instance_name>` |
+| Does the hypervisor agree? | `[node] sudo docker exec nova_libvirt virsh domstate <instance_name>` · `sudo docker exec nova_libvirt virsh domblklist <instance_name>` |
 | Live counters? | `[cp] openstack server show --diagnostics <vm>` |
 
 ### Scheduling and capacity
@@ -73,8 +73,8 @@ More: episodes [03](commands/instance/03-openstack-hypervisor-show.md) and [15](
 | --- | --- |
 | Could any host take this flavor? | `[cp] openstack allocation candidate list --resource VCPU=<n> --resource MEMORY_MB=<n> --resource DISK_GB=<n>` |
 | What does Placement think is used on this host? | `[cp] openstack resource provider usage show <rp-uuid>` |
-| Are there orphaned allocations? | `[ctl] nova-manage placement audit --verbose` |
-| Is this host mapped to a cell? | `[ctl] nova-manage cell_v2 list_hosts` |
+| Are there orphaned allocations? | `[ctl] sudo docker exec nova_api nova-manage placement audit --verbose` |
+| Is this host mapped to a cell? | `[ctl] sudo docker exec nova_api nova-manage cell_v2 list_hosts` |
 
 ### Network
 
@@ -83,10 +83,10 @@ More: episodes [07](commands/network/07-openstack-port-show.md) to [11](commands
 | Question | Command |
 | --- | --- |
 | Is the port bound, and where? | `[cp] openstack port show <port>` |
-| Which router hosts this network's gateway? | `[cp] openstack network agent list --router <router> --long` (ML2/OVS) · `ovn-sbctl show` (ML2/OVN) |
-| Does traffic leave the VM? | `[node] tcpdump -eni tap<first-11-chars-of-port-id>` |
-| Are flows matching? | `[node] ovs-ofctl dump-flows br-int` (twice) |
-| Is ovn-controller connected? | `[node] ovn-appctl -t ovn-controller connection-status` |
+| Which router hosts this network's gateway? | `[cp] openstack network agent list --router <router> --long` (ML2/OVS) · `[ctl] sudo docker exec ovn_sb_db ovn-sbctl --no-leader-only show` (ML2/OVN) |
+| Does traffic leave the VM? | `[node] sudo tcpdump -eni tap<first-11-chars-of-port-id>` |
+| Are flows matching? | `[node] sudo docker exec openvswitch_vswitchd ovs-ofctl dump-flows br-int` (twice) |
+| Is ovn-controller connected? | `[node] sudo docker exec ovn_controller ovn-appctl -t ovn-controller connection-status` |
 
 ### Storage
 
@@ -96,9 +96,9 @@ More: episodes [12](commands/storage/12-openstack-volume-show.md) to [14](comman
 | --- | --- |
 | Where is the volume, and to what is it attached? | `[cp] openstack volume show <volume>` |
 | Is the backend service up? | `[cp] openstack volume service list` |
-| What does QEMU really have open? | `[node] virsh domblklist <instance_name>` |
-| Are all paths healthy? | `[node] multipath -ll` |
-| Who holds this RBD image open? | `[node] rbd status <pool>/volume-<uuid>` |
+| What does QEMU really have open? | `[node] sudo docker exec nova_libvirt virsh domblklist <instance_name>` |
+| Are all paths healthy? | `[node] sudo docker exec multipathd multipath -ll` |
+| Who holds this RBD image open? | `[ctl] sudo docker exec cinder_volume rbd --id cinder status volumes/volume-<uuid>` |
 
 ### Shared components
 
@@ -106,11 +106,11 @@ More: episodes [16](commands/control-plane/16-rabbitmq-cluster-status.md) and [1
 
 | Question | Command |
 | --- | --- |
-| Is RabbitMQ whole, without partitions or alarms? | `rabbitmq-diagnostics cluster_status` · `rabbitmq-diagnostics check_local_alarms` |
-| Are messages consumed? | `rabbitmqctl list_queues -p <vhost> name messages consumers` |
-| Is Galera Primary and in sync? | `mysql -e "SHOW GLOBAL STATUS LIKE 'wsrep_%';"` |
+| Is RabbitMQ whole, without partitions or alarms? | `sudo docker exec rabbitmq rabbitmq-diagnostics cluster_status` · `sudo docker exec rabbitmq rabbitmq-diagnostics check_local_alarms` |
+| Are messages consumed? | `sudo docker exec rabbitmq rabbitmqctl list_queues -p <vhost> name messages consumers` |
+| Is Galera Primary and in sync? | `sudo docker exec -it mariadb mariadb -uroot -p -e "SHOW GLOBAL STATUS LIKE 'wsrep_%';"` |
 | Can I get a token? | `openstack token issue` |
-| Are Fernet keys identical on all Keystone nodes? | `sha256sum /etc/keystone/fernet-keys/*` (compare, never display) |
+| Are Fernet keys identical on all Keystone nodes? | `sudo docker exec keystone_fernet bash -c 'cd /etc/keystone/fernet-keys && sha256sum *'` (compare, never display) |
 | Is time synchronised? | `chronyc tracking` |
 
 ### Commands that change state
@@ -127,7 +127,9 @@ Never run these to find a cause. Each one needs a reason, an owner and a way bac
 | `nova-manage placement heal_allocations` / `audit --delete` | Creates or deletes allocations |
 | `nova-manage db archive_deleted_rows` / `db purge` | Moves or deletes database rows |
 | `rabbitmqctl purge_queue` / `reset` / `forget_cluster_node` | Discards messages or cluster membership |
-| `galera_new_cluster`, editing `grastate.dat` | Bootstraps a cluster from one node |
+| `kolla-ansible mariadb-recovery`, `galera_new_cluster`, editing `grastate.dat` | Bootstraps a cluster from one node |
+| `systemctl restart kolla-<container>-container.service` | Restarts a service, on one node |
+| `kolla-ansible deploy`, `reconfigure`, `upgrade` | Rewrites the configuration and restarts containers |
 | `keystone-manage fernet_rotate` | Rotates token keys |
 
 ## How much this was checked

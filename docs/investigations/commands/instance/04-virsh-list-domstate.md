@@ -11,6 +11,8 @@ Episode 04 of [One Command, One Investigation](../index.md), part 1: the instanc
 
 **Command:** `virsh list --all`, `virsh domstate --reason` · **Safety:** READ ONLY · **Layer:** libvirt, on the compute node · **Level:** intermediate
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -26,12 +28,12 @@ The two identifiers from episode [#01](01-openstack-server-show.md) come with us
 On the compute node:
 
 ```bash
-virsh list --all
-virsh domstate --reason <instance_name>
-virsh dominfo <instance_name>
+sudo docker exec nova_libvirt virsh list --all
+sudo docker exec nova_libvirt virsh domstate --reason <instance_name>
+sudo docker exec nova_libvirt virsh dominfo <instance_name>
 ```
 
-**READ ONLY.** `virsh` talks to the local libvirt daemon over its socket (`qemu:///system`); it needs root or membership of the libvirt group. In containerised deployments it runs inside the libvirt container (for example `docker exec nova_libvirt virsh list --all` with Kolla Ansible); the commands and their meaning are the same.
+**READ ONLY.** `virsh` talks to the local libvirt daemon over its socket (`qemu:///system`); with Kolla-Ansible, that daemon and its client are in the `nova_libvirt` container. The rest of this page writes `virsh` alone for short.
 
 ```text
 virsh
@@ -131,9 +133,9 @@ running (booted), CPU time growing    → the guest lives; the problem is networ
 Still on the host, still read-only:
 
 ```bash
-virsh dumpxml <instance_name>
-virsh domblklist <instance_name>
-virsh domiflist <instance_name>
+sudo docker exec nova_libvirt virsh dumpxml <instance_name>
+sudo docker exec nova_libvirt virsh domblklist <instance_name>
+sudo docker exec nova_libvirt virsh domiflist <instance_name>
 ```
 
 And back on the API side, to reconcile the two views:
@@ -191,7 +193,7 @@ This page helps you find the cause. To act, open the runbook of the situation:
 - `virsh list` filters exist for scripting: `--state-running`, `--state-paused`, `--state-shutoff`, `--state-other`, `--uuid`, `--name`.
 - Nova's mapping of libvirt states to `power_state` is in `nova/virt/libvirt/guest.py` (`LIBVIRT_POWER_STATE`); `in shutdown` is mapped to `SHUTDOWN`, `blocked` (Xen only) to `RUNNING`.
 - Nova does not set a disk `error_policy` in the domain XML by default, so QEMU's defaults apply: `werror=enospc` pauses the guest when a write fails because the backend has no space left, `rerror=report` passes read errors to the guest. A deployment may override this; the `<driver>` element of each `<disk>` in the XML ([#05](05-virsh-dumpxml-qemu-log.md)) is where to check.
-- In Kolla Ansible the libvirt container is `nova_libvirt`; in TripleO-based deployments it is `nova_virtqemud` (modular daemons) or `nova_libvirt` on older releases. Some deployments expose a `virsh` wrapper on the host.
+- The `nova_libvirt` container of Kolla-Ansible runs the monolithic `libvirtd`. With `enable_nova_libvirt_container: false`, libvirt runs on the host, and so does `virsh`.
 
 ## Sources
 

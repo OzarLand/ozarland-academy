@@ -1,13 +1,10 @@
 {
   "episode": "05",
   "problem": "Domain shut off (crashed), or running with frozen CPU time. What was QEMU asked to run, and what did it say?",
-  "command": "virsh dumpxml <instance_name>",
+  "command": "sudo docker exec nova_libvirt virsh dumpxml <instance_name>",
   "safety": "READ ONLY",
   "source_of_truth": "The domain definition, QEMU's own log, and the process — none of them a database.",
-  "diagram": [
-    "nova-compute → domain XML → libvirt → qemu-kvm (pid) → KVM",
-    "~/var/log/libvirt/qemu/<instance_name>.log : starts, stops, reasons"
-  ],
+  "diagram": ["nova-compute → domain XML → libvirt → qemu-kvm (pid) → KVM", "~/var/log/libvirt/qemu/<instance_name>.log (in nova_libvirt) : starts, stops, reasons"],
   "fields": [
     ["<uuid> · <metadata nova:*>", "server id, flavor, owner, ports"],
     ["<cputune> · <memoryBacking>", "pinning in force, hugepages"],
@@ -24,13 +21,17 @@
     ["XML now", "XML at boot (Nova regenerates it)"]
   ],
   "path": [
-    "dumpxml", "QEMU log", "pgrep / ps (etimes, D state)", "dmesg -T", "server event list at T",
+    "dumpxml",
+    "QEMU log",
+    "pgrep / ps (etimes, D state)",
+    "dmesg -T",
+    "server event list at T",
     "disks · tap · guest · host branches"
   ],
   "next_check": [
-    "tail -n 100 /var/log/libvirt/qemu/<instance_name>.log",
-    "pgrep -af \"guest=<instance_name>\"",
-    "dmesg -T | grep -iE \"out of memory|killed process\"",
+    "sudo docker exec nova_libvirt tail -n 100 /var/log/libvirt/qemu/<instance_name>.log",
+    "sudo pgrep -af \"guest=<instance_name>\"",
+    "sudo dmesg -T | grep -iE \"out of memory|killed process\"",
     "openstack server event list <server-id>"
   ],
   "not_yet": "Not yet: virsh edit · kill · virsh destroy · qemu-monitor-command · reboot --hard"

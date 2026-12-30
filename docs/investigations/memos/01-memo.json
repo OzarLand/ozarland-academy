@@ -4,10 +4,7 @@
   "command": "openstack server show <server-id>",
   "safety": "READ ONLY",
   "source_of_truth": "Nova database — not the hypervisor.",
-  "diagram": [
-    "CLI → Keystone → Nova API → Nova DB",
-    "~nova-compute / libvirt / QEMU : not consulted"
-  ],
+  "diagram": ["CLI → Keystone → Nova API → Nova DB", "~nova-compute / libvirt / QEMU : not consulted"],
   "fields": [
     ["status · vm_state · task_state", "Nova's belief, operation in flight"],
     ["power_state", "last observed (periodic sync, 600 s by default)"],
@@ -24,14 +21,21 @@
     ["addresses", "connectivity"]
   ],
   "path": [
-    "server show", "compute service list", "virsh list --all", "virsh domstate",
-    "console log", "port show", "volume show", "root cause", "change"
+    "server show",
+    "compute service list",
+    "virsh list --all",
+    "virsh domstate",
+    "console log",
+    "port show",
+    "volume show",
+    "root cause",
+    "change"
   ],
   "next_check": [
     "openstack compute service list --service nova-compute --host <host>",
     "openstack server event list <server-id>",
-    "virsh list --all",
-    "virsh domstate --reason <instance_name>"
+    "sudo docker exec nova_libvirt virsh list --all",
+    "sudo docker exec nova_libvirt virsh domstate --reason <instance_name>"
   ],
   "not_yet": "Not yet: server reboot · server set --state"
 }

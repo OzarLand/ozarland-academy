@@ -10,6 +10,8 @@ tags: [cpu-pinning, live-migration, incident, decision]
 
 > Composite of real situations from production OpenStack platforms, generalised. No platform, organisation or person is identifiable. The book's *From the field* passage (chapter 15) does not name the final root cause; this page describes the investigation and the usual explanations without inventing a conclusion the record does not contain.
 
+The commands are written for a Kolla-Ansible 2026.1 platform: [containers and logs](../commands/index.md#where-the-commands-run).
+
 ## 1. Context
 
 A production platform with a set of compute hosts dedicated to latency-sensitive workloads: flavors with `hw:cpu_policy=dedicated`, hosts with `[compute] cpu_dedicated_set` configured, PCPU inventory in Placement, huge pages. The workload owners monitor steal time inside their guests because their contract with the platform is "a core is yours".
@@ -51,9 +53,9 @@ openstack resource provider usage show <rp-uuid>                 # PCPU used
 ### What libvirt did — `virsh vcpupin`, `virsh emulatorpin`, `virsh dumpxml` — READ ONLY
 
 ```text
-virsh vcpupin <instance-name>                 # vCPU → host CPU, as applied
-virsh emulatorpin <instance-name>             # where the QEMU emulator thread may run
-virsh dumpxml <instance-name> | sed -n '/<cputune>/,/<\/cputune>/p'
+sudo docker exec nova_libvirt virsh vcpupin <instance-name>                 # vCPU → host CPU, as applied
+sudo docker exec nova_libvirt virsh emulatorpin <instance-name>             # where the QEMU emulator thread may run
+sudo docker exec nova_libvirt virsh dumpxml <instance-name> | sed -n '/<cputune>/,/<\/cputune>/p'
 ```
 
 `vcpupin` matched Nova's view exactly: four vCPUs on four host CPUs from the dedicated set, no overlap with any other domain on the host (checked for every domain). `emulatorpin` showed the emulator thread allowed on the same four CPUs. That is the default: without `hw:emulator_threads_policy`, the emulator thread runs on the instance's own pinned CPUs. Every disk or network I/O the guest does is handled by that thread, on a core the guest believes is its own.
@@ -94,7 +96,7 @@ Then, remediation as a sequence, not a move:
 # per host, once its isolation is corrected and verified
 openstack compute service set --disable --disable-reason "pinning remediation <change-id>" <host> nova-compute   # STATE CHANGING
 openstack server migrate --live-migration --host <corrected-host> --wait <server>                               # POTENTIALLY DISRUPTIVE, one instance
-virsh vcpupin <instance-name> ; virsh emulatorpin <instance-name>      # READ ONLY, on the destination: mapping as expected
+sudo docker exec nova_libvirt virsh vcpupin <instance-name> ; sudo docker exec nova_libvirt virsh emulatorpin <instance-name>      # READ ONLY, on the destination: mapping as expected
 # guest: steal watched for 24 h before the next instance
 ```
 
@@ -129,7 +131,7 @@ And, on the two hosts whose PCPU usage no longer matched their domains: a restar
 
 ```text
 openstack flavor list --long | grep cpu_policy                 # READ ONLY: which flavors are dedicated, and do they set an emulator thread policy?
-virsh emulatorpin <instance-name>                              # READ ONLY, on a dedicated host: does the emulator thread share the guest's CPUs?
+sudo docker exec nova_libvirt virsh emulatorpin <instance-name>                              # READ ONLY, on a dedicated host: does the emulator thread share the guest's CPUs?
 ps -eLo psr,comm --sort psr | awk '$1>=<first-dedicated-cpu>'  # READ ONLY: what else runs on your dedicated set right now?
 cat /proc/cmdline                                              # READ ONLY: is the isolation you assume actually there?
 ```

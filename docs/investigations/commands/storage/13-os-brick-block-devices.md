@@ -11,6 +11,8 @@ Episode 13 of [One Command, One Investigation](../index.md), part 3: the storage
 
 **Command:** `virsh domblklist`, `lsblk`, `multipath -ll`, `iscsiadm -m session`, `rbd status` · **Safety:** READ ONLY · **Layer:** os-brick connectors and Linux block devices on the compute node · **Level:** advanced
 
+**Where to run it:** on a Kolla-Ansible 2026.1 platform, in the [containers and logs of this table](../index.md#where-the-commands-run).
+
 **Checked against:** the documentation and source code listed in [Sources](#sources). Not run on a lab by OzarLand.
 
 ## 1. Production situation
@@ -24,14 +26,14 @@ The records have been read. The disk has not. This episode is on the compute nod
 On the compute node:
 
 ```bash
-virsh domblklist <instance_name>
+sudo docker exec nova_libvirt virsh domblklist <instance_name>
 lsblk -o NAME,SERIAL,SIZE,TYPE,STATE,MOUNTPOINT
-multipath -ll
-iscsiadm -m session -P 3
-rbd -p <pool> status <volume-id-image>        # Ceph backends, from a node with a Ceph client
+sudo docker exec multipathd multipath -ll
+sudo docker exec iscsid iscsiadm -m session -P 3
+sudo docker exec cinder_volume rbd --id cinder -p volumes status volume-<volume-id>     # Ceph backends, on the node that runs cinder_volume
 ```
 
-**READ ONLY.** All need root. `iscsiadm -m session` without `--login` / `--logout` only lists; `multipath -ll` only reports; `rbd status` only reads the image's watchers.
+**READ ONLY.** All need root. The `iscsid` and `multipathd` containers exist only where the backend needs them (`enable_iscsid`, `enable_multipathd`). `volumes` and the `cinder` user are the defaults of Kolla-Ansible for an external Ceph. `iscsiadm -m session` without `--login` / `--logout` only lists; `multipath -ll` only reports; `rbd status` only reads the image's watchers.
 
 ```text
 Cinder connection_info
@@ -73,7 +75,7 @@ lsblk -o NAME,SERIAL,SIZE,TYPE,STATE,MOUNTPOINT
 Every SCSI path is a device (`sdb`, `sdc`...), grouped under a `mpath` device by multipath. `STATE` `running` is healthy; `offline` or a missing device where a path should be is a lost path. `SERIAL` on the multipath's member devices is the backend's LUN identifier, which `connection_info` also carries.
 
 ```bash
-multipath -ll
+sudo docker exec multipathd multipath -ll
 ```
 
 ```text
@@ -90,7 +92,7 @@ size=100G features='...' hwhandler='1 alua' wp=rw
 Read per path: `active ready running` is a working path; `failed faulty` is a path the SAN or the fabric dropped. A multipath device with all paths `failed` explains D-state processes and guest I/O errors on its own. A device with `wp=ro` explains a guest that mounts read-only. A multipath device whose member count is lower than the number of portals in `connection_info` is missing a path since the last login.
 
 ```bash
-iscsiadm -m session -P 3
+sudo docker exec iscsid iscsiadm -m session -P 3
 ```
 
 Sessions to each portal, with `iSCSI Connection State: LOGGED IN` (or `TRANSPORT WAIT`, `IN LOGIN`), the target IQN, and under `Attached SCSI devices` the `sdX` names with their `State: running`. A session in anything but `LOGGED IN` for a portal that `connection_info` lists is a lost session; the kernel log (`dmesg -T | grep -iE "iscsi|connection|sd[a-z]"`) has the timestamp and usually the reason (`connection1:0: detected conn error`, `session recovery timed out`).
@@ -102,7 +104,7 @@ For FC, `systool -c fc_host -v` (state `Online`, port_state) and `multipath -ll`
 There is no device on the host. `lsblk` shows nothing for the volume, and that is correct. QEMU holds the image open through librbd, with the credentials from `connection_info` (`auth_username`, the secret referenced by `rbd_secret_uuid`).
 
 ```bash
-rbd -p <pool> status volume-<volume-id>
+sudo docker exec cinder_volume rbd --id cinder -p volumes status volume-<volume-id>
 ```
 
 ```text
@@ -154,13 +156,13 @@ device present, no record anywhere                → orphaned connection; the h
 Read-only, to complete the host's picture:
 
 ```bash
-virsh domblkerror <instance_name>
-dmesg -T | grep -iE "iscsi|multipath|dm-|sd[a-z]|rbd|libceph"
+sudo docker exec nova_libvirt virsh domblkerror <instance_name>
+sudo dmesg -T | grep -iE "iscsi|multipath|dm-|sd[a-z]|rbd|libceph"
 ls -l /dev/disk/by-id/ | grep -iE "mpath|scsi|nvme"
 cat /sys/class/fc_host/host*/port_state          # FC
 ```
 
-For Ceph, the cluster itself is episode [#14](14-ceph-status.md):
+For Ceph, the cluster itself is episode [#14](14-ceph-status.md), from an admin node of the Ceph cluster:
 
 ```bash
 ceph -s
@@ -173,7 +175,7 @@ What we do not do at this stage:
 - `echo 1 > /sys/block/sdX/device/delete`, `echo "- - -" > /sys/class/scsi_host/hostN/scan` — POTENTIALLY DISRUPTIVE. Device removal under a running QEMU is the I/O error you are investigating, caused on purpose.
 - `rbd lock remove`, `rbd device map` on a volume attached to a VM, `rbd rm` of anything — POTENTIALLY DISRUPTIVE. Breaking a lock or mapping an image a QEMU holds open is a second writer.
 - `virsh detach-disk` / `attach-disk` behind Nova's back — STATE CHANGING; Nova's BDM will not follow, and [#12](12-openstack-volume-show.md)'s orphan is born.
-- Restarting `multipathd` or `iscsid` — POTENTIALLY DISRUPTIVE on a host with live sessions. A decision with a maintenance window, not a step.
+- Restarting the `multipathd` or `iscsid` container — POTENTIALLY DISRUPTIVE on a host with live sessions. A decision with a maintenance window, not a step.
 
 ## 7. Investigation chain
 
