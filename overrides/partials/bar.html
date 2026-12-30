@@ -24,7 +24,7 @@
   <div class="ozb__row">
     <a class="ozb__brand" href="https://ozarland.com/"><img src="{{ 'assets/images/ozarland-logo.svg' | url }}" alt="OzarLand" width="154" height="44"></a>
     <nav class="ozb__stages" aria-label="Stages of the path">{{ oz_links }}</nav>
-    <div class="ozb__side"><a href="https://ozarland.com/search/">Search</a><a class="ozb__incident" href="https://ozarland.com/incident/">Incident</a></div>
+    <div class="ozb__side"><a class="ozb__ask" href="https://ozarland.com/questions/">Questions</a><a href="https://ozarland.com/search/">Search</a><a class="ozb__incident" href="https://ozarland.com/incident/">Incident</a></div>
   </div>
-  <details class="ozb__pick"><summary>{% if oz_bar.stage %}Stage {{ oz_bar.stage.number }} of {{ portal.stages | length }}: {{ oz_bar.stage.name }}{% else %}The path in six stages{% endif %}</summary><nav aria-label="All the stages">{{ oz_links }}</nav></details>
+  <details class="ozb__pick"><summary>{% if oz_bar.stage %}Stage {{ oz_bar.stage.number }} of {{ portal.stages | length }}: {{ oz_bar.stage.name }}{% else %}The path in six stages{% endif %}</summary><nav aria-label="All the stages">{{ oz_links }}<a class="ozb__more" href="https://ozarland.com/questions/">Questions and discussions</a></nav></details>
 </header>
