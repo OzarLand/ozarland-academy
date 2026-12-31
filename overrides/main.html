@@ -196,7 +196,7 @@
       {% for release in config.extra.portal.releases if release.status == "available" %}
         {% set oz_list.items = oz_list.items + [{"@type": "ListItem", "position": loop.index, "name": config.extra.portal.module.title ~ " " ~ release.openstack, "url": oz_root ~ release.path ~ "/"}] %}
       {% endfor %}
-      {% set oz_graph = [{"@type": "ItemList", "name": config.extra.portal.module.title ~ ": one study per OpenStack release", "itemListElement": oz_list.items}] %}
+      {% set oz_graph = [{"@type": "ItemList", "name": config.extra.portal.module.title ~ ": one guide per OpenStack release", "itemListElement": oz_list.items}] %}
     {% endif %}
     <script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": oz_graph} | tojson }}</script>
   {% endif %}
@@ -277,7 +277,7 @@
       <p class="portal-impact">
         <span class="portal-impact__label">Impact</span>
         {% for item in impact %}
-          <a class="portal-impact__chip portal-impact__chip--{{ item | e }}" href="{{ 'start/conventions/' | url }}#operation-impact-classes">{{ item | replace("-", " ") | capitalize }}</a>
+          <a class="portal-impact__chip portal-impact__chip--{{ item | e }}" href="{{ ('operations/' if oz_day2 else 'start/conventions/') | url }}#operation-impact-classes">{{ item | replace("-", " ") | capitalize }}</a>
         {% endfor %}
       </p>
     {% endif %}
@@ -323,15 +323,14 @@
   {% endif %}
 
   {#- A caution on the pages of an operation rated Critical (impact
-      class `critical`, see start/conventions), and a reading note on the
+      class `critical`, see operations/), and a reading note on the
       glossary, whose terms are the definitions shown on hover. -#}
   {% if oz_day2 and "critical" in impact %}
     {% set chips %}{{ chips }}
       <div class="admonition caution">
         <p class="admonition-title">Critical operation</p>
-        <p>This page covers an operation rated <strong>Critical</strong> in the
-        <a href="{{ 'risk/risk-register/' | url }}#matrix">risk register</a>. Read its risks before you run anything,
-        and try it on a test platform first.</p>
+        <p>This page covers one of the <a href="{{ 'risk/' | url }}#critical-operations">critical operations</a>: it can
+        lose data or stop the cloud. Read it to the end before you run anything, and try it on a test platform first.</p>
       </div>
     {% endset %}
   {% endif %}
@@ -340,7 +339,7 @@
       <div class="admonition guide">
         <p class="admonition-title">No need to learn this page</p>
         <p>On every other page, the first time one of these terms appears it is underlined: hover it or tap it to see
-        its meaning here, and where it is defined.</p>
+        its meaning here, and the page to read.</p>
       </div>
     {% endset %}
   {% endif %}
@@ -433,7 +432,7 @@
     {% set chips %}
       <div class="admonition warning oz-eol">
         <p class="admonition-title">End of life</p>
-        <p>This page belongs to the study of Kolla-Ansible {{ oz_eol.release.kolla_ansible }} for OpenStack
+        <p>This page belongs to the guide of Kolla-Ansible {{ oz_eol.release.kolla_ansible }} for OpenStack
         {{ oz_eol.release.openstack }}, a release that has reached its end of life upstream (tag
         <code>{{ oz_eol.release.tag }}</code>). It stays here for platforms that still run it. For a maintained
         release, read <a href="{{ (base_url if base_url[-1:] == "/" else base_url ~ "/") ~ portal.up ~ portal.default ~ "/" ~ page.url }}">the same page for {{ oz_eol.default }}</a>.</p>
@@ -461,7 +460,7 @@
   {% endif %}
 
   {#- "Remember": the `remember` of the front matter, 3 to 5 short
-      takeaways that restate the page with its evidence labels. learning.js
+      takeaways that restate the page. learning.js
       adds a button that copies them as plain text. -#}
   {% if page.meta and page.meta.remember %}
     <section class="admonition remember oz-remember" aria-labelledby="to-remember" data-oz-remember>
@@ -531,7 +530,7 @@
       <p class="admonition-title" id="check-yourself">Check yourself</p>
       <div class="oz-quiz__intro">
         <p>{{ page.meta.quiz | length }} quick questions to check the main ideas of this page.
-        Choose an answer to see the explanation and the section that gives the evidence. Your score counts your first
+        Choose an answer to see the explanation and the section to read again. Your score counts your first
         choices and stays in this browser only.<span class="oz-quiz__best" data-oz-quiz-best hidden></span></p>
       </div>
       {% for item in page.meta.quiz %}

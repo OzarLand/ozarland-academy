@@ -7,6 +7,7 @@
 # release).
 #
 #   make docs-deps      install the pinned build dependencies, fetch the vendored Mermaid
+#   make docs-day2      write the pages of the day-2 module from src/day2/
 #   make docs-check     check the Markdown sources (no build needed)
 #   make docs-content   content conventions of the OzarLand hub, for the
 #                       modules that follow them (HUB=<checkout of OzarLand/ozarland>)
@@ -66,7 +67,7 @@ RELEASE_FLAG := $(if $(RELEASE),--release $(RELEASE))
 SITE_ENV := PYTHONPATH="$(CURDIR)/tools/site$(if $(PYTHONPATH),:$(PYTHONPATH))"
 
 .DEFAULT_GOAL := help
-.PHONY: help docs-deps docs-check docs-content docs-test docs-build docs-serve docs-preview docs-clean
+.PHONY: help docs-deps docs-day2 docs-check docs-content docs-test docs-build docs-serve docs-preview docs-clean
 
 help:
 	@echo "make docs-deps      install the pinned build dependencies, fetch the vendored Mermaid"
@@ -88,7 +89,11 @@ docs-deps:
 	$(PYTHON) -m pip install -r requirements-docs.txt
 	$(PYTHON) tools/site/fetch_vendor.py
 
+docs-day2:
+	$(PYTHON) tools/site/day2_render.py
+
 docs-check:
+	$(PYTHON) tools/site/day2_render.py --check
 	$(PYTHON) tools/site/check_docs.py $(CHECK_FLAGS) $(RELEASE_FLAG)
 	$(PYTHON) tools/site/check_learning.py $(CHECK_FLAGS) $(RELEASE_FLAG)
 	$(PYTHON) tools/site/runbook_categories.py --check

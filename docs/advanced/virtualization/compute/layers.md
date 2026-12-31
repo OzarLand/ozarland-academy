@@ -103,6 +103,5 @@ on every instance of the host, as the [Kolla-Ansible Academy](../../../day2/2026
 ## See also
 
 - [From a server create to a running guest](boot-an-instance.md): the same layers in motion.
-- [Nova in Kolla-Ansible 2026.1](../../../day2/2026.1/components/nova/) and the
-  [Nova deep dive](../../../day2/2026.1/components/nova-deep-dive/).
+- [Nova in Kolla-Ansible 2026.1](../../../day2/2026.1/components/nova/).
 - [Network virtualization on Linux](../network/linux-building-blocks.md): what happens to the guest's network card.

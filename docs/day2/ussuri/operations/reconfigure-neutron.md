@@ -1,112 +1,102 @@
 ---
 title: Reconfigure Neutron
-description: What -t neutron reconfigure runs on controllers, network nodes and every compute, which overrides restart which agents, and what is known of the network impact.
-tags: [neutron, openvswitch, ovn, reconfigure, genconfig, loop-notify, limit, one-shot]
-impact: [restarts-on-drift, critical]
+description: "Change Neutron with kolla-ansible ussuri without losing the network of the instances: files, order of the hosts, checks."
+tags: [neutron, ovs, ovn, l3-agent, reconfigure, override]
+impact: [writes-config, restarts-on-drift]
+quiz:
+  - q: "You change an option of the L3 agent. In which order do you apply it?"
+    options: ["All the network nodes together", "One network node, check the routers, then the next", "The computes first"]
+    answer: 1
+    explain: "The other network node keeps the routers working if something goes wrong."
+    see: "2-apply-in-the-right-order"
+  - q: "Does <code>-t neutron</code> restart Open vSwitch?"
+    options: ["Yes, always", "No: Open vSwitch has its own tag", "Only on controllers"]
+    answer: 1
+    explain: "The switch of the host has the tag <code>openvswitch</code>. Treat it as a separate and more dangerous change."
+    see: "what-a-restart-means-for-the-network"
 ---
+<!-- Written by tools/site/day2_render.py: change src/day2/operations/reconfigure-neutron.md, not this file. -->
 
 # Reconfigure Neutron
 
-What `kolla-ansible -t neutron reconfigure` does: it runs the haproxy play (neutron-server frontend) and the neutron
-play on `neutron-server`, every agent group, every compute and `manila-share`. The page gives the restart set per change
-and what is known of the impact on networking.
+## 1. Choose the right file
 
-The scenario sections are written for the [assumed deployment](index.md#assumed-deployment); the page uses the
-definition of [drift](index.md#drift) and the notion of [code guarantees and environment
-dependence](index.md#code-guarantees-and-environment-dependence).
+On the deploy host, in `/etc/kolla/config/`:
 
-> [!NOTE]
-> **Key answers**
->
-> - **`-t neutron reconfigure` ([§2 to §5](#2-execution-and-targets))** targets every compute. An `ml2_conf.ini`
->   override meant for the server also restarts `neutron_openvswitch_agent` on all computes and network nodes [CODE]
->   ([§3](#3-what-restarts-code)). What an agent restart does to existing connectivity is [NOT AVAILABLE]
->   ([§4](#4-impact-on-networking)).
+| File | Reaches |
+|---|---|
+| `neutron.conf` | All the Neutron containers, on controllers, network nodes **and computes** |
+| `neutron/neutron-server.conf` | The Neutron server only |
+| `neutron/ml2_conf.ini` | The Neutron server **and the Open vSwitch agent of every compute** |
+| `neutron/openvswitch_agent.ini` | The Open vSwitch agent, on network nodes and computes |
+| `neutron/l3_agent.ini`, `neutron/dhcp_agent.ini` | These agents, on the network nodes |
+| `neutron/<host>/<file>` | The same file, on one host only |
 
-> [!WARNING]
-> [R6](../risk/risk-register.md#r6): with `enable_neutron_agent_ha`, the L3 agent wrapper runs
-> `neutron-netns-cleanup` before the agent starts, at every `neutron_l3_agent` restart; what that command deletes is
-> [NOT AVAILABLE] — see [§4](#4-impact-on-networking).
+For an option of the server, prefer `neutron/neutron-server.conf`: written in `neutron.conf`, it restarts the agents of
+all the computes for nothing.
 
-## 1. Commands
-
-### 1.1 Neutron
+## 2. Apply in the right order
 
 ```bash
-kolla-ansible -i multinode -t neutron reconfigure                        # server + all agents (+ computes)
-kolla-ansible -i multinode -t neutron reconfigure --limit network01       # one network node at a time
-kolla-ansible -i multinode -t openvswitch reconfigure --limit compute042  # OVS on one host
+# Write everywhere, look at the difference
+kolla-ansible genconfig -i multinode -t neutron
+
+# Controllers
+kolla-ansible deploy-containers -i multinode -t neutron --limit control
+
+# Network nodes, one at a time
+kolla-ansible deploy-containers -i multinode -t neutron --limit network01
+#   check, wait for the routers, then:
+kolla-ansible deploy-containers -i multinode -t neutron --limit network02
+
+# Computes, by groups
+kolla-ansible deploy-containers -i multinode -t neutron --limit 'compute[0:9]'
 ```
 
-- `-t neutron` targets every compute (the neutron play includes `compute`).
-- Network nodes should be done one at a time. With `enable_neutron_agent_ha`, the L3 agent wrapper runs
-  `neutron-netns-cleanup` before the agent starts, at every `neutron_l3_agent` restart; what that command deletes is
-  [NOT AVAILABLE] ([R6](../risk/risk-register.md#r6)).
+> [!WARNING]
+> `kolla-ansible reconfigure -i multinode -t neutron` restarts the agents of all the hosts at about the same time,
+> both network nodes included.
 
-## 2. Execution and targets
+## What a restart means for the network
 
-`kolla-ansible -t neutron reconfigure` runs:
+| Container | During its restart |
+|---|---|
+| `neutron_server` | No network operation: no new instance, no new port. Existing traffic continues |
+| `neutron_openvswitch_agent` | New ports of this host wait. Existing flows are meant to stay |
+| `neutron_l3_agent` | Routers of this host are no longer updated. **Can cut** floating IPs and routing |
+| `neutron_dhcp_agent` | Instances that ask for an address must wait |
+| `neutron_metadata_agent` | cloud-init of new instances waits |
+| `neutron_ovn_metadata_agent` | With OVN: cloud-init of new instances of this host waits |
 
-1. the haproxy play (neutron-server frontend);
-2. the neutron play on `neutron-server`, every agent group, **every compute** and `manila-share` (`site.yml:761-780`).
+Open vSwitch and OVN are **not** touched by `-t neutron`. They have their own tags, `openvswitch` and `ovn`, and their
+restart is more dangerous: see [Open vSwitch](../components/openvswitch.md) and [OVN](../components/ovn.md).
 
-Per host the steps are: `common` (first play for the host under this tag), register (run_once), config-host
-(`ip6_tables` module; sysctl on L3 hosts), config, check-containers, bootstrap, flush. The bootstrap step always runs
-the Neutron DB and user/grant tasks (`mysql_db`/`mysql_user` via kolla_toolbox, run_once, delegated to
-neutron-server[0], skipped only with `use_preconfigured_databases`, `roles/neutron/tasks/bootstrap.yml:2-34`)
-[CODE], so MariaDB must be reachable.
-The `bootstrap_neutron` DB-sync container is skipped on reconfigure only because `neutron_enable_rolling_upgrade`
-defaults to `yes` (`roles/neutron/defaults/main.yml:411`). With it set to `no`, the DB sync also runs on every
-reconfigure (`roles/neutron/tasks/bootstrap_service.yml:21-22`). With `enable_neutron_sfc`, the SFC bootstrap container
-runs on every reconfigure regardless (`bootstrap_service.yml:24-46`).
+### Before you restart an L3 agent
 
-## 3. What restarts [CODE]
+- With `enable_neutron_agent_ha: "yes"`, the agent **removes the network namespaces of its routers** when it starts, then
+  builds them again. Routers of this host are cut for that time. HA routers move to the other node; the others wait.
+- Without this option, namespaces stay, but the programs started by the agent stop with its container.
 
-| Change | Restarted | Source |
-|---|---|---|
-| `/etc/kolla/config/neutron/ml2_conf.ini` (meant for the server) | neutron_server (controllers); **neutron_openvswitch_agent on all computes and network nodes** (`openvswitch_agent.ini` merges `ml2_conf.ini`); on network nodes also **dhcp, l3, metadata agents** (loop-notify) | `roles/neutron/tasks/config.yml:130-150, :172-190`; `roles/neutron/tasks/check-containers.yml:2-18`; [Tags §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code) |
-| `/etc/kolla/config/neutron.conf` | every neutron container on every host | `roles/neutron/tasks/config.yml:73-106` |
-| RabbitMQ/memcached membership change | every neutron container (transport URL) | `group_vars/all.yml:206`; `roles/neutron/templates/neutron.conf.j2:57, :119`; [Change control-plane membership §2](change-control-plane-membership.md#2-change-control-plane-membership-add-or-remove-a-controller) |
+To limit the cut, move the routers away first or make sure they are HA:
 
-## 4. Impact on networking
+```bash
+openstack router list --long -c Name -c HA
+openstack network agent list --router <router> --long     # which node is active
+```
 
-| Component | On restart (code-guaranteed when drift) | Effect on existing connectivity (environment-dependent) |
-|---|---|---|
-| neutron-server | API unavailable during the stop/start, on all controllers at once | [NOT AVAILABLE] Whether existing traffic is unaffected, and whether port bindings and new instances fail during the window |
-| neutron-openvswitch-agent | container stop/start | [NOT AVAILABLE] Whether flows in OVS persist while the agent is down, whether and how the agent resyncs and re-installs flows on start with the Ussuri defaults, and whether a VM loses packets during the agent restart |
-| neutron-l3-agent | stop/start; with `enable_neutron_agent_ha: yes` the wrapper runs `neutron-netns-cleanup --force --agent-type l3` **before** the agent starts (the wrapper's comment: "Remove all l3 related netns"; `neutron-l3-agent-wrapper.sh.j2:5-12`) | [CODE] Without the HA cleanup nothing in the wrapper deletes namespaces, and `/run/netns` is shared with the host (`roles/neutron/defaults/main.yml:259`). [NOT AVAILABLE] Whether the namespaces then persist, whether keepalived/haproxy child processes die with the container, whether with the cleanup all routers on that node lose N-S/FIP connectivity until rebuilt, and whether HA routers fail over. [NOT AVAILABLE] What the cleanup command deletes: it is neutron code, which is not in these sources ([F12](../reference/findings.md#f12)) |
-| neutron-dhcp-agent | stop/start | [NOT AVAILABLE] Whether dnsmasq processes die with the container, whether VMs renewing leases in the window fail to renew, and whether new ports wait for the agent to come back |
-| neutron-metadata-agent | stop/start | [NOT AVAILABLE] Whether metadata requests (cloud-init) fail during the window |
-| Open vSwitch | **not touched** by `-t neutron` (separate play/tag) | – |
-| OVN (if `neutron_plugin_agent: ovn`) | `-t neutron` touches neutron-server and `neutron-ovn-metadata-agent`. `-t ovn` re-runs chassis registration on every compute/network node (about 5 `ovs-vsctl` each, always reported changed) and overwrites `ovn-cms-options` ([fact sheet A §5.8](../reference/factsheets/a-infra-lb-ovn.md#58-operationally-notable)) | ovn-controller restart is not triggered by `-t neutron` |
+## Check afterwards
 
-## 5. Risks and verification
+```bash
+openstack network agent list                    # all alive
+ip netns | wc -l                                # on a network node: as many as before
+ping <floating IP of a test instance>           # keep it running during the change
+openstack server create ... && openstack console log show <server>    # DHCP and metadata work
+```
 
-- **Risks:** [R5](../risk/risk-register.md#r5), [R6](../risk/risk-register.md#r6), [R7](../risk/risk-register.md#r7).
-- **Before:**
-  - `openstack network agent list` (all alive);
-  - identify the network nodes that host HA router masters;
-  - render with `genconfig -t neutron` and diff `openvswitch_agent.ini` on a compute. If it changed, **every compute
-    will restart its agent**.
-- **Apply:** network nodes one by one (`--limit network01`, then `network02`). Computes in batches.
-- **After:**
-  - agent list;
-  - `ip netns` count on network nodes matches the number of routers/networks;
-  - ping a VM's floating IP continuously during each batch.
+## Frequent mistakes
 
-## Related
-
-- [Risk register](../risk/risk-register.md) — the risks this page names: [R5](../risk/risk-register.md#r5)
-  (`ml2_conf.ini` override meant for neutron-server), [R6](../risk/risk-register.md#r6) (restart of
-  `neutron_l3_agent` with `enable_neutron_agent_ha: yes`) and [R7](../risk/risk-register.md#r7)
-  (`openvswitch_vswitchd` restart or recreate)
-- [Neutron](../components/neutron.md) — service card and where to look
-- [Open vSwitch](../components/openvswitch.md) — service card and where to look; Open vSwitch has a separate play and
-  tag and is not touched by `-t neutron`
-- [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
-- [Write config first, apply in controlled batches](controlled-batches.md) — how to apply in batches (`genconfig`,
-  then `deploy-containers --limit`; `ANSIBLE_SERIAL`); its examples use the nova tags
-- [Kolla images §5.3](../concepts/kolla-images.md#53-neutron-l3-agent-the-wrapper) — neutron-l3-agent: the wrapper
-  that runs the namespace cleanup with `enable_neutron_agent_ha`
-- [What is not known](../troubleshooting/what-is-not-known.md#network-data-plane) — what the sources do not establish
-  about the network data plane
+- **Starting with the computes.** Controllers first: an agent that is newer than its server can fail.
+- **Restarting both network nodes in one batch.** Even HA routers need one node alive.
+- **Changing `neutron_plugin_agent`** (from Open vSwitch to OVN) as if it were an option. It is a migration project.
+- **Changing `neutron_bridge_name` or `neutron_external_interface` on a cloud in service.** This rewires the hosts: test
+  it, then do it host by host with a console access to the machine.

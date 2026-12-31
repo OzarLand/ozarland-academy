@@ -62,5 +62,5 @@ It follows the common pattern of a service operator: it owns its database and ac
 
 - [Nova](nova.md) — the same operator
 - [Keystone](keystone.md) — why the password did not follow
-- [Placement (Kolla-Ansible 2026.1)](../../day2/2026.1/components/placement/) — the same service deployed by
+- [Nova and Placement (Kolla-Ansible 2026.1)](../../day2/2026.1/components/nova/) — the same service deployed by
   Kolla-Ansible

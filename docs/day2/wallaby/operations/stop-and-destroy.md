@@ -1,41 +1,68 @@
 ---
 title: Stop and destroy
-description: The stop and destroy command lines, both rated Critical in the risk register, with the sections that describe what each one stops or removes.
-tags: [stop, destroy, risk]
+description: "Stop the containers of a host for a maintenance, start them again, and know what kolla-ansible stop and destroy really remove."
+tags: [stop, destroy, maintenance, limit]
 impact: [critical]
 ---
+<!-- Written by tools/site/day2_render.py: change src/day2/operations/stop-and-destroy.md, not this file. -->
 
 # Stop and destroy
 
-The command lines of `kolla-ansible stop` and `kolla-ansible destroy`, which the study files under "dangerous". What
-each one stops or removes is described in the sections listed under [Related](#related).
+## Stop one host for a maintenance
 
-> [!CAUTION]
-> The risk register rates both commands Critical: `kolla-ansible stop` ([R15](../risk/risk-register.md#r15)) and
-> `kolla-ansible destroy` ([R16](../risk/risk-register.md#r16)). For `destroy`, the precaution of R16 is "Never on
-> production; there is no `--limit` safety net beyond what you pass".
+**A compute:** move the instances first (see [Add a compute node](add-a-compute-node.md#remove-a-compute)), then:
 
 ```bash
-kolla-ansible -i multinode stop --yes-i-really-really-mean-it -t heat --limit control03
-kolla-ansible -i multinode destroy --yes-i-really-really-mean-it   # never on production
+openstack compute service set --disable --disable-reason "maintenance" compute01 nova-compute
+kolla-ansible stop -i multinode --yes-i-really-really-mean-it --limit compute01
 ```
 
-- `stop` honours `skip_stop_containers` (e.g. `-e '{"skip_stop_containers": ["nova_libvirt"]}'`).
+If instances are still running, do not stop `nova_libvirt` and Open vSwitch: move the instances first.
 
-## Related
+**A controller:** one at a time, and only when the two others are healthy. A simple reboot is often enough: the
+containers start with the host.
 
-- [R15](../risk/risk-register.md#r15) — `kolla-ansible stop`: it stops all Kolla containers on the targeted hosts, and
-  MariaDB then needs `mariadb_recovery`
-- [R16](../risk/risk-register.md#r16) — `kolla-ansible destroy`: what it removes on the targeted hosts, the deploy
-  host included
-- [Fact sheet E
-  §6](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#6-destroy-ansibledestroyyml-role-destroy-toolscleanup-)
-  — `destroy` in detail: `destroy.yml`, the `destroy` role and the `tools/cleanup-*` scripts
-- [Fact sheet E §11](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#11-toolskolla-ansible-cli) — the
-  confirmation guard `--yes-i-really-really-mean-it`
-- [Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does) — the row
-  `stop` of the action matrix
-- [Fact sheet B
-  §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) —
-  item 4: after `stop`, the next deploy or reconfigure fails until `mariadb_recovery` is run
-- [Database operations](database-operations.md) — the `mariadb_recovery` command
+> [!CAUTION]
+> Without `--limit`, `stop` stops the **whole cloud**. After a stop of all the database nodes, MariaDB does not start
+> again by itself: you need [`mariadb_recovery`](database-operations.md#recover-a-cluster-that-is-completely-down).
+
+You can also stop one service only: `-t heat`.
+
+## Start again
+
+```bash
+kolla-ansible deploy-containers -i multinode --limit compute01
+openstack compute service set --enable compute01 nova-compute
+```
+
+Check the services of the host before you enable it.
+
+## Stop the whole cloud
+
+For a power cut of the room:
+
+1. Stop the instances, or warn their owners.
+2. Stop the computes, then the network nodes.
+3. Stop the controllers **one after the other**, and note the last one: its database is the most recent.
+4. To start again, begin with that controller, then the others, then use the MariaDB recovery if the cluster does not
+   come back. Network nodes and computes come last.
+
+## Destroy
+
+```bash
+kolla-ansible destroy -i multinode --yes-i-really-really-mean-it --limit <old host>
+```
+
+`destroy` removes from the hosts:
+
+- all the Kolla containers;
+- **all their volumes: databases, Glance images stored in files, messages**;
+- most of `/etc/kolla`;
+- with `--include-images`, the images too.
+
+> [!CAUTION]
+> There is no way back. Without `--limit`, it covers **all the hosts of the inventory**, the deploy host included. Keep
+> the inventory and `/etc/kolla` in Git, outside these machines. On a production cloud, use it only on a host that has
+> left the inventory of the others.
+
+It refuses to work on a host where instances are running.

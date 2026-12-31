@@ -1,0 +1,37 @@
+# Pages that existed in the first version of the module, a study of the source
+# code, and the page that now answers the same need. tools/site/releases.py
+# writes a small page that leads there, for every release: old links and
+# search engines still arrive somewhere useful.
+#
+# "old page" = "new page", both as addresses inside a release.
+
+"components/barbican/" = "components/other-services/#barbican"
+"components/chrony/" = "operations/apply-common-changes/#time-on-the-hosts"
+"components/common/" = "operations/apply-common-changes/"
+"components/heat/" = "components/other-services/#heat"
+"components/horizon/" = "components/other-services/#horizon"
+"components/iscsi/" = "components/cinder/"
+"components/manila/" = "components/other-services/#manila"
+"components/nova-deep-dive/" = "components/nova/"
+"components/placement/" = "components/nova/"
+"components/swift/" = "components/other-services/#swift"
+"concepts/" = "concepts/deployment-execution-flow/"
+"concepts/kolla-images/" = "concepts/deployment-execution-flow/#what-happens-at-the-start-of-a-container"
+"concepts/repository-architecture/" = "concepts/configuration-files/"
+"reference/" = "reference/glossary/"
+"reference/factsheets/" = "components/"
+"reference/factsheets/a-infra-lb-ovn/" = "components/haproxy-keepalived/"
+"reference/factsheets/b-mariadb-rabbitmq-keystone/" = "components/mariadb/"
+"reference/factsheets/c-glance-placement-cinder-horizon-heat/" = "components/"
+"reference/factsheets/d-barbican-octavia-swift-manila-compute-roles/" = "components/other-services/"
+"reference/factsheets/e-host-bootstrap-ops-playbooks/" = "operations/command-quick-lookup/"
+"reference/findings/" = "start/ten-things-to-know/"
+"reference/generated-inventory/" = "risk/tags/"
+"reference/listings/" = "risk/tags/#see-the-tags"
+"reference/method-and-limits/" = "#about-this-guide"
+"risk/risk-register/" = "risk/"
+"risk/small-change-large-workload/" = "risk/"
+"risk/tag-index/" = "risk/tags/"
+"start/conventions/" = "operations/#operation-impact-classes"
+"troubleshooting/open-questions/" = "troubleshooting/"
+"troubleshooting/what-is-not-known/" = "troubleshooting/known-bugs-and-limitations/"

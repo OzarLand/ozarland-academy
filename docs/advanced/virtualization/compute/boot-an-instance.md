@@ -102,4 +102,4 @@ leave its database wrong: use the OpenStack API.
 
 - [Compute virtualization: the layers](layers.md).
 - [Network virtualization on Linux](../network/linux-building-blocks.md).
-- [Nova deep dive, Kolla-Ansible 2026.1](../../../day2/2026.1/components/nova-deep-dive/).
+- [Nova, Kolla-Ansible 2026.1](../../../day2/2026.1/components/nova/).

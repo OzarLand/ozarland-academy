@@ -197,23 +197,23 @@ page = "start/learning-journey/"
 [[project.extra.journey.stages]]
 id = "discover"
 name = "Discover"
-goal = "Get your bearings: how the pages are written, the essentials, and the words used everywhere."
+goal = "Get your bearings: the essentials, the words used everywhere, and where to find a command."
 pages = [
-  ["start/conventions/", "Conventions and evidence labels"],
   ["start/ten-things-to-know/", "Ten things to know before a production run"],
   ["reference/glossary/", "Glossary"],
   ["start/find-it-fast/", "Find it fast"],
+  ["operations/command-quick-lookup/", "Command quick lookup"],
 ]
 
 [[project.extra.journey.stages]]
 id = "understand"
 name = "Understand"
-goal = "See how Kolla-Ansible is built and what happens, step by step, when a command runs."
+goal = "See what happens, step by step, when a command runs, and where your settings go."
 pages = [
-  ["concepts/repository-architecture/", "Repository architecture"],
-  ["concepts/deployment-execution-flow/", "Deployment execution flow"],
-  ["concepts/kolla-images/", "Kolla images: start path and one-shot containers"],
-  ["concepts/compute-scaling-and-performance/", "Compute scaling and performance"],
+  ["concepts/deployment-execution-flow/", "What happens during a run"],
+  ["concepts/configuration-files/", "Configuration files"],
+  ["components/dependencies/", "Who depends on whom"],
+  ["concepts/compute-scaling-and-performance/", "Run on many computes"],
 ]
 
 [[project.extra.journey.stages]]
@@ -222,31 +222,30 @@ name = "Practise"
 goal = "Prepare a command before running it: check, predict, then apply one service or one batch at a time."
 pages = [
   ["operations/pre-execution-checklist/", "Pre-execution checklist"],
-  ["operations/predict-a-run/", "Predict and inspect a run"],
-  ["operations/reconfigure-a-service/", "Reconfigure a single service"],
-  ["operations/controlled-batches/", "Write config first, apply in controlled batches"],
-  ["operations/command-quick-lookup/", "Command quick lookup by tag"],
+  ["operations/predict-a-run/", "Predict a run"],
+  ["operations/reconfigure-a-service/", "Reconfigure a service"],
+  ["operations/controlled-batches/", "Apply in batches"],
 ]
 
 [[project.extra.journey.stages]]
 id = "judge"
 name = "Judge the risks"
-goal = "Learn what a tag really touches, why small changes can grow, and which risks and bugs are known."
+goal = "Know which commands hurt, what a tag really touches, and which bugs are waiting."
 pages = [
-  ["risk/tags/", "What a tag really executes"],
-  ["risk/small-change-large-workload/", "Why a small change creates a large workload"],
-  ["risk/risk-register/", "Risk register"],
-  ["troubleshooting/known-bugs-and-limitations/", "Known bugs and limitations"],
+  ["risk/", "Dangerous operations"],
+  ["risk/tags/", "What a tag touches"],
+  ["operations/upgrade/", "Upgrade to the next release"],
+  ["troubleshooting/known-bugs-and-limitations/", "Known bugs and limits"],
 ]
 
 [[project.extra.journey.stages]]
 id = "master"
 name = "Master"
-goal = "Go deeper: how the components depend on each other, the detailed findings, and the limits of what is known."
+goal = "Take on the delicate work: failed runs, Nova, Neutron, the controllers and the database."
 pages = [
-  ["components/dependencies/", "Component dependencies"],
-  ["components/nova-deep-dive/", "Nova deep dive"],
-  ["reference/findings/", "Technical findings"],
-  ["reference/method-and-limits/", "Method and limits of the study"],
-  ["troubleshooting/what-is-not-known/", "What is not known"],
+  ["troubleshooting/", "Troubleshooting"],
+  ["operations/reconfigure-nova/", "Reconfigure Nova"],
+  ["operations/reconfigure-neutron/", "Reconfigure Neutron"],
+  ["operations/change-control-plane-membership/", "Add, remove or replace a controller"],
+  ["operations/database-operations/", "Database operations"],
 ]

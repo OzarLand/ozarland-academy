@@ -1,49 +1,74 @@
 ---
-title: Command quick lookup by tag
-description: One row per command and tag, with the hosts touched, the containers that can restart, the one-shot containers and what drives the duration.
-tags: [tags, reconfigure, deploy-containers, genconfig, pull, one-shot, keystone, glance, placement, nova, neutron, openvswitch, haproxy, chrony, mariadb, rabbitmq]
-impact: [restarts-on-drift, writes-config, pulls-images]
+title: Command quick lookup
+description: "The kolla-ansible ussuri commands an operator uses, with the ones that look, the ones that change and the ones that cut."
+tags: [commands, tags, limit]
 ---
+<!-- Written by tools/site/day2_render.py: change src/day2/operations/command-quick-lookup.md, not this file. -->
 
-# Command quick lookup by tag
+# Command quick lookup
 
-One row per command: the hosts it touches with the default inventory, the containers that can restart, the one-shot
-containers it runs and what drives its duration. Twelve rows are `-t <tag> reconfigure`; the last four are `reconfigure`
-without a tag, `deploy-containers`, `genconfig` and `pull`.
+The order of the options is free. This guide writes them after the command, which works in all releases.
 
-The table follows the [conventions of the command sections](index.md#conventions-used-by-the-command-sections), which
-also say what the examples assume: "Can restart" is the **Restarts** convention, containers that can restart, only if
-[drift](index.md#drift) is detected.
+## Look
 
-| Command | Hosts touched (default inventory) | Can restart | One-shot containers | Typical duration driver |
-|---|---|---|---|---|
-| `-t keystone reconfigure` | haproxy, control | keystone ×3, haproxy | keystone db sync | small |
-| `-t glance reconfigure` | haproxy, `glance-api` | glance-api, haproxy | db sync + metadefs load + MariaDB global flag toggle | small |
-| `-t placement reconfigure` | haproxy, control | placement-api, haproxy | db sync + online data migrations (one `bootstrap_placement` container) | small |
-| `-t nova reconfigure` | haproxy, control, **all computes** | all nova incl. **libvirt**, haproxy | 5 runs (those of `nova-api` and `nova-cell` below) | number of computes |
-| `-t nova-api reconfigure` | haproxy, control | nova-api, scheduler, haproxy | 2 (API DB sync, `map_cell0`) | small |
-| `-t nova-cell reconfigure` | haproxy (console-proxy frontends), control (conductor, consoles), **all computes** | conductor, consoles, compute, libvirt, ssh; haproxy if a console-proxy frontend changed | 3 (cell DB sync, `list_cells` ×2: cell lookup and discovery; `discover_hosts` itself is a `docker exec` into `nova_conductor`) | number of computes |
-| `-t neutron reconfigure` | haproxy, control, network, **all computes** | server, all agents, haproxy | none by default (neutron db sync is deploy-only while `neutron_enable_rolling_upgrade` is `yes`) | number of computes |
-| `-t openvswitch reconfigure` | network, **all computes** | openvswitch_db/vswitchd | – | number of computes |
-| `-t haproxy reconfigure` | haproxy | haproxy, keepalived, common | – | small |
-| `-t chrony reconfigure` | **all hosts** | chrony + common (fluentd, cron, toolbox) | – | number of hosts |
-| `-t mariadb reconfigure` | haproxy, mariadb | mariadb (4 waves), clustercheck, haproxy | – | Galera sync |
-| `-t rabbitmq reconfigure` | haproxy, rabbitmq (+outward) | rabbitmq one by one, haproxy | – | broker start |
-| `reconfigure` (no tag) | all | everything that drifted | db sync of every enabled service except neutron (see the neutron row) | number of hosts × tasks |
-| `deploy-containers -t X` | X's hosts | X (drifted only) | none | small per host |
-| `genconfig -t X` | X's hosts (+haproxy) | none | none | templating |
-| `pull -t X` | X's hosts | none | none | image size × hosts |
+| Command | What it does |
+|---|---|
+| `kolla-ansible prechecks -i multinode` | Checks the hosts and the options before a deployment or an upgrade |
+| `kolla-ansible check -i multinode` | Runs a few tests of the services after a deployment |
 
-## Related
+## Write or download, without a restart
 
-- [Tags §3](../risk/tags.md#3-what-a-tag-really-executes-master-table) — the master table: what each tag executes and
-  on which hosts
-- [Tags §3.1](../risk/tags.md#31-per-tag-answers-files-vms-apis-networkingstorage-safety-prerequisites) — per-tag
-  answers: files, VMs, APIs, networking and storage, safety, prerequisites
-- [Tag index](../risk/tag-index.md) — each tag with its component page
-- [Operations catalogue](index.md#operations-catalogue) — the operation pages, with their full command lines
-- [Predict and inspect a run](predict-a-run.md) — how to see what will restart before running one of these commands
-- [Kolla images §4](../concepts/kolla-images.md#4-one-shot-containers-what-the-environment-variables-run) — what each
-  one-shot container runs
-- [Compute scaling §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)
-  — the work per compute host, read from the task files
+| Command | What it does |
+|---|---|
+| `kolla-ansible genconfig -i multinode -t <service>` | Writes the configuration files |
+| `kolla-ansible pull -i multinode -t <service>` | Downloads the images |
+| `kolla-ansible post-deploy -i multinode` | Writes the administrator's access files in `/etc/kolla/` |
+
+## Change
+
+| Command | What it does |
+|---|---|
+| `kolla-ansible deploy-containers -i multinode -t <service> --limit <hosts>` | Applies the files already written |
+| `kolla-ansible reconfigure -i multinode -t <service>` | Writes and applies |
+| `kolla-ansible deploy -i multinode -t <service>` | Same tasks as `reconfigure` |
+| `kolla-ansible upgrade -i multinode` | Moves to a new OpenStack release |
+| `kolla-ansible bootstrap-servers -i multinode --limit <new host>` | Prepares a host. On a host in service it can restart Docker, so all its containers |
+
+## By service
+
+| To change | Tag |
+|---|---|
+| The Nova API and scheduler, no compute | `-t nova-api` |
+| The computes and conductors | `-t nova-cell` |
+| All of Nova | `-t nova` |
+| Neutron server and agents | `-t neutron` |
+| The entry points and the VIP | `-t haproxy` |
+| Logs, log rotation, toolbox | see [Logs, cron and toolbox](apply-common-changes.md) |
+| One service | `-t keystone`, `-t glance`, `-t cinder`, `-t heat`, `-t horizon`… |
+
+[What a tag touches](../risk/tags.md) gives the details.
+
+## Databases and messages
+
+| Command | What it does |
+|---|---|
+| `kolla-ansible mariadb_backup -i multinode` | Backs up MariaDB, if the option was enabled before |
+| `kolla-ansible mariadb_recovery -i multinode` | **Stops all the nodes**, then restarts a cluster that was completely down |
+
+## Stop and remove
+
+These commands ask for `--yes-i-really-really-mean-it`.
+
+| Command | What it does |
+|---|---|
+| `kolla-ansible stop -i multinode --limit <host>` | Stops the containers of the host |
+| `kolla-ansible prune-images -i multinode` | Removes the images that are no longer used |
+| `kolla-ansible destroy -i multinode` | **Deletes the containers, the volumes and the data** |
+
+## Useful on a host
+
+```bash
+docker ps -a --filter status=exited            # containers that are stopped
+docker logs --tail 50 nova_compute             # why a container does not start
+tail -f /var/log/kolla/nova/nova-compute.log   # the log of the service
+```

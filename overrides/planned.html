@@ -32,7 +32,7 @@
           <p class="portal-planned__eyebrow">{{ portal.module.title }} · coming soon</p>
           <h1>{{ release.title }}</h1>
           <p>
-            The study of Kolla-Ansible {{ release.kolla_ansible }} (OpenStack {{ release.openstack }}) is not available
+            The guide of Kolla-Ansible {{ release.kolla_ansible }} (OpenStack {{ release.openstack }}) is not available
             yet. This release has no page other than this one.
           </p>
         {% endfor %}
@@ -48,7 +48,7 @@
         {% if page.meta.portal_release %}
           {#- A planned release: the study read by default instead. -#}
           {% for release in portal.releases if release.path == portal.default or release.id == portal.default %}
-            <a class="portal-cta portal-cta--primary" href="{{ root }}{{ release.path }}/">Read the {{ release.openstack }} study</a>
+            <a class="portal-cta portal-cta--primary" href="{{ root }}{{ release.path }}/">Read the {{ release.openstack }} guide</a>
           {% endfor %}
         {% elif first.module %}
           <a class="portal-cta portal-cta--primary" href="{{ root }}{{ first.module.path }}/">Go to {{ first.module.title }}</a>
@@ -68,7 +68,7 @@
       {% endfor %}
     </ul>
     <p>
-      A study is valid for its own release only: what the available release shows does not describe
+      A guide is valid for its own release only: what the available release shows does not describe
       {% for release in portal.releases if release.id == page.meta.portal_release %}{{ release.title }}{% endfor %}.
     </p>
   {% endif %}

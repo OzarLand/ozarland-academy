@@ -20,6 +20,7 @@ on:
   pull_request:
     paths:
       - "docs/**"
+      - "src/**"
       - "overrides/**"
       - "tools/site/**"
       - "academy.toml"
@@ -35,6 +36,7 @@ on:
       - main
     paths:
       - "docs/**"
+      - "src/**"
       - "overrides/**"
       - "tools/site/**"
       - "academy.toml"

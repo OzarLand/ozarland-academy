@@ -1,51 +1,55 @@
 ---
-title: Risk and impact
-description: "Entry to the 2025.2 risk pages: the rated risks, what a tag really executes, the tag index, and why a small change creates a large workload."
-tags: [risk, tags, serial, limit, scaling]
+title: Dangerous operations
+description: "The kolla-ansible 2025.2 operations that can cut a service or a whole cloud, what they do, and how to do them with care."
+tags: [risk, limit, recovery, destroy, openvswitch]
+quiz:
+  - q: "Which of these commands can cut the network of all the instances at once?"
+    options: ["<code>reconfigure -t openvswitch</code> without <code>--limit</code>", "<code>genconfig</code>", "<code>pull</code>"]
+    answer: 0
+    explain: "The virtual switch of each host carries the traffic of its instances. Take the hosts one at a time."
+    see: "critical-operations"
 ---
+<!-- Written by tools/site/day2_render.py: change src/day2/risk/index.md, not this file. -->
 
-# Risk and impact
+# Dangerous operations
 
-Potentially dangerous operations on a running Kolla-Ansible 2025.2 platform, what a tag really executes, and why a small
-change can create a large workload. Ratings are relative to a production cloud with running VMs.
+## Critical operations
 
-## Start from
+These can cut the cloud or lose data. Never start them without a plan and a way back.
 
-- **By operation:** the [Operations](../operations/index.md) catalogue has one row per operation page, with the risks
-  that the page names.
-- **By tag:** [Tags §3](tags.md#3-what-a-tag-really-executes-master-table) says what a tag executes, on which hosts, and
-  which containers can restart. The [tag index](tag-index.md) goes from a tag to its component page.
-- **By component:** [Components](../components/index.md) has one page per component; its "Where to look" section lists
-  the risks of the component's tag when the study names some.
-- **By severity:** the [summary table of the risk register](risk-register.md#matrix) gives the likelihood and the
-  severity of each risk.
+| Operation | What can happen | How to do it |
+|---|---|---|
+| `destroy` | Containers, volumes and data are deleted, on all hosts without `--limit` | Never on a cloud in service. [Read more](../operations/stop-and-destroy.md#destroy) |
+| `mariadb-recovery` | All the database nodes stop. A wrong choice of node loses recent data | Only when the cluster is completely down. [Read more](../operations/database-operations.md) |
+| `stop` without `--limit` | The whole cloud stops, and MariaDB needs a recovery | Always `--limit`. [Read more](../operations/stop-and-destroy.md) |
+| `rabbitmq-reset-state` | All the messages and queues are deleted, all the services are disturbed | Only when RabbitMQ cannot be repaired. [Read more](../components/rabbitmq.md) |
+| `migrate-container-engine` | All the containers of all the hosts stop. **No confirmation is asked** | As a migration project, tested before |
+| Restart of `openvswitch_vswitchd` | The network of the instances of the host is cut | One host at a time, instances moved away. [Read more](../components/openvswitch.md) |
+| `bootstrap-servers` on hosts in service | Docker can restart, so all the containers of the host | `--limit` on the new hosts only |
+| `upgrade` | Everything is recreated, the databases are migrated | In a window, with a tested backup. [Read more](../operations/upgrade.md) |
+| Change of the inventory order or of the controllers | The VIP moves, everything restarts | [Read more](../operations/change-control-plane-membership.md) |
 
-## Pages
+## Operations that reach many hosts
 
-<div class="grid cards" markdown>
+| Operation | What can happen | How to do it |
+|---|---|---|
+| `reconfigure -t nova` or `-t neutron` | All the computes restart their containers together | [In batches](../operations/controlled-batches.md) |
+| `deploy` after a complete `pull` | The whole cloud is recreated in one run | Service by service, with a tag |
+| A new `enable_<service>` or a new password | Files change in many services | `genconfig` without a tag, look, then apply service by service |
+| `reconfigure -t haproxy` | All the entry points restart, with all the changes that were waiting | At a quiet time, after `genconfig` |
+| Restart of RabbitMQ | The services lose their connection for a time | Node by node. Look at the agents afterwards |
+| Restart of memcached | Everybody logs in again, Keystone works more for some minutes | One controller at a time |
+| A change of `keystone.conf` | Authentication is cut on all controllers together | `deploy-containers -t keystone --limit control01`, then the others |
 
-- **[Risk register](risk-register.md)** — the rated risks, with the IDs R1–R30 of 2024.1 kept and R31–R33 new
-  (`migrate-container-engine`, `reconfigure` and `upgrade` that ignore `kolla_serial`, the OVN Southbound relays),
-  each with what actually happens, its blast radius, VM and API impact, likelihood, severity, precautions and
-  evidence, and whether it still applies to 2025.2 (a risk that no longer applies stays listed with the reason).
-- **[What a tag really executes](tags.md)** — How tags actually select work in Kolla-Ansible 2025.2, and what each
-  important tag executes: on which hosts, and which containers can restart. Loop-notify is gone, and a service tag no
-  longer restarts HAProxy.
-- **[Tag index](tag-index.md)** — One row per tag: the component page of the tag, or the full row for the tags without
-  a component page (among them `valkey`, and the `swift` tag, which selects nothing in 2025.2).
-- **[Why a small change creates a large workload](small-change-large-workload.md)** — Seven small changes, each with
-  why it is large and its source, and the per-host work that every run pays.
+## Operations with little risk
 
-</div>
+`genconfig`, `pull`, `prechecks`, `mariadb-backup`, and
+[logs, cron and toolbox](../operations/apply-common-changes.md) do not cut the APIs or the instances.
 
-## Related
+## Five habits that avoid most incidents
 
-- [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run
-- [Open questions](../troubleshooting/open-questions.md) — the open questions behind the [NOT AVAILABLE] cells of the
-  risk register
-- [Technical findings](../reference/findings.md) — the headline findings (F1–F22), each with its evidence
-- [Conventions and evidence labels](../start/conventions.md#operation-impact-classes) — the impact classes shown on
-  operation pages, among them `critical`
-- [Compute scaling §5](../concepts/compute-scaling-and-performance.md#5-why-a-small-change-becomes-a-large-workload) —
-  the work multiplier and the restart multiplier
-- [Risk and impact (2025.1)](../../2025.1/risk/) — the same pages for the previous release
+1. A second person reads the command before it runs in production.
+2. `--limit` on one host first, then on the others.
+3. One change at a time. Do not mix an update of images and a change of options.
+4. Never two runs of Kolla-Ansible at the same time on one cloud.
+5. After an unexpected result, stop and look. Do not run the command again to see.

@@ -1062,6 +1062,53 @@ def prune_sitemap(site: Path, release: Release, root_url: str) -> int:
     return removed
 
 
+REDIRECT_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>This page has moved</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="{canonical}">
+<meta http-equiv="refresh" content="0; url={target}">
+<style>body{{font:1rem/1.5 system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem;color:#dbe7f5;background:#07111f}}a{{color:#6cc7ff}}</style>
+</head>
+<body>
+<h1>This page has moved</h1>
+<p><a href="{target}">Open the page that replaces it</a></p>
+</body>
+</html>
+"""
+
+
+def write_redirects(root: Path, registry: Registry, site: Path, root_url: str) -> list[str]:
+    """Former pages of the versioned module: a small page that leads to the new one.
+
+    src/<module>/redirects.toml gives, for every release, "old/" = "new/", both
+    from the root of a release. The target of each is checked by check_site.py,
+    as any link.
+    """
+    module = registry.versioned_module
+    source = root / "src" / module.id / "redirects.toml" if module is not None else None
+    if source is None or not source.is_file():
+        return []
+    moved = tomllib.loads(source.read_text(encoding="utf-8"))
+    written = []
+    for release in registry.available:
+        if not release.versioned or not (site / release.path).is_dir():
+            continue
+        for old, new in moved.items():
+            page = f"{release.path}/{old}index.html"
+            if (site / page).exists() and "This page has moved" not in (site / page).read_text(encoding="utf-8"):
+                raise RegistryError([f"{source.name}: `{old}` is a page of {release.path}, it cannot be redirected"])
+            target = "../" * old.count("/") + new
+            canonical = f"{root_url}{release.path}/{new.partition('#')[0]}"
+            (site / page).parent.mkdir(parents=True, exist_ok=True)
+            (site / page).write_text(REDIRECT_PAGE.format(target=target, canonical=canonical), encoding="utf-8")
+            written.append(page)
+    return written
+
+
 def _clean(site: Path, registry: Registry) -> None:
     """Remove what an earlier build left: anything that is not an available site."""
     keep = {release.path for release in registry.available}
@@ -1156,6 +1203,7 @@ def assemble(root: Path, registry: Registry, site_dir: str = SITE_DIR) -> list[s
             label = f" {release.openstack} (Kolla-Ansible {release.kolla_ansible})"
             if heading.startswith("# ") and not heading.endswith(label):
                 llms_file.write_text(heading + label + "\n" + rest, encoding="utf-8")
+    written += write_redirects(root, registry, site, root_url)
     data = json.dumps(portal_search(registry, site), ensure_ascii=False, separators=(",", ":"))
     (site / PORTAL_SEARCH).parent.mkdir(parents=True, exist_ok=True)
     (site / PORTAL_SEARCH).write_text(data + "\n", encoding="utf-8")
