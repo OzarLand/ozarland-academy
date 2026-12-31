@@ -277,7 +277,7 @@
       <p class="portal-impact">
         <span class="portal-impact__label">Impact</span>
         {% for item in impact %}
-          <a class="portal-impact__chip portal-impact__chip--{{ item | e }}" href="{{ 'operations/' | url }}#operation-impact-classes">{{ item | replace("-", " ") | capitalize }}</a>
+          <a class="portal-impact__chip portal-impact__chip--{{ item | e }}" href="{{ ('operations/' if oz_day2 else 'start/conventions/') | url }}#operation-impact-classes">{{ item | replace("-", " ") | capitalize }}</a>
         {% endfor %}
       </p>
     {% endif %}
