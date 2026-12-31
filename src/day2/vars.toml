@@ -1,0 +1,47 @@
+# Values that change from one release to another, used as @name@ in the pages.
+# Each name has exactly one value per release (the conditions are those of
+# tools/site/day2_render.py).
+
+# Tags that together reach fluentd, cron and kolla_toolbox.
+[common_tags]
+"..2025.1" = "common"
+"2025.2+" = "common,cron,fluentd"
+
+[backup]
+"..2024.1" = "mariadb_backup"
+"2024.2+" = "mariadb-backup"
+
+[recovery]
+"..2024.1" = "mariadb_recovery"
+"2024.2+" = "mariadb-recovery"
+
+# Client inside the mariadb container.
+[mysql]
+"..2024.2" = "mysql"
+"2025.1+" = "mariadb"
+
+# Container that runs the Keystone API.
+[keystone]
+"..2026.1" = "keystone"
+"2026.2+" = "keystone_api"
+
+# Inventory group of HAProxy and keepalived.
+[lbgroup]
+"..wallaby" = "haproxy"
+"xena+" = "loadbalancer"
+
+[ansible]
+"ussuri" = "2.8 to 2.9"
+"victoria" = "2.9"
+"wallaby" = "2.9 to 2.10"
+"xena" = "2.10 to 2.11"
+"yoga" = "2.11 to 2.12"
+"zed" = "2.12 to 2.13"
+"2023.1" = "2.13 to 2.14"
+"2023.2" = "2.14 to 2.15"
+"2024.1" = "2.15 to 2.16"
+"2024.2" = "2.16 to 2.17"
+"2025.1" = "2.17 to 2.18"
+"2025.2" = "2.18 to 2.19"
+"2026.1" = "2.19 to 2.20"
+"2026.2" = "2.20 to 2.21"

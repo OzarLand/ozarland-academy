@@ -1,81 +1,82 @@
 ---
 title: Ten things to know before a production run
-description: Ten things to know before running Kolla-Ansible Wallaby on production, most of them with the section that gives the evidence.
-tags: [reconfigure, deploy, loop-notify, serial, tags, limit, images, kolla-set-configs, genconfig, handlers, risk]
+description: "The ten behaviours of Kolla-Ansible wallaby that surprise operators most, each with what to do about it."
+tags: [reconfigure, restart, limit, serial, haproxy, quiz]
 remember:
-  - "<code>reconfigure</code> is <code>deploy</code> for 70 of the 72 roles that have a <code>reconfigure.yml</code>; the only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code>."
-  - "Config is applied by a full stop/start, never a reload, and the effective SIGKILL timeout is 10 s: <code>docker_graceful_timeout</code> is silently ignored."
-  - "One changed container restarts all containers of its role on that host."
-  - "Without batching, handlers restart a service on every host of the play at once; <code>deploy</code> ignores <code>ANSIBLE_SERIAL</code> and needs <code>-e kolla_serial=N</code>."
-  - "<code>deploy</code> never pulls an image that is already present: rebuilt images under the same tag need <code>pull</code>."
+  - "A configuration change is a full stop and start of the container, never a reload."
+  - "<code>reconfigure</code> acts on all the hosts of a service at once unless you split it."
+  - "<code>deploy</code> does not download an image that is already on the host: run <code>pull</code> first."
 quiz:
-  - q: "What is the only lightweight path to apply config?"
-    options: ["<code>reconfigure</code>", "<code>deploy</code> with a service tag", "<code>genconfig</code> followed by <code>deploy-containers</code>"]
-    answer: 2
-    explain: "<code>reconfigure</code> is <code>deploy</code> for 70 of the 72 roles that have a <code>reconfigure.yml</code>. The only lightweight path is <code>genconfig</code> followed by <code>deploy-containers</code>."
-  - q: "Config is applied by a full stop/start. What is the effective SIGKILL timeout?"
-    options: ["10 s: <code>docker_graceful_timeout</code> is silently ignored", "60 s, set by <code>docker_graceful_timeout</code>"]
-    answer: 0
-    explain: "Config is applied by a full stop/start, never a reload, and the effective SIGKILL timeout is 10 s. <code>docker_graceful_timeout</code> is silently ignored."
-  - q: "What does <code>-t common</code> do in Wallaby?"
-    options: ["It pushes fluentd and cron changes", "Nothing: use <code>-t chrony</code> or a service tag"]
+  - q: "You change one value of <code>nova.conf</code> for all computes and run <code>reconfigure -t nova</code>. What happens?"
+    options: ["The computes reload their configuration one by one", "<code>nova_compute</code> restarts on all computes at about the same time", "Nothing before the next upgrade"]
     answer: 1
-    explain: "<code>-t common</code> does nothing. Use <code>-t chrony</code> or a service tag to push fluentd/cron changes."
+    explain: "A change is applied by a restart, and <code>reconfigure</code> takes all the hosts of a play in one batch by default."
+    see: "2-reconfigure-acts-on-all-hosts-at-once"
+  - q: "The registry has a new build of the same tag. What does <code>deploy</code> do on hosts that already have the image?"
+    options: ["It downloads the new build", "It keeps the image that is on the host", "It fails"]
+    answer: 1
+    explain: "An image that is already on the host is never downloaded again by <code>deploy</code>. Run <code>pull</code> first."
+    see: "6-deploy-does-not-download-a-newer-image"
 ---
+<!-- Written by tools/site/day2_render.py: change src/day2/start/ten-things-to-know.md, not this file. -->
 
 # Ten things to know before a production run
 
-Ten things to know before running Kolla-Ansible Wallaby on production. Most items link to the section that gives the
-evidence.
+## 1. A change is a restart
 
-1. **`reconfigure` is `deploy`** for 70 of the 72 roles that have a `reconfigure.yml`. It re-runs Keystone registration,
-   DB creation and the DB-sync bootstrap containers for most services; Neutron's DB sync is the default exception. The
-   only lightweight path is `genconfig` followed by `deploy-containers` ([Execution flow
-   §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)).
-2. **Config is applied by a full stop/start, never a reload, and the effective SIGKILL timeout is 10 s.**
-   `docker_graceful_timeout` is silently ignored ([Repository architecture
-   §6](../concepts/repository-architecture.md#6-custom-modules--container-lifecycle-via-kolla_docker)). The only signal
-   Kolla sends is a `SIGHUP` to `nova_scheduler`, which refreshes its cell cache.
-3. **One changed container restarts all containers of its role on that host** (Ansible loop-notify). With the
-   default Nova settings, a nova-compute config change restarts **nova_libvirt** on every compute ([Tags
-   §2.4][readme-03-loop-notify]).
-4. **Without batching, handlers restart a service on every host of the play at once.** Batching is `ANSIBLE_SERIAL` for
-   `reconfigure`/`upgrade` and `-e kolla_serial=N` for `deploy`, which ignores `ANSIBLE_SERIAL`. Only MariaDB (4 waves)
-   and RabbitMQ (one by one) roll by themselves.
-5. **A service tag is never just that service.** For a service with a frontend it also runs the haproxy frontend config
-   (and can restart HAProxy). It runs the `common` role on every host of the play (memcached and multipathd excepted)
-   and, for API services, Keystone registration and DB sync ([Tags
-   §3](../risk/tags.md#3-what-a-tag-really-executes-master-table), [Reconfigure a single service
-   §2](../operations/reconfigure-a-service.md#2-execute-a-service-specific-tag-implicit-effects)).
-6. **`-t common` does nothing** ([Tags §2.1](../risk/tags.md#21-dynamic-include_tasks-and-tag-inheritance-code)). Use
-   `-t chrony` or a service tag to push fluentd/cron changes.
-7. **Global settings land in per-host files.** `enable_*`, RabbitMQ/memcached membership and passwords end up in
-   compute-side configs, so small central changes cause fleet-wide restarts ([Why a small change creates a large
-   workload](../risk/small-change-large-workload.md)).
-8. **`deploy` never pulls an image that is already present.** Rebuilt images under the same tag need `pull`. A tag
-   change applied with `deploy` recreates the entire fleet at once ([Update container
-   images](../operations/update-container-images.md)).
-9. **`--limit` does not contain everything.** Delegated tasks still run on `groups[x][0]` controllers, and all hosts'
-   facts are gathered serially by the limited hosts ([Compute scaling](../concepts/compute-scaling-and-performance.md),
-   [Add a compute node §2](../operations/add-a-compute-node.md#2-add-a-compute-node)).
-10. **`--list-tasks` cannot predict a run.** Use `genconfig` plus `kolla_set_configs --check`, or staging ([Predict and
-    inspect a run](../operations/predict-a-run.md)). Two things to know about the check:
-    - **It compares only the files listed in `config.json`**, not its `command` or `permissions`: memcached lists no
-      files, so a change to its command line never shows as drift. A plain `reconfigure` still applies it (the changed
-      `config.json` notifies the restart handler), but once `genconfig` has written it, no later run restarts the
-      container for it; it takes effect at the next restart for another reason ([Write config first, apply in controlled
-      batches §1.1](../operations/controlled-batches.md#11-compute-changes-in-controlled-batches-recommended-pattern)).
-    - **A newly rendered optional file** whose destination is not yet in the container makes `--check` exit 2, unless an
-      entry listed before it already differs (then it exits 1 and the container restarts). Exit 2 is real drift, but the
-      check task fails instead of restarting the container ([Kolla images
-      §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
+Kolla-Ansible never reloads a service. When a file of a container changes, the container is stopped and started
+again. The service is cut for that time on that host.
+The container has **10 seconds** to stop cleanly, whatever `docker_graceful_timeout` says.
 
-## Related
+## 2. `reconfigure` acts on all hosts at once
 
-- [Find it fast](find-it-fast.md) — typical operator questions and the section that answers them
-- [Pre-execution checklist](../operations/pre-execution-checklist.md) — what to check before a run
-- [Risk register](../risk/risk-register.md) — the risks [R1–R26](../risk/risk-register.md#r1), with their precautions
-- [Technical findings](../reference/findings.md) — the twenty headline findings, each with its evidence
-- [Operations](../operations/index.md) — the operation pages, each with its commands
+All the hosts of a service are handled in one batch. A change of `nova.conf` restarts `nova_compute` on every compute
+at about the same time. [Split the run](../operations/controlled-batches.md) with `--limit`
+or with the environment variable `ANSIBLE_SERIAL`.
 
-[readme-03-loop-notify]: ../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code
+## 3. One change restarts the neighbours
+
+When one container of a service changes, **all the containers of that service on that host** restart. A change that
+concerns only `nova_compute` also restarts `nova_libvirt` and `nova_ssh`.
+
+## 4. `reconfigure` is not lighter than `deploy`
+
+Both run exactly the same tasks: database migrations, Keystone registration, configuration, restarts. For a light run,
+use `genconfig` then `deploy-containers`.
+
+## 5. `--limit` does not limit everything
+
+Some steps run on another host whatever the limit: the database step on the first controller, the discovery of
+computes on the first conductor, and the reading of the facts of all hosts.
+
+## 6. `deploy` does not download a newer image
+
+An image already on the host is kept, even when the registry has a newer build with the same tag. Run
+`kolla-ansible pull` first. And never change the image tag then run `deploy`: use
+[`upgrade`](../operations/upgrade.md).
+
+## 7. A service tag can restart HAProxy
+
+`reconfigure -t keystone` also writes the HAProxy file of Keystone. If that file changed, HAProxy restarts, for
+**all** the services behind it. Add `--skip-tags haproxy` when the entry points do not change.
+
+## 8. A global option touches every host
+
+`enable_<service>`, a password, the list of controllers: these values are written in the files of many services.
+Enabling one service can restart containers on hosts that will never run it. [Look before you
+apply](../operations/predict-a-run.md).
+
+## 9. The order of the inventory matters
+
+The first host of a group has a special role: first Galera node, first conductor, highest keepalived priority. Do not
+sort or reorder an inventory in production: the VIP can move and containers can restart.
+
+## 10. `mariadb-recovery` and `stop` cut everything
+
+`mariadb_recovery` stops **all** the database nodes, even healthy ones. It is only for a cluster that is completely down.
+`stop` and `destroy` act on every host when you forget `--limit`. See [dangerous operations](../risk/index.md).
+
+## Next
+
+- [Pre-execution checklist](../operations/pre-execution-checklist.md)
+- [Predict a run](../operations/predict-a-run.md)

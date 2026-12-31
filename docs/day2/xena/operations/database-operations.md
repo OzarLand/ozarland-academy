@@ -1,49 +1,104 @@
 ---
 title: Database operations
-description: The mariadb_backup and mariadb_recovery command lines, with the risk item and the fact-sheet sections that describe the two playbooks.
-tags: [mariadb, mariadb-backup, mariadb-recovery, risk]
-impact: [recovery]
+description: "Back up, restore and recover MariaDB with kolla-ansible xena: enable the backup, check it, and restart a cluster that is down."
+tags: [mariadb, galera, backup, recovery]
+impact: [recovery, critical]
+quiz:
+  - q: "When do you use <code>mariadb_recovery</code>?"
+    options: ["When one node is late", "Only when no node of the cluster works any more", "Before each upgrade"]
+    answer: 1
+    explain: "It stops all the nodes and starts a new cluster from one of them."
+    see: "recover-a-cluster-that-is-completely-down"
+  - q: "The backup command ended without an error. Is the backup there?"
+    options: ["Yes, always", "Look in the volume: without <code>enable_mariabackup</code> the command does nothing", "Yes, if Galera is synchronised"]
+    answer: 1
+    explain: "The option is off by default, and the command says nothing about it."
+    see: "back-up"
 ---
+<!-- Written by tools/site/day2_render.py: change src/day2/operations/database-operations.md, not this file. -->
 
 # Database operations
 
-The command lines of the MariaDB backup (`mariadb_backup`) and of the Galera cluster recovery (`mariadb_recovery`). What
-the two playbooks do is described in the sections listed under [Related](#related).
+## Back up
 
-> [!WARNING]
-> `mariadb_recovery` stops every MariaDB node, even healthy ones, and bootstraps from the highest seqno: a full DB
-> outage ([R18](../risk/risk-register.md#r18)). The stop and the seqno comparison run only when
-> `mariadb_recover_inventory_name` is not set; with `-e mariadb_recover_inventory_name=<host>` the playbook bootstraps
-> from that host directly (`roles/mariadb/tasks/recover_cluster.yml:17-96`). The precautions of R18 are "Only when the
-> cluster is fully down; identify the node with the highest seqno manually first".
+**Once**, enable the backup. It is off by default:
 
-```bash
-kolla-ansible -i multinode mariadb_backup               # full (default) or --incremental
-kolla-ansible -i multinode mariadb_recovery             # ONLY when the whole Galera cluster is down
+```yaml
+# /etc/kolla/globals.yml
+enable_mariabackup: "yes"
 ```
 
-[CODE] `mariadb_backup` runs `mariadb_backup.yml` with `kolla_action=backup` and `mariadb_backup_type` set by
-`--full` (default) or `--incremental`; `mariadb_recovery` runs `mariadb_recovery.yml` with `kolla_action=deploy` and
-`mariadb_recover: true` (`tools/kolla-ansible:153-156, :391-399`; `mariadb_backup.yml:2-7`;
-`mariadb_recovery.yml:2-9`). In Xena the backup runs on the first host of each MariaDB shard group
-(`mariadb_backup_host`, `roles/mariadb/defaults/main.yml:110`; one shard, hence the first `mariadb` host, unless
-`mariadb_shard_id` is set per host, `group_vars/all.yml:387-390`), in a `mariabackup` container started from
-`mariabackup_image_full`, the configured mariadb-server image (`roles/mariadb/tasks/backup.yml:2-23`,
-`roles/mariadb/defaults/main.yml:106-108`).
+```bash
+kolla-ansible reconfigure -i multinode -t mariadb      # restarts MariaDB, node by node
+```
 
-## Related
+**Each time:**
 
-- [R18](../risk/risk-register.md#r18) — `mariadb_recovery`: what happens, blast radius and precautions
-- [R15](../risk/risk-register.md#r15) — after `kolla-ansible stop`, MariaDB needs `mariadb_recovery`
-- [Fact sheet E
-  §9](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#9-mariadb_backupyml-and-mariadb_recoveryyml-playbook-level-only)
-  — the two playbooks: the backup runs only on the first host of the shard group and requires
-  `enable_mariabackup: yes` (default `no`, `group_vars/all.yml:674`; `mariadb_backup.yml:5-7`); otherwise every task is
-  skipped silently
-- [Fact sheet B §1.3](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#13-task-flow-per-kolla_action) — the rows
-  "backup" and "recovery" of the task flow, and the recovery steps in order
-- [Fact sheet B
-  §1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities) —
-  items 4 to 7 and 9: the fail-fast guards, and what recovery and backup do
-- [Pre-execution checklist](pre-execution-checklist.md) — step 8 lists a MariaDB backup as rollback material
-- [MariaDB/Galera](../components/mariadb.md) — the component page: fact sheet, tag, risks, service card
+```bash
+kolla-ansible mariadb_backup -i multinode                  # full
+kolla-ansible mariadb_backup -i multinode --incremental    # changes since the last full one
+```
+
+The database stays available. The files are in the Docker volume `mariadb_backup` of the first database host:
+
+```bash
+ls -lhR /var/lib/docker/volumes/mariadb_backup/_data
+```
+
+> [!WARNING]
+> - Without `enable_mariabackup`, the command ends **without an error and without a backup**. Always look at the file.
+> - The backup is on the same machine as the database. **Copy it somewhere else**, with `/etc/kolla/passwords.yml`.
+> - Kolla-Ansible does not plan backups: put the command in `cron`, and watch the age of the last file.
+
+## Restore
+
+There is no command: it is done by hand, and the whole cloud is stopped meanwhile. Follow the
+[procedure of Kolla-Ansible](https://docs.openstack.org/kolla-ansible/xena/admin/mariadb-backup-and-restore.html).
+In short: prepare the backup in a temporary container on the first node, stop MariaDB on all the nodes, replace the data
+of the first one, then start the cluster from it:
+
+```bash
+kolla-ansible mariadb_recovery -i multinode -e mariadb_recover_inventory_name=control01
+```
+
+Do it once on a test platform. A backup that was never restored is only a hope.
+
+## One node is down
+
+Do **not** use the recovery. The two other nodes work, and the third one catches up when it starts:
+
+```bash
+docker start mariadb                       # on the failed node
+tail -f /var/log/kolla/mariadb/mariadb.log
+docker exec mariadb mysql -u root -p -e "SHOW STATUS LIKE 'wsrep_local_state_comment'"    # Synced
+```
+
+If it cannot join, look at the free space and at the network between the nodes before anything else.
+
+## Recover a cluster that is completely down
+
+For example after a power cut: all the containers are stopped or restart in a loop, and no node answers.
+
+> [!CAUTION]
+> `mariadb_recovery` **stops MariaDB on all the nodes**, even those that work, and starts again from a single one. Used on a
+> cluster that still answers, it causes the outage it should repair.
+
+1. Check on **each** node that no one works: `SHOW STATUS LIKE 'wsrep_cluster_status'` gives no `Primary`.
+2. Keep a copy of the data: `cp -a /var/lib/docker/volumes/mariadb/_data /root/mariadb-save` on each node, containers
+   stopped.
+3. Run the recovery. It looks for the node with the most recent data and starts from it:
+
+   ```bash
+   kolla-ansible mariadb_recovery -i multinode
+   ```
+
+4. Check that the size of the cluster is right and that each node is `Synced`.
+5. Look at the services: those that lost the database for a long time may need a restart.
+
+If you know which node is the most recent, name it: `-e mariadb_recover_inventory_name=control02`. Be sure: the data of
+the others is replaced by its own.
+
+## Change a MariaDB option
+
+Write it in `/etc/kolla/config/galera.cnf`, then `kolla-ansible reconfigure -i multinode -t mariadb`. The nodes restart
+one by one. Do not start before the cluster has all its nodes.

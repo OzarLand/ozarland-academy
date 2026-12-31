@@ -1,85 +1,90 @@
 ---
 title: Add a compute node
-description: The three limited commands that add a compute, what deploy --limit touches on the new host and on the others, and the caveats about /etc/hosts.
-tags: [nova, neutron, bootstrap-servers, pull, deploy, limit, facts, scaling]
+description: "Add a compute to a running cloud with kolla-ansible wallaby: prepare, deploy with --limit, check, and remove a compute."
+tags: [compute, bootstrap-servers, limit, nova-compute]
+impact: [pulls-images, recreates-containers]
+quiz:
+  - q: "Why use <code>--limit</code> with <code>bootstrap-servers</code>?"
+    options: ["To go faster only", "Without it, Docker can restart on the hosts in service", "It is mandatory"]
+    answer: 1
+    explain: "<code>bootstrap-servers</code> configures Docker. On a host in service a change restarts it, with all its containers."
+    see: "2-prepare-and-deploy"
 ---
+<!-- Written by tools/site/day2_render.py: change src/day2/operations/add-a-compute-node.md, not this file. -->
 
 # Add a compute node
 
-How to add a compute node with `bootstrap-servers`, `pull` and `deploy`, each with `--limit` on the new host, and what
-`deploy --limit` then touches: it creates the containers of the new compute, delegates tasks to the controllers, gathers
-facts for all hosts, and does not touch existing computes apart from the delegated `setup`. The page gives no
-verification steps for the new compute.
+The existing computes are not restarted. Allow about an hour for the first one.
 
-The scenario section is written for the [assumed deployment](index.md#assumed-deployment), with `compute004` as the new
-host.
+## 1. Before
 
-> [!WARNING]
-> Existing hosts' `/etc/hosts` is not updated (`bootstrap-servers --limit`), and a full `bootstrap-servers` run carries
-> its own Docker-restart risk ([R14](../risk/risk-register.md#r14)) — see the caveats in [§2](#2-add-a-compute-node).
+- [ ] Same system, same network interfaces (or their names in the inventory), same time source as the other computes.
+- [ ] The deploy host can connect to it with its SSH key.
+- [ ] The CPU model is compatible with the other computes, if you want live migration.
+- [ ] For Ceph or iSCSI: the host reaches the storage network.
+- [ ] The cloud is healthy: the run needs MariaDB, RabbitMQ, Keystone and the Nova API.
 
-## 1. Commands
+Add the host at the **end** of the group `compute` in the inventory.
 
-### 1.1 Add a compute node
+## 2. Prepare and deploy
 
 ```bash
-kolla-ansible -i multinode bootstrap-servers --limit compute501
-kolla-ansible -i multinode pull --limit compute501
-kolla-ansible -i multinode deploy --limit compute501
+kolla-ansible bootstrap-servers -i multinode --limit compute04
+kolla-ansible prechecks         -i multinode --limit compute04
+kolla-ansible pull              -i multinode --limit compute04
+kolla-ansible deploy            -i multinode --limit compute04
 ```
 
-Details in [§2](#2-add-a-compute-node).
+> [!WARNING]
+> Never forget `--limit` with `bootstrap-servers`: on hosts in service it can restart Docker, so all their containers.
 
-- Facts for **all** hosts are still gathered, sequentially from `compute501` (`gather-facts.yml:29-50`; loop items
-  run one after another, ansible-base 2.10.17 `lib/ansible/executor/task_executor.py:307-357`). Enable fact caching for
-  large inventories.
-- Discovery runs from the first compute of the batch, delegated to `nova-conductor[0]`. That host is outside the
-  limit, but `delegate_to` works: Ansible looks the delegated host up in the whole inventory [CODE ansible-base 2.10.17
-  `lib/ansible/vars/manager.py:581-606`, `lib/ansible/inventory/manager.py:193-194`].
-- `/etc/hosts` on existing hosts is **not** updated with the new compute (`bootstrap-servers` was limited). Live
-  migration with `libvirt_tls` (hostname-based) and RabbitMQ name resolution may need a full `bootstrap-servers` run
-  later ([fact sheet E §3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#3-etchosts-generation)).
+The run also works a little on the first controller (database, discovery of the compute). Nothing restarts there.
 
-## 2. Add a compute node
+## 3. Check
 
-[CODE] `deploy --limit compute004` (after `bootstrap-servers --limit` and `pull --limit`), read from the plays and
-task files:
+```bash
+openstack compute service list --host compute04          # nova-compute, up
+openstack network agent list --host compute04            # its agent, alive
+openstack resource provider list --name compute04        # known by Placement
+openstack server create --image cirros --flavor m1.tiny --network demo-net \
+  --availability-zone nova:compute04 test-compute04      # as administrator
+```
 
-- **On compute004:** 10 containers created, one per `compare_container` item of a compute ([Compute scaling
-  §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)). The number of
-  task results is [NOT AVAILABLE].
-- **Elsewhere (via `delegate_to`):**
-  - a Neutron bootstrap (DB sync) container on `control01` (`roles/neutron/tasks/bootstrap_service.yml:2-21`);
-  - `nova-manage cell_v2 list_cells` and `discover_hosts` on `control01`
-    (`roles/nova-cell/tasks/discover_computes.yml:4-21`, `get_cell_settings.yml:2-20`);
-  - a Keystone API call to wait for compute registration (`roles/nova-cell/tasks/wait_discover_computes.yml:8-42`).
-- **Facts:** gathered for all 12 hosts. The new compute itself runs the delegated `setup` loop sequentially
-  (`gather-facts.yml:29-50`).
-- **Not touched:** existing computes, apart from the delegated `setup` above. Controllers get no config writes or
-  restarts, only delegated tasks: those listed above, the fact gathering above (`setup` on all three controllers), and
-  the Neutron DB and DB-user tasks (`mysql_db`, `mysql_user` run through `kolla_toolbox`) on `control01`.
-- **Caveats:**
-  - Existing hosts' `/etc/hosts` is not updated (`bootstrap-servers --limit`).
-  - With `libvirt_tls: true` (hostname-based migration), the other computes' `/etc/hosts` lacks the new host until a
-    full `bootstrap-servers` run, which carries its own Docker-restart risk ([R14](../risk/risk-register.md#r14)).
-    [NOT AVAILABLE] Whether live migration to it fails meanwhile ([fact sheet E
-    §3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#3-etchosts-generation)).
+Check that the instance has an address, answers to `ping`, and can attach a volume. Then try a live migration to this
+host and back.
 
-## Related
+If the compute is `up` but receives no instance:
 
-- [Risk register](../risk/risk-register.md) — [R14](../risk/risk-register.md#r14) (`bootstrap-servers` re-run on a
-  live host), which this page names, [R26](../risk/risk-register.md#r26) (the first Wallaby `bootstrap-servers`
-  on a host bootstrapped by Victoria restarts Docker), and [R23](../risk/risk-register.md#r23) (any run with `--limit` on a large
-  inventory)
-- [Nova](../components/nova.md) — service cards of the roles `nova` and `nova-cell`, and where to look
-- [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
-- [Compute scaling
-  §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files) — work per
-  compute host, read from the task files: the 10 `compare_container` items of a compute
-- [Execution flow
-  §2.4](../concepts/deployment-execution-flow.md#24-compute-node-deployment-what-one-compute-host-experiences) —
-  compute node deployment: what one compute host experiences
-- [Fact sheet E §3](../reference/factsheets/e-host-bootstrap-ops-playbooks.md#3-etchosts-generation) — `/etc/hosts`
-  generation
-- [Reconfigure Nova §6](reconfigure-nova.md#6-operational-risks-and-verification) — the checks listed after a Nova
-  run (`openstack compute service list`, `nova-manage cell_v2 list_hosts`); this page lists none
+```bash
+docker exec nova_conductor nova-manage cell_v2 discover_hosts --verbose
+```
+
+## 4. The names of the hosts
+
+`bootstrap-servers --limit compute04` writes `/etc/hosts` on the **new** host only. The others do not know its name. It
+matters for live migration with TLS, which uses names: add the line on the other computes with your usual tool,
+or make sure that your DNS answers.
+
+## Remove a compute
+
+```bash
+# No new instance on it
+openstack compute service set --disable --disable-reason "removed" compute04 nova-compute
+# Move the instances, one by one or with a loop
+openstack server list --all-projects --host compute04
+openstack server migrate --live-migration <server>
+```
+
+When the list is empty:
+
+```bash
+kolla-ansible stop -i multinode --yes-i-really-really-mean-it --limit compute04
+# Then delete its services (ID in the lists)
+openstack compute service delete <id>
+openstack network agent delete <id>
+```
+
+Remove the host from the inventory last.
+
+> [!CAUTION]
+> Delete the compute service only when **no instance** is left on the host. Placement would keep wrong data.

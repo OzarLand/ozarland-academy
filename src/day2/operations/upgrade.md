@@ -1,0 +1,124 @@
+---
+title: Upgrade to @release@
+description: "<!-- if: ussuri -->How to prepare and run an upgrade with Kolla-Ansible, starting from OpenStack Ussuri: preparation, order, checks.<!-- else -->Upgrade an OpenStack cloud to @release@ with Kolla-Ansible: preparation, what changes in this release, order of the steps, checks.<!-- end -->"
+tags: [upgrade, images, prechecks, rabbitmq]
+impact: [pulls-images, recreates-containers, maintenance-window, critical]
+quiz:
+  - q: "Why do you not rely on putting the old images back if the upgrade fails?"
+    options: ["The registry deletes them", "The databases have been migrated: the old services may not read them", "It is forbidden"]
+    answer: 1
+    explain: "A real way back is a backup of the database taken just before, with the old images and the old configuration."
+    see: "there-is-no-simple-way-back"
+  - q: "After a complete <code>pull</code>, somebody runs <code>deploy</code> instead of <code>upgrade</code>. What happens?"
+    options: ["The same thing", "All the containers move to the new version without the steps of an upgrade", "Nothing"]
+    answer: 1
+    explain: "<code>deploy</code> recreates every container whose image changed, but skips the steps that <code>upgrade</code> adds."
+    see: "2-upgrade"
+---
+
+# Upgrade to @release@
+
+`kolla-ansible upgrade` recreates the containers with the images of the new release and migrates the databases. Plan a
+maintenance window: the APIs are cut service by service.
+
+> [!IMPORTANT]
+> This page is a summary read in the source code and in the release notes, not tested on a lab. Read the
+> [release notes of @release@](https://docs.openstack.org/releasenotes/kolla-ansible/@release@.html), and do the whole
+> upgrade on a test platform first.
+
+<!-- include: upgrade/@release@.md -->
+
+## 1. Prepare
+
+A few days before. Nothing in this step cuts the cloud.
+
+1. **Repair first.** No container down, Galera and RabbitMQ complete, all the agents and computes up.
+2. **Save.** The inventory, `/etc/kolla` and the virtual environment of the deploy host.
+<!-- if: ..yoga -->
+3. **Install the new version** of Kolla-Ansible in a new virtual environment, with Ansible @ansible@.
+<!-- else -->
+3. **Install the new version** of Kolla-Ansible in a new virtual environment, with ansible-core @ansible@, then run
+   `kolla-ansible install-deps`.
+<!-- end -->
+4. **Compare the inventory** with the new example `multinode`: groups are added and renamed at almost every release.
+5. **Merge the passwords**: new services need new entries.
+
+   ```bash
+   cp /etc/kolla/passwords.yml passwords.yml.old
+   cp <venv>/share/kolla-ansible/etc_examples/kolla/passwords.yml passwords.yml.new
+   kolla-genpwd -p passwords.yml.new
+   kolla-mergepwd --old passwords.yml.old --new passwords.yml.new --final /etc/kolla/passwords.yml
+   ```
+
+6. **Clean `globals.yml` and `/etc/kolla/config/`**: remove the options that no longer exist, set `openstack_release`
+   if you had fixed it.
+7. **Download the images**, then **run the prechecks**. Do not go on while they fail.
+
+   ```bash
+   kolla-ansible pull -i multinode
+   kolla-ansible prechecks -i multinode
+   ```
+
+## 2. Upgrade
+
+The day itself:
+
+```bash
+# A backup, checked, just before
+kolla-ansible @backup@ -i multinode
+
+<!-- if: 2026.1+ -->
+# The toolbox first: the other steps need the new one
+kolla-ansible upgrade -i multinode -t kolla_toolbox
+
+<!-- end -->
+# The whole cloud, in the right order
+kolla-ansible upgrade -i multinode 2>&1 | tee ~/upgrade-@release@.log
+
+# The new access files of the administrator
+kolla-ansible post-deploy -i multinode
+```
+
+The run follows this order: <!-- if: 2026.2 -->toolbox and logs, MariaDB, load balancer<!-- else -->toolbox and logs, load balancer, MariaDB<!-- end -->,
+RabbitMQ, Keystone, Glance, Cinder, Placement, <!-- if: ..2024.1 -->Nova, Open vSwitch or OVN<!-- else -->Open vSwitch or OVN, Nova<!-- end -->,
+Neutron, then the other services.
+
+> [!CAUTION]
+> Between the `pull` and the end of the `upgrade`, do not run `deploy` or `reconfigure`. The new images are on the
+> hosts: these commands would recreate the containers without the steps of the upgrade.
+
+If the run stops, repair the cause and start the same command again: it goes on from what is already done.
+
+### Keep the impact small
+
+<!-- if: ..2024.1 -->
+- Take the computes in groups with `ANSIBLE_SERIAL=10 kolla-ansible upgrade -i multinode`.
+<!-- else -->
+- `upgrade` cannot be split with `kolla_serial`: it takes all the hosts of a service at once.
+<!-- end -->
+- You can go service by service with `-t`, in the order above. Finish all of them in the same window.
+- The documentation of Kolla-Ansible advises **against `--limit`** with `upgrade`, because of known bugs with Nova.
+- Open vSwitch and `nova_libvirt` are recreated on the computes. If your instances cannot bear a short network cut,
+  move them away from the host first, or announce the cut.
+
+## 3. Check
+
+```bash
+# No container stopped, restarting or unhealthy
+ansible -i multinode baremetal -b -m shell -a \
+  "docker ps -a -f status=exited -f status=restarting; docker ps -f health=unhealthy"
+# On one host of each kind: the images of the new release
+docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+openstack compute service list && openstack network agent list && openstack volume service list
+openstack server create --image cirros --flavor m1.tiny --network demo-net test-upgrade
+```
+
+Then test what your users do: a volume attached, a floating IP, a snapshot, a live migration.
+
+A week later, remove the old images with `prune-images`.
+
+## There is no simple way back
+
+The databases are migrated during the run: putting the old images back is not enough. A real way back is: stop the
+services, restore the database backup taken just before, put the old configuration and the old images back. Test it too,
+or decide in advance that you will repair forward.

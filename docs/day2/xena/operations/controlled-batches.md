@@ -1,179 +1,73 @@
 ---
-title: Write config first, apply in controlled batches
-description: Write the configuration with genconfig, then apply it batch by batch with deploy-containers --limit, or roll a reconfigure with ANSIBLE_SERIAL.
-tags: [nova, genconfig, deploy-containers, reconfigure, serial, limit, loop-notify, kolla-set-configs]
-remember:
-  - "<code>genconfig</code> (zero restarts), a review of the diff, then <code>deploy-containers --limit &lt;batch&gt;</code>: each batch restarts only its hosts. <span class=\"ev ev-code\">CODE</span>"
-  - "Until all batches are applied, any untagged, <code>-t nova</code> or <code>-t nova-cell</code> run, a Docker restart or a reboot applies the pending drift: keep the window short. <span class=\"ev ev-code\">CODE</span>"
-  - "<code>genconfig -t nova-cell</code> also renders the conductor and console config on controllers: include them in a batch too, or the drift stays pending there."
-  - "Drift confined to <code>config.json</code>'s <code>command</code> or <code>permissions</code> is never detected; it takes effect only at the next restart for another reason. <span class=\"ev ev-code\">CODE</span>"
-  - "<code>ANSIBLE_SERIAL</code> reaches only <code>reconfigure</code> and <code>upgrade</code>; mariadb and rabbitmq have no <code>serial</code> and restart in handler waves, and cyborg ignores it."
+title: Apply in batches
+description: "How to apply a change to many hosts in small groups with kolla-ansible xena: genconfig, deploy-containers, --limit and kolla_serial."
+tags: [genconfig, deploy-containers, limit, serial]
 impact: [writes-config, restarts-on-drift]
-scenarios:
-  - title: "Half-way through the batches"
-    situation: "On a cloud with 40 computes, you ran <code>kolla-ansible -t nova-cell genconfig</code> on Monday and applied the first two batches with <code>deploy-containers --limit</code>. On Wednesday, before the remaining batches, a colleague wants to run <code>kolla-ansible -t nova reconfigure</code> for an unrelated nova fix, and another wants to reboot the remaining computes for a kernel update."
-    ask: "What would you do?"
-    choices:
-      - text: "Let the colleague run <code>-t nova reconfigure</code> now: it only applies the nova fix."
-        verdict: "avoid"
-        why: "Between <code>genconfig</code> and the last batch, any other Kolla run that reaches the nova-cell check on those hosts applies the pending drift in files listed in <code>config_files</code>: an untagged run, <code>-t nova</code> or <code>-t nova-cell</code> <span class=\"ev ev-code\">CODE</span>. The remaining computes would restart outside your batches."
-      - text: "Reboot the remaining computes first and run the batches afterwards."
-        verdict: "risky"
-        why: "Hosts restarted by Docker or reboot also pick up the new config, because <code>COPY_ALWAYS</code> copies the files and rewrites <code>/run_command</code> at container start <span class=\"ev ev-code\">CODE</span>. The new config would be applied by the reboots, not by your controlled batches."
-      - text: "Finish the remaining <code>deploy-containers --limit</code> batches first, including a batch for the controllers, and only then allow other runs."
-        verdict: "best"
-        why: "The page says to keep the window between writing and applying short, and to apply controllers with their own <code>--limit</code> batch: <code>genconfig -t nova-cell</code> also renders the conductor and console config on controllers, or the drift stays pending there."
-    see: "2-separate-write-config-from-apply-recommended-pattern"
 quiz:
-  - q: "What does <code>deploy-containers</code> run?"
-    options: ["Everything a <code>deploy</code> runs", "Only <code>check-containers.yml</code> and the handlers it notifies"]
+  - q: "Why use <code>deploy-containers</code> for the batches instead of <code>reconfigure --limit</code>?"
+    options: ["It is faster to type", "It only compares and restarts: no database step and no new files", "It never restarts anything"]
     answer: 1
-    explain: "It restarts each container with drift written by <code>genconfig</code> and, by loop-notify, the other containers of that role on the same host."
-    see: "11-compute-changes-in-controlled-batches-recommended-pattern"
-  - q: "With <code>genconfig</code>, then <code>deploy-containers --limit &lt;batch&gt;</code>, which hosts restart?"
-    options: ["Only the hosts of the batch", "Every compute at once"]
-    answer: 0
-    explain: "Each batch restarts only its hosts; no bootstrap containers and no Keystone registration run."
-    see: "11-compute-changes-in-controlled-batches-recommended-pattern"
-  - q: "A newly rendered <code>optional</code> file is not yet in the container. What does <code>kolla_set_configs --check</code> do?"
-    options: ["It exits 1 (drift): the restart copies the new file", "It exits 2 and the task fails, unless an entry listed before it already differs"]
+    explain: "The files are already written and checked. Each batch only applies them."
+    see: "the-safest-way-write-then-apply"
+  - q: "The first compute of the batch does not come back. What do you do?"
+    options: ["Continue, it is only one", "Stop, find the cause on that host, then go on", "Run on all hosts to finish sooner"]
     answer: 1
-    explain: "As in Ussuri, Xena exempts <code>optional</code> entries from the missing-destination test and then opens the missing file, which raises: <code>--check</code> exits 2 and the check task fails on that host. Yoga made it drift (exit 1)."
-    see: "11-compute-changes-in-controlled-batches-recommended-pattern"
+    explain: "The first batch is a test. Going on would copy the problem to the other hosts."
+    see: "the-safest-way-write-then-apply"
 ---
+<!-- Written by tools/site/day2_render.py: change src/day2/operations/controlled-batches.md, not this file. -->
 
-# Write config first, apply in controlled batches
+# Apply in batches
 
-How to write the configuration first and apply it batch by batch, with Nova as the example. `genconfig`, a review of the
-diff, then `deploy-containers --limit <batch>` is the only built-in way to separate "write the config" from "apply it"
-([Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does)). The page
-also covers a rolling `reconfigure` with `ANSIBLE_SERIAL`.
+By default a run takes all the hosts of a service at once. On computes, network nodes and controllers, go step by step.
 
-The page uses the definition of [drift](index.md#drift) of the Operations hub.
+## The safest way: write, then apply
+
+```bash
+# 1. Write the files everywhere. Nothing restarts.
+kolla-ansible genconfig -i multinode -t nova-cell
+
+# 2. Look at the difference on one compute (see "Predict a run")
+
+# 3. Apply on one host, then check it
+kolla-ansible deploy-containers -i multinode -t nova-cell --limit compute01
+openstack compute service list --host compute01
+
+# 4. Apply on the others, ten at a time
+kolla-ansible deploy-containers -i multinode -t nova-cell --limit 'compute[1:10]'
+kolla-ansible deploy-containers -i multinode -t nova-cell --limit 'compute[11:20]'
+```
+
+`deploy-containers` compares the containers and restarts those that differ. It does nothing else: no database step, no
+Keystone step, no HAProxy change.
+
+In `'compute[1:10]'`, `compute` is the inventory group and the count starts at 0. Keep the quotes.
 
 > [!NOTE]
-> **Key answers**
->
-> - **Compute changes in controlled batches:** `-t nova-cell genconfig`, then `deploy-containers --limit` batch by batch
->   ([§1.1](#11-compute-changes-in-controlled-batches-recommended-pattern)). Rolling runs with `ANSIBLE_SERIAL`:
->   [§1.2](#12-rolling-reconfigure-with-ansible_serial).
+> `-t nova-cell` also writes the files of the conductors and consoles, which live on the controllers. Apply them too:
+> `--limit control`.
 
-## 1. Commands
-
-### 1.1 Compute changes in controlled batches (recommended pattern)
+## Several hosts in one command
 
 ```bash
-# 1. write the config everywhere, restart nothing
-kolla-ansible -i multinode -t nova-cell genconfig
-# 2. review: diff /etc/kolla/nova-compute/nova.conf on a sample of hosts
-# 3. apply batch by batch (only check-containers + handlers run)
-kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[0:9]'
-kolla-ansible -i multinode -t nova-cell deploy-containers --limit 'compute[10:19]'
+# reconfigure and upgrade: through the environment
+ANSIBLE_SERIAL=10 kolla-ansible reconfigure -i multinode -t nova
+
+# deploy: through an option. deploy and reconfigure run the same tasks.
+kolla-ansible deploy -i multinode -t nova -e kolla_serial=10
 ```
 
-- `deploy-containers` runs only `check-containers.yml` and the handlers it notifies. These restart each container with
-  drift written by `genconfig` and, by loop-notify, the other containers of that role on the same host [CODE
-  `roles/nova-cell/tasks/deploy-containers.yml:2`; [Tags
-  §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)].
+With `reconfigure` and `upgrade`, `-e kolla_serial=10` has no effect: use `ANSIBLE_SERIAL`.
 
-  Through `kolla_set_configs --check` it sees only drift in the files listed in `config.json`'s `config_files` (content,
-  owner, perm) [CODE kolla `docker/base/set_configs.py:162-193, :215-237, :403-406`]. It does not see changes to
-  `config.json`'s own
-  `command`/`permissions` (e.g. memcached: empty `config_files`), and no later `deploy`/`reconfigure` restarts for those
-  either, because the `config.json` template task is then unchanged; they take effect at the next restart for another
-  reason.
+The run goes from one batch to the next by itself. Prefer the first method when you want to check between two batches.
 
-  A newly rendered `optional` file whose destination is not yet in the container (e.g. nova-compute's `release`) makes
-  `--check` exit 2 and the task fail on that host, as in Ussuri, unless an entry listed before it already differs (then
-  exit 1 and a restart that copies the file): `_cmp_file` exempts `optional` entries from the missing-destination test
-  and then opens the missing file (kolla `docker/base/set_configs.py:162-169, :426-428`,
-  `roles/nova-cell/templates/nova-compute.json.j2:52-58`; [Kolla images
-  §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)).
-- Each batch restarts only its hosts. No bootstrap containers and no Keystone registration run, and the service
-  includes of the `loadbalancer` play are skipped (`nova.yml:49-51`, `site.yml:350-352`).
-- **Caveat:** `genconfig -t nova-cell` also renders the conductor and console config on controllers. Include them
-  in a batch too, or the drift stays pending there.
-- The `compute[0:9]` slice syntax is standard Ansible host-pattern slicing.
+## What is not split
 
-### 1.2 Rolling reconfigure with `ANSIBLE_SERIAL`
+- **MariaDB and RabbitMQ** have their own order and restart node by node on a cluster of three, whatever you ask.
+- **etcd** also has its own order.
+- The steps that run once, such as the database migration, run again for each batch. This is harmless.
 
-```bash
-ANSIBLE_SERIAL=10 kolla-ansible -i multinode -t nova reconfigure
-```
+## A good size
 
-- `ANSIBLE_SERIAL` reaches the plays only for `reconfigure` and `upgrade`, as `kolla_serial` (`tools/kolla-ansible:504,
-  :513`). Plays that set `serial: kolla_serial` run in batches of 10 hosts: gather-facts, common, the `loadbalancer`
-  play, all nova plays and almost every service play (`gather-facts.yml:7, :31`; `site.yml`; `nova.yml`). Not
-  batched by it: mariadb, rabbitmq and outward rabbitmq, whose plays in `site.yml` have no `serial` and whose handlers
-  restart in waves instead (`site.yml:409-417, :474-513`; `roles/mariadb/handlers/main.yml:51-78`;
-  `roles/rabbitmq/handlers/main.yml:6-26`); cyborg, which uses `serial` instead of `kolla_serial` and so ignores `ANSIBLE_SERIAL` (bug,
-  `site.yml:940`); and the helper plays (group-by, prechecks), which change nothing.
-- A `run_once` task runs once per batch of its own play. For `-t nova`, the API DB sync (`nova_api_bootstrap`,
-  `map_cell0`) and the Keystone registration are `run_once` in plays that target only controller groups (nova-api,
-  nova-scheduler, nova-super-conductor), so they repeat only if those groups are larger than the batch. The cell DB sync
-  (`nova_cell_bootstrap`) is not `run_once`: it is gated on the first nova-conductor and runs once at any serial value.
-  Compute discovery runs on the first compute of each nova-cell batch, so it repeats once per batch that contains
-  computes [CODE, [Tags §2.5](../risk/tags.md#25-run_once-with-serial-code) and
-  `nova.yml:29-39, :56-67`, `roles/nova-cell/tasks/bootstrap_service.yml:21`: with `kolla_serial=1` and the three
-  `multinode` controllers,
-  `nova_api_bootstrap` ×3, `nova_cell_bootstrap` ×1, discovery once per compute].
-- Batches apply per play: the whole fleet passes the nova-cell play before the next play starts [CODE ansible-core
-  2.11.12
-  `lib/ansible/executor/playbook_executor.py:126, :181-189`].
-
-## 2. Separate "write config" from "apply" (recommended pattern)
-
-[CODE]
-
-1. `kolla-ansible -t nova genconfig` writes the new `nova.conf` on all hosts. **Zero restarts**: every container restart
-   handler has `when: kolla_action != "config"` (e.g. `roles/nova-cell/handlers/main.yml:89-90, :114-115, :159-160`).
-   The handlers without that condition are waits, checks and bootstrap steps chained from other handlers, plus swift's
-   no-op `debug` handler (`roles/swift/handlers/main.yml:2-4`). The Ussuri exception, the unguarded nova-hyperv
-   Windows-service handlers, is gone: there is no `nova-hyperv` role in Xena ([Pre-execution
-   checklist](pre-execution-checklist.md)).
-2. `kolla-ansible -t nova deploy-containers --limit compute001` restarts only compute001's nova containers. Drift is
-   detected by `kolla_set_configs --check` inside `compare_container`. On compute001 its tasks make 4 remote module
-   invocations (`setup` and 3 `compare_container`: nova-libvirt, nova-ssh, nova-compute) plus the delegated fact loop
-   (`gather-facts.yml:10-21, :39-50`; `roles/nova-cell/tasks/check-containers.yml:2-22`). Ussuri made 7, because common
-   ran too through the roles' `meta` dependency; Xena roles have no `meta` and common runs only in its own play,
-   tagged `common` (`site.yml:91-102`) ([Compute scaling
-   §2](../concepts/compute-scaling-and-performance.md#2-work-per-compute-host-read-from-the-task-files)), with no
-   bootstrap, no Keystone registration and no haproxy play (`roles/nova-cell/tasks/deploy-containers.yml:2`,
-   `nova.yml:49-51`, `site.yml:350-352`).
-3. Repeat per batch. Controllers (API, scheduler, conductor) are applied with their own `--limit` batch.
-
-Caveats:
-
-- **HAProxy frontends are not applied by this pattern.** `genconfig` also re-renders
-  `/etc/kolla/haproxy/services.d/` (the loadbalancer block runs for `config`, `site.yml:350-352`), while every
-  loadbalancer
-  handler is skipped under `config` (`roles/loadbalancer/handlers/main.yml:17`), and `deploy-containers` runs no
-  haproxy work. A frontend change written this way reaches HAProxy only through `-t haproxy reconfigure` or a run
-  without tags [CODE]; copy `services.d` before `genconfig` if you want to diff it.
-- Between steps 1 and 3, **any other Kolla run that reaches the nova-cell check on those hosts applies the pending
-  drift in files listed in `config_files`**: an untagged run, `-t nova` or `-t nova-cell`. Unrelated tags no longer do
-  it through common: in Ussuri every role pulled common in through `meta`, so even `-t chrony` checked the common
-  containers; in Xena common runs only for an untagged run or `-t common` (`site.yml:91-102`), and the chrony role no
-  longer exists.
-- Drift confined to `config.json`'s `command` or `permissions` (e.g. memcached's `-m`/`-c`, whose `config_files` is
-  empty) is never detected: `kolla_set_configs --check` compares only `config_files` (kolla
-  `docker/base/set_configs.py:403-406`, [Kolla images
-  §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes)), and the template
-  task is already unchanged. No later Kolla run restarts the container for it, step 2 included. It takes effect only at
-  the next restart for another reason.
-- Hosts restarted by Docker or reboot also pick up the new config, because `COPY_ALWAYS` copies the files and rewrites
-  `/run_command` at container start (kolla `docker/base/set_configs.py:297-311, :384-389`). Keep the window short.
-
-## Related
-
-- [Execution flow §4](../concepts/deployment-execution-flow.md#4-action-matrix-what-each-kolla_action-does) — the action
-  matrix: what `genconfig` and `deploy-containers` run and skip
-- [Execution flow §5](../concepts/deployment-execution-flow.md#5-batching-serial-and-its-interaction-with-order) —
-  batching with `serial`: a batch runs the complete play before the next batch starts
-- [Tags §2.5](../risk/tags.md#25-run_once-with-serial-code) — what `run_once` tasks repeat when `serial` is set
-- [Kolla images §3](../concepts/kolla-images.md#3-kolla_set_configs---check-what-it-compares-and-its-exit-codes) — what
-  `kolla_set_configs --check` compares and what it never compares
-- [Predict and inspect a run](predict-a-run.md) — the `kolla_set_configs --check` command, to see what will restart
-  after `genconfig`
-- [Reconfigure Nova](reconfigure-nova.md) — what `-t nova reconfigure` runs and restarts
-- [R1](../risk/risk-register.md#r1) — the risk whose precautions name this pattern and `ANSIBLE_SERIAL`
+One host first. Then a few. Then groups that your cloud can lose without harm: one rack, or the hosts of one aggregate.
+Never put the two network nodes in the same batch, nor two controllers.

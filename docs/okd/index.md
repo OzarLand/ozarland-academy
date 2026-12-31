@@ -182,8 +182,8 @@ The study covers one build of the operators, pinned by digest, on one lab.
 
 The versions, the validated digest and the status of each part of the lab are in [Versions and validation
 status](reference/versions-and-validation.md); the other limits are in [Method and limits of the
-study](reference/method-and-limits.md). The Kolla-Ansible studies of the Academy are on 2026.1 ([Day-2
-study](../day2/)).
+study](reference/method-and-limits.md). Kolla-Ansible has its own guide, one per release ([Kolla-Ansible
+Academy](../day2/)).
 
 ## Acknowledgements
 

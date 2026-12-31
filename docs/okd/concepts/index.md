@@ -59,5 +59,5 @@ read is in [Method and limits](../reference/method-and-limits.md).
 - [Conventions](../start/conventions.md) — the evidence labels and the impact classes
 - [Glossary](../reference/glossary.md) — the terms these pages use
 - [Architecture of the lab](../installation/architecture.md) — machines, networks and the services left out
-- [Architecture and concepts (Kolla-Ansible 2026.1)](../../day2/2026.1/concepts/) — the same questions for
+- [What happens during a run (Kolla-Ansible 2026.1)](../../day2/2026.1/concepts/deployment-execution-flow/) — the same questions for
   Kolla-Ansible

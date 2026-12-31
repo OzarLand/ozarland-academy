@@ -66,6 +66,7 @@ What the build writes (all git-ignored):
 | `site/404.html` | Not-found page of the whole portal (GitHub Pages serves it for every unknown address). See below. |
 | `site/sitemap.xml` | Index of the sitemaps of the available sites (`site/<path>/sitemap.xml`). Each URL of a site's sitemap carries `<lastmod>`, the date of the last commit that changed the page (`updates.json`). |
 | `site/robots.txt` | Every robot allowed; the crawlers of AI search, user-requested fetches and AI training are named (`AI_SEARCH_AGENTS`, `AI_TRAINING_AGENTS` of `releases.py`). |
+| `site/day2/<release>/<former page>/` | Pages that no longer exist lead to the page that replaces them, from `src/day2/redirects.toml`. |
 | `site/llms.txt`, `site/index.md` | Map of the portal for AI agents ([llms.txt](https://llmstxt.org/)): the modules, each with the `llms.txt` of its site, the default release of the versioned module first. `site/day2/index.md` lists the releases. |
 | `site/<path>/llms.txt`, `site/<path>/<page>/index.md` | Written by the `llmstxt` plugin of Zensical (`zensical.base.toml`): the pages of the site, and the Markdown of each page, announced in its `<head>` (`<link rel="alternate" type="text/markdown">`). |
 | `site/CNAME` | The custom domain, when `SITE_DOMAIN` is set. See [Address of the portal](#address-of-the-portal). |
@@ -179,7 +180,8 @@ forces another interpreter.
 | Target | What it runs |
 |---|---|
 | `docs-deps` | `pip install -r requirements-docs.txt`, then `fetch_vendor.py`. |
-| `docs-check` | `check_docs.py`: the registry and every available site; then `check_learning.py`: the learning blocks of the front matter; then `runbook_categories.py --check`: the category pages of the runbooks. |
+| `docs-day2` | `day2_render.py`: writes the pages and the settings of every release of the day-2 module from `src/day2/` ([CONTRIBUTING.md](../../CONTRIBUTING.md#one-source-fourteen-guides)). |
+| `docs-check` | `day2_render.py --check`: `docs/day2/` is up to date with `src/day2/`; `check_docs.py`: the registry and every available site; then `check_learning.py`: the learning blocks of the front matter; then `runbook_categories.py --check`: the category pages of the runbooks. |
 | `docs-build` | The unit tests of `tests/`, then `build.py --strict` (`prebuild.py`; `zensical build --clean --strict` for each available site into `site/<path>/`; the same for the root site; the assembly of the root into `site/`), then `check_site.py site`. |
 | `docs-test` | The unit tests of `tests/` only (`python3 -m unittest discover -s tools/site/tests`). |
 | `docs-serve` | `build.py --serve`: `prebuild.py`, then `zensical serve` for one site (rebuilds on change). The preview holds that site only: links to other sites do not work there. `DEV_ADDR=127.0.0.1:8001` moves it. |
@@ -223,7 +225,7 @@ when there is at least one error. On GitHub Actions each error is also an annota
 | `link-file` | error | The target of a relative link or image exists, with the same letter case. |
 | `link-anchor` | error | The fragment of a link is a heading anchor of the target or an explicit `id` (for example `<a id="r12"></a>`). |
 | `link-style` | error | Links between pages of a site are relative, stay inside the site (`docs/<path>/`) and point to a `.md` file, not to a directory. |
-| `link-site` | error | A link to another site of the portal (another module, another release) is the address of its page relative to the file, ending with `/`, such as `../../2023.1/start/conventions/` from `docs/day2/2024.1/start/`: each site is built on its own, so a link to the `.md` file of another site fails the build, while Zensical keeps a relative address and adjusts it to the published page. The site is in the registry, the page exists in its sources, and so does the anchor (reported as `link-anchor`). For a planned site only its home address is accepted. `../../` from the top of a release, or `../` from the top of a module, is the home of the day-2 module or the learning path. |
+| `link-site` | error | A link to another site of the portal (another module, another release) is the address of its page relative to the file, ending with `/`, such as `../../2025.2/operations/upgrade/` from `docs/day2/2026.1/operations/`: each site is built on its own, so a link to the `.md` file of another site fails the build, while Zensical keeps a relative address and adjusts it to the published page. The site is in the registry, the page exists in its sources, and so does the anchor (reported as `link-anchor`). For a planned site only its home address is accepted. `../../` from the top of a release, or `../` from the top of a module, is the home of the day-2 module or the learning path. |
 | `link-site-address` | error | No page writes an address of the portal (the current one, `site_url` of `zensical.base.toml`, or a former one such as `ozarland.github.io/kolla-ansible-academy`), as a link, an autolink or plain text outside code: the site must work at any address. `README.md`, `CONTRIBUTING.md` and this file may write the current address only. |
 | `link-reference` | error | A reference-style link `[text][label]` uses a label defined in the file. |
 | `link-repo-file` | error | An absolute link to a file of this repository on `main` points to a file that exists. |

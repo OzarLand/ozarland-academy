@@ -82,7 +82,7 @@ ports are free on the host.
 
 The time sync check means that prechecks fail on a host with no NTP daemon, even though the roles do not install one.
 Ubuntu noble runs `systemd-timesyncd` by default, so this mostly concerns minimal or custom images. For a run on an existing platform, see the
-[pre-execution checklist](../../day2/2024.1/operations/pre-execution-checklist/) of the 2024.1 study.
+[pre-execution checklist](../../day2/2024.1/operations/pre-execution-checklist/) for 2024.1.
 
 ## Topology
 
@@ -158,13 +158,11 @@ on hosts whose firewall is managed.
 What this page can and cannot say about protecting the hosts:
 
 - **The switch.** `disable_firewall`, default `true`, in the `baremetal` role of the `openstack.kolla` collection
-  (`tasks/install.yml`, as in the table above). The Kolla-Ansible 2024.1 source study records the same default and the
-  task with its `path:line` citations, and notes that a run silently removes a host firewall added since the last run:
-  [fact sheet E](../../day2/2024.1/reference/factsheets/e-host-bootstrap-ops-playbooks/).
-- **What Kolla-Ansible configures itself.** Only `enable_external_api_firewalld`. In the 2024.1 study it opens each
-  external service port in `external_api_firewalld_zone` (`roles/haproxy-config/tasks/main.yml:55-71`:
-  [fact sheet A](../../day2/2024.1/reference/factsheets/a-infra-lb-ovn/)). The study describes nothing else this option
-  does, so treat it as a rule for the external API ports, not as a firewall for the flows between hosts.
+  (`tasks/install.yml`, as in the table above). The default is the same in Kolla-Ansible 2024.1. A run silently
+  removes a host firewall added since the last run.
+- **What Kolla-Ansible configures itself.** Only `enable_external_api_firewalld`. In 2024.1 it opens each
+  external service port in `external_api_firewalld_zone` (`roles/haproxy-config/tasks/main.yml:55-71`).
+  Treat it as a rule for the external API ports, not as a firewall for the flows between hosts.
 - **The intended security model.** The Kolla-Ansible 2026.1 security guide (section FirewallD of
   `doc/source/user/security.rst`) says that before Zed, Kolla-Ansible disabled any host firewall and left its
   configuration to the users; since then it can configure only the external API ports in firewalld, which must be
@@ -196,9 +194,8 @@ What this page can and cannot say about protecting the hosts:
   Not covered: the VNC, SPICE and serial ports of each instance on the computes (from 5900 for VNC), which the console
   proxies on the controllers must reach; the ports QEMU opens for the memory transfer of a live migration; Geneve and
   the OVN databases; and services the lab does not deploy. A blocked 8023 breaks Fernet key distribution, and a blocked
-  VNC port leaves the console page loading without connecting. Check each flow on your own platform before you write host firewall rules. Two
-  pages show some of these ports in use: [RabbitMQ nodes do not form a cluster](../deployment-errors/rabbitmq-nodes-do-not-form-a-cluster.md)
-  and, for 2024.1, [fact sheet B](../../day2/2024.1/reference/factsheets/b-mariadb-rabbitmq-keystone/).
+  VNC port leaves the console page loading without connecting. Check each flow on your own platform before you write host firewall rules. One
+  page shows some of these ports in use: [RabbitMQ nodes do not form a cluster](../deployment-errors/rabbitmq-nodes-do-not-form-a-cluster.md).
 
 **3. `/etc/hosts` is updated only on the hosts of the run.** Entries are written on the hosts in the limit, for every
 host of the inventory. A host added with `--limit <new-host>` is unknown to the `/etc/hosts` of the others. For

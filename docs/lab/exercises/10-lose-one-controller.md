@@ -105,7 +105,7 @@ is the failure worth practising.
 
 Not observed on the lab. What the files say: the lab's `globals.yml` sets no Glance back end, so Glance keeps the
 `file` back end on its default volume, and the lab has no shared storage. For that case, the
-[Glance page of the day-2 study](../../day2/2023.1/components/glance/) (written from the 2023.1 sources, not from the lab's
+[Glance page of the day-2 guide](../../day2/2023.1/components/glance/) (written from the 2023.1 sources, not from the lab's
 2026.1) says that only the first host of the inventory's Glance group runs `glance_api`; see also
 [Single control node versus three controllers](../../deploy/comparisons/single-control-node-versus-three-controllers/).
 The lab's inventory lists controller 1 first, and this exercise never pauses it. So the expectation is that

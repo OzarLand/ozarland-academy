@@ -1,71 +1,91 @@
 ---
-title: Change control-plane membership
-description: What adding, removing or replacing a controller changes through the rabbitmq and memcached groups, which containers restart, and why to schedule and batch it.
-tags: [rabbitmq, memcached, mariadb, nova, neutron, haproxy, reconfigure, inventory, loop-notify]
-impact: [restarts-on-drift, maintenance-window]
+title: Add, remove or replace a controller
+description: "What restarts when the list of controllers changes with kolla-ansible wallaby, and the order to follow for Galera and RabbitMQ."
+tags: [controller, rabbitmq, mariadb, memcached, inventory]
+impact: [restarts-on-drift, maintenance-window, critical]
+quiz:
+  - q: "How many controllers can you lose out of three without stopping the database?"
+    options: ["None", "One", "Two"]
+    answer: 1
+    explain: "Galera and RabbitMQ need more than half of their nodes. Never remove a second one before the first is replaced."
+    see: "the-rule-of-the-majority"
 ---
+<!-- Written by tools/site/day2_render.py: change src/day2/operations/change-control-plane-membership.md, not this file. -->
 
-# Change control-plane membership
+# Add, remove or replace a controller
 
-What adding, removing or replacing a controller triggers on the rest of the platform through the `rabbitmq` and
-`memcached` groups, which are children of `control` in the default inventory. The page gives no command line and no
-verification steps: it states what restarts, with the risks R3 and R4, lists what restarts when `control04` is added and
-`-t nova,neutron reconfigure` is run, and says that Galera and RabbitMQ membership changes need their own procedures
-(Wallaby has no automated member removal).
+This is a change on the **whole cloud**, computes included. Plan a maintenance window.
 
-The scenario section is written for the [assumed deployment](index.md#assumed-deployment).
+## Why everything restarts
+
+Each service keeps the list of all the RabbitMQ and memcached hosts in its configuration. When the list of controllers
+changes, these files change everywhere:
+
+| Where | What restarts |
+|---|---|
+| Controllers | Almost all the OpenStack services, MariaDB and RabbitMQ node by node |
+| Network nodes | The Neutron agents, HAProxy |
+| **Every compute** | `nova_compute` and the Neutron agent, with `nova_libvirt` and `nova_ssh` |
+
+## The rule of the majority
+
+Galera and RabbitMQ work only with more than half of their nodes. With three controllers you can lose one. Check that
+the two others are healthy before you touch anything, and take **one controller at a time**.
+
+## Replace a dead controller
+
+The simplest way is to build a machine with the **same name and the same addresses**: the lists do not change, and
+almost nothing restarts elsewhere.
+
+```bash
+kolla-ansible bootstrap-servers -i multinode --limit control03
+kolla-ansible pull              -i multinode --limit control03
+kolla-ansible deploy            -i multinode --limit control
+```
+
+The limit is the group `control`, not only the new host: the cluster steps need the healthy nodes too.
 
 > [!WARNING]
-> [R3](../risk/risk-register.md#r3) and [R4](../risk/risk-register.md#r4): in the default inventory a controller change
-> restarts all nova and neutron containers on all computes, and most control-plane services — see
-> [§1.1](#11-remove-or-replace-a-controller).
+> If the dead controller is the **first** of the inventory, stop and think: the first host has special tasks (first
+> database node, Keystone keys, migrations). Check on another controller that the data is there before you deploy.
 
-## 1. Commands
+## Add a controller
 
-### 1.1 Remove or replace a controller
+1. Add the host at the **end** of the group `control`.
+2. Write `/etc/hosts` everywhere on the controllers: RabbitMQ needs the names. `bootstrap-servers --limit control` does
+   it, but can restart Docker on these hosts: run it on one controller at a time.
+3. `kolla-ansible pull -i multinode --limit <new host>`
+4. `kolla-ansible deploy -i multinode --limit control`
+5. Write the new lists on the network nodes and the computes, then [apply them in batches](controlled-batches.md):
 
-- Changing the `rabbitmq` membership changes the transport URL everywhere, and changing `memcached` changes the memcache
-  server lists. In the default inventory both are children of `control`, so a controller change does both. That restarts
-  all nova and neutron containers on all computes, and most control-plane services ([R3](../risk/risk-register.md#r3)
-  and [R4](../risk/risk-register.md#r4) in [Risk register](../risk/risk-register.md)). A `memcached`-only change does
-  not touch nova-compute (the compute `nova.conf` has no memcache list) but still restarts the neutron agents on
-  computes (`neutron.conf`).
-- Galera and RabbitMQ membership changes need their own procedures. Wallaby has no automated member removal (fact sheets
-  [A](../reference/factsheets/a-infra-lb-ovn.md), [B](../reference/factsheets/b-mariadb-rabbitmq-keystone.md)).
+   ```bash
+   kolla-ansible genconfig         -i multinode -t nova,neutron
+   kolla-ansible deploy-containers -i multinode -t nova,neutron --limit 'compute[0:9]'
+   ```
 
-## 2. Change control-plane membership (add or remove a controller)
+6. `kolla-ansible reconfigure -i multinode -t haproxy`, so that the entry points know the new host.
 
-[CODE] Adding `control04` to `control` (and therefore to `rabbitmq`, `memcached`, `mariadb`, …) and running
-`-t nova,neutron reconfigure`, read from the templates:
+## Remove a controller
 
-- **Restarted on every compute:** nova_compute, nova_libvirt, nova_ssh, neutron_openvswitch_agent.
-- **Restarted on every controller:** all nova and neutron containers.
-- **Restarted on both network nodes:** all neutron agents; haproxy (backend lists changed).
-- **Why:** `rpc_transport_url` lists every RabbitMQ host (`group_vars/all.yml:214`,
-  `roles/nova-cell/defaults/main.yml:182`), and the haproxy backends list every API host
-  (`roles/haproxy-config/templates/haproxy_single_service_split.cfg.j2:93`). Loop-notify ([Tags
-  §2.4](../risk/tags.md#24-loop-notify-one-changed-item-notifies-the-handlers-of-all-items-code)) restarts the sibling
-  containers.
-- **Plus:** RabbitMQ and Galera cluster joins, which need their own plays (`-t rabbitmq`, `-t mariadb`). Galera
-  membership changes restart all DB nodes (`galera.cnf` lists all nodes, [fact sheet B §1.4][sheet-b-14] and
-  [§1.8](../reference/factsheets/b-mariadb-rabbitmq-keystone.md#18-operationally-notable-behaviour-risks-and-oddities)
-  item 11).
+1. Move its routers and DHCP networks, if it also carries Neutron agents.
+2. Stop its containers: `kolla-ansible stop -i multinode --yes-i-really-really-mean-it --limit control03`.
+3. Remove it from the inventory.
+4. Run the steps 4 to 6 above: the remaining nodes and the computes forget it.
+5. Clean what stays by hand. Kolla-Ansible does not remove a node from the clusters:
 
-**Takeaway:** controller membership changes are fleet-wide restart events for every messaging consumer. Schedule them
-as such, and batch the compute side.
+   ```bash
+   docker exec rabbitmq rabbitmqctl forget_cluster_node rabbit@control03
+   openstack compute service list --host control03      # then: compute service delete <id>
+   openstack network agent list --host control03        # then: network agent delete <id>
+   ```
 
-## Related
+## Check
 
-- [Risk register](../risk/risk-register.md) — the risks this page names: [R3](../risk/risk-register.md#r3) (changing
-  RabbitMQ group membership) and [R4](../risk/risk-register.md#r4) (changing memcached membership)
-- [RabbitMQ](../components/rabbitmq.md) — service card and where to look
-- [Memcached](../components/memcached.md) — service card and where to look
-- [MariaDB/Galera](../components/mariadb.md) — service card and where to look; Galera membership changes restart all
-  DB nodes
-- [Pre-execution checklist](pre-execution-checklist.md) — the checks before every production run
-- [Write config first, apply in controlled batches](controlled-batches.md) — how to apply in batches (`genconfig`,
-  then `deploy-containers --limit`; `ANSIBLE_SERIAL`); its examples use the nova tags
-- [Why a small change creates a large workload](../risk/small-change-large-workload.md) — one extra controller changes
-  the transport URL in every messaging service everywhere
+```bash
+docker exec rabbitmq rabbitmqctl cluster_status
+docker exec mariadb mysql -u root -p -e "SHOW STATUS LIKE 'wsrep_cluster_size'"
+openstack compute service list
+openstack network agent list
+```
 
-[sheet-b-14]: ../reference/factsheets/b-mariadb-rabbitmq-keystone.md#14-config-files-generated-ansiblerolesmariadbtasksconfigyml
+The number of nodes must be the expected one, and all the services up. Only then go on to the next controller.

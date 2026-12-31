@@ -141,4 +141,4 @@ core (`nova/nova/conf/libvirt.py:374-397`) [CODE]. The amount is [NOT AVAILABLE:
 - [Memory algorithms](memory-algorithms.md).
 - [Choose the algorithm for the context](choosing.md).
 - [Configure with Kolla-Ansible](configure-with-kolla.md).
-- [Nova deep dive, Kolla-Ansible 2026.1, live migration](../../day2/2026.1/components/nova-deep-dive/#6-live-migration-resize-and-consoles).
+- [Nova, Kolla-Ansible 2026.1](../../day2/2026.1/components/nova/).

@@ -64,11 +64,11 @@ status = "available"
 [[module]]
 id = "day2"
 title = "Kolla-Ansible Academy"
-summary = "Kolla-Ansible Day-2 operations learned from the source code, one study per OpenStack release."
+summary = "Run and change a live OpenStack with Kolla-Ansible: what each command does, what it interrupts, how to recover."
 kind = "versioned"
 default = "2026.1"
 
-# Releases studied, in the order of the version selector.
+# Releases covered, in the order of the version selector.
 
 [[module.release]]
 id = "ussuri"

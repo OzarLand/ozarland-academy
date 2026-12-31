@@ -1,0 +1,123 @@
+---
+title: Upgrade to 2023.1
+description: "Upgrade an OpenStack cloud to 2023.1 with Kolla-Ansible: preparation, what changes in this release, order of the steps, checks."
+tags: [upgrade, images, prechecks, rabbitmq]
+impact: [pulls-images, recreates-containers, maintenance-window, critical]
+quiz:
+  - q: "Why do you not rely on putting the old images back if the upgrade fails?"
+    options: ["The registry deletes them", "The databases have been migrated: the old services may not read them", "It is forbidden"]
+    answer: 1
+    explain: "A real way back is a backup of the database taken just before, with the old images and the old configuration."
+    see: "there-is-no-simple-way-back"
+  - q: "After a complete <code>pull</code>, somebody runs <code>deploy</code> instead of <code>upgrade</code>. What happens?"
+    options: ["The same thing", "All the containers move to the new version without the steps of an upgrade", "Nothing"]
+    answer: 1
+    explain: "<code>deploy</code> recreates every container whose image changed, but skips the steps that <code>upgrade</code> adds."
+    see: "2-upgrade"
+---
+<!-- Written by tools/site/day2_render.py: change src/day2/operations/upgrade.md, not this file. -->
+
+# Upgrade to 2023.1
+
+`kolla-ansible upgrade` recreates the containers with the images of the new release and migrates the databases. Plan a
+maintenance window: the APIs are cut service by service.
+
+> [!IMPORTANT]
+> This page is a summary read in the source code and in the release notes, not tested on a lab. Read the
+> [release notes of 2023.1](https://docs.openstack.org/releasenotes/kolla-ansible/2023.1.html), and do the whole
+> upgrade on a test platform first.
+
+## What changes in 2023.1
+
+- **Containers are managed by systemd** (`kolla-<name>-container.service`) and no longer by the restart policy of Docker.
+  Every container restarts at the first run.
+- **RabbitMQ** is upgraded node by node: no more complete stop.
+- **Messages** are deleted after 10 minutes and unused queues after 1 hour.
+- **Prepare the quorum queues:** they are optional here (`om_enable_rabbitmq_quorum_queues`) and become the default in
+  2023.2. The move needs a stop of the services.
+- **Database backup** uses the MariaDB server image.
+- **Removed:** Skydive.
+
+2023.1 is a long-term release: from here you can go directly to 2024.1, after a step for RabbitMQ.
+
+## 1. Prepare
+
+A few days before. Nothing in this step cuts the cloud.
+
+1. **Repair first.** No container down, Galera and RabbitMQ complete, all the agents and computes up.
+2. **Save.** The inventory, `/etc/kolla` and the virtual environment of the deploy host.
+3. **Install the new version** of Kolla-Ansible in a new virtual environment, with ansible-core 2.13 to 2.14, then run
+   `kolla-ansible install-deps`.
+4. **Compare the inventory** with the new example `multinode`: groups are added and renamed at almost every release.
+5. **Merge the passwords**: new services need new entries.
+
+   ```bash
+   cp /etc/kolla/passwords.yml passwords.yml.old
+   cp <venv>/share/kolla-ansible/etc_examples/kolla/passwords.yml passwords.yml.new
+   kolla-genpwd -p passwords.yml.new
+   kolla-mergepwd --old passwords.yml.old --new passwords.yml.new --final /etc/kolla/passwords.yml
+   ```
+
+6. **Clean `globals.yml` and `/etc/kolla/config/`**: remove the options that no longer exist, set `openstack_release`
+   if you had fixed it.
+7. **Download the images**, then **run the prechecks**. Do not go on while they fail.
+
+   ```bash
+   kolla-ansible pull -i multinode
+   kolla-ansible prechecks -i multinode
+   ```
+
+## 2. Upgrade
+
+The day itself:
+
+```bash
+# A backup, checked, just before
+kolla-ansible mariadb_backup -i multinode
+
+# The whole cloud, in the right order
+kolla-ansible upgrade -i multinode 2>&1 | tee ~/upgrade-2023.1.log
+
+# The new access files of the administrator
+kolla-ansible post-deploy -i multinode
+```
+
+The run follows this order: toolbox and logs, load balancer, MariaDB,
+RabbitMQ, Keystone, Glance, Cinder, Placement, Nova, Open vSwitch or OVN,
+Neutron, then the other services.
+
+> [!CAUTION]
+> Between the `pull` and the end of the `upgrade`, do not run `deploy` or `reconfigure`. The new images are on the
+> hosts: these commands would recreate the containers without the steps of the upgrade.
+
+If the run stops, repair the cause and start the same command again: it goes on from what is already done.
+
+### Keep the impact small
+
+- Take the computes in groups with `ANSIBLE_SERIAL=10 kolla-ansible upgrade -i multinode`.
+- You can go service by service with `-t`, in the order above. Finish all of them in the same window.
+- The documentation of Kolla-Ansible advises **against `--limit`** with `upgrade`, because of known bugs with Nova.
+- Open vSwitch and `nova_libvirt` are recreated on the computes. If your instances cannot bear a short network cut,
+  move them away from the host first, or announce the cut.
+
+## 3. Check
+
+```bash
+# No container stopped, restarting or unhealthy
+ansible -i multinode baremetal -b -m shell -a \
+  "docker ps -a -f status=exited -f status=restarting; docker ps -f health=unhealthy"
+# On one host of each kind: the images of the new release
+docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+openstack compute service list && openstack network agent list && openstack volume service list
+openstack server create --image cirros --flavor m1.tiny --network demo-net test-upgrade
+```
+
+Then test what your users do: a volume attached, a floating IP, a snapshot, a live migration.
+
+A week later, remove the old images with `prune-images`.
+
+## There is no simple way back
+
+The databases are migrated during the run: putting the old images back is not enough. A real way back is: stop the
+services, restore the database backup taken just before, put the old configuration and the old images back. Test it too,
+or decide in advance that you will repair forward.

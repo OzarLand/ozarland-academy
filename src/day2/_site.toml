@@ -1,0 +1,77 @@
+# Settings of the release "@release@" of the module "day2" (registered in academy.toml).
+# Written by tools/site/day2_render.py: change src/day2/_site.toml, not this file.
+
+[project]
+site_description = "Operator guide to Kolla-Ansible @kolla_ansible@ (OpenStack @openstack@): what each command does to a running cloud, and how to do Day-2 operations safely."
+# "View source" opens the common source of the pages.
+edit_uri = "blob/main/src/day2/"
+
+# Page titles come from each page's front matter; only sections are named here.
+nav = [
+  { "Home" = [
+    "index.md",
+    "start/ten-things-to-know.md",
+    "start/find-it-fast.md",
+    "start/learning-journey.md",
+    "reference/glossary.md",
+  ] },
+  { "Operations" = [
+    "operations/index.md",
+    { "Prepare a run" = [
+      "operations/pre-execution-checklist.md",
+      "operations/predict-a-run.md",
+      "operations/controlled-batches.md",
+      "operations/command-quick-lookup.md",
+    ] },
+    { "Change the configuration" = [
+      "operations/reconfigure-a-service.md",
+      "operations/reconfigure-nova.md",
+      "operations/reconfigure-neutron.md",
+      "operations/apply-common-changes.md",
+    ] },
+    { "Images and upgrades" = [
+      "operations/update-container-images.md",
+      "operations/upgrade.md",
+    ] },
+    { "Nodes and data" = [
+      "operations/add-a-compute-node.md",
+      "operations/change-control-plane-membership.md",
+      "operations/database-operations.md",
+      "operations/stop-and-destroy.md",
+    ] },
+  ] },
+  { "Troubleshooting" = [
+    "troubleshooting/index.md",
+    "troubleshooting/known-bugs-and-limitations.md",
+  ] },
+  { "Risk" = [
+    "risk/index.md",
+    "risk/tags.md",
+  ] },
+  { "Components" = [
+    "components/index.md",
+    "components/dependencies.md",
+    { "OpenStack services" = [
+      "components/keystone.md",
+      "components/glance.md",
+      "components/nova.md",
+      "components/neutron.md",
+      "components/cinder.md",
+      "components/octavia.md",
+      "components/other-services.md",
+    ] },
+    { "Infrastructure" = [
+      "components/mariadb.md",
+      "components/rabbitmq.md",
+      "components/memcached.md",
+      "components/haproxy-keepalived.md",
+      "components/openvswitch.md",
+      "components/ovn.md",
+    ] },
+  ] },
+  { "How it works" = [
+    "concepts/deployment-execution-flow.md",
+    "concepts/configuration-files.md",
+    "concepts/compute-scaling-and-performance.md",
+  ] },
+]
