@@ -67,6 +67,7 @@ What the build writes (all git-ignored):
 | `site/sitemap.xml` | Index of the sitemaps of the available sites (`site/<path>/sitemap.xml`). Each URL of a site's sitemap carries `<lastmod>`, the date of the last commit that changed the page (`updates.json`). |
 | `site/robots.txt` | Every robot allowed; the crawlers of AI search, user-requested fetches and AI training are named (`AI_SEARCH_AGENTS`, `AI_TRAINING_AGENTS` of `releases.py`). |
 | `site/day2/<release>/<former page>/` | Pages that no longer exist lead to the page that replaces them, from `src/day2/redirects.toml`. |
+| `site/<removed module>/<former page>/` | Same for the pages of a module that was removed, from `tools/site/redirects.toml`. |
 | `site/llms.txt`, `site/index.md` | Map of the portal for AI agents ([llms.txt](https://llmstxt.org/)): the modules, each with the `llms.txt` of its site, the default release of the versioned module first. `site/day2/index.md` lists the releases. |
 | `site/<path>/llms.txt`, `site/<path>/<page>/index.md` | Written by the `llmstxt` plugin of Zensical (`zensical.base.toml`): the pages of the site, and the Markdown of each page, announced in its `<head>` (`<link rel="alternate" type="text/markdown">`). |
 | `site/CNAME` | The custom domain, when `SITE_DOMAIN` is set. See [Address of the portal](#address-of-the-portal). |

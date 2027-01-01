@@ -25,7 +25,7 @@ quiz:
 # How OVN works
 
 OVN, the Open Virtual Network, adds logical switches, routers, ACLs and services such as DHCP on top of Open vSwitch
-(`ovn/ovn-architecture.7.xml:9-13`) [CODE]. Neutron uses it through ML2/OVN, OKD through OVN-Kubernetes. This page
+(`ovn/ovn-architecture.7.xml:9-13`) [CODE]. Neutron uses it through ML2/OVN. This page
 describes OVN itself, from the architecture document shipped in the OVN source tree, version `v26.03.3`, the series that
 Kolla 2026.1 installs on its RPM images ([Sources and versions](../../reference/sources-and-versions.md)).
 
@@ -43,7 +43,7 @@ Kolla 2026.1 installs on its RPM images ([Sources and versions](../../reference/
 
 ```mermaid
 flowchart TB
-  CMS[CMS: Neutron ML2/OVN<br/>or ovnkube-controller] -->|OVSDB| NB[(Northbound DB<br/>switches, routers, ACLs)]
+  CMS[CMS: Neutron ML2/OVN] -->|OVSDB| NB[(Northbound DB<br/>switches, routers, ACLs)]
   NB --> NORTHD[ovn-northd]
   NORTHD -->|logical flows| SB[(Southbound DB<br/>logical flows, chassis,<br/>port bindings)]
   SB <--> C1[ovn-controller<br/>chassis 1]
@@ -70,7 +70,7 @@ everything from the Southbound database, and DHCP and ARP replies are generated 
 
 - Logical switches and routers "are ordinarily purely logical entities [...] implemented in a distributed manner at each
   hypervisor" (`ovn/ovn-architecture.7.xml:394-400`) [CODE].
-- A logical switch port (LSP) is typically a VIF: an instance or a pod. A logical router port (LRP) joins a router to a
+- A logical switch port (LSP) is typically a VIF: an instance. A logical router port (LRP) joins a router to a
   switch or to another router (`ovn/ovn-architecture.7.xml:404-418`) [CODE].
 - When a VM sends a packet, "the Open vSwitch flow tables simulate the packet's journey" through every logical switch
   and router on its path, on the source chassis; the packet leaves through a tunnel only when its logical output port is
@@ -91,9 +91,7 @@ OVN reports progress with three counters (`ovn/ovn-architecture.7.xml:258-301`) 
 3. Each `ovn-controller` writes `nb_cfg` into its `Chassis_Private` row once Open vSwitch confirmed the flows.
 4. `ovn-northd` copies the minimum of those values into `hv_cfg`.
 
-`ovn-nbctl get NB_Global . nb_cfg sb_cfg hv_cfg` therefore tells at which step a change is stuck. The OKD lab recorded
-equal values on a healthy platform [LAB: 2026-11-12]
-([knowledge base](../../../okd/reference/knowledge-base/openstack-networking-ovn/)).
+`ovn-nbctl get NB_Global . nb_cfg sb_cfg hv_cfg` therefore tells at which step a change is stuck.
 
 ## Tunnels: Geneve and VXLAN mode
 
@@ -101,8 +99,8 @@ OVN puts three pieces of metadata in each tunnelled packet: a 24-bit logical dat
 a 16-bit logical egress port (`ovn/ovn-architecture.7.xml:2792-2815`) [CODE]. Only Geneve has room for that. When VXLAN
 is enabled on any chassis, OVN switches the whole deployment to "VXLAN mode": 12-bit fields, no ingress port, at most
 4096 networks and 2048 ports per network, no ACLs on the ingress port, no interconnection
-(`ovn/ovn-architecture.7.xml:2820-2867`) [CODE]. This is why both Neutron with OVN and OVN-Kubernetes use Geneve, on
-UDP port 6081.
+(`ovn/ovn-architecture.7.xml:2820-2867`) [CODE]. This is why Neutron with OVN uses Geneve, on UDP
+port 6081.
 
 ## The databases are clustered OVSDB
 

@@ -29,8 +29,7 @@ No imposed tools, no single way of operating OpenStack.
 
 - 🔎 Learn what each command proves, and how others decided, in [Investigations](../investigations/). You have an exact error
   message? Open its [index](../investigations/errors/).
-- 🧪 Practise these runbooks on a disposable lab with
-  the [Quick lab](../lab/).
+- 🧪 Practise the most common failures in the [labs in your browser](https://labs.ozarland.com/).
 
 ## 🧭 How a runbook works
 
@@ -65,7 +64,7 @@ credentials" or "On each network node". The same rules apply to every page:
 - **`docker`, `systemctl` and `ip netns` commands** act on the host that runs the service: the network node, the
   compute node, or the controller, as the page says. The runbooks write them **without `sudo`**. On the lab, the
   `ubuntu` user needs `sudo` for `docker` and `systemctl`: without it, `docker` answers `permission denied while trying
-  to connect to the docker API` (see [Before every exercise](../lab/exercises/)). Your platform sets its own policy: the
+  to connect to the docker API`. Your platform sets its own policy: the
   pages do not say who may run these commands, and do not state the least privilege each one needs.
 - **A user in the `docker` group is root-equivalent** on that host
   ([what bootstrap-servers changes](../deploy/operations/bootstrap-servers-what-it-changes-and-its-pitfalls/)). Give
@@ -376,9 +375,9 @@ behind it; open a *Problem solved* issue if you have one.
 ## 🌍 Part of OzarLand Academy
 
 This module belongs to stage 5, Repair, of the path of [OzarLand Academy](../) and of
-[OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* Practise these
-runbooks on the [Quick lab](../lab/); the [deployment patterns](../deploy/) explain how the platform underneath was
-built; the production guide, the OKD lab and the operator skills come next.
+[OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* Practise the
+most common failures in the [labs in your browser](https://labs.ozarland.com/); the [deployment patterns](../deploy/)
+explain how the platform underneath was built; the production guide and the operator skills come next.
 
 ## ⚖️ License
 

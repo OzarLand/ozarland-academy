@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import releases  # noqa: E402
@@ -21,7 +22,9 @@ class StagesTest(unittest.TestCase):
         self.assertEqual(numbers, sorted(numbers))
 
     def test_the_most_precise_place_is_the_last(self) -> None:
-        self.assertEqual(stages.places("lab"), [{"prefix": "", "stage": "deploy"}, {"prefix": "exercises/", "stage": "repair"}])
+        places = {"https://academy.ozarland.com/lab/exercises/": "repair", "https://academy.ozarland.com/lab/": "deploy"}
+        with mock.patch.dict(stages._path()["places"], places):
+            self.assertEqual(stages.places("lab"), [{"prefix": "", "stage": "deploy"}, {"prefix": "exercises/", "stage": "repair"}])
         self.assertEqual(stages.places("day2/2026.1"), [{"prefix": "", "stage": "operate"}])
 
     def test_steps_go_from_one_site_to_another(self) -> None:

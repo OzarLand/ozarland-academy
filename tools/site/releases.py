@@ -1109,6 +1109,33 @@ def write_redirects(root: Path, registry: Registry, site: Path, root_url: str) -
     return written
 
 
+#: Pages of removed modules, and the page that answers the same need.
+REDIRECTS_FILE = "tools/site/redirects.toml"
+
+
+def removed_pages(root: Path) -> dict[str, str]:
+    """REDIRECTS_FILE: "old/" = "new/" from the root of the portal, or a full address."""
+    source = root / REDIRECTS_FILE
+    return tomllib.loads(source.read_text(encoding="utf-8")) if source.is_file() else {}
+
+
+def write_removed_pages(root: Path, registry: Registry, site: Path, root_url: str) -> list[str]:
+    """Pages of modules that are no longer in the registry: a small page that leads to the new one."""
+    written = []
+    for old, new in removed_pages(root).items():
+        module = old.partition("/")[0]
+        if registry.module(module) is not None:
+            raise RegistryError([f"{REDIRECTS_FILE}: `{old}` is in the module `{module}`, it cannot be redirected"])
+        external = new.startswith("https://")
+        target = new if external else "../" * old.count("/") + new
+        canonical = new if external else root_url + new
+        page = site / old / "index.html"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(REDIRECT_PAGE.format(target=target, canonical=canonical), encoding="utf-8")
+        written.append(f"{old}index.html")
+    return written
+
+
 def _clean(site: Path, registry: Registry) -> None:
     """Remove what an earlier build left: anything that is not an available site."""
     keep = {release.path for release in registry.available}
@@ -1204,6 +1231,7 @@ def assemble(root: Path, registry: Registry, site_dir: str = SITE_DIR) -> list[s
             if heading.startswith("# ") and not heading.endswith(label):
                 llms_file.write_text(heading + label + "\n" + rest, encoding="utf-8")
     written += write_redirects(root, registry, site, root_url)
+    written += write_removed_pages(root, registry, site, root_url)
     data = json.dumps(portal_search(registry, site), ensure_ascii=False, separators=(",", ":"))
     (site / PORTAL_SEARCH).parent.mkdir(parents=True, exist_ok=True)
     (site / PORTAL_SEARCH).write_text(data + "\n", encoding="utf-8")

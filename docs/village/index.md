@@ -38,7 +38,7 @@ keeps the whole thing running.
 | 13 | [Three ways to ask](13-three-windows.md) | Horizon, the CLI and the APIs |
 | 14 | [Behind the APIs](14-behind-the-town-hall.md) | The message queue and the databases |
 | 15 | [Four more services](15-the-specialised-workshops.md) | Heat, Octavia, Barbican, Designate |
-| 16 | [It runs. What now?](16-the-village-runs.md) | Regions, availability zones, and the road to the lab |
+| 16 | [It runs. What now?](16-the-village-runs.md) | Regions, availability zones, and where to go next |
 
 Read them in order the first time: each page uses what the previous ones built.
 
@@ -84,8 +84,6 @@ the same order. You may also go straight to the one you need.
 
 - **Basics, then labs.** Read the pages in order. Then do the labs of the stage [Use](https://ozarland.com/use/): you
   create your first machine there, with nothing to install.
-- **The Quick lab comes later.** It is an OpenStack of your own, on cloud VMs, at the end of the stage Deploy. Its
-  exercises open a runbook at the step that needs it: the [exercises page](../lab/exercises/) says how.
 - **The newcomer pages.** They are five short pages in the
   [OzarLand hub](https://github.com/OzarLand/ozarland/tree/main/newcomers). Read them beside the labs, whenever a word is new.
 - **Which OpenStack release each module was observed on** is not the same for all of them: the table "What each module was

@@ -12,7 +12,7 @@ description: "Ways to deploy OpenStack with Kolla-Ansible, compared side by side
 
 > [!NOTE]
 > **Level: intermediate.** These pages assume you know what a controller, a compute and a virtual IP are. New to
-> OpenStack? Read [Cloud basics](../village/) and run the [Quick lab](../lab/) first.
+> OpenStack? Read [Cloud basics](../village/) and do the [first labs](https://labs.ozarland.com/) in your browser first.
 
 Written so far from upstream documentation and lab builds; **operators' own patterns are what this repository is
 waiting for.**
@@ -290,9 +290,9 @@ Click a category to open it.
 ## 🌍 Part of OzarLand Academy
 
 This module belongs to stage 3, Deploy, of the path of [OzarLand Academy](../) and of
-[OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* Before it, the
-[Quick lab](../lab/) gives you a disposable OpenStack to practise on; after it, the path goes on with day-2
-operations with Kolla-Ansible, VM runbooks, the production guide, the OKD lab and operator skills.
+[OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* The
+[labs in your browser](https://labs.ozarland.com/) let you practise a deployment; after it, the path goes on with day-2
+operations with Kolla-Ansible, VM runbooks, the production guide and operator skills.
 
 ## ⚖️ License
 

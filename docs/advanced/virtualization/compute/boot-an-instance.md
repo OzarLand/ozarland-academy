@@ -88,12 +88,12 @@ everything is network virtualization.
 
 ## Inspecting a guest
 
-| Question | Kolla-Ansible | Operators (data plane node) |
-|---|---|---|
-| Which domains run here? | `docker exec nova_libvirt virsh list --all` | `sudo virsh list --all` |
-| Which instance is it? | `virsh dumpxml <domain> \| grep -A3 '<nova:'` (Nova metadata in the XML) | same |
-| Which taps does it use? | `virsh domiflist <domain>` | same |
-| What did Nova do? | nova-compute log in the `kolla_logs` volume | `sudo podman logs nova_compute` |
+| Question | Kolla-Ansible |
+|---|---|
+| Which domains run here? | `docker exec nova_libvirt virsh list --all` |
+| Which instance is it? | `virsh dumpxml <domain> \| grep -A3 '<nova:'` (Nova metadata in the XML) |
+| Which taps does it use? | `virsh domiflist <domain>` |
+| What did Nova do? | nova-compute log in the `kolla_logs` volume |
 
 These commands read. `virsh` commands that change a domain (`destroy`, `undefine`, `edit`) act behind Nova's back and
 leave its database wrong: use the OpenStack API.

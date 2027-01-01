@@ -1,11 +1,11 @@
 ---
 title: "Debug Open vSwitch"
-description: "Read-only commands to inspect Open vSwitch on a Kolla host, an OKD node or a data plane node: configuration, OpenFlow rules, traces, datapath cache."
+description: "Read-only commands to inspect Open vSwitch on a Kolla host: configuration, OpenFlow rules, traces, datapath cache."
 tags: [debugging, ovs, openflow, kolla-ansible, networking]
 level: master
 impact: [read-only]
 remember:
-  - "On Kolla-Ansible the OVS tools run inside <code>openvswitch_vswitchd</code>; on OKD nodes and data plane nodes they run on the host."
+  - "On Kolla-Ansible the OVS tools run inside <code>openvswitch_vswitchd</code>."
   - "<code>ovs-vsctl show</code> answers \"is it plugged\"; <code>ofproto/trace</code> answers \"what would happen\"; <code>dpctl/dump-flows</code> answers \"what happened\"."
   - "<code>ovs-tcpdump</code> adds a mirror port: it is a change, not a read."
 ---
@@ -13,13 +13,13 @@ remember:
 # Debug Open vSwitch
 
 These commands answer layers 6 and 7 of the [method](method.md): the bridge configuration, the OpenFlow rules, and what
-the datapath does with real packets. They work the same for ML2/OVS, ML2/OVN and OVN-Kubernetes; only the bridges and
+the datapath does with real packets. They work the same for ML2/OVS and ML2/OVN; only the bridges and
 table numbers differ.
 
 > [!NOTE]
 > **Key answers**
 >
-> - **Where to run them** depends on the platform ([Where the tools are](#where-the-tools-are)).
+> - **Where to run them:** in a container with Kolla ([Where the tools are](#where-the-tools-are)).
 > - **Four questions, four commands:** plugged, programmed, decided, cached ([The four questions](#the-four-questions)).
 > - **Captures:** `tcpdump` on a host interface reads; `ovs-tcpdump` changes the bridge ([Capturing packets](#capturing-packets)).
 
@@ -28,8 +28,6 @@ table numbers differ.
 | Platform | Prefix | Logs |
 |---|---|---|
 | Kolla-Ansible 2026.1 | `docker exec openvswitch_vswitchd` (or `podman exec`) | `/var/log/kolla/openvswitch/ovs-vswitchd.log` and `ovsdb-server.log`, inside the Kolla log volume (`kolla-ansible/ansible/roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2`, `kolla-ansible/ansible/roles/openvswitch/templates/openvswitch-db-server.json.j2:2`) [CODE] |
-| Data plane node of the operators | none: `sudo ovs-vsctl ...` on the host (OVS is a host service, `edpm-ansible/roles/edpm_ovs/tasks/install.yml:25-35`) [CODE] | `journalctl -u openvswitch` and `/var/log/openvswitch/` on the host [NOT AVAILABLE: path not read] |
-| OKD node | `oc debug node/<node> -- chroot /host` then `ovs-vsctl ...` | `journalctl -u ovs-vswitchd` on the node [NOT AVAILABLE: unit not read] |
 
 The examples below omit the prefix.
 

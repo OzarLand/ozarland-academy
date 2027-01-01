@@ -1,0 +1,23 @@
+# Addresses of modules that were removed from the portal and have a replacement.
+# tools/site/releases.py writes a small page that leads there.
+#
+# "old page" = "new page": the old one from the root of the portal, the new one
+# in full, or from the root of the portal.
+
+# Quick lab, removed in January 2027: its exercises exist as labs in the browser.
+"lab/" = "https://labs.ozarland.com/"
+"lab/variants/" = "https://labs.ozarland.com/"
+"lab/variants/openstack-cloud/" = "https://labs.ozarland.com/"
+"lab/variants/openstack-cloud-multinode/" = "https://labs.ozarland.com/"
+"lab/exercises/" = "https://labs.ozarland.com/"
+"lab/exercises/01-dhcp-agents-down/" = "https://labs.ozarland.com/labs/no-address/"
+"lab/exercises/02-metadata-agents-down/" = "https://labs.ozarland.com/labs/refused-key/"
+"lab/exercises/03-nova-compute-down/" = "https://labs.ozarland.com/labs/compute-down/"
+"lab/exercises/04-restart-nova-libvirt/" = "https://labs.ozarland.com/labs/restart-services/"
+"lab/exercises/05-restart-ovs-agent/" = "https://labs.ozarland.com/labs/restart-services/"
+"lab/exercises/06-instance-unreachable-from-outside/" = "https://labs.ozarland.com/labs/unreachable-vm/"
+"lab/exercises/07-compute-down-fence-before-evacuate/" = "runbooks/recovery/compute-host-failure-fence-before-evacuate/"
+"lab/exercises/08-drain-a-compute-for-maintenance/" = "https://labs.ozarland.com/labs/drain-host/"
+"lab/exercises/09-live-migration-between-computes/" = "https://labs.ozarland.com/labs/drain-host/"
+"lab/exercises/10-lose-one-controller/" = "https://labs.ozarland.com/labs/control-three/"
+"lab/exercises/11-lose-two-controllers-quorum/" = "https://labs.ozarland.com/labs/control-blackout/"

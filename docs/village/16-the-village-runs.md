@@ -1,6 +1,6 @@
 ---
 title: "16. It runs. What now?"
-description: "Regions and availability zones, why a name does not prove resilience, and the road to the Quick lab."
+description: "Regions and availability zones, why a name does not prove resilience, and where to go next."
 remember:
 - "A <strong>region</strong> is a separate deployment with its own endpoints, often in another place; Keystone is usually shared."
 - "An <strong>availability zone</strong> is a group of hosts inside a region, defined by the operators."
@@ -79,9 +79,8 @@ In Horizon, the region selector is at the top of the page when the cloud has sev
 
 ## Where to go next
 
-You know why each piece of a cloud exists. For an OpenStack of your own, there is the [Quick lab](../lab/): a real, disposable OpenStack in
-about an hour, with exercises to break it and repair it. To try a few commands first, with nothing to install, open the
-[labs in your browser](https://labs.ozarland.com/).
+You know why each piece of a cloud exists. To create your first machines, with nothing to install, open the
+[labs in your browser](https://labs.ozarland.com/). Later labs deploy a whole cloud, then break it for you to repair.
 
 Further on, the book [*OpenStack, the Day After Tomorrow*](https://book.ozarland.com/) is about the years that follow a
 deployment: from a platform nobody fully understands to one a team can run for the long term.

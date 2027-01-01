@@ -128,7 +128,7 @@ ovs-vsctl port-to-br tap<port prefix>     # direct: answers br-int
 ovs-vsctl --columns=name,external_ids find Interface external_ids:iface-id=<port id>
 ```
 
-With Kolla, `ovs-vsctl` runs in the `openvswitch_vswitchd` container; on an operators data plane node, on the host.
+With Kolla, `ovs-vsctl` runs in the `openvswitch_vswitchd` container.
 
 ## Why Open vSwitch
 

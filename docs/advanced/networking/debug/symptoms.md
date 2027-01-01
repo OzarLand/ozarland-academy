@@ -32,16 +32,14 @@ entries name the most likely layer; they do not replace the walk down the layers
 ## The instance cannot reach the metadata service
 
 - **ML2/OVN:** the OVN metadata agent on the instance's host must have an `ovnmeta-<network id>` namespace
-  ([What replaces the agents](../ovn/ml2-ovn.md#what-replaces-the-agents)). On the operators, check the
-  `ovn_metadata_agent` container of the data plane node, and its reconnection after a reboot
-  ([Debug on OKD](debug-on-okd.md#a-compute-lost-the-southbound-database)).
+  ([What replaces the agents](../ovn/ml2-ovn.md#what-replaces-the-agents)).
 - **ML2/OVS:** the metadata agent and the router or DHCP namespace that proxies `169.254.169.254`.
 
 ## A floating IP does not answer from outside
 
 - **ML2/OVN:** which chassis holds the router's `cr-lrp` port? Is it a gateway chassis with `ovn-bridge-mappings` to the
   external network? Then `ovn-nbctl lr-nat-list` ([Gateways and chassis](debug-ovn.md#gateways-and-chassis)). With
-  distributed floating IPs (default on the operators), look at the compute of the instance instead.
+  distributed floating IPs, look at the compute of the instance instead.
 - **ML2/OVS:** the `qrouter-` namespace on the network node, its `qg-` interface and NAT rules.
 
 ## Large packets are lost, small ones pass
@@ -56,8 +54,7 @@ test with `ping -M do -s <size>` ([Capturing packets](debug-ovs.md#capturing-pac
 
 The tunnel between the two hosts. Check the tunnel ports in `ovs-vsctl show`, each chassis's encap IP in
 `ovn-sbctl show`, and that UDP 6081 (Geneve) or 4789 (VXLAN) passes between the tunnel addresses
-([Debug Open vSwitch](debug-ovs.md#capturing-packets)). On OKD, make sure you are on the OpenStack tenant network, not
-OVN-Kubernetes' Geneve on the machine network ([Two OVNs](../kubernetes/ovn-in-openstack-operators.md#two-ovns-on-one-cluster)).
+([Debug Open vSwitch](debug-ovs.md#capturing-packets)).
 
 ## A compute shows as down, or twice, in `openstack network agent list`
 
@@ -74,16 +71,9 @@ intact; the central path is not. Read `nb_cfg`, `sb_cfg`, `hv_cfg`, then the RAF
 ## Something reappears or disappears after a few minutes
 
 An object changed by hand in the Northbound database is put back, or removed, by Neutron's periodic consistency check
-every 300 s ([Keeping Neutron and OVN consistent](../ovn/ml2-ovn.md#keeping-neutron-and-ovn-consistent)). On OKD,
-`ovnkube-controller` does the same for OVN-Kubernetes.
-
-## Pods misbehave on one OKD node only
-
-That node's own OVN: its `ovnkube-node` pod, its containers and their logs
-([OVN-Kubernetes](debug-on-okd.md#ovn-kubernetes)). In interconnect mode a node's databases hold only its own zone.
+every 300 s ([Keeping Neutron and OVN consistent](../ovn/ml2-ovn.md#keeping-neutron-and-ovn-consistent)).
 
 ## See also
 
 - [A method for debugging OVS and OVN](method.md).
-- The symptom indexes of the [Kolla-Ansible Academy 2026.1](../../../day2/2026.1/troubleshooting/) and of the
-  [OKD lab](../../../okd/troubleshooting/).
+- The symptom index of the [Kolla-Ansible Academy 2026.1](../../../day2/2026.1/troubleshooting/).

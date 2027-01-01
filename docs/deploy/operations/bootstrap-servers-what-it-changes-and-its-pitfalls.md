@@ -169,7 +169,7 @@ What this page can and cannot say about protecting the hosts:
   installed beforehand. No other protection is set up for the flows between hosts: with the default
   `disable_firewall: true`, protecting them is the operator's job: network separation, a firewall outside the hosts,
   or host rules, which need `disable_firewall: false` first, since each run otherwise turns the host firewall off.
-- **The ports between hosts.** A partial list of default ports for services the Quick lab deploys, read from
+- **The ports between hosts.** A partial list of default ports for the services of a small deployment, read from
   Kolla-Ansible 22.2.0 (`ansible/group_vars/all/*.yml` and `ansible/roles/nova-cell/defaults/main.yml`). It is a
   reading of the code, not a tested flow table and not a complete allow-list: it does not say which host role talks
   to which, and a setting in `globals.yml` can move a port.

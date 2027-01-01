@@ -1,6 +1,6 @@
 # Settings of Cloud basics (module `village` of academy.toml: the address of the
 # module stays the one it was published under): the basic
-# concepts of OpenStack, one need at a time, before the Quick lab.
+# concepts of OpenStack, one need at a time.
 
 [project]
 site_description = "The basic concepts of OpenStack, one need at a time: why each piece of a cloud exists, and what it is called."
