@@ -164,7 +164,7 @@ other deployment tools.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible and Neutron 2026.1 documentation, source and
+*Provenance: written by an AI agent, from the Kolla-Ansible and Neutron 2026.1 documentation, source and
 release notes.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

@@ -258,6 +258,9 @@ The verification volume is created and deleted on purpose:
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On a lab: OpenStack 2026.1 (Cinder 28.0.1), Kolla-Ansible 22.2.0, all-in-one, Cinder LVM (thin, 19 GB pool,
 `max_over_subscription_ratio` 20) over iSCSI, RabbitMQ 4.2 with quorum queues, python-openstackclient 9.0.0.
 
@@ -278,6 +281,8 @@ On a lab: OpenStack 2026.1 (Cinder 28.0.1), Kolla-Ansible 22.2.0, all-in-one, Ci
 - **Verification** ran as written.
 
 Not run: cause 5 as a separate case (seen during cause 3), Ceph, NFS, a real RabbitMQ outage.
+
+</details>
 
 ## Validity and limits
 
@@ -301,7 +306,7 @@ Not run: cause 5 as a separate case (seen during cause 3), Ceph, NFS, a real Rab
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Cinder and Kolla-Ansible 2026.1 documentation and source.
+*Provenance: written by an AI agent, from the Cinder and Kolla-Ansible 2026.1 documentation and source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/volumes/volume-stuck-in-creating-or-error-after-create.md&title=Feedback%3A+docs/runbooks/volumes/volume-stuck-in-creating-or-error-after-create.md):

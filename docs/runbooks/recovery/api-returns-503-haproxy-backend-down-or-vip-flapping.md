@@ -426,7 +426,7 @@ openstack server list --limit 1
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 source and documentation and the
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 source and documentation and the
 HAProxy and keepalived source. Reviewed in its pull request (see the page history). Checked by a human operator:
 not yet.*
 

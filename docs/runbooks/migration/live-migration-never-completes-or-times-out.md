@@ -197,9 +197,14 @@ Then check the instance's application with its owner, especially after a force-c
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 None for this failure. On the lab of the [maintenance runbook](moving-instances-off-a-host-for-maintenance.md)
 (Kolla-Ansible 22.2.0, two computes, small test instances), live block migrations completed in 32 to 34 s: the
 instances were too small and idle to show this problem.
+
+</details>
 
 ## Validity and limits
 
@@ -220,7 +225,7 @@ instances were too small and idle to show this problem.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova, python-openstackclient and Kolla-Ansible 2026.1
+*Provenance: written by an AI agent, from the Nova, python-openstackclient and Kolla-Ansible 2026.1
 documentation and source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

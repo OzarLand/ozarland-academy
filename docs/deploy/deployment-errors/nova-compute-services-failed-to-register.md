@@ -236,7 +236,7 @@ The deploy goes past *Waiting for nova-compute services to register themselves* 
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 code and documentation and the Nova
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 code and documentation and the Nova
 documentation. Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/deployment-errors/nova-compute-services-failed-to-register.md&title=Feedback%3A+docs/deploy/deployment-errors/nova-compute-services-failed-to-register.md):

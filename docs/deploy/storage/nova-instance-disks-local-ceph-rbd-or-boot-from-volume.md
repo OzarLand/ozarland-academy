@@ -166,7 +166,7 @@ ephemeral disks, images with `hw_disk_bus` or `hw_scsi_model` properties, and im
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible, Nova and Ceph documentation and Kolla-Ansible
+*Provenance: written by an AI agent, from the Kolla-Ansible, Nova and Ceph documentation and Kolla-Ansible
 source, with two lab records from the runbooks repository.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

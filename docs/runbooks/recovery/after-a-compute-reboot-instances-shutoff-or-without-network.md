@@ -207,6 +207,9 @@ external interface plugged into `br-ex`.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On a lab: OpenStack 2026.1, Kolla-Ansible 22.2.0, all-in-one (controller and compute on one VM), ML2/OVS, Docker,
 Ubuntu 24.04, two CirrOS instances with floating IPs. The whole host was rebooted twice.
 
@@ -226,6 +229,8 @@ Ubuntu 24.04, two CirrOS instances with floating IPs. The whole host was reboote
   IPs stopped answering. `ip link set dev <interface> up` restored them.
 - On this all-in-one, the control plane restarted with the host. Keystone answered about 8 to 10 minutes after the
   boot: every container started at once on 4 vCPU. A compute that is not a controller comes back sooner.
+
+</details>
 
 ## Validity and limits
 
@@ -251,7 +256,7 @@ whose disks are on Ceph, an unplanned host failure where the instances must be e
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream documentation.
+*Provenance: written by an AI agent, from upstream documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/recovery/after-a-compute-reboot-instances-shutoff-or-without-network.md&title=Feedback%3A+docs/runbooks/recovery/after-a-compute-reboot-instances-shutoff-or-without-network.md):

@@ -275,6 +275,9 @@ it has nothing to read there.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (2026.1) all-in-one, Ubuntu 24.04, systemd 255, Docker 29.9.2, `docker_client_timeout: 600`, on
 2026-10-27. A line that is not valid INI appended to `/etc/kolla/nova-compute/nova.conf`, then the unit restarted:
 
@@ -294,6 +297,8 @@ compute-1 systemd[1]: kolla-nova_compute-container.service: Scheduled restart jo
 - Docker debug: `Got signal to reload configuration`, `Reloaded configuration`, then `level=debug` lines (433 lines
   in 40 s, mostly health checks); removing the key and reloading left debug on, `"debug": false` turned it off.
 
+</details>
+
 ## Validity and limits
 
 - Written from upstream source and documentation: systemd v259.10, Kolla-Ansible and ansible-collection-kolla
@@ -306,7 +311,7 @@ compute-1 systemd[1]: kolla-nova_compute-container.service: Scheduled restart jo
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream documentation and source code (systemd, Kolla-Ansible,
+*Provenance: written by an AI agent, from upstream documentation and source code (systemd, Kolla-Ansible,
 ansible-collection-kolla, Docker, Moby, containers-common). Reviewed in its pull request (see the page history).
 Checked by a human operator: not yet.*
 

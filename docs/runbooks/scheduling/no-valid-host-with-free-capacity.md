@@ -200,6 +200,9 @@ openstack server delete sched-test
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On a lab: OpenStack 2026.1, Kolla-Ansible 22.2.0, all-in-one (one compute), ML2/OVS, Docker, Ubuntu 24.04,
 osc-placement 4.8.0. Each cause was produced on purpose, then repaired:
 
@@ -214,6 +217,8 @@ Note: during the reserved-memory test, the test instance ended with `MessagingTi
 The scheduler answered 28 s after the conductor had stopped waiting, and its log shows the
 `Got no allocation candidates` answer for that request. Why it answered late was not established: `reconfigure` had
 not restarted it.
+
+</details>
 
 ## Validity and limits
 
@@ -235,7 +240,7 @@ Not covered: scheduling failures specific to Ironic bare-metal nodes.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the book *OpenStack, the Day After Tomorrow*.
+*Provenance: written by an AI agent, from the book *OpenStack, the Day After Tomorrow*.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/scheduling/no-valid-host-with-free-capacity.md&title=Feedback%3A+docs/runbooks/scheduling/no-valid-host-with-free-capacity.md):

@@ -240,6 +240,9 @@ To check that a snapshot is usable, boot a test instance from it, then delete th
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (2026.1) all-in-one, local instance disks (qcow2), Glance file store, a CirrOS instance, the
 upload slowed with `tc` on the Glance API port, on 2026-10-27:
 
@@ -257,6 +260,8 @@ upload slowed with `tc` on the Glance API port, on 2026-10-27:
   restart returned and the task state was clear within 11 s after that; the image was left `queued` (no `size`), with `instance_uuid`, `owner` and `created_at` matching. `image delete`
   worked; a new snapshot was `active` and an instance booted from it. A 52 MB `tmp<random>/` directory was left under
   `/var/lib/nova/instances/snapshots/` and removed by hand.
+
+</details>
 
 ## Validity and limits
 
@@ -279,7 +284,7 @@ upload slowed with `tc` on the Glance API port, on 2026-10-27:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova and Kolla-Ansible 2026.1 documentation and source.
+*Provenance: written by an AI agent, from the Nova and Kolla-Ansible 2026.1 documentation and source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/lifecycle/snapshot-stuck-in-image-uploading.md&title=Feedback%3A+docs/runbooks/lifecycle/snapshot-stuck-in-image-uploading.md):

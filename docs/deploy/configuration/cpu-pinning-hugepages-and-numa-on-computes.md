@@ -303,7 +303,7 @@ pinned instances.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova and Kolla-Ansible 2026.1 documentation and code.
+*Provenance: written by an AI agent, from the Nova and Kolla-Ansible 2026.1 documentation and code.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/configuration/cpu-pinning-hugepages-and-numa-on-computes.md&title=Feedback%3A+docs/deploy/configuration/cpu-pinning-hugepages-and-numa-on-computes.md):

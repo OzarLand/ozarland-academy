@@ -255,6 +255,9 @@ comes back that the guest is gone there too. For ports, volumes or allocations l
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On a lab: OpenStack 2026.1 (Nova 33.0.3), Kolla-Ansible 22.2.0, all-in-one, python-openstackclient 9.0.0.
 
 - **Cause 1, compute paused.** `docker pause nova_compute`, then delete: `task_state` `deleting`, status `ACTIVE`, the
@@ -276,6 +279,8 @@ Not run: causes 2 and 3, `disable_terminate`, `server set --state error`, and th
 (`compute service set ... --down`) with its undo (`--up --enable`): cause 4 was reproduced with the service down
 from a lost heartbeat (unit stopped).
 
+</details>
+
 ## Validity and limits
 
 - Written from Nova 2026.1 (`nova/compute/api.py` `_delete`, `_local_delete`; `nova/compute/manager.py`
@@ -296,7 +301,7 @@ from a lost heartbeat (unit stopped).
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova and python-openstackclient 2026.1 documentation and
+*Provenance: written by an AI agent, from the Nova and python-openstackclient 2026.1 documentation and
 source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

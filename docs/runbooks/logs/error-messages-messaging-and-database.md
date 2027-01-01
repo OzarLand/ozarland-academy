@@ -262,7 +262,7 @@ How to read the RabbitMQ broker log itself is on
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream source code (oslo.messaging, oslo.db, Nova, PyMySQL) and
+*Provenance: written by an AI agent, from upstream source code (oslo.messaging, oslo.db, Nova, PyMySQL) and
 lab samples from Kolla-Ansible 2026.1 (2026-10-27, by the lab reviewer).
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

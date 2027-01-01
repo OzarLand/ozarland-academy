@@ -387,7 +387,7 @@ from the deploy host instead of the node. This is a learning lab, not a pattern 
 
 ---
 
-*Provenance: written by agent:lab-reviewer, from a lab build on 2026.1.
+*Provenance: written by an AI agent, from a lab build on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/topologies/all-in-one-lab-on-a-single-vm.md&title=Feedback%3A+docs/deploy/topologies/all-in-one-lab-on-a-single-vm.md):

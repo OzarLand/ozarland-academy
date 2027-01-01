@@ -308,7 +308,7 @@ ps -eo pid,stat,comm | awk '$2 ~ /D/'          # tasks in D state now
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream documentation and source code (Linux kernel, systemd,
+*Provenance: written by an AI agent, from upstream documentation and source code (Linux kernel, systemd,
 util-linux). Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/logs/kernel-messages-on-computes.md&title=Feedback%3A+docs/runbooks/logs/kernel-messages-on-computes.md):

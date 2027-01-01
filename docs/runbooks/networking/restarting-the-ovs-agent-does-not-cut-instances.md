@@ -170,6 +170,9 @@ instance before the restart and read the sequence numbers afterwards.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On the lab, the agent's systemd unit was restarted on one compute, as a reconfigure or upgrade does. A request was
 sent every 0.5 s to one instance on each compute.
 
@@ -183,6 +186,8 @@ sent every 0.5 s to one instance on each compute.
 - The agents were all reported alive at each observation. Most likely the agent was back before `neutron-server`
   declared it dead (`agent_down_time`); the exact moment it was reported down, if at all, was not recorded.
 - The restart of the unit took about 70 s.
+
+</details>
 
 ## Validity and limits
 
@@ -218,7 +223,7 @@ sent every 0.5 s to one instance on each compute.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history).
 Checked by a human operator: not yet.
 Behaviour also reported from production by @soufian-zaouam (Kolla-Ansible 2024.x or earlier, steps not re-run).*

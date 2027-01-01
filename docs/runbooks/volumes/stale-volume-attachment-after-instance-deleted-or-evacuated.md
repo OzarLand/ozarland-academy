@@ -271,6 +271,9 @@ instance's guest sees its disk.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On a lab: OpenStack 2026.1, Kolla-Ansible 22.2.0, all-in-one (one compute), Cinder LVM over iSCSI,
 python-openstackclient 9.0.0.
 
@@ -297,6 +300,8 @@ python-openstackclient 9.0.0.
 - **`get_connector` and `refresh`.** Failed as written on Kolla-Ansible; see the resolution section.
 
 Not run: the evacuation case (it needs two computes) and RBD.
+
+</details>
 
 ## Validity and limits
 
@@ -331,7 +336,7 @@ are kept), host-side clean-up of leftover iSCSI sessions or multipath devices, a
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream documentation.
+*Provenance: written by an AI agent, from upstream documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/volumes/stale-volume-attachment-after-instance-deleted-or-evacuated.md&title=Feedback%3A+docs/runbooks/volumes/stale-volume-attachment-after-instance-deleted-or-evacuated.md):

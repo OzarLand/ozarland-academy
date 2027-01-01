@@ -171,7 +171,7 @@ own provider network settings in detail, and RBAC to share a provider network wi
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible and Neutron 2026.1 documentation and
+*Provenance: written by an AI agent, from the Kolla-Ansible and Neutron 2026.1 documentation and
 Kolla-Ansible source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

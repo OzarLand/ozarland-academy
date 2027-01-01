@@ -272,6 +272,9 @@ No first-hand lessons yet. What the sources make clear:
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On an all-in-one lab (OpenStack 2026.1, Kolla-Ansible 22.2.0, Ubuntu 24.04, Docker, ML2/OVS, 4 vCPU and 16 GB,
 `enable_haproxy: "no"`, so OpenSearch and Dashboards were reached on the node's address):
 
@@ -293,6 +296,8 @@ Not run: the HAProxy frontends and the fragment removal and `haproxy` restarts o
 a three-node OpenSearch cluster, the Dashboards interface itself (only its API was queried), a change of the
 retention policy, removing the `opensearch` volume.
 
+</details>
+
 ## Validity and limits
 
 Written from Kolla-Ansible 2026.1 (central logging guide, `ansible/group_vars/all/{opensearch,fluentd,common}.yml`,
@@ -312,7 +317,7 @@ OpenSearch, and OpenSearch sizing beyond the heap.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 documentation and code.
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 documentation and code.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/services/central-logging-fluentd-and-opensearch.md&title=Feedback%3A+docs/deploy/services/central-logging-fluentd-and-opensearch.md):

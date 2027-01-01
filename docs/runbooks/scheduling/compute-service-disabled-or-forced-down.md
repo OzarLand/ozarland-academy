@@ -218,6 +218,9 @@ openstack allocation candidate list --resource VCPU=1 --resource MEMORY_MB=512 -
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 OpenStack 2026.1, Kolla-Ansible 22.2.0, 3 controllers and 2 computes, Ubuntu 24.04, nested KVM, ML2/OVS, local
 disks, no Cinder, 2026-10-27. All four causes produced on purpose on one compute.
 
@@ -246,6 +249,8 @@ disks, no Cinder, 2026-10-27. All four causes produced on purpose on one compute
   volume detach (no Cinder), stop of an instance, the `--enable` after `--up` (the service was still enabled), and
   forcing down a fenced host (the lab host was not fenced).
 
+</details>
+
 ## Validity and limits
 
 - Written from Nova 2026.1: `nova/api/openstack/compute/services.py` (enable, disable, forced down,
@@ -269,7 +274,7 @@ disks, no Cinder, 2026-10-27. All four causes produced on purpose on one compute
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova 2026.1 documentation and source. Reviewed in its pull
+*Provenance: written by an AI agent, from the Nova 2026.1 documentation and source. Reviewed in its pull
 request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/scheduling/compute-service-disabled-or-forced-down.md&title=Feedback%3A+docs/runbooks/scheduling/compute-service-disabled-or-forced-down.md):

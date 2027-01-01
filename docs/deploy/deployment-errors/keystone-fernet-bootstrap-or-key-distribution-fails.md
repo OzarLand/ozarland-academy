@@ -220,6 +220,9 @@ openstack project list
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 OpenStack 2026.1, Kolla-Ansible 22.2.0 (ansible-core output format), 3 controllers with Keystone, 2026-10-27.
 
 - Cause 1: `keystone_fernet` stopped with `systemctl` on the three controllers, then `kolla-ansible deploy --tags
@@ -238,6 +241,8 @@ OpenStack 2026.1, Kolla-Ansible 22.2.0 (ansible-core output format), 3 controlle
   `fernet-healthcheck.sh` exit 0, and `token issue` / `project list` working six times out of six.
 - Not run: a first deployment with `--limit`, a run with `kolla_serial`, a bootstrap on an empty cluster, a push
   from an empty host, a different `keystone_ssh_key`, and `keystone_ssh` stopped.
+
+</details>
 
 ## Validity and limits
 
@@ -259,7 +264,7 @@ OpenStack 2026.1, Kolla-Ansible 22.2.0 (ansible-core output format), 3 controlle
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 code and documentation and the Keystone
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 code and documentation and the Keystone
 documentation. Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/deployment-errors/keystone-fernet-bootstrap-or-key-distribution-fails.md&title=Feedback%3A+docs/deploy/deployment-errors/keystone-fernet-bootstrap-or-key-distribution-fails.md):

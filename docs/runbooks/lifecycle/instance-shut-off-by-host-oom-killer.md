@@ -224,6 +224,9 @@ keeps a margin with every instance running.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (2026.1) all-in-one, Ubuntu 24.04 (kernel 6.8), no swap, on 2026-10-27. Injected: a
 cgroup-level OOM of one running `m1.tiny` CirrOS instance, by writing `50M` to `memory.max` of its cgroup
 `/sys/fs/cgroup/machine/qemu-<n>-<instance-name>.libvirt-qemu` (QEMU used about 200 MB). Not a host-wide OOM.
@@ -247,6 +250,8 @@ cgroup-level OOM of one running `m1.tiny` CirrOS instance, by writing `50M` to `
 - Not run: a host-wide OOM (only a cgroup limit), cause 2 (`ram_allocation_ratio` not changed), cause 3, the
   per-host `<inventory-hostname>/nova.conf` path. The undo was done by removing the override and reconfiguring again
   (no ratio had been set), not by writing the old values explicitly.
+
+</details>
 
 ## Validity and limits
 
@@ -280,7 +285,7 @@ cgroup-level OOM of one running `m1.tiny` CirrOS instance, by writing `50M` to `
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova and Kolla-Ansible 2026.1 documentation and source, and the
+*Provenance: written by an AI agent, from the Nova and Kolla-Ansible 2026.1 documentation and source, and the
 Linux kernel and libvirt source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

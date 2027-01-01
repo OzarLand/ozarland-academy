@@ -315,7 +315,7 @@ records](stale-records-stuck-instances-orphan-ports-attachments.md) show how to 
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova, python-openstackclient and Kolla-Ansible 2026.1
+*Provenance: written by an AI agent, from the Nova, python-openstackclient and Kolla-Ansible 2026.1
 documentation and source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

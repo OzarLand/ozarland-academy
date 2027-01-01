@@ -87,6 +87,9 @@ ip netns exec qrouter-<router-id> ip addr | grep -F "<router-external-address>"
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 2026.1 all-in-one, ML2/OVS, legacy (non-HA) router. The APIs, conductor, scheduler, Keystone,
 Glance, Placement, Heat, Horizon, RabbitMQ, MariaDB and memcached were stopped for about 8 minutes; Neutron agents,
 `nova-compute`, libvirt and Open vSwitch were left running.
@@ -98,6 +101,8 @@ Glance, Placement, Heat, Horizon, RabbitMQ, MariaDB and memcached were stopped f
   metadata answered, about a minute after the control plane was started again (8 minutes after its boot).
 - When RabbitMQ and `neutron-server` came back, the DHCP agent logged `Agent has just been revived. Scheduling full
   sync` and restarted dnsmasq; no lease was lost.
+
+</details>
 
 ## Validity and limits
 
@@ -117,7 +122,7 @@ behaviour, not covered here.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the book *OpenStack, the Day After Tomorrow*.
+*Provenance: written by an AI agent, from the book *OpenStack, the Day After Tomorrow*.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/diagnostics/control-plane-down-what-still-works-for-instances.md&title=Feedback%3A+docs/runbooks/diagnostics/control-plane-down-what-still-works-for-instances.md):

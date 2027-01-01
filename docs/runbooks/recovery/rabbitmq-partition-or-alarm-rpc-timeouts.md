@@ -324,7 +324,7 @@ Then a test build, and the clean-up of what stayed stuck:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible and Nova 2026.1 documentation and source and
+*Provenance: written by an AI agent, from the Kolla-Ansible and Nova 2026.1 documentation and source and
 the RabbitMQ 4.2 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

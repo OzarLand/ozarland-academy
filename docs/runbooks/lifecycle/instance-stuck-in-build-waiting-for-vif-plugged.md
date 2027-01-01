@@ -242,6 +242,9 @@ openstack network agent list
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Reproduced on a lab: OpenStack 2026.1, Kolla-Ansible 22.2.0, ML2/OVS with VXLAN, Docker, Ubuntu Noble, 3 controllers
 and 2 computes. Kolla-Ansible 22.2.0 sets neither `vif_plugging_timeout` nor `vif_plugging_is_fatal`, so Nova's
 defaults (300 s, true) applied. The failure was produced by freezing (pausing) the Open vSwitch agent container of
@@ -274,6 +277,8 @@ ML2/OVS, iptables hybrid firewall:
 - `openstack server delete` removed both `ERROR` instances. The verification test boot with
   `--availability-zone nova:<compute-host>` reached `ACTIVE` in 16 s with its port `ACTIVE`.
 
+</details>
+
 ## Validity and limits
 
 The mechanism (Nova waiting for `network-vif-plugged`, bounded by `vif_plugging_timeout`) is stable across recent
@@ -305,7 +310,7 @@ releases. It was first written from an operator's description of the provisionin
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the book *OpenStack, the Day After Tomorrow* and a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from the book *OpenStack, the Day After Tomorrow* and a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/lifecycle/instance-stuck-in-build-waiting-for-vif-plugged.md&title=Feedback%3A+docs/runbooks/lifecycle/instance-stuck-in-build-waiting-for-vif-plugged.md):

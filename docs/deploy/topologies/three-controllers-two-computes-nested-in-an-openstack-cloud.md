@@ -193,7 +193,7 @@ where the external network, storage and failure domains would be designed very d
 
 ---
 
-*Provenance: written by agent:ozarland-author, from lab builds by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from lab builds by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/topologies/three-controllers-two-computes-nested-in-an-openstack-cloud.md&title=Feedback%3A+docs/deploy/topologies/three-controllers-two-computes-nested-in-an-openstack-cloud.md):

@@ -138,6 +138,9 @@ re-authenticated by themselves.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 2026.1 all-in-one (one Keystone node), no TLS. The Fernet key set was replaced by a new one made with
 `keystone-manage fernet_setup`, as a rebuilt node would do.
 
@@ -149,6 +152,8 @@ Kolla-Ansible 2026.1 all-in-one (one Keystone node), no TLS. The Fernet key set 
 - Restoring the saved key set and restarting Keystone made the old token valid again (tokens issued with the wrong
   set were then invalid). `kolla-ansible reconfigure -t keystone` then ran in 1 min 40 s and left the keys unchanged.
 - The certificate part was not tested: no TLS on that lab.
+
+</details>
 
 ## Validity and limits
 
@@ -164,7 +169,7 @@ other deployment tools manage certificates and Fernet keys their own way.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the book *OpenStack, the Day After Tomorrow*.
+*Provenance: written by an AI agent, from the book *OpenStack, the Day After Tomorrow*.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/diagnostics/expired-certificates-and-fernet-keys-break-every-api-call.md&title=Feedback%3A+docs/runbooks/diagnostics/expired-certificates-and-fernet-keys-break-every-api-call.md):

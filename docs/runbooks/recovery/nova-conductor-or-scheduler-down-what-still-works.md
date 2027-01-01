@@ -304,7 +304,7 @@ openstack server delete --wait <test-name>
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova and Kolla-Ansible 2026.1 documentation and source.
+*Provenance: written by an AI agent, from the Nova and Kolla-Ansible 2026.1 documentation and source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/recovery/nova-conductor-or-scheduler-down-what-still-works.md&title=Feedback%3A+docs/runbooks/recovery/nova-conductor-or-scheduler-down-what-still-works.md):

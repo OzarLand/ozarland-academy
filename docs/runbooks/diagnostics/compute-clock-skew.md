@@ -233,6 +233,9 @@ To avoid finding this during the next incident, monitor the synchronisation stat
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On the lab, the time service of one compute was stopped and its clock set 300 s back; an instance was then created
 on that compute. Observed for 180 s:
 
@@ -261,6 +264,8 @@ A second run (2026-10-27, three controllers and two computes, same build) set co
 - Cause 2 (the only server an address that does not answer): reproduced as described above; fixed by restoring the
   server and `sudo systemctl restart systemd-timesyncd`.
 
+</details>
+
 ## Validity and limits
 
 - Observed on one lab build with the configuration above: OpenStack 2026.1, Kolla-Ansible 22.2.0, ML2/OVS, Docker,
@@ -286,7 +291,7 @@ A second run (2026-10-27, three controllers and two computes, same build) set co
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/diagnostics/compute-clock-skew.md&title=Feedback%3A+docs/runbooks/diagnostics/compute-clock-skew.md):

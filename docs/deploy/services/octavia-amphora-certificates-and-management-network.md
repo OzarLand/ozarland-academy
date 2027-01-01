@@ -398,7 +398,7 @@ management networks.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible and Octavia 2026.1 documentation and the
+*Provenance: written by an AI agent, from the Kolla-Ansible and Octavia 2026.1 documentation and the
 Kolla-Ansible 2026.1 code. Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/services/octavia-amphora-certificates-and-management-network.md&title=Feedback%3A+docs/deploy/services/octavia-amphora-certificates-and-management-network.md):

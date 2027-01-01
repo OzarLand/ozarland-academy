@@ -181,6 +181,9 @@ openstack server delete --wait <test-name>
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On a Kolla-Ansible 22.2.0 lab (2026.1, 3 controllers, 2 computes, `max_attempts = 10` in the `nova-scheduler` and
 `nova-conductor` `nova.conf`):
 
@@ -192,6 +195,8 @@ On a Kolla-Ansible 22.2.0 lab (2026.1, 3 controllers, 2 computes, `max_attempts 
   (20 to 22 s). All four `ACTIVE`.
 - `compute service set --disable` and `--enable` behaved as written. After the repair (which restarted
   `nova_compute`) and `--enable`, the Verification instance was built on compute-1.
+
+</details>
 
 ## Validity and limits
 
@@ -215,7 +220,7 @@ On a Kolla-Ansible 22.2.0 lab (2026.1, 3 controllers, 2 computes, `max_attempts 
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova and Kolla-Ansible 2026.1 documentation and source.
+*Provenance: written by an AI agent, from the Nova and Kolla-Ansible 2026.1 documentation and source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/scheduling/build-fails-exceeded-maximum-number-of-retries.md&title=Feedback%3A+docs/runbooks/scheduling/build-fails-exceeded-maximum-number-of-retries.md):

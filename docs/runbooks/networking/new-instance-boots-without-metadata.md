@@ -178,6 +178,9 @@ The console must show the instance ID read from the metadata, and SSH with the k
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 The failure was produced by stopping the metadata agent units on the three network nodes of the lab (the
 controllers), then requesting a CirrOS test instance on compute-1.
 
@@ -198,6 +201,8 @@ repeated cause 1 for about 5 minutes:
 - the instance created during the outage got its key and instance ID back after `openstack server reboot`: CirrOS
   reads the metadata at every boot;
 - the 🛑 rebuild, run on a disposable test instance, also brought the metadata back.
+
+</details>
 
 ## Validity and limits
 
@@ -227,7 +232,7 @@ repeated cause 1 for about 5 minutes:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/networking/new-instance-boots-without-metadata.md&title=Feedback%3A+docs/runbooks/networking/new-instance-boots-without-metadata.md):

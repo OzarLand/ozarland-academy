@@ -205,7 +205,7 @@ current clients negotiate.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 and Nova 2026.1 documentation.
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 and Nova 2026.1 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/operations/removing-or-replacing-a-compute-node.md&title=Feedback%3A+docs/deploy/operations/removing-or-replacing-a-compute-node.md):

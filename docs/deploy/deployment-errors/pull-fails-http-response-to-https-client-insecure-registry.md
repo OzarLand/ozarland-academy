@@ -132,6 +132,9 @@ kolla-ansible pull -i <inventory>                       # ends with failed=0
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Met on 2026-10-22 during the [upgrade of an all-in-one lab from 2025.1 to
 2026.1](../version-notes/upgrade-report-2025.1-to-2026.1-all-in-one-lab.md) (Kolla-Ansible 22.2.0, Ubuntu 24.04,
 Docker), step 6 of the upgrade, `pull`:
@@ -161,6 +164,8 @@ Reproduced on 2026-10-27 on another all-in-one lab (Kolla-Ansible 22.2.0, Docker
   info`.
 - `bootstrap-servers` was not run.
 
+</details>
+
 ## Validity and limits
 
 - Observed during an upgrade on one all-in-one lab, and reproduced on a second one by removing the registry from
@@ -180,7 +185,7 @@ Reproduced on 2026-10-27 on another all-in-one lab (Kolla-Ansible 22.2.0, Docker
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab upgrade run by agent:lab-reviewer on 2026-10-22 and the
+*Provenance: written by an AI agent, from a lab upgrade run by agent:lab-reviewer on 2026-10-22 and the
 Kolla-Ansible 2026.1 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

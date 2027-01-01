@@ -282,6 +282,9 @@ Then check the services that may have failed while the database was gone, before
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (2026.1), three controllers with Galera and ProxySQL, two computes, MariaDB 11.4.13, Galera
 26.4.27, 2026-10-26:
 
@@ -297,6 +300,8 @@ Kolla-Ansible 22.2.0 (2026.1), three controllers with Galera and ProxySQL, two c
   APIs returned 502. Once the port was open again, the Primary component formed again on its own within 3 s. The
   quorum reset with `wsrep_provider_pc_bootstrap=ON` on one node made it Primary at once; the others joined by IST
   when the port was opened.
+
+</details>
 
 ## Validity and limits
 
@@ -323,7 +328,7 @@ Kolla-Ansible 22.2.0 (2026.1), three controllers with Galera and ProxySQL, two c
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 documentation and source and the Galera
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 documentation and source and the Galera
 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

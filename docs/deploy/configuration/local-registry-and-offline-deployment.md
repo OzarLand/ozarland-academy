@@ -226,7 +226,7 @@ Kolla, signing and scanning images, and the exact offline procedure for collecti
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 documentation and code, the
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 documentation and code, the
 `ansible-collection-kolla` 2026.1 code, and the Distribution documentation. Reviewed in its pull request
 (see the page history). Checked by a human operator: not yet.*
 

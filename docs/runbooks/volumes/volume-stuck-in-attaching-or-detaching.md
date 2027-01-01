@@ -278,6 +278,9 @@ On the compute, `virsh domblklist <instance-name>` agrees with both.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On a lab: OpenStack 2026.1, Kolla-Ansible 22.2.0, all-in-one, Cinder LVM over iSCSI, CirrOS instances,
 python-openstackclient 9.0.0.
 
@@ -292,6 +295,8 @@ python-openstackclient 9.0.0.
 
 Not reproduced: cause 3 (no `os_brick` failure was produced). On this all-in-one the compute and the storage are on
 the same host.
+
+</details>
 
 ## Validity and limits
 
@@ -325,7 +330,7 @@ clean-up of leftover iSCSI sessions or multipath devices on the compute.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream documentation.
+*Provenance: written by an AI agent, from upstream documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/volumes/volume-stuck-in-attaching-or-detaching.md&title=Feedback%3A+docs/runbooks/volumes/volume-stuck-in-attaching-or-detaching.md):

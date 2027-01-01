@@ -148,6 +148,9 @@ sudo docker exec -it mariadb mariadb -uroot -p \
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On an all-in-one lab (OpenStack 2026.1, Kolla-Ansible 22.2.0, Ubuntu 24.04 cloud image with 195 pending updates,
 `libc6` and `systemd` among them):
 
@@ -161,6 +164,8 @@ On an all-in-one lab (OpenStack 2026.1, Kolla-Ansible 22.2.0, Ubuntu 24.04 cloud
 | Verification | Needed `sudo` for `docker`, and the `mariadb` client: `mysql` is not in the 2026.1 MariaDB 11.4 image. Then `wsrep_cluster_size` 1, `Primary` |
 
 Not reproduced: Galera failing to form across several controllers, which needs a multinode lab.
+
+</details>
 
 ## Validity and limits
 
@@ -177,7 +182,7 @@ lab is a policy decision for each platform.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from an incident on lab builds by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from an incident on lab builds by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/deployment-errors/unattended-upgrades-during-deploy-breaks-the-mariadb-cluster.md&title=Feedback%3A+docs/deploy/deployment-errors/unattended-upgrades-during-deploy-breaks-the-mariadb-cluster.md):

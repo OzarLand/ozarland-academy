@@ -193,6 +193,9 @@ Inside the guest: `lsblk` shows the new size, `df -h` the grown file system.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (2026.1) all-in-one, Cinder LVM (thin) over iSCSI, python-openstackclient 9.0.0, a CirrOS
 instance with a 1 GB data volume, on 2026-10-27:
 
@@ -217,6 +220,8 @@ instance with a 1 GB data volume, on 2026-10-27:
 - Guest shut off during the extend: no `Skipping block device resize` at INFO level; the guest saw the new size at
   its start.
 
+</details>
+
 ## Validity and limits
 
 - Lab-run on Kolla-Ansible 22.2.0 (2026.1), all-in-one, Cinder LVM over iSCSI (see *Lab observations*): causes 1, 2
@@ -237,7 +242,7 @@ instance with a 1 GB data volume, on 2026-10-27:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Cinder, Nova and python-openstackclient 2026.1 source and
+*Provenance: written by an AI agent, from the Cinder, Nova and python-openstackclient 2026.1 source and
 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
