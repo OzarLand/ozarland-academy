@@ -32,6 +32,8 @@ seo_title: "MariaDB backup and restore with Kolla-Ansible"
 - Practise the restore on a lab with the same release before you need it; time it.
 - After a restore, OpenStack and the infrastructure disagree about everything created after the backup. Plan how to find those resources (instances on hypervisors, volumes in the storage back-end) before you restore.
 
+**Practise in a lab.** [Back up the database](https://labs.ozarland.com/labs/kolla-backup/), [The database is down](https://labs.ozarland.com/labs/kolla-database/): the same situation on a simulated cloud, in your browser.
+
 ## Context
 
 Every OpenStack service of a Kolla-Ansible deployment keeps its state in the MariaDB (Galera) cluster: instances,

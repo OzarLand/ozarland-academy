@@ -26,6 +26,8 @@ seo_title: "Restarting the OVS agent does not cut instances"
 
 # I need to restart the Open vSwitch agent on a compute. Its instances keep their network
 
+**Practise in a lab.** [Restart two services, and cut nobody](https://labs.ozarland.com/labs/restart-services/): the same situation on a simulated cloud, in your browser.
+
 A planned operation, not a failure: you must restart `neutron-openvswitch-agent` on a compute (a configuration
 change, a stuck agent, or a Neutron reconfigure or upgrade, which restarts it on every compute). This page says
 what happens to the instances, what to check first and how to verify afterwards.

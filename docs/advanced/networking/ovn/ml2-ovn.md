@@ -60,6 +60,14 @@ sequenceDiagram
   C->>SB: claims the port when its VIF appears on br-int
   SB-->>N: Port_Binding up, chassis
   N-->>U: port ACTIVE, vif-plugged event to Nova
+  %% narrow:
+  %% flowchart TB
+  %%   A["1. User or Nova asks neutron-server<br/>for a port, a router, a security group"]
+  %%   B["2. neutron-server writes its database,<br/>then the Northbound DB"]
+  %%   C["3. ovn-northd turns the change<br/>into logical flows in the Southbound DB"]
+  %%   D["4. ovn-controller on the compute claims<br/>the port when its VIF appears on br-int"]
+  %%   E["5. neutron-server sees Port_Binding up:<br/>port ACTIVE, vif-plugged event to Nova"]
+  %%   A --> B --> C --> D --> E
 ```
 
 `neutron-server` connects to both databases: `ovn_nb_connection` and `ovn_sb_connection` in `ml2_conf.ini`. Kolla points Neutron at the Southbound

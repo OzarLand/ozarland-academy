@@ -27,6 +27,8 @@ description: "A networking problem wearing a compute symptom. The instance sits 
 
 **In short.** An instance that stays in `BUILD` for about five minutes, then goes to `ERROR`, is waiting for Neutron to report its port as plugged. Check the Neutron agent (or OVN controller) of the compute, the bridge mappings of the physical network, and the `[nova]` section of `neutron.conf` that lets Neutron notify Nova. Fix the one that fails, then delete and recreate the failed instances: they are not retried.
 
+**Practise in a lab.** [Every new VM fails](https://labs.ozarland.com/labs/failed-builds/): the same situation on a simulated cloud, in your browser.
+
 A networking problem wearing a compute symptom. The instance sits in `BUILD` with task state `spawning` for about
 five minutes, then goes to `ERROR`. Nova is waiting for Neutron to tell it the port is wired, and the message never
 comes.

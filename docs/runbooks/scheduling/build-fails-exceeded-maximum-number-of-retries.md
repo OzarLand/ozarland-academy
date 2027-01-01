@@ -26,6 +26,8 @@ seo_title: "\"Exceeded maximum number of retries\" on a new instance"
 
 # New instance in ERROR with "Exceeded maximum number of retries". The real error is on the computes that tried
 
+**Practise in a lab.** [Every new VM fails](https://labs.ozarland.com/labs/failed-builds/): the same situation on a simulated cloud, in your browser.
+
 ## Symptom
 
 A new instance goes to `ERROR`, often after a longer wait than usual, with this fault:

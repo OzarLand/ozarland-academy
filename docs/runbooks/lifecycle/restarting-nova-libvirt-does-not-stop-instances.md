@@ -25,6 +25,8 @@ seo_title: "Restarting nova_libvirt does not stop instances"
 
 # I need to restart nova_libvirt on a compute. Its instances keep running
 
+**Practise in a lab.** [Restart two services, and cut nobody](https://labs.ozarland.com/labs/restart-services/): the same situation on a simulated cloud, in your browser.
+
 A planned operation, not a failure: you must restart `nova_libvirt` on a compute (a configuration change, a stuck
 libvirtd, or a Nova reconfigure or upgrade, which restarts it on every compute). This page says what happens to the
 instances, what to check first and how to verify afterwards.

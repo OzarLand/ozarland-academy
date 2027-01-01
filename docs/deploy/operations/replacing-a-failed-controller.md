@@ -31,6 +31,8 @@ seo_title: "Replacing a failed controller with Kolla-Ansible"
 - Decide same name or new name first; it changes the inventory and the cleanup.
 - Plan the window for `bootstrap-servers` on the controllers, not only for the deploy.
 
+**Practise in a lab.** [A control server is dead](https://labs.ozarland.com/labs/control-replace/), [Three control servers](https://labs.ozarland.com/labs/control-three/): the same situation on a simulated cloud, in your browser.
+
 ## Context
 
 One of three controllers is lost (hardware failure, a reinstalled disk) or must be rebuilt. The two others keep the

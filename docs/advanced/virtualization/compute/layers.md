@@ -95,7 +95,7 @@ network. The whole sequence is on the
 Consequence with Kolla: restarting `nova_libvirt` restarts the daemon, not the guests: QEMU processes survive a libvirtd
 restart by design of libvirt. Whether they survive a restart of the container itself depends on how the container
 runtime treats the child processes, which was not checked; treat it as a change with possible impact
-on every instance of the host, as the [Kolla-Ansible Academy](../../../day2/2026.1/components/nova/) does.
+on every instance of the host, as the [Kolla-Ansible operator guide](../../../day2/2026.1/components/nova/) does.
 
 ## See also
 

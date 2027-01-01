@@ -104,7 +104,7 @@ follows three steps:
 ## Before you start
 
 - **What you should know:** how Neutron networks, routers and security groups behave from the API, and the basics of
-  a deployment: the [Kolla-Ansible Academy](../day2/2026.1/).
+  a deployment: the [Kolla-Ansible operator guide](../day2/2026.1/).
 - **How to read:** [Learning journey](start/learning-journey.md) for the order and the time, [Conventions](start/conventions.md)
   for the sources and the commands.
 - **What was read:** Kolla-Ansible `22.2.0`, Nova `33.0.2` (with the QEMU and libvirt documentation for background), os-vif `4.3.1`, Neutron `28.0.2`, Open vSwitch `v3.5.4` and OVN `v26.03.3`

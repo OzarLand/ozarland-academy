@@ -25,6 +25,8 @@ seo_title: "New instance without metadata (no SSH key)"
 
 # New instance has an address, but no SSH key, no user data, default hostname
 
+**Practise in a lab.** [A new VM refuses your key](https://labs.ozarland.com/labs/refused-key/): the same situation on a simulated cloud, in your browser.
+
 The instance asks `169.254.169.254` for its metadata at first boot. The request reaches a haproxy in the network's
 DHCP namespace, which forwards it to the Neutron metadata agent, which passes it to Nova's metadata API. With every
 metadata agent down, the request goes nowhere. The image waits for a while, then boots without its metadata.

@@ -26,6 +26,8 @@ description: "Volume stuck in attaching, reserved or detaching. The attach or de
 
 # Volume stuck in attaching, reserved or detaching. The attach or detach never finishes
 
+**Practise in a lab.** [A volume stuck in detaching](https://labs.ozarland.com/labs/stuck-volume/): the same situation on a simulated cloud, in your browser.
+
 ## Symptom
 
 A user attached or detached a volume. Minutes later the volume is still in a transitional status, and retrying the

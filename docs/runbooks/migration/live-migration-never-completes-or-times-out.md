@@ -25,6 +25,8 @@ seo_title: "Live migration never completes, then is aborted"
 
 # Live migration runs for a long time, then is aborted. The instance writes memory faster than it can be copied
 
+**Practise in a lab.** [Empty a host before its maintenance](https://labs.ozarland.com/labs/drain-host/): the same situation on a simulated cloud, in your browser.
+
 ## Symptom
 
 A live migration (`openstack server migrate --live-migration <server-id>`) was accepted and started, but does not

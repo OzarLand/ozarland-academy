@@ -23,6 +23,8 @@ description: "Instance stuck in deleting, or in ERROR after a delete. Deleting i
 
 # Instance stuck in deleting, or in ERROR after a delete. Deleting it again does nothing
 
+**Practise in a lab.** [A VM that will not go away](https://labs.ozarland.com/labs/stuck-delete/): the same situation on a simulated cloud, in your browser.
+
 ## Symptom
 
 After `openstack server delete <server-id>`, the instance does not go away:

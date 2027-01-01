@@ -24,6 +24,8 @@ description: "When every provisioning request fails or hangs at once, the cause 
 
 # VM creation fails platform-wide while instances keep running. Check the shared dependencies first
 
+**Practise in a lab.** [After the storm](https://labs.ozarland.com/labs/after-the-storm/): the same situation on a simulated cloud, in your browser.
+
 When every provisioning request fails or hangs at once, the cause is rarely in Nova. The control plane (APIs,
 schedulers, conductors, message bus, databases) fails separately from the data plane (hypervisors, instance disks,
 network paths). Running instances survive a control-plane failure; what is lost is the ability to create, change,

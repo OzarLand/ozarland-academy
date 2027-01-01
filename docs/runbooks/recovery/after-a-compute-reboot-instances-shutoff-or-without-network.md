@@ -25,6 +25,8 @@ seo_title: "After a compute reboot, instances SHUTOFF"
 
 # After a compute reboot, instances stay SHUTOFF or come back without network
 
+**Practise in a lab.** [Every VM of one host is silent](https://labs.ozarland.com/labs/silent-host/): the same situation on a simulated cloud, in your browser.
+
 ## Symptom
 
 A compute was rebooted: a kernel update, a hardware intervention, or a crash. The host is back and answers SSH.

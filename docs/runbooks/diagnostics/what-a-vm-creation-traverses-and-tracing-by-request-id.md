@@ -24,6 +24,8 @@ seo_title: "Tracing a failed VM creation by request id"
 
 # What a VM creation traverses, and how to trace one failed boot by request id
 
+**Practise in a lab.** [Look around a cloud](https://labs.ozarland.com/labs/look-around/): the same situation on a simulated cloud, in your browser.
+
 A failed VM creation says what the user experienced, not which service caused it. A scheduling problem looks like
 a Nova problem, a network timeout like a Neutron problem, a slow operation like a capacity problem, and the
 architecture makes each plausible without making any true. Knowing the path, and following one request id through

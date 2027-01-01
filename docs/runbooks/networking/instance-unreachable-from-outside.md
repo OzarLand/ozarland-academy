@@ -26,6 +26,8 @@ description: "The instance is ACTIVE. It got its fixed address and its metadata:
 
 # Instance has its address and metadata, but is unreachable from outside
 
+**Practise in a lab.** [Reach a VM from outside](https://labs.ozarland.com/labs/floating-ip/), [A VM that cannot reach the Internet](https://labs.ozarland.com/labs/no-internet/), [A VM that nobody can reach](https://labs.ozarland.com/labs/unreachable-vm/): the same situation on a simulated cloud, in your browser.
+
 ## Symptom
 
 The instance is `ACTIVE`. It got its fixed address and its metadata: the console log shows the SSH key and the

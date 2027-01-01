@@ -76,7 +76,7 @@ every 300 s ([Keeping Neutron and OVN consistent](../ovn/ml2-ovn.md#keeping-neut
 ## See also
 
 - [A method for debugging OVS and OVN](method.md).
-- The symptom index of the [Kolla-Ansible Academy 2026.1](../../../day2/2026.1/troubleshooting/).
+- The symptom index of the [Kolla-Ansible operator guide 2026.1](../../../day2/2026.1/troubleshooting/).
 
 <details markdown>
 <summary><b>Sources</b></summary>

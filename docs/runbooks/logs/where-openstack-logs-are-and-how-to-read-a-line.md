@@ -30,6 +30,8 @@ description: "Every investigation starts with two questions: where does this ser
 
 # Where the OpenStack logs are, and how to read one log line
 
+**Practise in a lab.** [A compute host is down](https://labs.ozarland.com/labs/compute-down/), [New VMs get no address](https://labs.ozarland.com/labs/no-address/): the same situation on a simulated cloud, in your browser.
+
 Every investigation starts with two questions: where does this service write, and what does each field of its line
 mean. The answers depend on how the platform was deployed, and much less on the service, because almost every
 OpenStack service logs through the same library, `oslo.log`, with the same line format.

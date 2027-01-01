@@ -25,6 +25,8 @@ seo_title: "ovs-vswitchd down: a compute loses the network"
 
 # Every instance on one compute loses the network while Nova shows them ACTIVE (ovs-vswitchd down)
 
+**Practise in a lab.** [Every VM of one host is silent](https://labs.ozarland.com/labs/silent-host/): the same situation on a simulated cloud, in your browser.
+
 ovs-vswitchd is the process that switches the traffic of the instances on a compute (`br-int`, `br-tun`). When it
 stops, every instance of that compute loses the network, but Nova sees nothing.
 

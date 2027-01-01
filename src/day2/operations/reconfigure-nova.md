@@ -18,6 +18,11 @@ quiz:
 
 # Reconfigure Nova
 
+**Practise in a lab.** [Change one setting of Nova](https://labs.ozarland.com/labs/kolla-setting/),
+[Who restarts?](https://labs.ozarland.com/labs/kolla-restarts/),
+[Try on one server first](https://labs.ozarland.com/labs/kolla-first-step/): the same change on a simulated cloud, in
+your browser.
+
 ## Choose the smallest tag
 
 | Tag | Hosts | Containers |

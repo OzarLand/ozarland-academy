@@ -25,6 +25,8 @@ seo_title: "Moving instances off a host for maintenance"
 
 # Moving instances off a compute host for planned maintenance
 
+**Practise in a lab.** [Empty a host before its maintenance](https://labs.ozarland.com/labs/drain-host/), [Change a memory module](https://labs.ozarland.com/labs/servers-memory/), [Know your servers](https://labs.ozarland.com/labs/servers-register/): the same situation on a simulated cloud, in your browser.
+
 Which operation applies to which instance, what must be true before each, and the capacity trap of a patching
 campaign: once some hosts are patched, instances can move onto them but not back.
 

@@ -31,6 +31,8 @@ description: "A compute node leaves a deployment for good (decommissioning, a sm
 - Fence before evacuating, every time.
 - Clean up the records in the same change window, or the next person will wonder about a host that is `down`.
 
+**Practise in a lab.** [One compute less](https://labs.ozarland.com/labs/kolla-remove-compute/), [Install a server again](https://labs.ozarland.com/labs/servers-reinstall/), [The server that does not come back](https://labs.ozarland.com/labs/servers-replace/): the same situation on a simulated cloud, in your browser.
+
 ## Context
 
 A compute node leaves a deployment for good (decommissioning, a smaller cloud), or is replaced by a new machine,

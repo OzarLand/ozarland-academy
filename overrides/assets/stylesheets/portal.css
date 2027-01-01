@@ -1,5 +1,5 @@
 /*
- * Kolla-Ansible Academy portal: visual identity on top of the Zensical theme.
+ * Kolla-Ansible operator guide portal: visual identity on top of the Zensical theme.
  *
  * The identity of the five OzarLand sites (docs/brand/README.md of
  * OzarLand/ozarland): night blue, one cyan accent, Archivo and IBM Plex Mono
@@ -2824,7 +2824,7 @@ a.portal-cta:focus-visible {
 
 /* ---------------------------------------------------------------------------
  * 24. Wide tables as cards on a phone (tools/site/portal_mdx/labels.py marks
- * tables of four columns or more and puts the column name on every cell).
+ * tables of three columns or more and puts the column name on every cell).
  * Each row becomes a card; each cell shows its column name above its value.
  * Wide screens are not concerned.
  * ------------------------------------------------------------------------- */

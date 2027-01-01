@@ -39,7 +39,7 @@
 
     The studies of the versioned module share their page titles from one
     release to the next, so their <title> always names the release: in
-    full ("- Kolla-Ansible Academy 2026.1 Gazpacho") when it fits, else
+    full ("- Kolla-Ansible operator guide 2026.1 Gazpacho") when it fits, else
     shorter ("- Kolla-Ansible 2026.1"), else at least " · 2026.1" even
     past 70 characters. Without it
     search engines and AI answer engines see fourteen pages with one title
@@ -309,12 +309,12 @@
       {% endfor %}
     {% endfor %}
   {% endif %}
-  {% if oz.level or oz.found %}
+  {#- The level of a page (Discover, Practise, Master) is not shown under its
+      title: it contradicted the name of the part of the journey next to it.
+      The learning journey page still lists the levels. -#}
+  {% if oz.found %}
     {% set chips %}{{ chips }}
       <div class="oz-pagebar">
-        {% if oz.level %}
-          <a class="oz-level oz-level--{{ oz.level | e }}" href="{{ journey.page | url }}#levels" title="Level of this page">{{ {"discover": "Discover", "practise": "Practise", "master": "Master"}[oz.level] | d(oz.level) }}</a>
-        {% endif %}
         {% if oz.found %}
           <a class="oz-step" href="{{ journey.page | url }}#stages"><span class="oz-step__label">Learning journey</span> Part {{ oz.stage }} of {{ journey.stages | length }}: {{ oz.stage_name }} · page {{ oz.pos }} of {{ oz.count }}</a>
         {% endif %}

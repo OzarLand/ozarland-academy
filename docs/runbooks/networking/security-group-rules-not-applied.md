@@ -25,6 +25,8 @@ seo_title: "Security group rule has no effect"
 
 # A security group rule has no effect. Traffic it allows is still blocked, or traffic it should block still passes
 
+**Practise in a lab.** [A door for each role](https://labs.ozarland.com/labs/door-for-each/), [Reach a VM from outside](https://labs.ozarland.com/labs/floating-ip/), [A VM that cannot reach the Internet](https://labs.ozarland.com/labs/no-internet/): the same situation on a simulated cloud, in your browser.
+
 ## Symptom
 
 A rule was added to a security group, and the traffic it allows still does not reach the instance (a port stays

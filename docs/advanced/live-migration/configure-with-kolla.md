@@ -21,7 +21,7 @@ quiz:
 
 This page turns the choices of the [previous page](choosing.md) into configuration for Kolla-Ansible `22.2.0` and Nova
 `33.0.2`, and lists what to look at while a migration runs. Applying the change is a Nova reconfigure, described in the
-Kolla-Ansible Academy ([Reconfigure Nova, 2026.1](../../day2/2026.1/operations/reconfigure-nova/)).
+Kolla-Ansible operator guide ([Reconfigure Nova, 2026.1](../../day2/2026.1/operations/reconfigure-nova/)).
 
 > [!NOTE]
 > **Key answers**

@@ -10,14 +10,14 @@
 >   then rendered with `node docs/investigations/memos/render.cjs NN`
 > - Operator skills: [docs/skills/CONTRIBUTING.md](docs/skills/CONTRIBUTING.md)
 >
-> The rest of this page is for the day-2 module, Kolla-Ansible Academy, and for the tooling of the portal.
+> The rest of this page is for the day-2 module, Kolla-Ansible operator guide, and for the tooling of the portal.
 
 OzarLand Academy is one learning path made of modules, listed in [academy.toml](academy.toml). The portal is generated
 from the Markdown under `docs/`: one directory and one site per module (`docs/<module>/`), and for the day-2 module,
-Kolla-Ansible Academy, one per release (`docs/day2/<release>/`).
+Kolla-Ansible operator guide, one per release (`docs/day2/<release>/`).
 
 The pages of the day-2 module come from a common source, `src/day2/`: see
-[Kolla-Ansible Academy](#kolla-ansible-academy-day2). The other modules have their own rules, in the pages of the module
+[Kolla-Ansible operator guide](#kolla-ansible-academy-day2). The other modules have their own rules, in the pages of the module
 ([Deployment patterns](docs/deploy/CONTRIBUTING.md),
 [VM runbooks](docs/runbooks/CONTRIBUTING.md), [Production guide](docs/production/CONTRIBUTING.md)); Deployment
 patterns and VM runbooks also follow the content conventions of the OzarLand hub, checked by `make docs-content`, and
@@ -31,7 +31,7 @@ own. Write the address of the page relative to the file, ending with `/`, for ex
 the portal in full: the pages must work at any address. `check_docs.py` checks both (rules `link-site` and
 `link-site-address`).
 
-## Kolla-Ansible Academy (`day2`)
+## Kolla-Ansible operator guide (`day2`)
 
 ### What belongs in it
 

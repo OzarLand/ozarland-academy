@@ -26,6 +26,8 @@ seo_title: "Placement allocations out of sync: audit and heal"
 
 # Placement allocations do not match the instances. Compute looks full or empty, audit and heal
 
+**Practise in a lab.** [The cloud says it is full](https://labs.ozarland.com/labs/ghost-allocations/): the same situation on a simulated cloud, in your browser.
+
 Placement holds one allocation per consumer (an instance, or a migration) on each resource provider (a compute
 node). The scheduler trusts these allocations, not the hypervisor. When they drift from what really runs, a compute
 looks fuller than it is (leftover allocations of deleted or moved instances) or emptier than it is (instances with

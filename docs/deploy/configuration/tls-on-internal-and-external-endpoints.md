@@ -31,6 +31,8 @@ seo_title: "Kolla-Ansible TLS on internal and external endpoints"
 - Put the certificate expiry dates where someone looks at them. Kolla-Ansible copies certificates; it does not watch them (except Let's Encrypt, which renews its own).
 - Keep the VIP addresses in the certificates even when you use names: some internal clients may still be configured with addresses.
 
+**Practise in a lab.** [The certificate ends in five days](https://labs.ozarland.com/labs/kolla-certificate/): the same situation on a simulated cloud, in your browser.
+
 ## Context
 
 Kolla-Ansible terminates TLS in HAProxy, on the VIPs. Three switches in `globals.yml` decide what is encrypted, and

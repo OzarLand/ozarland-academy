@@ -26,6 +26,8 @@ seo_title: "Compute service disabled or down: bring it back"
 
 # A compute shows disabled or down. Why, what still works on it, and how to bring it back
 
+**Practise in a lab.** [No valid host was found](https://labs.ozarland.com/labs/no-valid-host/): the same situation on a simulated cloud, in your browser.
+
 `openstack compute service list` gives each `nova-compute` two independent fields. **Status** is
 `enabled` or `disabled`: whether the scheduler may place new instances there. **State** is `up` or `down`: whether
 Nova believes the service is alive, from its heartbeat or because an operator *forced* it down. Each combination

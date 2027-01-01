@@ -31,6 +31,8 @@ description: "How to bring a new hypervisor into a deployment that already runs 
 - Keep `--limit` on every command, and type the host name rather than a group, so that a typo fails instead of widening the run.
 - Test with an instance before the scheduler sends real workloads.
 
+**Practise in a lab.** [One more compute](https://labs.ozarland.com/labs/kolla-add-compute/): the same situation on a simulated cloud, in your browser.
+
 How to bring a new hypervisor into a deployment that already runs workloads: prepare the host, add it to the
 inventory, deploy only to it, and prove it works before letting the scheduler place instances on it.
 

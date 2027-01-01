@@ -31,6 +31,8 @@ seo_title: "Cinder and Glance back-ends: LVM, Ceph RBD, NFS"
 
 **In short.** Kolla-Ansible 2026.1 deploys Cinder with the lvm, nfs, ceph and iscsi back-ends, and Glance with file, ceph and s3 (Cinder and Glance guides).
 
+**Practise in a lab.** [Volumes that no server owns](https://labs.ozarland.com/labs/ceph-cinder/), [Put the images in Ceph](https://labs.ozarland.com/labs/ceph-glance/), [Three copies of everything](https://labs.ozarland.com/labs/ceph-look/): the same situation on a simulated cloud, in your browser.
+
 ## Context
 
 Kolla-Ansible 2026.1 deploys Cinder with the `lvm`, `nfs`, `ceph` and `iscsi` back-ends, and Glance with `file`,
