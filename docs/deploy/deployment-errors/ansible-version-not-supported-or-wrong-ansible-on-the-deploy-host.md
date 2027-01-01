@@ -25,6 +25,8 @@ seo_title: "kolla-ansible prechecks: wrong Ansible version"
 
 # kolla-ansible prechecks fails with "Ansible version should be between ...": the wrong Ansible or collections on the deploy host
 
+**In short.** kolla-ansible prechecks stops at "Checking Ansible version": an unsupported or wrong Ansible on the deploy host.
+
 ## Symptom
 
 `kolla-ansible prechecks` stops at *Checking Ansible version*, after the role's earlier checks (inventory, host OS,

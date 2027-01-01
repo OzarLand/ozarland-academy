@@ -26,6 +26,8 @@ description: "The control group of a Kolla-Ansible inventory runs the API servic
 
 # Single control node versus three controllers. What high availability really costs in Kolla-Ansible
 
+**In short.** The control group of a Kolla-Ansible inventory runs the API services, MariaDB and RabbitMQ.
+
 ## What is compared
 
 The `control` group of a Kolla-Ansible inventory runs the API services, MariaDB and RabbitMQ; in the multinode

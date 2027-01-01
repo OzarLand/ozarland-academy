@@ -24,6 +24,8 @@ seo_title: "Unattended upgrades break the deploy and MariaDB"
 
 # kolla-ansible deploy fails part-way because Ubuntu upgraded packages during the deploy
 
+**In short.** A deploy that worked before fails part-way: Ubuntu upgraded packages during the deploy, and MariaDB never forms its cluster.
+
 ## Symptom
 
 A `kolla-ansible deploy` that worked before fails part-way on some hosts, without any configuration change:

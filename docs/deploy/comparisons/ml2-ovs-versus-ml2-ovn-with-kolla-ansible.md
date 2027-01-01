@@ -26,6 +26,8 @@ description: "ML2/OVS or ML2/OVN as the Neutron mechanism driver of a Kolla-Ansi
 
 # ML2/OVS versus ML2/OVN with Kolla-Ansible. What changes in globals.yml, in operations and at upgrade time
 
+**In short.** ML2/OVS or ML2/OVN as the Neutron mechanism driver of a Kolla-Ansible 2026.1 deployment, compared.
+
 ## What is compared
 
 Kolla-Ansible 2026.1 deploys Neutron with one of two mechanism drivers, chosen by one variable,

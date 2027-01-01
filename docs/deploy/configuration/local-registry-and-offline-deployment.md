@@ -25,6 +25,12 @@ description: "A local registry and an offline Kolla-Ansible deployment: what has
 
 # A local registry and an offline deployment with Kolla-Ansible. What has to be mirrored, the variables that point at the mirrors, and the Docker setting that does not help
 
+**In short.**
+
+- List everything the platform downloads, not only images.
+- Do not rely on `docker_registry_mirrors` for Kolla images.
+- Run `kolla-ansible pull` before any deploy or upgrade on an offline platform: it finds missing images without touching the running services.
+
 ## Context
 
 A default Kolla-Ansible deployment reaches the Internet from several places, not only for container images:
@@ -41,11 +47,8 @@ A local registry alone removes the first line. An offline (air-gapped) deploymen
 multinode guide recommends "some type of local registry" for any multinode deployment, so that hosts do not each
 pull every image from the public registry.
 
-## Topology
-
-One registry host (or an HA registry; out of scope here) reachable from every Kolla-Ansible host, and, for an offline
-platform, mirrors for Python packages, collections and OS packages, usually on the same "bastion" or artifact host.
-The deploy host needs only the deploy-side artifacts.
+- **Topology:** One registry host (or an HA registry; out of scope here) reachable from every Kolla-Ansible host, and, for an offline platform, mirrors for Python packages, collections and OS packages, usually on the same "bastion" or artifact host. The deploy host needs only the deploy-side artifacts.
+- **Storage design:** The registry's storage holds one copy of every image of the release and tag in use: plan for the images of every enabled service, for each `openstack_tag` you keep (old tags are what you roll back to).
 
 ## Network design
 
@@ -54,12 +57,7 @@ also runs Keystone) from the management network. Prefer TLS: the bootstrap serve
 `docker_registry_insecure` allows "broken certificate chains and HTTP without TLS", is "strongly discouraged in
 production", and "will disable Docker registry authentication".
 
-## Storage design
-
-The registry's storage holds one copy of every image of the release and tag in use: plan for the images of every
-enabled service, for each `openstack_tag` you keep (old tags are what you roll back to).
-
-## Inventory and configuration layout
+## Files and settings
 
 ### Images
 
@@ -186,10 +184,6 @@ kolla-ansible pull -i <inventory>
 | TLS with `docker_registry_ca` | `docker_registry_insecure: true` | The guide discourages insecure registries in production; insecure disables authentication | A certificate to issue and renew for the registry |
 | Explicit copy of images | Pull-through cache | Works fully offline; the content is exactly what was tested | Each new tag or service must be copied before use |
 | Pull-through cache | Explicit copy | Little to maintain with restricted (not absent) egress | Not offline: the first pull of each image needs `quay.io`; caching `quay.io` addressed through `docker_registry` not tested here |
-
-## What went wrong during deployment
-
-Nothing observed yet for this page. The plain-HTTP registry failure is documented on its own page, linked above.
 
 ## Version notes
 

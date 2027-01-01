@@ -25,6 +25,12 @@ description: "A compute node leaves a deployment for good (decommissioning, a sm
 
 # Removing or replacing a compute node in a Kolla-Ansible deployment
 
+**In short.**
+
+- Drain and check before stopping; stopping is the easy part.
+- Fence before evacuating, every time.
+- Clean up the records in the same change window, or the next person will wonder about a host that is `down`.
+
 ## Context
 
 A compute node leaves a deployment for good (decommissioning, a smaller cloud), or is replaced by a new machine,
@@ -36,9 +42,7 @@ fail to start `nova-compute`.
 This page follows the *Removing existing compute nodes* section of the Kolla-Ansible 2026.1 guide and adds the
 two cases operators meet: the host is still running (planned), or it is dead (unplanned).
 
-## Topology
-
-Nothing changes on the controllers. The host leaves the `compute` group (and any other group it was in).
+- **Topology:** Nothing changes on the controllers. The host leaves the `compute` group (and any other group it was in).
 
 ## Network design
 
@@ -57,7 +61,7 @@ Where instance disks live decides how instances leave the host (see
   microversion 2.25, which current clients negotiate: no `--block-migration` flag needed) while the host runs; if the host is dead,
   evacuation rebuilds the instance from its image and **its local disk is lost**.
 
-## Inventory and configuration layout
+## The inventory change
 
 Remove the host from every group it is in, and its `host_vars` file, after the services are stopped (below). Keep the
 inventory change in its own commit.

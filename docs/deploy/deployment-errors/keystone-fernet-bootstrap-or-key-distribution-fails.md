@@ -25,6 +25,8 @@ seo_title: "kolla-ansible deploy fails in keystone: Fernet keys"
 
 # kolla-ansible deploy fails in the keystone role: Fernet bootstrap, key distribution, or key 0 missing
 
+**In short.** The Keystone Fernet bootstrap or key distribution fails during kolla-ansible deploy, reconfigure or upgrade.
+
 ## Symptom
 
 One of these, during `kolla-ansible deploy`, `reconfigure` or `upgrade`, in the `keystone` role:

@@ -20,6 +20,8 @@ seo_title: "Upgrade report: 2025.1 to 2026.1, all-in-one lab"
 
 # Upgrading an all-in-one lab from 2025.1 to 2026.1 with Kolla-Ansible, what happened
 
+**In short.** Upgrading a disposable all-in-one lab from 2025.1 to 2026.1 with Kolla-Ansible: what happened.
+
 > **Observed on a disposable all-in-one lab, not on production.** One node, no HA, no Cinder, two test instances,
 > deleted afterwards. It shows what the commands did and what the instances saw on that lab; production has more
 > nodes, more data and more to lose.

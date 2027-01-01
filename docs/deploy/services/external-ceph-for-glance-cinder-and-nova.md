@@ -25,6 +25,12 @@ description: "Kolla-Ansible \"does not provide support for provisioning and conf
 
 # External Ceph for Glance, Cinder, Cinder backup and Nova. Pools, users, the files Kolla-Ansible expects, and the libvirt secrets
 
+**In short.**
+
+- Create the pools and users with the capabilities from Ceph's guide, and name the keyrings exactly as Kolla-Ansible expects them.
+- Strip the tabs from a generated `ceph.conf`.
+- Test each path separately (image, volume, backup, attach, boot): each uses a different user, file or secret.
+
 ## Context
 
 Kolla-Ansible "does not provide support for provisioning and configuring a Ceph cluster directly" (external Ceph
@@ -98,7 +104,7 @@ ceph config generate-minimal-conf > ceph.conf
 The guide warns that `generate-minimal-conf` writes **leading tabs**, which "break Kolla Ansible's ini parser":
 remove them before copying the file.
 
-## Inventory and configuration layout
+## Files and settings
 
 The file names are not free: Kolla-Ansible builds them from the cluster name (`ceph_cluster`, `ceph` by default) and
 the user, as `<cluster>.client.<user>.keyring`, and fails or silently misses a file that does not match.
@@ -220,10 +226,6 @@ every volume or boot converts them (Ceph's OpenStack guide).
 | Raw images in Glance | qcow2 | Copy-on-write clones for volumes and instances | Larger uploads |
 | `show_image_direct_url = True` for Glance | Off | Needed for copy-on-write | The guide warns of a security risk when Glance has back-ends other than Ceph |
 | `cinder-volume` on the controllers (the `cinder` group) | Dedicated hosts | No extra hosts for a client-only service | The `cinder` group must not be empty, or Cinder has nowhere to run |
-
-## What went wrong during deployment
-
-Nothing observed yet against a Ceph cluster: written from the Kolla-Ansible external Ceph guide, the 2026.1 roles and Ceph's documentation; only the read-only checks listed in *Validity and limits* were run on a lab.
 
 ## Version notes
 

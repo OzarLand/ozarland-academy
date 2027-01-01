@@ -27,6 +27,12 @@ seo_title: "kolla-ansible deploy, reconfigure, upgrade, --limit"
 
 # deploy, reconfigure, upgrade and the others
 
+**In short.**
+
+- Read the run's `changed` tasks before believing that "nothing restarted".
+- Keep the deploy host's Kolla-Ansible pinned to the platform's release.
+- Prefer one service at a time with `--tags`, and a full `reconfigure` in a maintenance window.
+
 ## Context
 
 Kolla-Ansible has one playbook, `site.yml`, and most commands run it with a different `kolla_action`. Knowing what
@@ -35,20 +41,9 @@ between a change that restarts one service and one that restarts the whole contr
 commands by what they change, and gives a safe sequence for a configuration change. It follows the Kolla-Ansible
 2026.1 operating guide and the CLI and roles of that release.
 
-## Topology
+- **Topology:** Not specific to a topology. Everything below runs on the deploy host, from the virtual environment that holds the Kolla-Ansible version of the running platform.
 
-Not specific to a topology. Everything below runs on the deploy host, from the virtual environment that holds the
-Kolla-Ansible version of the running platform.
-
-## Network design
-
-Not affected.
-
-## Storage design
-
-Not affected.
-
-## Inventory and configuration layout
+## What the commands read
 
 The commands read the inventory (`-i`, several allowed), `/etc/kolla/globals.yml`, `/etc/kolla/passwords.yml` and the
 overrides under `/etc/kolla/config/` (see [laying out the configuration](../configuration/inventory-globals-overrides-and-secrets-layout.md)).

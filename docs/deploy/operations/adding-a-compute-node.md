@@ -25,6 +25,12 @@ description: "How to bring a new hypervisor into a deployment that already runs 
 
 # Adding a compute node to a running Kolla-Ansible deployment
 
+**In short.**
+
+- Check the Kolla-Ansible version on the deploy host before anything else: deploying a new compute with a newer Kolla-Ansible than the rest of the platform deploys newer images to it.
+- Keep `--limit` on every command, and type the host name rather than a group, so that a typo fails instead of widening the run.
+- Test with an instance before the scheduler sends real workloads.
+
 How to bring a new hypervisor into a deployment that already runs workloads: prepare the host, add it to the
 inventory, deploy only to it, and prove it works before letting the scheduler place instances on it.
 
@@ -82,7 +88,7 @@ Nothing to change in Kolla-Ansible for a new compute: the Ceph client configurat
 local instance store, the disk or volume behind `/var/lib/docker/volumes/nova_compute` (or wherever the deployment
 puts it) is prepared the same way as on the other computes.
 
-## Inventory and configuration layout
+## The inventory change
 
 Add the host to the `compute` group of the inventory, and to nothing else unless the deployment puts other roles
 on computes (for example `network` with distributed routing, or `storage`):

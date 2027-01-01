@@ -29,6 +29,8 @@ seo_title: "Cinder and Glance back-ends: LVM, Ceph RBD, NFS"
 
 # Cinder and Glance back-ends compared. LVM, Ceph RBD and NFS, and what each choice implies
 
+**In short.** Kolla-Ansible 2026.1 deploys Cinder with the lvm, nfs, ceph and iscsi back-ends, and Glance with file, ceph and s3 (Cinder and Glance guides).
+
 ## Context
 
 Kolla-Ansible 2026.1 deploys Cinder with the `lvm`, `nfs`, `ceph` and `iscsi` back-ends, and Glance with `file`,
@@ -40,6 +42,8 @@ This page compares the three most common choices, LVM, Ceph RBD and NFS, as Koll
 written from the 2026.1 documentation, `globals.yml`, the inventory and the group variables, not from one platform.
 It describes consequences, not a recommendation: each choice is right somewhere.
 
+- **Network design:** Volume data travels between the storage back-end and the computes: iSCSI from the `tgtd` target with LVM, the Ceph public network with RBD, NFS mounts with NFS. A dedicated storage network is set in the back-end's own configuration; this page does not cover it.
+
 ## Topology
 
 Where the services run in the 2026.1 multinode inventory (changed in this release, see [Version notes](#version-notes)):
@@ -50,12 +54,6 @@ Where the services run in the 2026.1 multinode inventory (changed in this releas
 | `cinder-volume-lvm`, `cinder-backup-lvm` | `storage` | The LVM back-end, which needs the volume group on the host |
 | `cinder-volume-multiple`, `cinder-backup-multiple` | `cinder` and `storage` | Mixed layouts |
 | `glance-api` | `control` | Glance; only one container with a non-shared `file` back-end |
-
-## Network design
-
-Volume data travels between the storage back-end and the computes: iSCSI from the `tgtd` target with LVM, the Ceph
-public network with RBD, NFS mounts with NFS. A dedicated storage network is set in the back-end's own
-configuration; this page does not cover it.
 
 ## Storage design
 
@@ -155,7 +153,7 @@ openstack volume service list                 # one cinder-volume per back-end h
 openstack volume backend pool list --long     # capacity per pool
 ```
 
-## Inventory and configuration layout
+## Files and settings
 
 ```text
 inventory/

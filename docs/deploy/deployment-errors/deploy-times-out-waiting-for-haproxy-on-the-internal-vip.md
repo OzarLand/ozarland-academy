@@ -26,6 +26,8 @@ seo_title: "\"Wait for haproxy to listen on VIP\" times out"
 
 # kolla-ansible deploy times out at "Wait for haproxy to listen on VIP"
 
+**In short.** kolla-ansible deploy, reconfigure or upgrade times out in the loadbalancer role, waiting for HAProxy on the internal VIP.
+
 ## Symptom
 
 `kolla-ansible deploy` (or `reconfigure`, or `upgrade`) stops in the `loadbalancer` role, after the keepalived and

@@ -26,6 +26,12 @@ description: "Network functions, real-time and latency-sensitive workloads ask f
 
 # CPU pinning, huge pages and NUMA on Kolla-Ansible computes. Host preparation, nova.conf overrides and the scheduler filter Kolla-Ansible does not enable
 
+**In short.**
+
+- Add the filter first, then the hosts, then the flavors: a flavor published before the filter lands instances on hosts that cannot hold them.
+- Decide the CPU and huge-page layout per hardware model, and check sibling threads before writing CPU lists.
+- Leave memory for the host: huge pages and Nova's `reserved_host_memory_mb` both take it away from host processes, and the Kolla containers on a compute need their share.
+
 ## Context
 
 Network functions, real-time and latency-sensitive workloads ask for instances whose vCPUs are pinned to host CPUs,
@@ -43,6 +49,8 @@ Three things are easy to miss with Kolla-Ansible 2026.1, and this page is organi
    `VCPU` unless told which ones are dedicated `PCPU`.
 3. **Huge pages are a host setting** (kernel command line, reboot), outside Kolla-Ansible.
 
+- **Network design:** Not affected. With SR-IOV or PCI devices, NUMA matters for them too: the Nova guide says "Instances that use PCI or SR-IOV devices should be placed on the NUMA node associated with these devices."
+
 ## Topology
 
 No new role. The computes that host pinned or huge-page instances can be all of them or a subset; when they are a
@@ -50,16 +58,7 @@ subset, give them their own inventory group so the overrides can follow the grou
 separate aggregates for pinned and unpinned instances since Train, because `PCPU` and `VCPU` are separate resources
 in Placement; many operators still use an aggregate to keep the two kinds of workload apart.
 
-## Network design
-
-Not affected. With SR-IOV or PCI devices, NUMA matters for them too: the Nova guide says "Instances that use PCI or
-SR-IOV devices should be placed on the NUMA node associated with these devices."
-
-## Storage design
-
-Not affected.
-
-## Inventory and configuration layout
+## Files and settings
 
 ```text
 inventory/

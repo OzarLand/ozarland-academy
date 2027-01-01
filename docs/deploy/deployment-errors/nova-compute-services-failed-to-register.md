@@ -26,6 +26,8 @@ seo_title: "Nova compute services failed to register"
 
 # kolla-ansible deploy fails with "The following Nova compute services failed to register themselves"
 
+**In short.** kolla-ansible deploy fails in the nova-cell role because the nova-compute services of new hosts failed to register.
+
 ## Symptom
 
 `kolla-ansible deploy` (often with `--limit` on a new compute) retries a task in the `nova-cell` role for about 200

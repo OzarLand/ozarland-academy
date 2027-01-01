@@ -24,6 +24,12 @@ description: "Central logging with Fluentd and OpenSearch in Kolla-Ansible: wher
 
 # Central logging with Fluentd and OpenSearch in Kolla-Ansible. Where logs go, how to search them by request ID, and how long they are kept
 
+**In short.**
+
+- Decide retention, heap and disk before enabling it; retention cannot be changed by Kolla-Ansible afterwards.
+- Search by request ID first: it turns a multi-host investigation into one query.
+- Port 9200 has no authentication: keep it on a trusted network.
+
 ## Context
 
 Every Kolla-Ansible host already runs a `fluentd` container, and every service already writes its logs to files under
@@ -82,7 +88,7 @@ Kolla-Ansible apply the new one.
 For more than the two ages, the guide lets advanced users override `opensearch_retention_policy` with a whole Index
 State Management policy; like the variables, it only takes effect if set before the policy is first created.
 
-## Inventory and configuration layout
+## Files and settings
 
 ```text
 /etc/kolla/

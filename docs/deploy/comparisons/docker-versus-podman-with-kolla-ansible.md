@@ -26,6 +26,8 @@ seo_title: "Docker versus Podman with Kolla-Ansible"
 
 # Docker versus Podman as the container engine of a Kolla-Ansible deployment
 
+**In short.** Docker or Podman as the container engine of a Kolla-Ansible deployment: what changes for operators, and what migrating costs.
+
 ## What is compared
 
 Kolla-Ansible 2026.1 supports two container engines, chosen with one variable in `globals.yml`:

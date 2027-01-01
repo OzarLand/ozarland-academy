@@ -26,6 +26,12 @@ seo_title: "Octavia amphora with Kolla-Ansible: certificates, network"
 
 # Octavia with the amphora provider. Certificates, the management network and the amphora image
 
+**In short.**
+
+- Decide the management network first: it is the part that most often blocks the first load balancer, and the default `octavia_network_interface` points to the API interface.
+- Put `--check-expiry` in your monitoring or calendar: the default client certificate lasts one year.
+- Test with one load balancer right after the deploy, before users create theirs.
+
 ## Context
 
 Octavia gives users load balancers. With the **amphora** provider, each load balancer is one Nova instance (two with
@@ -126,7 +132,7 @@ so its disk lives wherever Nova puts instance disks. Count the load balancers wh
 instances in the `service` project, which also needs quotas large enough (instances, cores, RAM, ports, server
 groups with `ACTIVE_STANDBY`).
 
-## Inventory and configuration layout
+## Files and settings
 
 ```text
 /etc/kolla/

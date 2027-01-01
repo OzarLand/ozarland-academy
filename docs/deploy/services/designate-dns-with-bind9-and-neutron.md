@@ -24,6 +24,12 @@ description: "Designate gives projects DNS zones and records through an API."
 
 # Designate with the BIND9 back-end in Kolla-Ansible. Name servers, NS records, Neutron DNS integration, and how to check a record end to end
 
+**In short.**
+
+- Set `designate_ns_record` and arrange the delegation before the first zone: the NS records of every zone come from it.
+- Check each hop with `dig`: mDNS on 5354, BIND9 on 53, then your resolvers.
+- Choose Neutron's integration or the sink, not both.
+
 ## Context
 
 Designate gives projects DNS zones and records through an API, and with Neutron's DNS integration it creates records
@@ -38,6 +44,8 @@ Three things decide whether the names are actually resolvable, and they sit part
 
 This page covers those, Neutron's integration, the optional `designate-sink`, and how to check a record from the API
 down to a DNS answer.
+
+- **Storage design:** Zones and records live in the Designate database (MariaDB); BIND9 keeps its copies under `/var/lib/named` in its container's volume. Nothing to size beyond that.
 
 ## Topology
 
@@ -69,12 +77,7 @@ So decide who must query BIND9:
 BIND9 here is **authoritative only**: `designate_recursion` defaults to `"no"`. It does not resolve other names for
 instances; their resolver stays the one their subnet's DHCP gives them.
 
-## Storage design
-
-Zones and records live in the Designate database (MariaDB); BIND9 keeps its copies under `/var/lib/named` in its
-container's volume. Nothing to size beyond that.
-
-## Inventory and configuration layout
+## Files and settings
 
 ```yaml
 # globals.yml
@@ -188,10 +191,6 @@ twice: the guide's own example output shows two A records for the same instance.
 | Neutron DNS integration | `designate-sink` | The default; records follow ports and floating IPs | Records only for networks with a `dns_domain` and ports with a `dns_name` |
 | Authoritative only (`designate_recursion: "no"`) | Recursion with forwarders | Avoids an open resolver | Instances keep their own resolvers |
 | Valkey enabled | One `designate_worker` | Required by the guide with several workers | One more service to run |
-
-## What went wrong during deployment
-
-Nothing observed yet: written from the Kolla-Ansible 2026.1 Designate guide and the `designate` and `neutron` roles.
 
 ## Version notes
 

@@ -25,6 +25,8 @@ description: "The network group of a Kolla-Ansible inventory decides where north
 
 # Separate network nodes versus network services on the controllers
 
+**In short.** The network group of a Kolla-Ansible inventory decides where north-south traffic leaves the cloud.
+
 ## What is compared
 
 The `network` group of a Kolla-Ansible inventory decides where north-south traffic leaves the cloud: the Neutron L3,

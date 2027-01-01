@@ -25,6 +25,8 @@ seo_title: "RabbitMQ nodes do not form a cluster (kolla-ansible)"
 
 # RabbitMQ nodes do not form a cluster during kolla-ansible deploy
 
+**In short.** RabbitMQ nodes do not form a cluster: on a first deployment, after a controller was added or reinstalled, or after passwords.yml changed.
+
 ## Symptom
 
 One of these, on a first deployment, after a controller was added or reinstalled, or after `passwords.yml` changed:

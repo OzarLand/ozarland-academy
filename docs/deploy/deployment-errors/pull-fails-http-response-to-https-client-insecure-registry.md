@@ -25,6 +25,8 @@ seo_title: "kolla-ansible pull: HTTP response to HTTPS client"
 
 # kolla-ansible pull fails with "http: server gave HTTP response to HTTPS client". Docker does not know the registry is plain HTTP
 
+**In short.** kolla-ansible pull fails on the first image with an HTTP response to an HTTPS client: Docker does not know the registry is plain HTTP.
+
 ## Symptom
 
 `kolla-ansible pull` (or `deploy`, or `upgrade`, which pull too) fails on the first image, on every host, with:
