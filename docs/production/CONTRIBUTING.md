@@ -34,7 +34,7 @@ A memo is a summary of a runbook. That fixes the order of things:
 - **A correction goes to the source.** If a memo is wrong because its runbook is wrong, fix the runbook, then the
   memo.
 - **Accuracy over quantity.** A memo that is not written is a gap, listed in the
-  [README](index.md#-not-covered-yet). A memo that is wrong is a risk for whoever trusts it during an incident.
+  [README](index.md#not-covered-yet). A memo that is wrong is a risk for whoever trusts it during an incident.
 
 ## Writing a memo
 
@@ -89,7 +89,7 @@ That is the memo source, its generated page, `README.md`, `LINKEDIN.md`, the cat
 
 Each memo carries its post: a title, a caption and three to eight hashtags, under `linkedin:`. The caption must
 make sense without the image, and must not promise more than the memo. The build appends the runbook link and the
-repository link, and gathers every post in [`LINKEDIN.md`](LINKEDIN.md).
+repository link, and gathers every post in [`LINKEDIN.md`](https://github.com/OzarLand/ozarland-academy/blob/main/docs/production/LINKEDIN.md).
 
 ## Correcting a memo
 
@@ -99,7 +99,7 @@ wrong, the `scope:` paragraph is the place to say so.
 
 ## Changing the design
 
-The visual identity is described in [DESIGN.md](DESIGN.md) and lives in `templates/`. A change there changes every
+The visual identity is described in [DESIGN.md](https://github.com/OzarLand/ozarland-academy/blob/main/docs/production/DESIGN.md) and lives in `templates/`. A change there changes every
 memo: open an issue first, and include the regenerated images in the pull request so the effect can be seen.
 
 ## What the automated check covers

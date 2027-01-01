@@ -15,6 +15,7 @@ site_description = "Symptom-driven runbooks for OpenStack instances and hypervis
 nav = [
   { "Home" = [
     "index.md",
+    "about.md",
   ] },
   { "Lifecycle" = [
     "lifecycle/index.md",

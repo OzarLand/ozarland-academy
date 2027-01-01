@@ -29,24 +29,26 @@ nav = [
     "docs/installation.md",
     "docs/examples.md",
   ] },
-  { "How it works" = [
-    "docs/design.md",
-    "docs/knowledge-map.md",
-    "docs/source-mapping.md",
-  ] },
-  { "Validation" = [
-    "docs/knowledge-validation-policy.md",
-    "docs/validation-coverage.md",
-    "docs/templates/procedure-block.md",
-  ] },
-  { "Evaluation" = [
-    "docs/evaluation-report.md",
-    "evals/index.md",
-    "evals/grader-prompt.md",
-  ] },
-  { "Contributing" = [
-    "CONTRIBUTING.md",
-    "SECURITY.md",
-    "CHANGELOG.md",
+  { "For contributors" = [
+    { "How it works" = [
+      "docs/design.md",
+      "docs/knowledge-map.md",
+      "docs/source-mapping.md",
+    ] },
+    { "Validation" = [
+      "docs/knowledge-validation-policy.md",
+      "docs/validation-coverage.md",
+      "docs/templates/procedure-block.md",
+    ] },
+    { "Evaluation" = [
+      "docs/evaluation-report.md",
+      "evals/index.md",
+      "evals/grader-prompt.md",
+    ] },
+    { "Contributing" = [
+      "CONTRIBUTING.md",
+      "SECURITY.md",
+      "CHANGELOG.md",
+    ] },
   ] },
 ]

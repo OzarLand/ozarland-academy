@@ -1,13 +1,13 @@
 ---
-title: "storage"
+title: "Storage"
 description: "Storage designs and their trade-offs for Glance, Cinder and Nova: what is shared, what is local, what each choice implies."
 ---
 
-# storage
+# Storage
 
-Storage designs and their trade-offs for Glance, Cinder and Nova: what is shared, what is local, what each choice implies. Add a page with [`templates/deployment-pattern.md`](https://github.com/OzarLand/ozarland-academy/blob/main/docs/deploy/templates/deployment-pattern.md) (the shared [deployment pattern template](https://github.com/OzarLand/ozarland/blob/main/community/templates/deployment-pattern.md)).
+Storage designs and their trade-offs for Glance, Cinder and Nova: what is shared, what is local, what each choice implies.
 
-The status of each page is its front matter `status`; see the [repository README](../index.md#-how-much-each-page-was-checked) for what each status means.
+Each page says under its title how far it was checked: [what each status means](../index.md#how-much-each-page-was-checked).
 
 | Page | Status |
 |---|---|

@@ -3,12 +3,12 @@ title: "Production guide"
 description: "A visual memo for OpenStack operators: one operational lesson per page, to remember, apply and share."
 ---
 
-# 🗺️ Production guide
+# Production guide
 
 **A visual memo for OpenStack operators: one operational lesson per page, to remember, apply and share.**
 
-[Catalog](#catalog) · [How to read a memo](#-how-to-read-a-memo) · [Not covered yet](#-not-covered-yet) ·
-[Build](#-build-it-yourself) · [Contribute](#-contributing)
+[Catalog](#catalog) · [How to read a memo](#how-to-read-a-memo) · [Not covered yet](#not-covered-yet) ·
+[Build](about.md#build-it-yourself) · [Contribute](about.md#contributing)
 
 <p align="center">
 <a href="categories/compute/fence-before-evacuate.md"><img src="dist/pg-07-fence-before-evacuate.png" alt="Fence before you evacuate" width="270"></a>
@@ -30,44 +30,12 @@ No imposed tools, no single way of operating OpenStack.
 
 > **One memo = one operational lesson = one memorable visual.**
 
-## 🧭 How to read a memo
-
-Every memo has the same seven parts, in the same place:
-
-| Part | What it tells you |
-|---|---|
-| **Title** | The situation, as a short question or statement |
-| **Situation** | What you see, and what it means |
-| **Diagram** | The mechanism: where a request stops, which case you are in, what differs between two things that look alike |
-| **First checks** · green | Four things to look at. Always read-only: they never change the platform |
-| **Think before acting** · amber, red | What not to do yet, and the risk of the usual fixes |
-| **Operational lesson** | The one sentence to keep |
-| **Go deeper** | The path of the runbook in the VM runbooks of OzarLand Academy, and how much that runbook was verified |
-
-Colour means one thing only, the risk of an action, with the same vocabulary as the
-[OzarLand risk warnings](https://github.com/OzarLand/ozarland/blob/main/docs/conventions/risk-warnings.md):
-
-| | On a memo | Meaning |
-|:-:|---|---|
-| 🟩 | Green | Read-only, or the healthy case |
-| 🟧 | Amber, **State-changing.** | Changes the platform in a bounded way |
-| 🟥 | Red, **Destructive.** or **Avoid.** | Can lose data or end workloads, or a shortcut that makes things worse |
-| ⬜ | Grey, **Know this.** | A fact that changes how you read the situation |
-
-> [!WARNING]
-> A memo is a memory aid, not a procedure. It is as reliable as the runbook behind it, and it says how reliable
-> that is: the pill at the bottom right shows the runbook's status and release. Today the source runbooks are
-> `lab-verified` or `draft` on OpenStack 2026.1, mostly with Kolla-Ansible and ML2/OVS, and none has been confirmed
-> on a production platform by an operator other than its author. A `draft` runbook's commands were not run by anyone
-> but its author. Each memo's page has a **Where this holds** paragraph:
-> read it, then read the runbook, before any ⚠️ or 🛑 action.
-
 ## Catalog
 
 <!-- count:start -->
 **44 memos** across 6 categories.
 <!-- count:end -->
-Click a memo for its page: the image, the same content as text, the runbook links and the LinkedIn kit.
+Click a memo for its page: the image, the same content as text and the runbook links.
 
 <!-- catalog:start -->
 ### VM lifecycle
@@ -146,7 +114,39 @@ Click a memo for its page: the image, the same content as text, the runbook link
 
 <!-- catalog:end -->
 
-## 🧱 What this guide is not: a readiness checklist
+## How to read a memo
+
+Every memo has the same seven parts, in the same place:
+
+| Part | What it tells you |
+|---|---|
+| **Title** | The situation, as a short question or statement |
+| **Situation** | What you see, and what it means |
+| **Diagram** | The mechanism: where a request stops, which case you are in, what differs between two things that look alike |
+| **First checks** · green | Four things to look at. Always read-only: they never change the platform |
+| **Think before acting** · amber, red | What not to do yet, and the risk of the usual fixes |
+| **Operational lesson** | The one sentence to keep |
+| **Go deeper** | The path of the runbook in the VM runbooks of OzarLand Academy, and how much that runbook was verified |
+
+Colour means one thing only, the risk of an action, with the same vocabulary as the
+[OzarLand risk warnings](https://github.com/OzarLand/ozarland/blob/main/docs/conventions/risk-warnings.md):
+
+| | On a memo | Meaning |
+|:-:|---|---|
+| 🟩 | Green | Read-only, or the healthy case |
+| 🟧 | Amber, **State-changing.** | Changes the platform in a bounded way |
+| 🟥 | Red, **Destructive.** or **Avoid.** | Can lose data or end workloads, or a shortcut that makes things worse |
+| ⬜ | Grey, **Know this.** | A fact that changes how you read the situation |
+
+> [!WARNING]
+> A memo is a memory aid, not a procedure. It is as reliable as the runbook behind it, and it says how reliable
+> that is: the pill at the bottom right shows the runbook's status and release. Today the source runbooks are
+> `lab-verified` or `draft` on OpenStack 2026.1, mostly with Kolla-Ansible and ML2/OVS, and none has been confirmed
+> on a production platform by an operator other than its author. A `draft` runbook's commands were not run by anyone
+> but its author. Each memo's page has a **Where this holds** paragraph:
+> read it, then read the runbook, before any ⚠️ or 🛑 action.
+
+## What this guide is not: a readiness checklist
 
 The memos start at the symptom, once something is already wrong. This guide does not list what must be in place
 before the first user arrives, and no page of the Academy does it as one checklist. The pages below cover parts of
@@ -164,9 +164,9 @@ that question, each for its own topic:
 Not covered by any page yet: which alerts to have for the symptoms of the memos (compute service down, RabbitMQ
 partition, Galera cluster size, certificate expiry), how often to back up, how to watch capacity, and who decides to
 fence or evacuate at night. Those need a source from a real platform before they can be written; the section below lists the other topics left out, and
-how to contribute is in the [contributing](#-contributing) section.
+how to contribute is in the [contributing](about.md#contributing) section.
 
-## 📌 Not covered yet
+## Not covered yet
 
 A memo is only written from a runbook that documents the subject. These topics were considered for the first
 collection and left out, rather than filled with guesses.
@@ -175,7 +175,7 @@ collection and left out, rather than filled with guesses.
 
 | Topic | Where it stands |
 |---|---|
-| Live migration fails at the pre-check (CPU model, shared storage assumptions) | Listed under *Pages wanted next* in the [VM runbooks](../runbooks/#-pages-wanted-next) |
+| Live migration fails at the pre-check (CPU model, shared storage assumptions) | Listed under *Pages wanted next* in the [VM runbooks](../runbooks/about/#pages-wanted-next) |
 | Floating IP does not answer with ML2/OVN | Same list. The ML2/OVS case is in PG-11 |
 | Shelve and unshelve problems | Same list |
 | Multi-attach volumes | Same list |
@@ -193,80 +193,6 @@ None at the moment: every runbook has its memo.
 
 Memos written from a `draft` runbook are welcome: the status is printed on the memo.
 
-## 🗂️ How content is organised
+## About this guide
 
-Content and presentation are separate. A memo is a small YAML file; the look comes from one template.
-
-```text
-categories/<category>/<slug>.yml   the source of a memo: its text, its diagram, its runbook, its LinkedIn kit
-categories/<category>/<slug>.md    generated: the memo's page
-templates/                         the template (memo.cjs), its styles (memo.css), the design tokens (tokens.css),
-                                   and memo.yml, the starting point of a new memo
-assets/                            vendored fonts and icons, the OzarLand mark
-scripts/                           build.cjs (validate, render, generate), new-memo.cjs
-dist/                              the exported images, 1080 × 1350, ready to post
-LINKEDIN.md                        generated: every post title, caption and hashtag set in one place
-DESIGN.md                          the visual identity and the rules of the template
-```
-
-## 🔧 Build it yourself
-
-Requires Node.js 20 or later.
-
-In the directory of this module, `docs/production/` of the repository of OzarLand Academy:
-
-```bash
-npm ci
-```
-
-```bash
-npx playwright install chromium
-```
-
-```bash
-npm run build
-```
-
-The build validates every memo, checks each runbook reference against the VM runbooks, `docs/runbooks/` next to this module
-(the path, and that the status and release printed on the memo are the runbook's own), renders the images and
-regenerates the pages, this catalog and `LINKEDIN.md`. It fails if a text is over its length budget or if anything
-does not fit the canvas: the template never shrinks text to make it fit.
-
-| Command | What it does |
-|---|---|
-| `npm run new -- <category> <slug>` | Creates a new memo source from the template, with the next number |
-| `npm run build -- --only <slug>` | Renders one memo while you write it |
-| `npm run validate` | Checks content and runbook references, renders nothing |
-| `npm run build -- --scale 2` | Exports at 2160 × 2700 (not committed) |
-| `npm run build -- --runbooks <dir>` | Checks the runbook references against another directory than `../runbooks` (the VM runbooks of this repository) |
-
-## 🤝 Contributing
-
-| | How |
-|:-:|---|
-| 🐛 | **Something is wrong, or your platform behaves differently:** [open an issue](https://github.com/OzarLand/ozarland-academy/issues/new). If the runbook is wrong too, the correction belongs [there first](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml) |
-| 💡 | **Propose a memo:** open an issue with the situation, the lesson and the runbook it would rest on |
-| ✍️ | **Write a memo:** `npm run new`, fill in the YAML, build, open a pull request. No design tool needed |
-| 🧱 | **No runbook for your lesson?** Share the problem you solved with the [*Problem solved* form](https://github.com/OzarLand/ozarland-academy/issues/new?template=problem-solved.yml) first, for a runbook. The memo follows |
-| 💬 | **A question:** [start a discussion](https://github.com/OzarLand/ozarland/discussions/new?category=q-a) in `ozarland`, where all OzarLand discussions live |
-
-> [!IMPORTANT]
-> Rules that are not optional: every statement is backed by a runbook; the first checks are read-only;
-> state-changing and destructive actions are flagged; the memo says where it was observed; no secrets, hostnames or
-> addresses. Full guide: [CONTRIBUTING.md](CONTRIBUTING.md). Design rules: [DESIGN.md](DESIGN.md).
-
-## 🌍 Part of OzarLand Academy
-
-This module belongs to stage 5, Repair, of the path of [OzarLand Academy](../) and of
-[OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* Each memo comes
-from a page of the [VM runbooks](../runbooks/); the [deployment patterns](../deploy/) and
-[Kolla-Ansible Academy](../day2/) explain the platform underneath. After it, the path goes on with the
-[operator skills](../skills/).
-
-## ⚖️ License
-
-All content, documentation and code alike, is licensed under the Apache License 2.0 ([LICENSE](https://github.com/OzarLand/ozarland-academy/blob/main/LICENSE)). Reuse it
-freely with attribution. See [licensing](https://github.com/OzarLand/ozarland/blob/main/docs/conventions/licensing.md).
-The vendored fonts and icons keep their own licences: see [assets/index.md](https://github.com/OzarLand/ozarland-academy/blob/main/docs/production/assets/index.md).
-
-OpenStack is a project of the OpenInfra Foundation community. OzarLand is an independent community initiative.
+How the memos are made, how to build them and how to contribute: [About this guide](about.md).

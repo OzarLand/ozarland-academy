@@ -1,13 +1,13 @@
 ---
-title: "topologies"
+title: "Topologies"
 description: "Reference topologies, one pattern per topology, from an all-in-one lab to multinode deployments."
 ---
 
-# topologies
+# Topologies
 
-Reference topologies, one pattern per topology, from an all-in-one lab to multinode deployments: node roles, networks, storage, the settings that differ from Kolla-Ansible's defaults and what went wrong. Add a page with [`templates/deployment-pattern.md`](https://github.com/OzarLand/ozarland-academy/blob/main/docs/deploy/templates/deployment-pattern.md) (the shared [deployment pattern template](https://github.com/OzarLand/ozarland/blob/main/community/templates/deployment-pattern.md)).
+Reference topologies, one pattern per topology, from an all-in-one lab to multinode deployments: node roles, networks, storage, the settings that differ from Kolla-Ansible's defaults and what went wrong.
 
-The status of each page is its front matter `status`; see the [repository README](../index.md#-how-much-each-page-was-checked) for what each status means.
+Each page says under its title how far it was checked: [what each status means](../index.md#how-much-each-page-was-checked).
 
 | Page | Status |
 |---|---|

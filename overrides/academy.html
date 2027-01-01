@@ -53,7 +53,7 @@
         {% if quick.runbooks or quick.day2 or quick.production %}
           <p class="oz-hero__shortcut">
             Already on a platform?
-            {% if quick.runbooks %}<a href="{{ root }}{{ quick.runbooks.path }}/#-start-from-what-you-see">Start from a symptom</a> in the runbooks{% endif %}{% if quick.day2 %}{% if quick.runbooks %}, {% endif %}<a href="{{ root }}{{ quick.day2.path }}/{{ quick.day2.default }}/start/find-it-fast/">find a Kolla-Ansible operation fast</a>{% endif %}{% if quick.production %}{% if quick.runbooks or quick.day2 %} or {% endif %}browse the <a href="{{ root }}{{ quick.production.path }}/#catalog">production memos</a>{% endif %}.
+            {% if quick.runbooks %}<a href="{{ root }}{{ quick.runbooks.path }}/#start-from-what-you-see">Start from a symptom</a> in the runbooks{% endif %}{% if quick.day2 %}{% if quick.runbooks %}, {% endif %}<a href="{{ root }}{{ quick.day2.path }}/{{ quick.day2.default }}/start/find-it-fast/">find a Kolla-Ansible operation fast</a>{% endif %}{% if quick.production %}{% if quick.runbooks or quick.day2 %} or {% endif %}browse the <a href="{{ root }}{{ quick.production.path }}/#catalog">production memos</a>{% endif %}.
           </p>
         {% endif %}
       </div>

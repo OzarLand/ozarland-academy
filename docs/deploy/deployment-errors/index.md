@@ -1,13 +1,13 @@
 ---
-title: "deployment-errors"
+title: "Deployment errors"
 description: "Errors met during deploy, reconfigure, pull or upgrade, each with its symptom, cause and fix."
 ---
 
-# deployment-errors
+# Deployment errors
 
-Errors met during `deploy`, `reconfigure`, `pull` or `upgrade`, each with its symptom, cause and fix. One page per error, written as a runbook (`kind: runbook`) with the shared [runbook template](https://github.com/OzarLand/ozarland/blob/main/community/templates/runbook.md).
+Errors met during `deploy`, `reconfigure`, `pull` or `upgrade`, each with its symptom, cause and fix.
 
-The status of each page is its front matter `status`; see the [repository README](../index.md#-how-much-each-page-was-checked) for what each status means.
+Each page says under its title how far it was checked: [what each status means](../index.md#how-much-each-page-was-checked).
 
 | Page | Status |
 |---|---|

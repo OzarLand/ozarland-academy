@@ -8,6 +8,8 @@
 
 [project]
 exclude_docs = """
+/DESIGN.md
+/LINKEDIN.md
 /scripts/
 /templates/
 /assets/brand/
@@ -89,8 +91,7 @@ nav = [
     "categories/production-operations/trace-one-request.md",
   ] },
   { "About" = [
-    "DESIGN.md",
-    "LINKEDIN.md",
+    "about.md",
     "CONTRIBUTING.md",
   ] },
 ]
