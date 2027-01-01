@@ -48,13 +48,6 @@ kind = "single"
 status = "available"
 
 [[module]]
-id = "lab"
-title = "Quick lab"
-summary = "A disposable OpenStack lab on cloud VMs in about an hour, with break-and-repair exercises."
-kind = "single"
-status = "available"
-
-[[module]]
 id = "deploy"
 title = "Deployment patterns"
 summary = "Ways to deploy OpenStack with Kolla-Ansible, compared rather than prescribed."
@@ -190,16 +183,9 @@ kind = "single"
 status = "available"
 
 [[module]]
-id = "okd"
-title = "OKD OpenStack lab"
-summary = "OpenStack run by Kubernetes operators on OKD: a reproducible lab for operators who know Kolla-Ansible."
-kind = "single"
-status = "available"
-
-[[module]]
 id = "advanced"
 title = "Advanced topics"
-summary = "Deep dives into the mechanisms under OpenStack: compute and network virtualization (KVM, libvirt, Nova, Linux networking), live migration algorithms and how to choose them, Open vSwitch, OVN, how OKD and the OpenStack operators use OVN, and how to debug them."
+summary = "Deep dives into the mechanisms under OpenStack: compute and network virtualization (KVM, libvirt, Nova, Linux networking), live migration algorithms and how to choose them, Open vSwitch, OVN, and how to debug them."
 kind = "single"
 status = "available"
 

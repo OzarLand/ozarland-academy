@@ -24,8 +24,7 @@ quiz:
 # How Open vSwitch works
 
 Open vSwitch (OVS) is the switch that both network back ends of Neutron program: ML2/OVS through its agents, ML2/OVN
-through `ovn-controller`. OVN-Kubernetes, the network plugin of OKD, programs it too. Whatever the back end, a packet of
-an instance or a pod crosses OVS, so this page comes first.
+through `ovn-controller`. Whatever the back end, a packet of an instance crosses OVS, so this page comes first.
 
 > [!NOTE]
 > **Key answers**

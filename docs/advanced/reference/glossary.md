@@ -1,7 +1,7 @@
 ---
 title: Glossary
-description: The virtualization, live migration, Open vSwitch, OVN, Neutron and OVN-Kubernetes terms used by the advanced topics, with the page where each is explained.
-tags: [glossary, virtualization, live-migration, ovs, ovn, ovn-kubernetes]
+description: The virtualization, live migration, Open vSwitch, OVN and Neutron terms used by the advanced topics, with the page where each is explained.
+tags: [glossary, virtualization, live-migration, ovs, ovn]
 level: discover
 ---
 
@@ -60,10 +60,5 @@ The terms of the advanced topics, from virtualization and live migration to OVN.
 | Geneve | The tunnel protocol of OVN, UDP 6081, with room for OVN's metadata. | [How OVN works](../networking/ovn/architecture.md#tunnels-geneve-and-vxlan-mode) |
 | `nb_cfg` | The counter that shows how far a change has travelled, with `sb_cfg` and `hv_cfg`. | [How OVN works](../networking/ovn/architecture.md#how-a-change-travels) |
 | RAFT | The consensus protocol of clustered OVSDB databases: one leader, followers. | [How OVN works](../networking/ovn/architecture.md#the-databases-are-clustered-ovsdb) |
-| OVN-Kubernetes | The network plugin of OKD: OVN with Kubernetes as the CMS. | [OVN-Kubernetes in OKD](../networking/kubernetes/ovn-kubernetes-in-okd.md) |
-| interconnect | OVN-Kubernetes' architecture where each node runs its own OVN zone, joined by a transit switch. | [OVN-Kubernetes in OKD](../networking/kubernetes/ovn-kubernetes-in-okd.md#one-ovn-per-node) |
-| `ovnkube-controller` | The CMS of OVN-Kubernetes on each node: it writes the node's OVN from Kubernetes objects. | [OVN-Kubernetes in OKD](../networking/kubernetes/ovn-kubernetes-in-okd.md#one-ovn-per-node) |
-| `ovn-operator` | The OpenStack operator that runs OVN for Neutron: `OVNDBCluster`, `OVNNorthd`, `OVNController`. | [OVN in the OpenStack operators](../networking/kubernetes/ovn-in-openstack-operators.md#where-each-piece-runs) |
-| `nicMappings` | The field of the operators' `OVNController` that places `ovn-controller` on OKD nodes; without it, none runs there. | [OVN in the OpenStack operators](../networking/kubernetes/ovn-in-openstack-operators.md#where-each-piece-runs) |
 | `ovn-trace` | OVN's simulator: runs a packet through the logical pipeline, changes nothing. | [Debug OVN](../networking/debug/debug-ovn.md#trace-a-packet) |
 | `ofproto/trace` | Open vSwitch's simulator: runs a packet through one bridge's OpenFlow tables. | [Debug Open vSwitch](../networking/debug/debug-ovs.md#3-what-would-happen-to-this-packet) |

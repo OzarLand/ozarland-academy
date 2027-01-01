@@ -109,13 +109,9 @@ before looking at OpenFlow; with ML2/OVS one follows the packet through bridges 
   (`kolla-ansible/ansible/roles/neutron/tasks/neutron_plugin_agent_check.yml:24-39`) [CODE]. A migration is a project
   of its own, with Neutron's tooling (`neutron/tools/ovn_migration/`) [CODE] and outside what this module documents.
 
-Elsewhere the choice is already made: the OpenStack operators on OpenShift and OKD support ML2/OVN only
-([OVN in the OpenStack operators](../kubernetes/ovn-in-openstack-operators.md)).
-
 ## Choosing, in one paragraph
 
-ML2/OVS is simpler to reason about host by host and is what most Kolla-Ansible material, including this academy's lab,
-assumes. ML2/OVN removes the agent sprawl and distributes routing, at the cost of two clustered databases to operate and
+ML2/OVS is simpler to reason about host by host and is what most Kolla-Ansible material assumes. ML2/OVN removes the agent sprawl and distributes routing, at the cost of two clustered databases to operate and
 new tools to learn. Neither is "faster" in general: this study has no measurement to offer [NOT AVAILABLE].
 
 ## See also

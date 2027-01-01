@@ -4,7 +4,6 @@
 >
 > - VM runbooks: [docs/runbooks/CONTRIBUTING.md](docs/runbooks/CONTRIBUTING.md) (three ways to help, from the smallest)
 > - Deployment patterns: [docs/deploy/CONTRIBUTING.md](docs/deploy/CONTRIBUTING.md)
-> - Quick lab: [docs/lab/CONTRIBUTING.md](docs/lab/CONTRIBUTING.md)
 > - Production guide: [docs/production/CONTRIBUTING.md](docs/production/CONTRIBUTING.md)
 > - Investigations: every command is checked on a primary source, cited in the *Sources* of the page, and carries its
 >   safety label (READ ONLY, STATE CHANGING, POTENTIALLY DISRUPTIVE). A memo is changed in `docs/investigations/memos/NN-memo.json`,
@@ -19,7 +18,7 @@ Kolla-Ansible Academy, one per release (`docs/day2/<release>/`).
 
 The pages of the day-2 module come from a common source, `src/day2/`: see
 [Kolla-Ansible Academy](#kolla-ansible-academy-day2). The other modules have their own rules, in the pages of the module
-([Quick lab](docs/lab/CONTRIBUTING.md), [Deployment patterns](docs/deploy/CONTRIBUTING.md),
+([Deployment patterns](docs/deploy/CONTRIBUTING.md),
 [VM runbooks](docs/runbooks/CONTRIBUTING.md), [Production guide](docs/production/CONTRIBUTING.md)); Deployment
 patterns and VM runbooks also follow the content conventions of the OzarLand hub, checked by `make docs-content`, and
 the pages of the Production guide are generated from its memo sources by its own build (`docs/production/`, Node); every
@@ -80,7 +79,8 @@ them separated by commas. [tools/site/day2_render.py](tools/site/day2_render.py)
 empty for a release is not written.
 
 A new page is also added to the `nav` of `_site.toml` and to the hub of its tab (`index.md`). When a page is removed or
-renamed, add its former address to `redirects.toml`.
+renamed, add its former address to `redirects.toml`. The pages of a whole module that was removed are in
+`tools/site/redirects.toml`.
 
 ### Front matter of a page
 
@@ -146,11 +146,6 @@ make docs-check           # the Markdown sources of every site: front matter, li
 make docs-build           # unit tests, strict build into site/, checks on the built portal
 make docs-serve           # live preview of one site, to read the page as the site shows it
 ```
-
-A change to the lab of the OKD module (its scripts, manifests and Terraform under `docs/okd/`) also passes
-`make -C docs/okd lint` (ShellCheck, yamllint, ruff, the offline rendering of the templates, `terraform fmt` and
-`validate`), which [.github/workflows/okd-lab.yml](.github/workflows/okd-lab.yml) runs on every pull request that
-changes `docs/okd/`.
 
 `make docs-check STRICT=1` and `make docs-build STRICT=1` report the warnings as errors (for example a missing
 `description`). The rules of both checks are listed in [tools/site/README.md](tools/site/README.md).

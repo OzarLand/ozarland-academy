@@ -13,7 +13,7 @@ an operator who knows Neutron from the API; they are estimates, not measurements
 > [!NOTE]
 > **Key answers**
 >
-> - **Seven steps, about six hours**, starting with virtualization ([Steps](#steps)).
+> - **Six steps, about five hours**, starting with virtualization ([Steps](#steps)).
 > - **Short of time:** the comparison alone, or the debugging alone ([Shorter paths](#shorter-paths)).
 
 ## Steps
@@ -48,19 +48,12 @@ an operator who knows Neutron from the API; they are estimates, not measurements
 2. [Neutron with ML2/OVN](../networking/ovn/ml2-ovn.md): from Neutron objects to OVN objects.
 3. [OVS and OVN compared](../networking/ovn/ovs-vs-ovn.md): the two back ends side by side.
 
-### 6. OVN in OKD and in the operators (about 60 minutes)
-
-1. [OVN-Kubernetes in OKD](../networking/kubernetes/ovn-kubernetes-in-okd.md): one OVN per node.
-2. [OVN in the OpenStack operators](../networking/kubernetes/ovn-in-openstack-operators.md): ML2/OVN only, and two
-   OVNs on one cluster.
-
-### 7. Debugging (about 60 minutes)
+### 6. Debugging (about 60 minutes)
 
 1. [A method for debugging OVS and OVN](../networking/debug/method.md).
 2. [Debug Open vSwitch](../networking/debug/debug-ovs.md).
 3. [Debug OVN](../networking/debug/debug-ovn.md).
-4. [Debug on OKD and the operators](../networking/debug/debug-on-okd.md).
-5. [Symptom index](../networking/debug/symptoms.md): keep it open during an incident.
+4. [Symptom index](../networking/debug/symptoms.md): keep it open during an incident.
 
 ## Shorter paths
 

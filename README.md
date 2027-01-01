@@ -9,14 +9,12 @@ Deploy, Operate, Repair, Advanced. Each module has its own pages under `docs/<mo
 | Stage | Module | What it gives you | Sources | Status |
 |---|---|---|---|---|
 | 1 Understand | Cloud basics | The basic concepts of OpenStack, one need at a time: why each piece of a cloud exists, and what it is called | [docs/village/](docs/village/index.md) | available |
-| 3 Deploy | Quick lab | A disposable OpenStack lab on cloud VMs in about an hour, with break-and-repair exercises | [docs/lab/](docs/lab/index.md) | available |
 | 3 Deploy | Deployment patterns | Ways to deploy OpenStack with Kolla-Ansible, compared rather than prescribed | [docs/deploy/](docs/deploy/index.md) | available |
 | 4 Operate | Kolla-Ansible Academy | Run and change a live OpenStack with Kolla-Ansible: what each command does, what it interrupts, how to recover | [docs/day2/](docs/day2/2026.1/index.md) | available |
 | 5 Repair | VM runbooks | Symptom-driven runbooks for instance and hypervisor problems | [docs/runbooks/](docs/runbooks/index.md) | available |
 | 5 Repair | Production guide | Visual memos for production: one operational lesson per page | [docs/production/](docs/production/index.md) | available |
 | 5 Repair | Investigations | How to find the cause of an incident: twenty commands and what each one proves, six incident cases, an index of error messages, a method | [docs/investigations/](docs/investigations/index.md) | available |
-| 6 Advanced | OKD OpenStack lab | OpenStack run by Kubernetes operators on OKD: a reproducible lab for operators who know Kolla-Ansible | [docs/okd/](docs/okd/index.md) | available |
-| 6 Advanced | Advanced topics | Deep dives into the mechanisms under OpenStack: compute and network virtualization (KVM, libvirt, Nova, Linux networking), Open vSwitch, OVN, how OKD and the OpenStack operators use OVN, and how to debug them | [docs/advanced/](docs/advanced/index.md) | available |
+| 6 Advanced | Advanced topics | Deep dives into the mechanisms under OpenStack: compute and network virtualization (KVM, libvirt, Nova, Linux networking), Open vSwitch, OVN, and how to debug them | [docs/advanced/](docs/advanced/index.md) | available |
 | 6 Advanced | Operator skills | Nine Agent Skills that make Claude follow a senior OpenStack operator's method, with a validation status for every procedure | [docs/skills/](docs/skills/index.md) | available |
 
 The modules come from separate OzarLand repositories, moved here one at a time with their history: their pages keep

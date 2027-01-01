@@ -79,8 +79,7 @@ database itself, not at the relays (`ovn_sb_connection_no_relay`).
 | Security group | `Port_Group` + ACLs | `pg_<sg uuid>`, dashes replaced by `_` | `neutron/neutron/common/ovn/utils.py:314-317` [CODE] |
 
 The `aka` shown by `ovn-nbctl show` (`switch ... (neutron-<uuid>) (aka kb-demo-net)`) is the Neutron name, stored in
-`external_ids`. The OKD lab recorded this layout [LAB: 2026-11-12]
-([knowledge base](../../../okd/reference/knowledge-base/okd-networking/)).
+`external_ids`.
 
 ## What replaces the agents
 

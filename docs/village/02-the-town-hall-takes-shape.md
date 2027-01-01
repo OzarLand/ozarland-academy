@@ -47,8 +47,7 @@ uses Ansible to put those containers on the hosts listed in an **inventory**, wi
 - `bootstrap-servers` prepares the hosts, `prechecks` verifies them, `deploy` starts the services.
 - The same files describe the platform every time, so it can be rebuilt, changed or upgraded the same way.
 
-Kolla-Ansible is one deployment tool among several. The [OKD OpenStack lab](../okd/) shows another one, where
-Kubernetes operators do this job.
+Kolla-Ansible is one deployment tool among several.
 
 ## The diagram
 
@@ -72,7 +71,7 @@ kolla-ansible prechecks -i ./multinode
 kolla-ansible deploy -i ./multinode
 ```
 
-In the [Quick lab](../lab/) a script, `deploy.sh`, runs these commands for you on the lab VM, and keeps their output in
-log files you can read: the lab guide says where. The [day-2 module](../day2/) explains what each of them really does.
+You can run these commands yourself in the [labs in your browser](https://labs.ozarland.com/), on simulated servers, with
+nothing to install. The [day-2 module](../day2/) explains what each of them really does.
 
 **Next:** [3. Who may ask for what →](03-the-register-and-the-passes.md)

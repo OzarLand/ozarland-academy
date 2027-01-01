@@ -18,6 +18,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import releases  # noqa: E402
+import stages  # noqa: E402
 
 REGISTRY = """
 [[module]]
@@ -193,7 +194,9 @@ class RegistryTest(NoDomain):
 
     def test_stage_of_a_module(self) -> None:
         registry = parse(REGISTRY)
-        self.assertEqual([m.as_dict()["stage"] for m in registry.modules], ["deploy", "operate", "repair"])
+        places = {"https://academy.ozarland.com/lab/": "deploy"}
+        with mock.patch.dict(stages._path()["places"], places):
+            self.assertEqual([m.as_dict()["stage"] for m in registry.modules], ["deploy", "operate", "repair"])
 
     def test_every_problem_is_listed_at_once(self) -> None:
         text = REGISTRY.replace('tag = "ussuri-eol"', "").replace('status = "planned"\nopenstack', 'status = "soon"\nopenstack')
@@ -438,6 +441,16 @@ class RootTest(RepoTest):
     def built_files(self) -> list[str]:
         site = self.root / "site"
         return sorted(p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file())
+
+    def test_page_of_a_removed_module_leads_to_its_replacement(self) -> None:
+        self.fake_root_build()
+        write(self.root, "tools/site/redirects.toml", '"old/a/" = "https://labs.ozarland.com/"\n"old/b/" = "runbooks/"\n')
+        releases.assemble(self.root, self.registry)
+        self.assertIn("url=https://labs.ozarland.com/", (self.root / "site/old/a/index.html").read_text(encoding="utf-8"))
+        self.assertIn("url=../../runbooks/", (self.root / "site/old/b/index.html").read_text(encoding="utf-8"))
+        write(self.root, "tools/site/redirects.toml", '"runbooks/a/" = "runbooks/"\n')
+        with self.assertRaises(releases.RegistryError):
+            releases.assemble(self.root, self.registry)
 
     def test_assemble(self) -> None:
         self.fake_root_build()

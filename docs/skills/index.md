@@ -375,7 +375,7 @@ whether a procedure works ([Does it help?](#-does-it-help)). Use an answer as a 
    before anything that changes state, and leave state-changing steps to platforms you own and understand.
 3. **Compare with the runbook behind it.** The procedures come from the [VM runbooks](../runbooks/) and the
    [Deployment patterns](../deploy/) ([source mapping](docs/source-mapping.md)). Open the runbook, read its
-   status and its "Validity and limits", and practise it on the [Quick lab](../lab/). If the answer and the
+   status and its "Validity and limits", and practise it on a test platform. If the answer and the
    runbook differ, trust neither until you know why, and
    [report it](https://github.com/OzarLand/ozarland-academy/issues/new?template=skills-unsafe-or-wrong-advice.yml).
 4. **Ask who decides.** The skills never run anything and never authorize a change: a lead or a colleague who
@@ -432,7 +432,6 @@ flowchart LR
     BOOK["Book<br/><i>OpenStack, the Day<br/>After Tomorrow</i>"] -->|operating method| SK
     RB["openstack-vm-runbooks<br/>symptom-driven runbooks"] -->|procedures + lab evidence| SK
     KP["kolla-ansible-deployment-patterns<br/>deployment choices"] -->|procedures + lab evidence| SK
-    QL["openstack-quick-lab<br/>disposable lab"] -.->|practise the runbooks| RB
     SK["openstack-operator-skills<br/>(here)"] --> C["Claude"]
 ```
 

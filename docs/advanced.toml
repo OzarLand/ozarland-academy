@@ -5,7 +5,7 @@
 # migration is a topic of its own.
 
 [project]
-site_description = "Deep dives into the mechanisms under OpenStack, read in the source code: KVM, libvirt and Nova, live migration algorithms, Linux network virtualization, Open vSwitch, OVN, OVN in OKD and in the OpenStack operators, and how to debug them."
+site_description = "Deep dives into the mechanisms under OpenStack, read in the source code: KVM, libvirt and Nova, live migration algorithms, Linux network virtualization, Open vSwitch, OVN, and how to debug them."
 
 nav = [
   { "Home" = [
@@ -37,15 +37,10 @@ nav = [
     "networking/ovn/ml2-ovn.md",
     "networking/ovn/ovs-vs-ovn.md",
   ] },
-  { "OKD and operators" = [
-    "networking/kubernetes/ovn-kubernetes-in-okd.md",
-    "networking/kubernetes/ovn-in-openstack-operators.md",
-  ] },
   { "Debugging" = [
     "networking/debug/method.md",
     "networking/debug/debug-ovs.md",
     "networking/debug/debug-ovn.md",
-    "networking/debug/debug-on-okd.md",
     "networking/debug/symptoms.md",
   ] },
   { "Reference" = [

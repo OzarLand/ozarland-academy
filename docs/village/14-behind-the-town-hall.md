@@ -76,8 +76,8 @@ of the deployment. On a Kolla-Ansible deployment it is `database_password` in `/
 the prompt (`-it` lets `-p` ask for it) rather than after `-p`, so that it stays out of your shell history. In a
 healthy three-controller cluster, `wsrep_cluster_size` is `3`.
 
-The client is `mariadb`: the Academy [lab](../lab/exercises/10-lose-one-controller/) and
-[runbooks](../runbooks/recovery/galera-cluster-lost-quorum-database-unavailable/) were written on 2026.1, whose MariaDB
+The client is `mariadb`: the
+[runbooks](../runbooks/recovery/galera-cluster-lost-quorum-database-unavailable/) of the Academy were written on 2026.1, whose MariaDB
 image has no `mysql` command. The Academy does not say whether the images of older releases still have one.
 
 **Next:** [15. Four more services →](15-the-specialised-workshops.md)

@@ -15,8 +15,7 @@ remember:
 # Debug OVN
 
 These commands cover layers 2 to 5 of the [method](method.md) on a Kolla-Ansible 2026.1 cloud with
-`neutron_plugin_agent: "ovn"`. For the operators on OKD, the same OVN commands run in other places:
-[Debug on OKD and the operators](debug-on-okd.md).
+`neutron_plugin_agent: "ovn"`.
 
 > [!NOTE]
 > **Key answers**

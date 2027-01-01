@@ -740,8 +740,9 @@ class Site:
             if f"{release.path}/index.html" not in self.files and release.path not in self.not_built:
                 error(f"{release.path}/index.html", f"`{release.path}` is available but its site is not built")
         modules = {m.id: m for m in registry.modules}
+        removed = {old.partition("/")[0] for old in releases.removed_pages(ROOT)}
         for directory in sorted(d for d in self.dirs if "/" not in d):
-            if directory != "assets" and directory not in modules:
+            if directory != "assets" and directory not in modules and directory not in removed:
                 error(directory + "/", f"directory of no module of {releases.REGISTRY_FILE}")
         for module in registry.modules:
             if module.versioned:
