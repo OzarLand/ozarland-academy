@@ -25,6 +25,8 @@ seo_title: "Security group rule has no effect"
 
 # A security group rule has no effect. Traffic it allows is still blocked, or traffic it should block still passes
 
+**Practise in a lab.** [A door for each role](https://labs.ozarland.com/labs/door-for-each/), [Reach a VM from outside](https://labs.ozarland.com/labs/floating-ip/), [A VM that cannot reach the Internet](https://labs.ozarland.com/labs/no-internet/): the same situation on a simulated cloud, in your browser.
+
 ## Symptom
 
 A rule was added to a security group, and the traffic it allows still does not reach the instance (a port stays
@@ -210,6 +212,9 @@ show the rule.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (OpenStack 2026.1) all-in-one, ML2/OVS with `OVSHybridIptablesFirewallDriver`, 2026-10-27. A
 test instance in a group allowing TCP 22 only, a listener on port 8080 in the guest, tests with `nc -zv` from the
 network's DHCP namespace:
@@ -229,6 +234,8 @@ network's DHCP namespace:
   `PARENT`; the project's `default` group's ingress rules carried its own ID as remote group.
 - Not run: causes 4 and 5, the resolution of cause 6, ML2/OVN and the native OVS driver, the conntrack behaviour on
   rule removal.
+
+</details>
 
 ## Validity and limits
 
@@ -256,7 +263,7 @@ network's DHCP namespace:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Neutron, Kolla-Ansible and python-openstackclient 2026.1
+*Provenance: written by an AI agent, from the Neutron, Kolla-Ansible and python-openstackclient 2026.1
 documentation and source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

@@ -27,6 +27,11 @@ seo_title: "Interfaces, VLANs and MTU with OVS and OVN"
 
 # Network interfaces, VLANs and MTU for a multinode deployment, with Open vSwitch and OVN side by side
 
+**In short.**
+
+- `neutron_external_interface` is the only interface without an IP address; plugging an interface that carries the host's management address into `br-ex` cuts the host off (the Neutron guide's "shared interface" section says a workaround is out of its scope).
+- MTU is the most common silent failure of overlay networks: check it on every hop before deploying.
+
 ## Context
 
 The first `globals.yml` decision of a multinode deployment is which host interface carries which traffic. The
@@ -38,6 +43,8 @@ This page maps the Kolla-Ansible 2026.1 interface variables to the networks they
 back-ends side by side, and lists what to set for VLANs and MTU. It is written from the 2026.1 documentation,
 `globals.yml`, the inventory and the role templates, not from one platform; it describes the mechanisms and their
 consequences, not a recommended design.
+
+- **Storage design:** Not covered here. A separate storage network is set through the storage back-end's own configuration; see the storage patterns.
 
 ## Topology
 
@@ -121,12 +128,7 @@ accepts the physical networks listed in `network_vlan_ranges`, so VLAN provider 
 network_vlan_ranges = physnet1            # provider VLANs only; physnet1:<first>:<last> also lets tenants get VLANs
 ```
 
-## Storage design
-
-Not covered here. A separate storage network is set through the storage back-end's own configuration; see the
-storage patterns.
-
-## Inventory and configuration layout
+## Files and settings
 
 ```text
 inventory/
@@ -200,11 +202,6 @@ openstack network show <network-id> -c mtu -c provider:network_type
 | Jumbo frames underneath | 1500 everywhere | Tenants keep a 1500-byte MTU despite encapsulation | Every switch, bond and VLAN sub-interface must carry it; a single 1500-byte hop breaks large packets silently |
 | Bond names identical on every host | Per-host interface names in `host_vars` | One value in `group_vars` for a whole group | The bond and VLAN layout must be the same everywhere |
 
-## What went wrong during deployment
-
-Nothing recorded yet: this page is written from the upstream documentation and source. A related lab failure is in
-the runbooks: a tunnel MTU mismatch that drops large packets.
-
 ## Version notes
 
 - 2026.1: the variables, defaults and templates above were read in Kolla-Ansible's `stable/2026.1` branch.
@@ -243,7 +240,7 @@ in detail, BGP, and Kayobe's network configuration.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible and Neutron 2026.1 documentation and source.
+*Provenance: written by an AI agent, from the Kolla-Ansible and Neutron 2026.1 documentation and source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/networking/interfaces-vlans-and-mtu-ovs-and-ovn.md&title=Feedback%3A+docs/deploy/networking/interfaces-vlans-and-mtu-ovs-and-ovn.md):

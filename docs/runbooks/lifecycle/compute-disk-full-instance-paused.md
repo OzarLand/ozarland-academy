@@ -247,6 +247,9 @@ its interrupted work finished or failed cleanly. The lab did not check that a ne
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On the lab, the instance store of compute-1 was filled with one file, leaving about 50 MiB free, and a test
 instance that writes 500 MB at boot was then placed on that compute.
 
@@ -277,6 +280,8 @@ directory of `nova_compute`:
 - Fix observed: removing the fill file, then `virsh resume` of the paused domains. Freeing the space alone did not
   resume the paused instance; `virsh resume` did.
 - A new instance on the full compute became `ACTIVE`: the scheduler and Placement did not see the full disk.
+
+</details>
 
 ## Validity and limits
 
@@ -313,7 +318,7 @@ directory of `nova_compute`:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/lifecycle/compute-disk-full-instance-paused.md&title=Feedback%3A+docs/runbooks/lifecycle/compute-disk-full-instance-paused.md):

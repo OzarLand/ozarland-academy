@@ -25,6 +25,12 @@ seo_title: "Rotating Kolla-Ansible secrets in passwords.yml"
 
 # Rotating the secrets in passwords.yml. Which ones a reconfigure applies, which need manual steps, and which need an outage
 
+**In short.**
+
+- Back up `passwords.yml` before touching it.
+- Rotate the first group freely; schedule the manual group in a window, in the guide's order, expecting API disruption from Nova's database password on; treat RabbitMQ as a planned outage.
+- Rotating `horizon_secret_key` is a two-step change: add the new key now, remove the old one later.
+
 ## Context
 
 `passwords.yml` holds every internal secret of a Kolla-Ansible deployment: service passwords, database and message
@@ -38,19 +44,9 @@ Ansible's password rotation guide (2026.1) splits them into three groups, and th
 This page lays out those groups and the order to follow, from the guide. It does not replace it: the guide has the
 exact commands for each manual step.
 
-## Topology
+- **Storage design:** Not affected, except that the RabbitMQ step destroys the `rabbitmq` Docker volume on each RabbitMQ node.
 
-Not affected: the rotation changes credentials, not roles.
-
-## Network design
-
-Not affected.
-
-## Storage design
-
-Not affected, except that the RabbitMQ step destroys the `rabbitmq` Docker volume on each RabbitMQ node.
-
-## Inventory and configuration layout
+## Files and settings
 
 The rotation edits `passwords.yml` and then runs Kolla-Ansible. If `passwords.yml` is kept encrypted with Ansible
 Vault, the [configuration layout pattern](inventory-globals-overrides-and-secrets-layout.md) describes how to run
@@ -195,7 +191,7 @@ certificates, Ceph keyrings, HashiCorp Vault as the password store, and secrets 
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 documentation.
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/configuration/rotating-secrets-in-passwords-yml.md&title=Feedback%3A+docs/deploy/configuration/rotating-secrets-in-passwords-yml.md):

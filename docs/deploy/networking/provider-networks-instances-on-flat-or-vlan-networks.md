@@ -25,6 +25,11 @@ seo_title: "Provider networks (flat, VLAN) with Kolla-Ansible"
 
 # Provider networks with Kolla-Ansible. Instances directly on a flat or VLAN network, without tunnels or routers
 
+**In short.**
+
+- The external interface on the computes must carry no IP address: Kolla-Ansible plugs it into an Open vSwitch bridge, and the Neutron guide calls a shared interface out of scope.
+- Check the switch side first: the VLANs of every provider network must reach every compute that may host its instances, or an instance that lands on a compute without that VLAN boots without network.
+
 ## Context
 
 A self-service network lives in a tunnel (VXLAN or Geneve) and reaches the outside through a Neutron router and
@@ -72,11 +77,7 @@ provider networks, **every compute that hosts such instances** needs it: the tra
 - **MTU.** No encapsulation: the instances can use the physical network's MTU, as long as Neutron is told it
   (`global_physnet_mtu`, or `physical_network_mtus` per physical network; see the interfaces pattern).
 
-## Storage design
-
-Not affected.
-
-## Inventory and configuration layout
+## Files and settings
 
 ```yaml
 # globals.yml
@@ -129,11 +130,6 @@ What the instances still need from Neutron on a provider network:
 - **DNS servers:** the subnet's `--dns-nameserver`, or else Kolla-Ansible's `neutron_dnsmasq_dns_servers`, which
   defaults to well-known public resolvers, not reachable on an isolated network.
 
-## What went wrong during deployment
-
-Nothing recorded yet: no provider network has been built on the OzarLand labs. The interfaces pattern records the
-`network_vlan_ranges` gap from the source, not from a failure.
-
 ## Version notes
 
 - 2026.1: `flat_networks`, `network_vlan_ranges` and `bridge_mappings` read in `ml2_conf.ini.j2` and
@@ -171,7 +167,7 @@ own provider network settings in detail, and RBAC to share a provider network wi
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible and Neutron 2026.1 documentation and
+*Provenance: written by an AI agent, from the Kolla-Ansible and Neutron 2026.1 documentation and
 Kolla-Ansible source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

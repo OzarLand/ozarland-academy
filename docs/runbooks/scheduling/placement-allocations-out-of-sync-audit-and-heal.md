@@ -26,6 +26,8 @@ seo_title: "Placement allocations out of sync: audit and heal"
 
 # Placement allocations do not match the instances. Compute looks full or empty, audit and heal
 
+**Practise in a lab.** [The cloud says it is full](https://labs.ozarland.com/labs/ghost-allocations/): the same situation on a simulated cloud, in your browser.
+
 Placement holds one allocation per consumer (an instance, or a migration) on each resource provider (a compute
 node). The scheduler trusts these allocations, not the hypervisor. When they drift from what really runs, a compute
 looks fuller than it is (leftover allocations of deleted or moved instances) or emptier than it is (instances with
@@ -347,6 +349,9 @@ check that it is scheduled.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On a Kolla-Ansible 22.2.0 lab (2026.1, 3 controllers, 2 computes), the three causes were injected by hand with
 osc-placement 4.9.1: an allocation for a made-up consumer on compute-1 (cause 1), a second provider (compute-2) added
 to the allocation of an instance running on compute-1 (cause 2), and the allocation of an instance on compute-2
@@ -363,6 +368,8 @@ deleted (cause 3).
   allocations`) and `allocation delete` followed by a heal also worked, return code 0.
 - Verification: `audit` returned 0 with no output, the dry-run grep printed nothing, each instance had one allocation
   on its compute; the log lines stopped.
+
+</details>
 
 ## Validity and limits
 
@@ -396,7 +403,7 @@ deleted (cause 3).
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova and Kolla-Ansible 2026.1 documentation and source.
+*Provenance: written by an AI agent, from the Nova and Kolla-Ansible 2026.1 documentation and source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/scheduling/placement-allocations-out-of-sync-audit-and-heal.md&title=Feedback%3A+docs/runbooks/scheduling/placement-allocations-out-of-sync-audit-and-heal.md):

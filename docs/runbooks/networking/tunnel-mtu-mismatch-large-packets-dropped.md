@@ -224,6 +224,9 @@ After a reboot of the compute, check the MTU again: it must still be the right o
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On the lab the tunnel interface is the API interface of each host. Its MTU was 1442, so the VXLAN network MTU was
 1392 and the largest ICMP payload 1364 bytes. The failure was produced by lowering the MTU of that interface on
 compute-1 by 100 bytes, as a network change nobody told Neutron about would.
@@ -241,6 +244,8 @@ compute-1 by 100 bytes, as a network change nobody told Neutron about would.
 - Agents and instances stayed healthy throughout. Neutron and Nova logged nothing.
 - The same figures were observed on two separate lab builds of the same configuration. On one of them the "during"
   observation came about 60 s after the change instead of 90 s; the failure showed the same way.
+
+</details>
 
 ## Validity and limits
 
@@ -271,7 +276,7 @@ compute-1 by 100 bytes, as a network change nobody told Neutron about would.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/networking/tunnel-mtu-mismatch-large-packets-dropped.md&title=Feedback%3A+docs/runbooks/networking/tunnel-mtu-mismatch-large-packets-dropped.md):

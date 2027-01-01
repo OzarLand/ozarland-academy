@@ -25,6 +25,14 @@ description: "A compute node leaves a deployment for good (decommissioning, a sm
 
 # Removing or replacing a compute node in a Kolla-Ansible deployment
 
+**In short.**
+
+- Drain and check before stopping; stopping is the easy part.
+- Fence before evacuating, every time.
+- Clean up the records in the same change window, or the next person will wonder about a host that is `down`.
+
+**Practise in a lab.** [One compute less](https://labs.ozarland.com/labs/kolla-remove-compute/), [Install a server again](https://labs.ozarland.com/labs/servers-reinstall/), [The server that does not come back](https://labs.ozarland.com/labs/servers-replace/): the same situation on a simulated cloud, in your browser.
+
 ## Context
 
 A compute node leaves a deployment for good (decommissioning, a smaller cloud), or is replaced by a new machine,
@@ -36,9 +44,7 @@ fail to start `nova-compute`.
 This page follows the *Removing existing compute nodes* section of the Kolla-Ansible 2026.1 guide and adds the
 two cases operators meet: the host is still running (planned), or it is dead (unplanned).
 
-## Topology
-
-Nothing changes on the controllers. The host leaves the `compute` group (and any other group it was in).
+- **Topology:** Nothing changes on the controllers. The host leaves the `compute` group (and any other group it was in).
 
 ## Network design
 
@@ -57,7 +63,7 @@ Where instance disks live decides how instances leave the host (see
   microversion 2.25, which current clients negotiate: no `--block-migration` flag needed) while the host runs; if the host is dead,
   evacuation rebuilds the instance from its image and **its local disk is lost**.
 
-## Inventory and configuration layout
+## The inventory change
 
 Remove the host from every group it is in, and its `host_vars` file, after the services are stopped (below). Keep the
 inventory change in its own commit.
@@ -205,7 +211,7 @@ current clients negotiate.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 and Nova 2026.1 documentation.
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 and Nova 2026.1 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/operations/removing-or-replacing-a-compute-node.md&title=Feedback%3A+docs/deploy/operations/removing-or-replacing-a-compute-node.md):

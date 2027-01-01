@@ -24,6 +24,8 @@ seo_title: "Tracing a failed VM creation by request id"
 
 # What a VM creation traverses, and how to trace one failed boot by request id
 
+**Practise in a lab.** [Look around a cloud](https://labs.ozarland.com/labs/look-around/): the same situation on a simulated cloud, in your browser.
+
 A failed VM creation says what the user experienced, not which service caused it. A scheduling problem looks like
 a Nova problem, a network timeout like a Neutron problem, a slow operation like a capacity problem, and the
 architecture makes each plausible without making any true. Knowing the path, and following one request id through
@@ -133,6 +135,9 @@ called. A few unrelated lines can carry the id as well (on a lab, a later `GET /
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 2026.1 all-in-one, ML2/OVS. Two failed boots traced with the commands above:
 
 - **No valid host** (a flavor larger than the host): Nova's id found in `nova-api`, `placement-api`
@@ -142,6 +147,8 @@ Kolla-Ansible 2026.1 all-in-one, ML2/OVS. Two failed boots traced with the comma
   `neutron-server` lines `Refusing to bind port ... to dead agent` and `Failed to bind port ... on host`, with
   Nova's id; `nova-compute.log` had `PortBindingFailed`. The instance went to `ERROR` 15 s after the request with
   the fault `Exceeded maximum number of retries`, and `server event show` reported the compute event as `Success`.
+
+</details>
 
 ## Validity and limits
 
@@ -160,7 +167,7 @@ libvirt and cell-mapping rows of the table.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the book *OpenStack, the Day After Tomorrow*.
+*Provenance: written by an AI agent, from the book *OpenStack, the Day After Tomorrow*.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/diagnostics/what-a-vm-creation-traverses-and-tracing-by-request-id.md&title=Feedback%3A+docs/runbooks/diagnostics/what-a-vm-creation-traverses-and-tracing-by-request-id.md):

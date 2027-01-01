@@ -26,6 +26,8 @@ seo_title: "\"MariaDB cluster exists but is stopped\": recovery"
 
 # kolla-ansible fails with "MariaDB cluster exists but is stopped"
 
+**In short.** After every controller was down at the same time (power loss, all rebooted, every mariadb container stopped), MariaDB does not come back by itself.
+
 ## Symptom
 
 After every controller was down at the same time (power loss, all rebooted, every `mariadb` container stopped),
@@ -235,7 +237,7 @@ Then a `kolla-ansible deploy` or `reconfigure` goes past *Fail on existing but s
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 code and documentation and the Galera
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 code and documentation and the Galera
 documentation. Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/deployment-errors/mariadb-cluster-exists-but-is-stopped-run-mariadb-recovery.md&title=Feedback%3A+docs/deploy/deployment-errors/mariadb-cluster-exists-but-is-stopped-run-mariadb-recovery.md):

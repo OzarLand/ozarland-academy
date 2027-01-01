@@ -217,6 +217,9 @@ timestamps jumped.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (2026.1) all-in-one with systemd-timesyncd (systemd 255), one NTP server, on 2026-10-27:
 
 - NTP blocked 5.5 min: no timesyncd line, `Packet count: 0`, `System clock synchronized: yes` (see the timesyncd
@@ -235,6 +238,8 @@ Kolla-Ansible 22.2.0 (2026.1) all-in-one with systemd-timesyncd (systemd 255), o
   same clock. Every Nova service and Neutron agent stayed `up`.
 - Not run: chrony (not installed), a Neutron agent on another host than the server, a controller clock ahead.
 
+</details>
+
 ## Validity and limits
 
 - Written from upstream source and documentation: chrony 4.9, systemd v259.10, Kolla-Ansible, Nova, Neutron and
@@ -247,7 +252,7 @@ Kolla-Ansible 22.2.0 (2026.1) all-in-one with systemd-timesyncd (systemd 255), o
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream documentation and source code (chrony, systemd,
+*Provenance: written by an AI agent, from upstream documentation and source code (chrony, systemd,
 Kolla-Ansible, Nova, Neutron, Keystone). Reviewed in its pull request (see the page history). Checked by a human
 operator: not yet.*
 

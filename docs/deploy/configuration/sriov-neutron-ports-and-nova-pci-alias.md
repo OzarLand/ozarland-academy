@@ -25,6 +25,12 @@ seo_title: "SR-IOV with Kolla-Ansible: VFs, agent, PCI whitelist"
 
 # SR-IOV with Kolla-Ansible. VFs on the host, the Neutron SR-IOV agent, the PCI whitelist Kolla-Ansible writes, and the scheduler filter
 
+**In short.**
+
+- Prepare the hosts first (BIOS, IOMMU, persistent VFs); Kolla-Ansible only configures OpenStack on top.
+- Add `PciPassthroughFilter` explicitly: Kolla-Ansible does not.
+- Keep one PCI device list: the one Kolla-Ansible builds, extended if needed.
+
 ## Context
 
 SR-IOV splits a physical NIC (the PF) into virtual functions (VFs) that can be passed directly to instances: the
@@ -41,10 +47,7 @@ guide):
 This page is mostly about the first, which is what most operators mean by SR-IOV, and points out where Kolla-Ansible
 does part of the work and where it does not: the VFs themselves are created on the host, outside Kolla-Ansible.
 
-## Topology
-
-The `neutron_sriov_agent` container runs on the hosts of the `compute` group when `enable_neutron_sriov` is true
-(2026.1 role). Nothing changes on the controllers except Neutron's ML2 configuration and Nova's scheduler filters.
+- **Topology:** The `neutron_sriov_agent` container runs on the hosts of the `compute` group when `enable_neutron_sriov` is true (2026.1 role). Nothing changes on the controllers except Neutron's ML2 configuration and Nova's scheduler filters.
 
 ## Network design
 
@@ -55,11 +58,7 @@ PF on each compute, and VLANs on it must be in the ML2 ranges. The PF's switch p
 From Neutron's SR-IOV guide, *Known limitations*: security groups are not supported on SR-IOV ports, and live
 migration of instances with `direct` ports has restrictions (see the guide for the current state).
 
-## Storage design
-
-Not affected.
-
-## Inventory and configuration layout
+## Files and settings
 
 ### On each SR-IOV compute, before Kolla-Ansible
 
@@ -202,11 +201,6 @@ the kernel log shows the VF being configured (the guide shows `dmesg` output of 
 | Only some computes with SR-IOV NICs | All computes | Hardware cost | The PF interface name in `neutron_sriov_physnet_mappings` must exist on every host where the agent runs; set it per host in `host_vars` if names differ |
 | `nova_pci_passthrough_whitelist` overridden for extra devices | A second list in a `device_spec` override | One list, one option name | Keep the SR-IOV entries in it, or Neutron ports lose their devices |
 
-## What went wrong during deployment
-
-Nothing observed yet: written from the Kolla-Ansible SR-IOV guide, the 2026.1 `neutron` and `nova-cell` roles, and the
-Neutron and Nova guides.
-
 ## Version notes
 
 - 2026.1: Kolla-Ansible writes the whitelist as `passthrough_whitelist`, the older name of Nova's `[pci] device_spec`.
@@ -239,7 +233,7 @@ was observed, and it needs SR-IOV capable hardware. Not covered: OVS hardware of
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible, Neutron and Nova 2026.1 documentation and the
+*Provenance: written by an AI agent, from the Kolla-Ansible, Neutron and Nova 2026.1 documentation and the
 Kolla-Ansible 2026.1 code. Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/configuration/sriov-neutron-ports-and-nova-pci-alias.md&title=Feedback%3A+docs/deploy/configuration/sriov-neutron-ports-and-nova-pci-alias.md):

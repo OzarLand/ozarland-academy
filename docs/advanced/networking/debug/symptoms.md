@@ -27,7 +27,7 @@ entries name the most likely layer; they do not replace the walk down the layers
   on `br-int` ([Debug Open vSwitch](debug-ovs.md#1-is-the-port-plugged-where-i-think)).
 - **ML2/OVN:** DHCP is answered by flows. Check the `Port_Binding` has a chassis ([Debug OVN](debug-ovn.md#find-the-objects-of-a-neutron-resource)),
   then the security group: with OVN, DHCP must be allowed explicitly when the instance uses a custom group without
-  broad egress (`neutron/doc/source/ovn/gaps.rst:11-18`) [CODE]. Trace it with `ml2ovn-trace` on UDP 67.
+  broad egress. Trace it with `ml2ovn-trace` on UDP 67.
 
 ## The instance cannot reach the metadata service
 
@@ -45,8 +45,8 @@ entries name the most likely layer; they do not replace the walk down the layers
 ## Large packets are lost, small ones pass
 
 SSH connects but hangs, `ping` works but `curl` stalls: a classic MTU problem. Geneve needs a `max_header_size` of at
-least 38 (`neutron/neutron/conf/plugins/ml2/drivers/driver_type.py:46-55`) [CODE] and Neutron's troubleshooting guide
-notes the larger Geneve header amplifies the issue (`neutron/doc/source/admin/ovn/troubleshooting.rst:39-45`) [CODE].
+least 38 and Neutron's troubleshooting guide
+notes the larger Geneve header amplifies the issue.
 Compare the network's `mtu` in Neutron with the instance's interface and the physical MTU of the tunnel network, then
 test with `ping -M do -s <size>` ([Capturing packets](debug-ovs.md#capturing-packets)).
 
@@ -59,7 +59,7 @@ The tunnel between the two hosts. Check the tunnel ports in `ovs-vsctl show`, ea
 ## A compute shows as down, or twice, in `openstack network agent list`
 
 With ML2/OVN the list reflects the `Chassis` rows of the Southbound database. A chassis that was not stopped cleanly
-leaves its row behind (`neutron/doc/source/admin/ovn/troubleshooting.rst:49-57`) [CODE]. Compare `ovn-sbctl show` with
+leaves its row behind. Compare `ovn-sbctl show` with
 the hosts that should exist. Removing a stale chassis is a write: plan it.
 
 ## Nothing new works anywhere; existing traffic flows
@@ -76,4 +76,15 @@ every 300 s ([Keeping Neutron and OVN consistent](../ovn/ml2-ovn.md#keeping-neut
 ## See also
 
 - [A method for debugging OVS and OVN](method.md).
-- The symptom index of the [Kolla-Ansible Academy 2026.1](../../../day2/2026.1/troubleshooting/).
+- The symptom index of the [Kolla-Ansible operator guide 2026.1](../../../day2/2026.1/troubleshooting/).
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../../reference/sources-and-versions.md).
+
+- **The instance gets no DHCP address:** `neutron/doc/source/ovn/gaps.rst:11-18`
+- **Large packets are lost, small ones pass:** `neutron/neutron/conf/plugins/ml2/drivers/driver_type.py:46-55`, `neutron/doc/source/admin/ovn/troubleshooting.rst:39-45`
+- **A compute shows as down, or twice, in `openstack network agent list`:** `neutron/doc/source/admin/ovn/troubleshooting.rst:49-57`
+
+</details>

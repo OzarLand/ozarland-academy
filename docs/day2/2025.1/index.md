@@ -1,12 +1,12 @@
 ---
 template: home.html
-title: Kolla-Ansible Academy
+title: Kolla-Ansible operator guide
 description: "Operator guide to Kolla-Ansible for OpenStack 2025.1 Epoxy: what each command does to a running cloud, and how to change it safely."
 tags: [reconfigure, deploy, upgrade, troubleshooting]
 ---
 <!-- Written by tools/site/day2_render.py: change src/day2/index.md, not this file. -->
 
-# Kolla-Ansible Academy
+# Kolla-Ansible operator guide
 
 ## Start from what you need
 

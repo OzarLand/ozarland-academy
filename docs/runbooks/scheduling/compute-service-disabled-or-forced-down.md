@@ -26,6 +26,8 @@ seo_title: "Compute service disabled or down: bring it back"
 
 # A compute shows disabled or down. Why, what still works on it, and how to bring it back
 
+**Practise in a lab.** [No valid host was found](https://labs.ozarland.com/labs/no-valid-host/): the same situation on a simulated cloud, in your browser.
+
 `openstack compute service list` gives each `nova-compute` two independent fields. **Status** is
 `enabled` or `disabled`: whether the scheduler may place new instances there. **State** is `up` or `down`: whether
 Nova believes the service is alive, from its heartbeat or because an operator *forced* it down. Each combination
@@ -218,6 +220,9 @@ openstack allocation candidate list --resource VCPU=1 --resource MEMORY_MB=512 -
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 OpenStack 2026.1, Kolla-Ansible 22.2.0, 3 controllers and 2 computes, Ubuntu 24.04, nested KVM, ML2/OVS, local
 disks, no Cinder, 2026-10-27. All four causes produced on purpose on one compute.
 
@@ -246,6 +251,8 @@ disks, no Cinder, 2026-10-27. All four causes produced on purpose on one compute
   volume detach (no Cinder), stop of an instance, the `--enable` after `--up` (the service was still enabled), and
   forcing down a fenced host (the lab host was not fenced).
 
+</details>
+
 ## Validity and limits
 
 - Written from Nova 2026.1: `nova/api/openstack/compute/services.py` (enable, disable, forced down,
@@ -269,7 +276,7 @@ disks, no Cinder, 2026-10-27. All four causes produced on purpose on one compute
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova 2026.1 documentation and source. Reviewed in its pull
+*Provenance: written by an AI agent, from the Nova 2026.1 documentation and source. Reviewed in its pull
 request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/scheduling/compute-service-disabled-or-forced-down.md&title=Feedback%3A+docs/runbooks/scheduling/compute-service-disabled-or-forced-down.md):

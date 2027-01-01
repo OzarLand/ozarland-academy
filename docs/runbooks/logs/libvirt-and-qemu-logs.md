@@ -390,6 +390,9 @@ Related runbooks: [compute disk full, instance paused](../lifecycle/compute-disk
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On an all-in-one lab (OpenStack 2026.1, Kolla-Ansible 22.2.0, Ubuntu 24.04, Docker, the Kolla Ubuntu image with
 libvirt 10.0.0 and QEMU 8.2.2, a cirros 0.6.3 instance):
 
@@ -404,6 +407,8 @@ libvirt 10.0.0 and QEMU 8.2.2, a cirros 0.6.3 instance):
 
 Not run: the package-install commands (modular `virtqemud`), a live migration (one node), a guest that ignores ACPI,
 KVM internal errors, a guest panic, the OOM killer, a recreate of `nova_libvirt`.
+
+</details>
 
 ## Validity and limits
 
@@ -421,7 +426,7 @@ KVM internal errors, a guest panic, the OOM killer, a recreate of `nova_libvirt`
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream documentation and source code (libvirt, QEMU, Nova,
+*Provenance: written by an AI agent, from upstream documentation and source code (libvirt, QEMU, Nova,
 Kolla-Ansible). Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/logs/libvirt-and-qemu-logs.md&title=Feedback%3A+docs/runbooks/logs/libvirt-and-qemu-logs.md):

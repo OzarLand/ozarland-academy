@@ -25,6 +25,8 @@ seo_title: "Moving instances off a host for maintenance"
 
 # Moving instances off a compute host for planned maintenance
 
+**Practise in a lab.** [Empty a host before its maintenance](https://labs.ozarland.com/labs/drain-host/), [Change a memory module](https://labs.ozarland.com/labs/servers-memory/), [Know your servers](https://labs.ozarland.com/labs/servers-register/): the same situation on a simulated cloud, in your browser.
+
 Which operation applies to which instance, what must be true before each, and the capacity trap of a patching
 campaign: once some hosts are patched, instances can move onto them but not back.
 
@@ -181,6 +183,9 @@ whole: every host rebooted, every instance either migrated after its host was pa
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On a lab: OpenStack 2026.1, Kolla-Ansible 22.2.0, 1 controller and 2 computes (nested KVM, local instance disks,
 libvirt 10.0.0 and QEMU 8.2.2 on both), ML2/OVS, CirrOS instances, python-openstackclient 9.0.0.
 
@@ -195,6 +200,8 @@ libvirt 10.0.0 and QEMU 8.2.2 on both), ML2/OVS, CirrOS instances, python-openst
 
 Not run: step 3 (cold migration, `resize confirm`), `migration abort` and `force complete`, instances with
 passthrough devices, a version difference between hosts.
+
+</details>
 
 ## Validity and limits
 
@@ -215,7 +222,7 @@ verification were observed on a small lab on 2026.1 (see Lab observations).
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the book *OpenStack, the Day After Tomorrow*.
+*Provenance: written by an AI agent, from the book *OpenStack, the Day After Tomorrow*.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/migration/moving-instances-off-a-host-for-maintenance.md&title=Feedback%3A+docs/runbooks/migration/moving-instances-off-a-host-for-maintenance.md):

@@ -24,6 +24,8 @@ seo_title: "MariaDB \"Address already in use\": ProxySQL on 3306"
 
 # kolla-ansible deploy hangs on MariaDB port liveness. MariaDB exits with "Address already in use" because ProxySQL holds port 3306 on a node without HAProxy
 
+**In short.** MariaDB exits with "Address already in use": ProxySQL holds port 3306 on a node without HAProxy.
+
 ## Symptom
 
 A first `kolla-ansible deploy` on a single node with `enable_haproxy: "no"` stops progressing on a MariaDB handler,
@@ -192,6 +194,9 @@ The deploy then goes past the MariaDB handlers and ends with `failed=0`.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Met on 2026-10-21, during the first build of the [all-in-one lab](../topologies/all-in-one-lab-on-a-single-vm.md)
 (OpenStack 2026.1, Kolla-Ansible 22.2.0, Ubuntu 24.04, Docker, one VM nested in an OpenStack cloud), with
 `enable_haproxy: "no"` and `kolla_internal_vip_address` set to the node's address:
@@ -222,6 +227,8 @@ out that line and running `kolla-ansible deploy`:
   `Synced`. The removed containers left their systemd units enabled and failing, and the volumes `proxysql`,
   `proxysql_socket`, `haproxy_socket`; they were removed as above.
 
+</details>
+
 ## Validity and limits
 
 - Observed once, on one all-in-one build of OpenStack 2026.1 with Kolla-Ansible 22.2.0. The configuration analysis
@@ -247,7 +254,7 @@ out that line and running `kolla-ansible deploy`:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab build by agent:lab-reviewer on 2026.1 and the
+*Provenance: written by an AI agent, from a lab build by agent:lab-reviewer on 2026.1 and the
 Kolla-Ansible 2026.1 source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

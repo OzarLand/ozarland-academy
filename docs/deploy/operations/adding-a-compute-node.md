@@ -25,6 +25,14 @@ description: "How to bring a new hypervisor into a deployment that already runs 
 
 # Adding a compute node to a running Kolla-Ansible deployment
 
+**In short.**
+
+- Check the Kolla-Ansible version on the deploy host before anything else: deploying a new compute with a newer Kolla-Ansible than the rest of the platform deploys newer images to it.
+- Keep `--limit` on every command, and type the host name rather than a group, so that a typo fails instead of widening the run.
+- Test with an instance before the scheduler sends real workloads.
+
+**Practise in a lab.** [One more compute](https://labs.ozarland.com/labs/kolla-add-compute/): the same situation on a simulated cloud, in your browser.
+
 How to bring a new hypervisor into a deployment that already runs workloads: prepare the host, add it to the
 inventory, deploy only to it, and prove it works before letting the scheduler place instances on it.
 
@@ -82,7 +90,7 @@ Nothing to change in Kolla-Ansible for a new compute: the Ceph client configurat
 local instance store, the disk or volume behind `/var/lib/docker/volumes/nova_compute` (or wherever the deployment
 puts it) is prepared the same way as on the other computes.
 
-## Inventory and configuration layout
+## The inventory change
 
 Add the host to the `compute` group of the inventory, and to nothing else unless the deployment puts other roles
 on computes (for example `network` with distributed routing, or `storage`):
@@ -271,7 +279,7 @@ procedure in the upstream guide has had the same shape for several releases; che
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 documentation and code.
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 documentation and code.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/operations/adding-a-compute-node.md&title=Feedback%3A+docs/deploy/operations/adding-a-compute-node.md):

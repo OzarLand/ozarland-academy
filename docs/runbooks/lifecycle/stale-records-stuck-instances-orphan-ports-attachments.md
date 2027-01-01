@@ -225,6 +225,9 @@ openstack resource provider usage show <rp-uuid>                              # 
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 2026.1 all-in-one, no Cinder. `nova-compute` stopped through its systemd unit, then: a delete left an
 instance `ACTIVE`/`deleting`; a create stayed `BUILD`/`scheduling` with no host; an orphan port and a phantom
 allocation were made by hand, and one running instance's allocation was deleted.
@@ -237,6 +240,8 @@ allocation were made by hand, and one running instance's allocation was deleted.
   the delete of the stuck build all worked; quota usage and the provider usage then matched the 3 instances left.
 - Archive without `--all-cells` in `nova_api` archived only cell0 (1 instance); with `--all-cells` the 6 deleted
   cell1 instances went to the shadow tables. Volume steps not run (no Cinder).
+
+</details>
 
 ## Validity and limits
 
@@ -254,7 +259,7 @@ objects, which have their own clean-up logic.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the book *OpenStack, the Day After Tomorrow*.
+*Provenance: written by an AI agent, from the book *OpenStack, the Day After Tomorrow*.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/lifecycle/stale-records-stuck-instances-orphan-ports-attachments.md&title=Feedback%3A+docs/runbooks/lifecycle/stale-records-stuck-instances-orphan-ports-attachments.md):

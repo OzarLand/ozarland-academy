@@ -26,6 +26,8 @@ seo_title: "Compute host down: fence before you evacuate"
 
 **In short.** Do not evacuate a compute only because Nova reports it `down`: first fence it (power it off through IPMI or the BMC, or isolate it at the switch, and blocklist its Ceph client with RBD storage), so that no instance can run twice on the same volume. Then disable its `nova-compute` service, evacuate with `openstack server evacuate`, and keep the host disabled until it is diagnosed. With local ephemeral disks, evacuation rebuilds the instance from its image and the disk content is lost.
 
+**Practise in a lab.** [After the storm](https://labs.ozarland.com/labs/after-the-storm/), [A compute host is down](https://labs.ozarland.com/labs/compute-down/): the same situation on a simulated cloud, in your browser.
+
 Evacuation (`openstack server evacuate`) rebuilds an instance on another host and reuses its volumes. Nova requires the source compute
 service to be reported `down` first, but Nova cannot know whether the host is really dead or merely unreachable
 from the control plane. Evacuating from a host that is still running the instances produces two copies of each
@@ -235,6 +237,9 @@ boots from scratch and may need its services started.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 The page was run on two different labs. Each one observed part of the procedure.
 
 ### Lab builds up to 2026-10-13: 3 controllers, 2 computes, local disks, microversion 2.29
@@ -290,6 +295,8 @@ held a marker file.
 - Timings, the data-plane impact on other instances and the instances' network reachability after evacuation are
   not recorded for this run.
 
+</details>
+
 ## Validity and limits
 
 Derived from a real incident described by an operator: the team refused to evacuate on the strength of a missing
@@ -322,7 +329,7 @@ production scale.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the book *OpenStack, the Day After Tomorrow* and a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from the book *OpenStack, the Day After Tomorrow* and a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/recovery/compute-host-failure-fence-before-evacuate.md&title=Feedback%3A+docs/runbooks/recovery/compute-host-failure-fence-before-evacuate.md):

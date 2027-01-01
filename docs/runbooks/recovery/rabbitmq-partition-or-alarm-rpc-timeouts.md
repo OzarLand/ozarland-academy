@@ -29,6 +29,8 @@ seo_title: "RabbitMQ partition or alarm: RPC timeouts everywhere"
 
 **In short.** `MessagingTimeout` in every service usually has one of four causes: a RabbitMQ node down, a network partition between the controllers, a memory or disk alarm that blocks publishers on the whole cluster, or a consuming service that stopped. Read `rabbitmqctl cluster_status` and the alarms on every node, fix that cause (start the node, repair the network, free the resource, restart the consumer), and let oslo.messaging reconnect. Resetting RabbitMQ's state is a last resort.
 
+**Practise in a lab.** [After the storm](https://labs.ozarland.com/labs/after-the-storm/): the same situation on a simulated cloud, in your browser.
+
 ## Symptom
 
 Several services at once log RPC timeouts:
@@ -324,7 +326,7 @@ Then a test build, and the clean-up of what stayed stuck:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible and Nova 2026.1 documentation and source and
+*Provenance: written by an AI agent, from the Kolla-Ansible and Nova 2026.1 documentation and source and
 the RabbitMQ 4.2 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

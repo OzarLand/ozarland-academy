@@ -12,7 +12,7 @@ quiz:
   - q: "Where is the first packet of a new connection decided?"
     options: ["In the kernel datapath", "In <code>ovs-vswitchd</code>, after an upcall", "In <code>ovsdb-server</code>"]
     answer: 1
-    explain: "The kernel finds no matching flow and queues the packet to userspace; <code>ovs-vswitchd</code> runs the OpenFlow tables and installs a flow for the next packets <span class=\"ev ev-code\">CODE</span>."
+    explain: "The kernel finds no matching flow and queues the packet to userspace; <code>ovs-vswitchd</code> runs the OpenFlow tables and installs a flow for the next packets."
     see: "the-path-of-a-packet"
   - q: "Which daemon stores the bridges, ports and their options?"
     options: ["<code>ovsdb-server</code>", "<code>ovs-vswitchd</code>", "The kernel module"]
@@ -42,17 +42,17 @@ through `ovn-controller`. Whatever the back end, a packet of an instance crosses
 
 | Part | What it does | Where it runs in Kolla-Ansible 2026.1 |
 |---|---|---|
-| `ovsdb-server` | Serves the `Open_vSwitch` database: bridges, ports, interfaces, controllers, and the `external_ids` other programs read (OVN reads its settings there). Clients talk OVSDB over a socket or TCP. | Container `openvswitch_db` (`kolla-ansible/ansible/roles/openvswitch/defaults/main.yml:4`), port 6640 (`kolla-ansible/ansible/group_vars/all/openvswitch.yml:14`) [CODE] |
-| `ovs-vswitchd` | Reads the database, creates the datapath ports, holds the OpenFlow tables, answers the controllers, and handles every packet the kernel cannot handle by itself. | Container `openvswitch_vswitchd` (`kolla-ansible/ansible/roles/openvswitch/defaults/main.yml:20`) [CODE] |
-| Datapath | The fast path. With the default `ovs_datapath: system` it is the `openvswitch` kernel module; with DPDK it is `netdev`, in userspace (`kolla-ansible/ansible/group_vars/all/openvswitch.yml:5`) [CODE]. | The host kernel: a container cannot ship it |
+| `ovsdb-server` | Serves the `Open_vSwitch` database: bridges, ports, interfaces, controllers, and the `external_ids` other programs read (OVN reads its settings there). Clients talk OVSDB over a socket or TCP. | Container `openvswitch_db`, port 6640 |
+| `ovs-vswitchd` | Reads the database, creates the datapath ports, holds the OpenFlow tables, answers the controllers, and handles every packet the kernel cannot handle by itself. | Container `openvswitch_vswitchd` |
+| Datapath | The fast path. With the default `ovs_datapath: system` it is the `openvswitch` kernel module; with DPDK it is `netdev`, in userspace. | The host kernel: a container cannot ship it |
 
 The datapath is described by its own guide: it implements datapaths (like bridges) with vports (like ports), each with a
 flow table that "userspace populates with flows that map from keys based on packet headers and metadata to sets of
-actions" (`ovs/Documentation/topics/datapath.rst:33-38`) [CODE].
+actions".
 
 Consequence for an operator: restarting `openvswitch_vswitchd` empties the userspace state (OpenFlow tables included)
 until its controllers or agents reprogram it, while the kernel module stays loaded. How long traffic is affected depends
-on how quickly the controller reprograms the bridge [NOT AVAILABLE: no measurement in this study].
+on how quickly the controller reprograms the bridge. It was not measured.
 
 ## The path of a packet
 
@@ -67,15 +67,13 @@ flowchart LR
 ```
 
 1. **Lookup.** The kernel extracts the flow key of the packet and looks it up in its flow table. "If there is a
-   matching flow, it executes the associated actions. If there is no match, it queues the packet to userspace"
-   (`ovs/Documentation/topics/datapath.rst:40-44`) [CODE].
+   matching flow, it executes the associated actions. If there is no match, it queues the packet to userspace".
 2. **Upcall and translation.** `ovs-vswitchd` runs the packet through the OpenFlow tables (the slow path) and computes
    the actions.
 3. **Megaflow.** It installs a *wildcarded* flow: a key plus a mask where a `0` bit "will match either a `1` or `0` bit
-   of an incoming packet", so that one datapath flow covers many connections
-   (`ovs/Documentation/topics/datapath.rst:111-121`) [CODE]. This is what people call megaflows.
+   of an incoming packet", so that one datapath flow covers many connections. This is what people call megaflows.
 4. **Expiry.** Idle datapath flows are removed after at most `max-idle`, 10 000 ms by default, and the datapath holds at
-   most `flow-limit` flows, 200 000 by default (`ovs/vswitchd/vswitch.xml:165-189`) [CODE].
+   most `flow-limit` flows, 200 000 by default.
 
 Two practical consequences:
 
@@ -83,7 +81,7 @@ Two practical consequences:
   (what *should* happen), the second shows the cache (what *did* happen to recent traffic). A rule with a zero packet
   counter can still be right if no packet needed it yet.
 - **A flow change does not hit packets already cached until revalidation.** `ovs-vswitchd` revalidates datapath flows
-  in the background (`max-revalidator`, `ovs/vswitchd/vswitch.xml:193-200`) [CODE].
+  in the background (`max-revalidator`).
 
 ## Bridges, ports and controllers
 
@@ -94,13 +92,12 @@ Two practical consequences:
   `vxlan` or `geneve` (a tunnel endpoint).
 - **Patch ports** join bridges without leaving the datapath. They are how `br-int` reaches `br-tun` and `br-ex` in
   ML2/OVS, and how OVN reaches the provider bridges.
-- **OpenFlow tables**: numbered tables, entered at table 0, with `resubmit` and `goto_table` to move between them
-  (`ovs/Documentation/topics/tracing.rst:42-45` shows the pattern) [CODE]. Neutron's OVS agent and `ovn-controller`
+- **OpenFlow tables**: numbered tables, entered at table 0, with `resubmit` and `goto_table` to move between them. Neutron's OVS agent and `ovn-controller`
   each lay out their own table numbering.
 - **Controller and fail mode**: a bridge can be driven by an OpenFlow controller. In `standalone` fail mode, when the
   controller is silent for three inactivity probes, OVS falls back to a MAC-learning switch; in `secure` mode it "will
-  not set up flows on its own when the controller connection fails" (`ovs/vswitchd/vswitch.xml:1377-1410`) [CODE].
-  Kolla-Ansible creates `br-int` with `fail_mode: secure` for OVN (`kolla-ansible/ansible/roles/ovn-controller/tasks/setup-ovs.yml:2-11`) [CODE].
+  not set up flows on its own when the controller connection fails".
+  Kolla-Ansible creates `br-int` with `fail_mode: secure` for OVN.
 
 ## What to remember when you debug
 
@@ -116,3 +113,14 @@ The commands, with what each one proves, are in [Debug Open vSwitch](../debug/de
 - [Open vSwitch in Kolla-Ansible 2026.1](../../../day2/2026.1/components/openvswitch/): the role, its containers and
   its risks.
 - [How OVN works](../ovn/architecture.md): the same switch, programmed by OVN.
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../../reference/sources-and-versions.md).
+
+- **The three parts:** `kolla-ansible/ansible/roles/openvswitch/defaults/main.yml:4`, `kolla-ansible/ansible/group_vars/all/openvswitch.yml:14`, `kolla-ansible/ansible/roles/openvswitch/defaults/main.yml:20`, `kolla-ansible/ansible/group_vars/all/openvswitch.yml:5`, `ovs/Documentation/topics/datapath.rst:33-38`
+- **The path of a packet:** `ovs/Documentation/topics/datapath.rst:40-44`, `ovs/Documentation/topics/datapath.rst:111-121`, `ovs/vswitchd/vswitch.xml:165-189`, `ovs/vswitchd/vswitch.xml:193-200`
+- **Bridges, ports and controllers:** `ovs/Documentation/topics/tracing.rst:42-45`, `ovs/vswitchd/vswitch.xml:1377-1410`, `kolla-ansible/ansible/roles/ovn-controller/tasks/setup-ovs.yml:2-11`
+
+</details>

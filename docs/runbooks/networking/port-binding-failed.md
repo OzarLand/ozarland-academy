@@ -242,6 +242,9 @@ openstack server delete --wait <test-name>
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 OpenStack 2026.1, Kolla-Ansible 22.2.0, 3 controllers and 2 computes, Ubuntu 24.04, ML2/OVS (VXLAN tenant network,
 flat `physnet1` external network mapped on the controllers only), Neutron server without `debug`, 2026-10-27.
 
@@ -260,6 +263,8 @@ flat `physnet1` external network mapped on the controllers only), Neutron server
   (debug off), and the port was gone afterwards.
 - Not run: the cause 3 resolutions (reconfigure with the mapping, keeping instances off), cause 4, the automatic
   rebind of `binding_failed` ports (no port stayed `binding_failed`), the debug-level lines, and everything ML2/OVN.
+
+</details>
 
 ## Validity and limits
 
@@ -286,7 +291,7 @@ flat `physnet1` external network mapped on the controllers only), Neutron server
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Neutron, Nova and Kolla-Ansible 2026.1 source and
+*Provenance: written by an AI agent, from the Neutron, Nova and Kolla-Ansible 2026.1 source and
 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

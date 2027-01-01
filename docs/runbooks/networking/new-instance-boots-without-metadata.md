@@ -25,6 +25,8 @@ seo_title: "New instance without metadata (no SSH key)"
 
 # New instance has an address, but no SSH key, no user data, default hostname
 
+**Practise in a lab.** [A new VM refuses your key](https://labs.ozarland.com/labs/refused-key/): the same situation on a simulated cloud, in your browser.
+
 The instance asks `169.254.169.254` for its metadata at first boot. The request reaches a haproxy in the network's
 DHCP namespace, which forwards it to the Neutron metadata agent, which passes it to Nova's metadata API. With every
 metadata agent down, the request goes nowhere. The image waits for a while, then boots without its metadata.
@@ -178,6 +180,9 @@ The console must show the instance ID read from the metadata, and SSH with the k
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 The failure was produced by stopping the metadata agent units on the three network nodes of the lab (the
 controllers), then requesting a CirrOS test instance on compute-1.
 
@@ -198,6 +203,8 @@ repeated cause 1 for about 5 minutes:
 - the instance created during the outage got its key and instance ID back after `openstack server reboot`: CirrOS
   reads the metadata at every boot;
 - the 🛑 rebuild, run on a disposable test instance, also brought the metadata back.
+
+</details>
 
 ## Validity and limits
 
@@ -227,7 +234,7 @@ repeated cause 1 for about 5 minutes:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/networking/new-instance-boots-without-metadata.md&title=Feedback%3A+docs/runbooks/networking/new-instance-boots-without-metadata.md):

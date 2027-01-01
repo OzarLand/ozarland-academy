@@ -13,12 +13,12 @@ quiz:
   - q: "Where does a Neutron router live with ML2/OVS?"
     options: ["In a VM", "In a network namespace named <code>qrouter-&lt;router id&gt;</code>", "In the OVS kernel module"]
     answer: 1
-    explain: "The L3 agent creates one namespace per router with the prefix <code>qrouter-</code> <span class=\"ev ev-code\">CODE</span>."
+    explain: "The L3 agent creates one namespace per router with the prefix <code>qrouter-</code>."
     see: "network-namespaces"
   - q: "Why is the MTU of a VXLAN or Geneve network smaller than the physical MTU?"
     options: ["Because of a Neutron bug", "Because the tunnel header is carried inside the physical packet", "Because OVS needs room for its flows"]
     answer: 1
-    explain: "Neutron subtracts the encapsulation overhead from the MTU of every overlay network <span class=\"ev ev-code\">CODE</span>."
+    explain: "Neutron subtracts the encapsulation overhead from the MTU of every overlay network."
     see: "vlan-vxlan-and-geneve"
 ---
 
@@ -38,8 +38,8 @@ reads Neutron `28.0.2` (2026.1).
 
 ## The building blocks
 
-What a device is and how the kernel treats it is background, the same on any Linux host, and carries no label
-([Conventions](../../start/conventions.md#background)). Where Neutron or os-vif uses it is cited.
+What a device is and how the kernel treats it is background, the same on any Linux host
+([Conventions](../../start/conventions.md#background))..
 
 | Device | What it is | Where OpenStack uses it |
 |---|---|---|
@@ -64,8 +64,7 @@ flowchart LR
 
 ## The tap, the guest's cable end
 
-Nova names the tap `tap` followed by the beginning of the Neutron port ID, cut to 14 characters
-(`nova/nova/network/neutron.py:3396-3397`, `nova/nova/network/model.py:193`) [CODE]. So the port ID tells you the tap:
+Nova names the tap `tap` followed by the beginning of the Neutron port ID, cut to 14 characters. So the port ID tells you the tap:
 
 ```bash
 openstack port list --server <server> -c ID        # 3f1c9a2e-77b4-...
@@ -78,28 +77,26 @@ where the tap is plugged.
 ## veth pairs and internal ports
 
 A veth pair links two places that cannot share an interface: a Linux bridge and an OVS bridge, or the host and a
-namespace. os-vif creates one per port in the hybrid plug (`os-vif/vif_plug_ovs/linux_net.py:72`) [CODE], and the OVN
-metadata agent one per network, between `br-int` and its namespace (`neutron/neutron/agent/ovn/metadata/agent.py:779-782`) [CODE].
+namespace. os-vif creates one per port in the hybrid plug, and the OVN
+metadata agent one per network, between `br-int` and its namespace.
 
-Router and DHCP ports with ML2/OVS do not use veth by default: `ovs_use_veth` is false
-(`neutron/neutron/conf/agent/common.py:33-34`) [CODE], so the agent creates an OVS internal port and moves it into the
-namespace (`neutron/neutron/agent/linux/interface.py:402-416`, `:425-428`) [CODE]. An internal port is an interface that OVS itself
+Router and DHCP ports with ML2/OVS do not use veth by default: `ovs_use_veth` is false, so the agent creates an OVS internal port and moves it into the
+namespace. An internal port is an interface that OVS itself
 provides.
 
 ## Network namespaces
 
 Neutron gives each network function its own stack, so that two projects can use the same addresses:
 
-| Namespace | Owner | Source |
-|---|---|---|
-| `qrouter-<router id>` | L3 agent, one per router | `neutron/neutron/agent/l3/namespaces.py:25` [CODE] |
-| `qdhcp-<network id>` | DHCP agent, one per network with DHCP | `neutron/neutron/agent/linux/dhcp.py:55` [CODE] |
-| `snat-<router id>` | L3 agent, DVR only | `neutron/neutron/agent/l3/dvr_snat_ns.py:20` [CODE] |
-| `fip-<external network id>` | L3 agent, DVR only | `neutron/neutron/agent/l3/dvr_fip_ns.py:36` [CODE] |
-| `ovnmeta-<network>` | OVN metadata agent, on each compute | `neutron/neutron/common/ovn/constants.py:76` [CODE] |
+| Namespace | Owner |
+|---|---|
+| `qrouter-<router id>` | L3 agent, one per router |
+| `qdhcp-<network id>` | DHCP agent, one per network with DHCP |
+| `snat-<router id>` | L3 agent, DVR only |
+| `fip-<external network id>` | L3 agent, DVR only |
+| `ovnmeta-<network>` | OVN metadata agent, on each compute |
 
-Inside a router namespace, interfaces start with `qr-` toward project networks and `qg-` toward the external network
-(`neutron/neutron/agent/l3/namespaces.py:26-27`) [CODE]. With OVN there are no `qrouter-` or `qdhcp-` namespaces: routing
+Inside a router namespace, interfaces start with `qr-` toward project networks and `qg-` toward the external network. With OVN there are no `qrouter-` or `qdhcp-` namespaces: routing
 and DHCP become OpenFlow in OVS ([How OVN works](../../networking/ovn/architecture.md)).
 
 ```bash
@@ -107,22 +104,20 @@ ip netns                                   # list the namespaces of the host
 ip netns exec qrouter-<router id> ip addr  # look inside one (read-only)
 ```
 
-With Kolla these commands run in the agent's container or on the host, since the namespaces are shared with the host
-[NOT AVAILABLE: the Kolla mount options for `/run/netns` are not traced in this study].
+With Kolla these commands run in the agent's container or on the host, since the namespaces are shared with the host.
+Not checked: the Kolla mount options for `/run/netns`.
 
 ## VLAN, VXLAN and Geneve
 
 - **VLAN** adds a 4-byte tag with a 12-bit ID to the Ethernet frame. Neutron uses it for provider networks, and ML2/OVS
   uses it inside `br-int` as a local tag ([Local VLANs](../../networking/ovs/ovs-in-neutron.md#local-vlans-and-tunnels)).
 - **VXLAN** carries a whole Ethernet frame inside UDP, with a 24-bit network identifier (VNI): the default tenant type of
-  Kolla with ML2/OVS. Kolla adds `geneve` to the type drivers only with OVN
-  (`kolla-ansible/ansible/group_vars/all/neutron.yml:40`) [CODE].
+  Kolla with ML2/OVS. Kolla adds `geneve` to the type drivers only with OVN.
 - **Geneve** does the same with an extensible header, which OVN uses to carry the logical ports of the packet.
 
 An overlay header lives inside the physical packet, so Neutron lowers the MTU of every overlay network: VXLAN by its
-overhead (`neutron/neutron/plugins/ml2/drivers/type_vxlan.py:61-63`) [CODE], Geneve by `max_header_size`, 30 bytes by
-default (`neutron/neutron/plugins/ml2/drivers/type_geneve.py:38`, `:62-64`,
-`neutron/neutron/conf/plugins/ml2/drivers/driver_type.py:46-52`) [CODE]. A guest that ignores the MTU given by DHCP
+overhead, Geneve by `max_header_size`, 30 bytes by
+default. A guest that ignores the MTU given by DHCP
 sends frames that do not fit: the classic "ping works, SSH hangs".
 
 ## Names you will meet
@@ -130,15 +125,28 @@ sends frames that do not fit: the classic "ping works, SSH hangs".
 | Name | Device | Created by |
 |---|---|---|
 | `tap<port>` | Tap of a guest NIC | libvirt, or os-vif when it creates the tap |
-| `qbr<port>` | Per-port Linux bridge (hybrid plug) | os-vif (`os-vif/vif_plug_ovs/ovs.py:549`) [CODE] |
-| `qvb<port>` / `qvo<port>` | veth pair, bridge side / OVS side | os-vif (`os-vif/vif_plug_ovs/ovs.py:137-139`) [CODE] |
+| `qbr<port>` | Per-port Linux bridge (hybrid plug) | os-vif |
+| `qvb<port>` / `qvo<port>` | veth pair, bridge side / OVS side | os-vif |
 | `qr-`, `qg-` | Router ports in `qrouter-` | L3 agent |
 | `tap<port>` in `qdhcp-` | DHCP port | DHCP agent |
 
-All are cut to 14 characters (`os-vif/vif_plug_ovs/ovs.py:53`) [CODE], so the port ID prefix is the key.
+All are cut to 14 characters, so the port ID prefix is the key.
 
 ## See also
 
 - [From the instance NIC to Open vSwitch](from-tap-to-ovs.md): where the tap is plugged.
 - [How Open vSwitch works](../../networking/ovs/architecture.md).
 - [Neutron in Kolla-Ansible 2026.1](../../../day2/2026.1/components/neutron/).
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../../reference/sources-and-versions.md).
+
+- **The tap, the guest's cable end:** `nova/nova/network/neutron.py:3396-3397`, `nova/nova/network/model.py:193`
+- **veth pairs and internal ports:** `os-vif/vif_plug_ovs/linux_net.py:72`, `neutron/neutron/agent/ovn/metadata/agent.py:779-782`, `neutron/neutron/conf/agent/common.py:33-34`, `neutron/neutron/agent/linux/interface.py:402-416`, `neutron/neutron/agent/linux/interface.py:425-428`
+- **Network namespaces:** `neutron/neutron/agent/l3/namespaces.py:25`, `neutron/neutron/agent/linux/dhcp.py:55`, `neutron/neutron/agent/l3/dvr_snat_ns.py:20`, `neutron/neutron/agent/l3/dvr_fip_ns.py:36`, `neutron/neutron/common/ovn/constants.py:76`, `neutron/neutron/agent/l3/namespaces.py:26-27`
+- **VLAN, VXLAN and Geneve:** `kolla-ansible/ansible/group_vars/all/neutron.yml:40`, `neutron/neutron/plugins/ml2/drivers/type_vxlan.py:61-63`, `neutron/neutron/plugins/ml2/drivers/type_geneve.py:38`, `neutron/neutron/plugins/ml2/drivers/type_geneve.py:62-64`, `neutron/neutron/conf/plugins/ml2/drivers/driver_type.py:46-52`
+- **Names you will meet:** `os-vif/vif_plug_ovs/ovs.py:549`, `os-vif/vif_plug_ovs/ovs.py:137-139`, `os-vif/vif_plug_ovs/ovs.py:53`
+
+</details>

@@ -255,7 +255,7 @@ failing over: read the proxy's log and the database node logs at that second.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from Galera 26.4, MariaDB 11.4, oslo.db 2026.1 and Kolla-Ansible
+*Provenance: written by an AI agent, from Galera 26.4, MariaDB 11.4, oslo.db 2026.1 and Kolla-Ansible
 2026.1 source code and documentation. Reviewed in its pull request (see the page history). Checked by a human
 operator: not yet.*
 

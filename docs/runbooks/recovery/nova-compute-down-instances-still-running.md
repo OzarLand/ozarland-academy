@@ -28,6 +28,8 @@ description: "\"Compute down\" in Nova means \"Nova has heard nothing from the n
 
 **In short.** A compute reported `down` by Nova often only lost its `nova-compute` agent: check with `virsh list --all` that the instances still run, and if they do, do not evacuate. Start the agent again (`kolla-nova_compute-container.service` on Kolla-Ansible), or restart it when it runs but is cut off from RabbitMQ, then fix what stopped it. Evacuate only a host that is fenced.
 
+**Practise in a lab.** [A compute host is down](https://labs.ozarland.com/labs/compute-down/), [A VM that will not go away](https://labs.ozarland.com/labs/stuck-delete/): the same situation on a simulated cloud, in your browser.
+
 "Compute down" in Nova means "Nova has heard nothing from the `nova-compute` agent of this host for
 `service_down_time` seconds". It does not mean the host is dead. When only the agent stopped, the hypervisor and the
 instances run on, and their users notice nothing. The danger is treating it as a dead host: evacuating now would
@@ -246,6 +248,9 @@ running on the host: each instance runs once. Compare the counts, and for any do
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On the lab, the failure was produced by stopping the `nova_compute` container on compute-2 while an instance ran
 there, leaving `nova_libvirt` untouched.
 
@@ -276,6 +281,8 @@ nova_compute Exited (137)
   [nova-compute down, host alive, SSH refused](nova-compute-down-host-alive-ssh-refused.md)), the instance stayed
   `ACTIVE`, power state Running, in Nova while its agent was down.
 - Last observed run: 2026-10-13.
+
+</details>
 
 ## Validity and limits
 
@@ -315,7 +322,7 @@ nova_compute Exited (137)
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history).
 Checked by a human operator: not yet.
 Behaviour also reported from production by @soufian-zaouam (Kolla-Ansible 2024.x or earlier, steps not re-run).*

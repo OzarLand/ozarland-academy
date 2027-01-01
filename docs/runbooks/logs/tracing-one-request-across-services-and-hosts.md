@@ -238,6 +238,9 @@ A timeline built from several hosts is only as good as their clocks and their ti
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (2026.1) all-in-one, ML2/OVS with the hybrid iptables firewall, host in UTC, on 2026-10-27: one
 boot followed by the `create` request id from `openstack server event list`.
 
@@ -259,6 +262,8 @@ boot followed by the `create` request id from `openstack server event list`.
   name (no warning or error); its QEMU log was read with `docker exec nova_libvirt tail`.
 - `nova-compute.log` lines are in UTC without a zone, `ovs-vswitchd.log` with `Z`, as *Lining up the clocks* says.
   The host had no `chronyc`; `timedatectl timesync-status` showed the time server.
+
+</details>
 
 ## Validity and limits
 
@@ -286,7 +291,7 @@ boot followed by the `create` request id from `openstack server event list`.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream source code and documentation (2026.1).
+*Provenance: written by an AI agent, from upstream source code and documentation (2026.1).
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs%2Frunbooks%2Flogs%2Ftracing-one-request-across-services-and-hosts.md&title=Feedback%3A+docs%2Frunbooks%2Flogs%2Ftracing-one-request-across-services-and-hosts.md):

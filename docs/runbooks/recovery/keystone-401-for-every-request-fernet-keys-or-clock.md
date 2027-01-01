@@ -376,6 +376,9 @@ tokens and authenticate again.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On Kolla-Ansible 22.2.0 (2026.1), three controllers behind HAProxy, Ubuntu 24.04, HTTP internal endpoints:
 
 - **Causes 2 then 1**: `keystone_ssh` stopped on controller-1 (`systemctl stop`), then Kolla's `fernet-rotate.sh`
@@ -398,6 +401,8 @@ On Kolla-Ansible 22.2.0 (2026.1), three controllers behind HAProxy, Ubuntu 24.04
 - Not run: `kolla-ansible reconfigure -i <inventory> -t keystone` (the second push method); cause 4 was not set up
   on its own (only seen on the token issued before the push); `chronyc makestep` (no chrony on the lab hosts:
   `timedatectl set-ntp true` instead); TLS on the backends (`kolla_enable_tls_backend`).
+
+</details>
 
 ## Validity and limits
 
@@ -430,7 +435,7 @@ On Kolla-Ansible 22.2.0 (2026.1), three controllers behind HAProxy, Ubuntu 24.04
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Keystone, keystonemiddleware and Kolla-Ansible 2026.1 source
+*Provenance: written by an AI agent, from the Keystone, keystonemiddleware and Kolla-Ansible 2026.1 source
 and documentation. Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/recovery/keystone-401-for-every-request-fernet-keys-or-clock.md&title=Feedback%3A+docs/runbooks/recovery/keystone-401-for-every-request-fernet-keys-or-clock.md):

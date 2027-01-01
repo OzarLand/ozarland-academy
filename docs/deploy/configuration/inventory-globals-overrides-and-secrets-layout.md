@@ -28,6 +28,12 @@ seo_title: "Kolla-Ansible inventory, globals.yml and passwords.yml"
 
 # Laying out the configuration. Inventory, globals.yml, per-service overrides and passwords.yml, kept in git without secrets
 
+**In short.**
+
+- Check that an override applied by reading the generated file on the host (`/etc/kolla/<service>/<file>`) after `genconfig`; Kolla-Ansible does not report an override directory it did not use.
+- `--vault-password-file` works the same as `--ask-vault-pass` and suits scripts; keep the file outside the repository (the `.gitignore` above covers `.vault-pass*`).
+- The variable precedence rule (extra variables win) is the most common source of a value that "does not apply".
+
 ## Context
 
 A Kolla-Ansible deployment is driven by four things: an Ansible inventory, `globals.yml`, the per-service
@@ -45,22 +51,11 @@ It is built from the mechanisms the Kolla-Ansible 2026.1 documentation and comma
 to do it, not the only one; other teams keep one repository per environment, or generate the configuration from
 another tool.
 
-## Topology
+- **Topology:** Independent of the topology. It applies the same way to an all-in-one lab and to a multinode production. The only host that matters here is the **deployment host**, where `kolla-ansible` runs and where the git checkout lives.
+- **Network design:** Not covered by this pattern. Network settings go where the layout below says: values common to an environment in `globals.yml`, values that differ per host (interface names, for example) in the inventory.
+- **Storage design:** Not covered by this pattern. Backend settings follow the same rules; backend secrets (for example Ceph keyrings placed under the override directory) are secrets, see [Secrets](#secrets).
 
-Independent of the topology. It applies the same way to an all-in-one lab and to a multinode production. The only
-host that matters here is the **deployment host**, where `kolla-ansible` runs and where the git checkout lives.
-
-## Network design
-
-Not covered by this pattern. Network settings go where the layout below says: values common to an environment in
-`globals.yml`, values that differ per host (interface names, for example) in the inventory.
-
-## Storage design
-
-Not covered by this pattern. Backend settings follow the same rules; backend secrets (for example Ceph keyrings
-placed under the override directory) are secrets, see [Secrets](#secrets).
-
-## Inventory and configuration layout
+## Files and settings
 
 ### What Kolla-Ansible reads
 
@@ -315,7 +310,7 @@ multi-region layouts.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 documentation and source.
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 documentation and source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/configuration/inventory-globals-overrides-and-secrets-layout.md&title=Feedback%3A+docs/deploy/configuration/inventory-globals-overrides-and-secrets-layout.md):

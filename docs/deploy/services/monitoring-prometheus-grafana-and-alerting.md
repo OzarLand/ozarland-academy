@@ -24,6 +24,12 @@ description: "Monitoring with Prometheus, Grafana and Alertmanager in Kolla-Ansi
 
 # Monitoring with Prometheus, Grafana and Alertmanager in Kolla-Ansible. What is deployed, and the rules, receivers and dashboards you still have to bring
 
+**In short.**
+
+- Enabling Prometheus is not monitoring: plan rules and receivers in the same change, and test one alert end to end.
+- Decide the external exposure of Alertmanager and Grafana explicitly; the defaults publish both.
+- Give Prometheus a retention limit that fits the controllers' disk.
+
 ## Context
 
 `enable_prometheus: "yes"` gives a Kolla-Ansible deployment a Prometheus server, Alertmanager and a set of exporters,
@@ -89,7 +95,7 @@ prometheus_cmdline_extras: "--storage.tsdb.retention.size=30GB"
 Size the controllers' disk for it: Prometheus's volume competes with MariaDB, RabbitMQ and the images on the same
 host when `monitoring` is the controllers.
 
-## Inventory and configuration layout
+## Files and settings
 
 ```text
 /etc/kolla/
@@ -298,10 +304,6 @@ node exporter on a lab host for longer than the rule's `for:` delay.
 | Alertmanager and Grafana external access off | The 2026.1 default (on) | Monitoring interfaces stay on the internal network | Reach them through the internal network or a VPN |
 | `prometheus_instance_label` set to hostnames | IP addresses (default) | Readable alerts and dashboards | Duplicate series for a while after the change (Prometheus guide) |
 
-## What went wrong during deployment
-
-Nothing observed yet: written from the Kolla-Ansible 2026.1 guides and the `prometheus` and `grafana` roles.
-
 ## Version notes
 
 - 2026.1: the guide notes that the instance label may become hostnames by default in a future release; set
@@ -334,7 +336,7 @@ write to a long-term store, Grafana LDAP, and Skyline's use of Prometheus.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 documentation and code, and the
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 documentation and code, and the
 Prometheus documentation. Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/services/monitoring-prometheus-grafana-and-alerting.md&title=Feedback%3A+docs/deploy/services/monitoring-prometheus-grafana-and-alerting.md):

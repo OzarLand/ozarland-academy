@@ -25,6 +25,14 @@ seo_title: "Replacing a failed controller with Kolla-Ansible"
 
 # Replacing a failed controller in a three-controller Kolla-Ansible deployment
 
+**In short.**
+
+- Check that the two survivors are healthy before touching anything.
+- Decide same name or new name first; it changes the inventory and the cleanup.
+- Plan the window for `bootstrap-servers` on the controllers, not only for the deploy.
+
+**Practise in a lab.** [A control server is dead](https://labs.ozarland.com/labs/control-replace/), [Three control servers](https://labs.ozarland.com/labs/control-three/): the same situation on a simulated cloud, in your browser.
+
 ## Context
 
 One of three controllers is lost (hardware failure, a reinstalled disk) or must be rebuilt. The two others keep the
@@ -62,7 +70,7 @@ Galera and the Fernet keys are copied to the replacement when it joins. RabbitMQ
 default in 2026.1) and streams (`om_enable_rabbitmq_stream_fanout`, true by default) are **not**: a node that joins
 the cluster is not added to existing queues, so they stay with two replicas until step 7 grows them.
 
-## Inventory and configuration layout
+## Same name or new name
 
 Two cases, decided before starting:
 
@@ -258,7 +266,7 @@ guide; the guide also says to test any such procedure before production.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 documentation.
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/operations/replacing-a-failed-controller.md&title=Feedback%3A+docs/deploy/operations/replacing-a-failed-controller.md):

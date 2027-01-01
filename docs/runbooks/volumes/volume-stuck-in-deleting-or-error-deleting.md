@@ -218,6 +218,9 @@ ls <pool>` shows whether it waits in the trash: without `enable_deferred_deletio
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (2026.1) all-in-one, Cinder LVM (thin, iSCSI), python-openstackclient 9.0.0, on 2026-10-27,
 with 1 GB volumes:
 
@@ -238,6 +241,8 @@ with 1 GB volumes:
 - Not run: the Ceph RBD parts (causes 3 and 4 on Ceph, `rbd status`, `rbd children`, trash), encrypted volumes (cause
   6), `volume delete --force` of a `deleting` volume, a lost RabbitMQ message.
 
+</details>
+
 ## Validity and limits
 
 - Written from Cinder 2026.1 (`cinder/volume/api.py` `delete`, `cinder/volume/manager.py` `delete_volume`,
@@ -255,7 +260,7 @@ with 1 GB volumes:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Cinder and python-openstackclient 2026.1 source and
+*Provenance: written by an AI agent, from the Cinder and python-openstackclient 2026.1 source and
 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

@@ -10,7 +10,7 @@ Deploy, Operate, Repair, Advanced. Each module has its own pages under `docs/<mo
 |---|---|---|---|---|
 | 1 Understand | Cloud basics | The basic concepts of OpenStack, one need at a time: why each piece of a cloud exists, and what it is called | [docs/village/](docs/village/index.md) | available |
 | 3 Deploy | Deployment patterns | Ways to deploy OpenStack with Kolla-Ansible, compared rather than prescribed | [docs/deploy/](docs/deploy/index.md) | available |
-| 4 Operate | Kolla-Ansible Academy | Run and change a live OpenStack with Kolla-Ansible: what each command does, what it interrupts, how to recover | [docs/day2/](docs/day2/2026.1/index.md) | available |
+| 4 Operate | Kolla-Ansible operator guide | Run and change a live OpenStack with Kolla-Ansible: what each command does, what it interrupts, how to recover | [docs/day2/](docs/day2/2026.1/index.md) | available |
 | 5 Repair | VM runbooks | Symptom-driven runbooks for instance and hypervisor problems | [docs/runbooks/](docs/runbooks/index.md) | available |
 | 5 Repair | Production guide | Visual memos for production: one operational lesson per page | [docs/production/](docs/production/index.md) | available |
 | 5 Repair | Investigations | How to find the cause of an incident: twenty commands and what each one proves, six incident cases, an index of error messages, a method | [docs/investigations/](docs/investigations/index.md) | available |
@@ -48,7 +48,7 @@ The address of the portal comes from one variable of the repository, `SITE_DOMAI
 the address above; set to a domain name, at `https://<SITE_DOMAIN>/`. The pages only use relative links, so they do not
 change when the address does. [tools/site/README.md](tools/site/README.md#address-of-the-portal) says how to switch.
 
-## Operate: Kolla-Ansible Academy (`day2`)
+## Operate: Kolla-Ansible operator guide (`day2`)
 
 The day-2 module is a guide for people who run OpenStack with Kolla-Ansible: which command to use for a change, what it
 interrupts, how to check the result, what to do when it fails, with a learning journey in five parts for beginners.
@@ -88,7 +88,7 @@ site at `day2/<release>/` in the portal:
 
 The fourteen guides come from one source, [src/day2/](src/day2/), where a passage that differs from one release to the
 next carries its condition. `make docs-day2` writes the pages of `docs/day2/`: never edit them by hand
-([CONTRIBUTING.md](CONTRIBUTING.md#kolla-ansible-academy-day2)).
+([CONTRIBUTING.md](CONTRIBUTING.md#kolla-ansible-operator-guide-day2)).
 
 The facts were checked in the code of each release, at the tag of the table; no lab run was made. Until December 2026
 the module was a longer study of the source code, with a citation for each statement: it stays in the history of this
@@ -135,7 +135,7 @@ is added and which checks to run before a pull request.
 - [tools/site/check_content.py](tools/site/check_content.py) runs the content checks of the OzarLand hub on the
   modules that follow its conventions (`make docs-content HUB=<checkout of OzarLand/ozarland>`).
 - [tools/site/redirect_site.py](tools/site/redirect_site.py) writes the site that redirects the former address of
-  Kolla-Ansible Academy to the module `day2`.
+  Kolla-Ansible operator guide to the module `day2`.
 - [tools/site/rewrite_links.py](tools/site/rewrite_links.py) rewrites the links of the pages after a former
   repository is moved into its module ([Moving a repository into a module](CONTRIBUTING.md#moving-a-repository-into-a-module)).
 - [tools/site/](tools/site/README.md) holds the site tooling: the registry, the build, the checks, the pre-build step

@@ -25,6 +25,14 @@ seo_title: "Kolla-Ansible TLS on internal and external endpoints"
 
 # TLS on the internal and external endpoints
 
+**In short.**
+
+- Decide on internal TLS before the first deployment if you can: enabling it later is a full `reconfigure` with a visible API interruption.
+- Put the certificate expiry dates where someone looks at them. Kolla-Ansible copies certificates; it does not watch them (except Let's Encrypt, which renews its own).
+- Keep the VIP addresses in the certificates even when you use names: some internal clients may still be configured with addresses.
+
+**Practise in a lab.** [The certificate ends in five days](https://labs.ozarland.com/labs/kolla-certificate/): the same situation on a simulated cloud, in your browser.
+
 ## Context
 
 Kolla-Ansible terminates TLS in HAProxy, on the VIPs. Three switches in `globals.yml` decide what is encrypted, and
@@ -61,11 +69,7 @@ flowchart LR
   without DNS names the certificates must carry the VIP addresses as IP subject alternative names. With names, the
   certificate must carry those names, and every host and client must resolve them.
 
-## Storage design
-
-Not affected.
-
-## Inventory and configuration layout
+## Files and settings
 
 ```text
 /etc/kolla/
@@ -231,7 +235,7 @@ Written against Kolla-Ansible 2026.1. The variable names and default paths are t
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 documentation and code.
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 documentation and code.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/configuration/tls-on-internal-and-external-endpoints.md&title=Feedback%3A+docs/deploy/configuration/tls-on-internal-and-external-endpoints.md):

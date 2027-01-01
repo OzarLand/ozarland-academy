@@ -382,6 +382,9 @@ owner decide whether to delete them.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On a lab: OpenStack 2026.1 (Nova 33.0.3), Kolla-Ansible 22.2.0, all-in-one, Cinder LVM (thin) over iSCSI,
 python-openstackclient 9.0.0, `--boot-from-volume` from a cirros image.
 
@@ -408,6 +411,8 @@ python-openstackclient 9.0.0, `--boot-from-volume` from a cirros image.
 Not run: the `block_device_allocate_retries` reconfigure, the `iscsi` deploy, the image or volume property changes and
 the 2.93 rebuild of cause 5, `cross_az_attach`, Ceph.
 
+</details>
+
 ## Validity and limits
 
 - Written from Nova 2026.1 (`nova/compute/manager.py`, `nova/virt/block_device.py`, `nova/exception.py`, the
@@ -433,7 +438,7 @@ the 2.93 rebuild of cause 5, `cross_az_attach`, Ceph.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova, Cinder and Kolla-Ansible 2026.1 documentation and
+*Provenance: written by an AI agent, from the Nova, Cinder and Kolla-Ansible 2026.1 documentation and
 source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

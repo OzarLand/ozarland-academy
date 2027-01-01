@@ -1,11 +1,11 @@
 ---
 template: home.html
-title: Kolla-Ansible Academy
+title: Kolla-Ansible operator guide
 description: "Operator guide to Kolla-Ansible for OpenStack @openstack@: what each command does to a running cloud, and how to change it safely."
 tags: [reconfigure, deploy, upgrade, troubleshooting]
 ---
 
-# Kolla-Ansible Academy
+# Kolla-Ansible operator guide
 
 ## Start from what you need
 

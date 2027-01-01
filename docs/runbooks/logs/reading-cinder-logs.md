@@ -29,6 +29,8 @@ description: "Reading the Cinder logs. cinder-api, cinder-scheduler, cinder-volu
 
 # Reading the Cinder logs. cinder-api, cinder-scheduler, cinder-volume, and os-brick on the compute
 
+**Practise in a lab.** [A volume stuck in detaching](https://labs.ozarland.com/labs/stuck-volume/): the same situation on a simulated cloud, in your browser.
+
 A volume operation crosses four logs: `cinder-api` accepts it, `cinder-scheduler` picks a backend, `cinder-volume`
 talks to the storage, and for an attach, `nova-compute` connects the host to the volume through `os-brick`. This page
 says what each logs and what the common lines mean. Messages are quoted from Cinder and os-brick 2026.1. Ceph client
@@ -225,7 +227,7 @@ INFO nova.compute.manager [...] [instance: <server-id>] Detaching volume <volume
 
 ---
 
-*Provenance: written by agent:ozarland-author, from Cinder and os-brick 2026.1 source code.
+*Provenance: written by an AI agent, from Cinder and os-brick 2026.1 source code.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs%2Frunbooks%2Flogs%2Freading-cinder-logs.md&title=Feedback%3A+docs%2Frunbooks%2Flogs%2Freading-cinder-logs.md):

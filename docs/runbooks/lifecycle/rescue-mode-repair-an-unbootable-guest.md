@@ -170,6 +170,9 @@ Then reach the instance as its users do (SSH, its service port).
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (2026.1) all-in-one, local qcow2 instance disks, Cinder LVM, python-openstackclient 9.0.0, on
 2026-10-27. A CirrOS 0.6 instance made unreachable by moving `/sbin/dhcpcd` away and rebooting: `ACTIVE`, no answer to
 ping or SSH, and the console log showed `Starting network: /etc/rc3.d/S40-network: line 10: /sbin/dhcpcd: not found`.
@@ -195,6 +198,8 @@ ping or SSH, and the console log showed `Starting network: /etc/rc3.d/S40-networ
 - Not run: `--password`, a `rescue_timeout` set, the noVNC console (only its URL), `Host unable to rescue`,
   `is not supported` and `Driver Error` messages, guests other than CirrOS.
 
+</details>
+
 ## Validity and limits
 
 - Written from Nova 2026.1 (*Rescue an instance* user guide, `nova/compute/api.py` `rescue` and `unrescue`,
@@ -217,7 +222,7 @@ ping or SSH, and the console log showed `Starting network: /etc/rc3.d/S40-networ
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova and python-openstackclient 2026.1 documentation and
+*Provenance: written by an AI agent, from the Nova and python-openstackclient 2026.1 documentation and
 source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

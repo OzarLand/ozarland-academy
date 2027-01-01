@@ -298,6 +298,9 @@ Related runbooks: [ovs-vswitchd down on a compute](../networking/ovs-vswitchd-do
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On an all-in-one lab (OpenStack 2026.1, Kolla-Ansible 22.2.0, Ubuntu 24.04, Docker, ML2/OVS with VXLAN and the hybrid
 iptables firewall, Open vSwitch 3.7.1 in the Kolla images):
 
@@ -315,6 +318,8 @@ iptables firewall, Open vSwitch 3.7.1 in the Kolla images):
 Not run: the package-install paths, ML2/OVN (`ovn-controller` and `br-int.mgmt`), DPDK, and the messages that need a
 fault the lab did not cause (inactivity probe, `blocked ... to quiesce`, `Dropped ... log messages`, `failed to add`).
 
+</details>
+
 ## Validity and limits
 
 - Written from upstream source and documentation: Open vSwitch v3.7.1, Kolla-Ansible and Neutron `stable/2026.1`.
@@ -328,7 +333,7 @@ fault the lab did not cause (inactivity probe, `blocked ... to quiesce`, `Droppe
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream documentation and source code (Open vSwitch,
+*Provenance: written by an AI agent, from upstream documentation and source code (Open vSwitch,
 Kolla-Ansible, Neutron). Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/logs/open-vswitch-logs.md&title=Feedback%3A+docs/runbooks/logs/open-vswitch-logs.md):

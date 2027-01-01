@@ -13,12 +13,12 @@ quiz:
   - q: "Who decides whether a port uses the hybrid plug?"
     options: ["Nova, from <code>nova.conf</code>", "Neutron, in the port binding, from the agent's firewall driver", "libvirt"]
     answer: 1
-    explain: "The OVS mechanism driver copies the agent's <code>ovs_hybrid_plug</code> into the binding details, and the agent sets it when its firewall requires it <span class=\"ev ev-code\">CODE</span>."
+    explain: "The OVS mechanism driver copies the agent's <code>ovs_hybrid_plug</code> into the binding details, and the agent sets it when its firewall requires it."
     see: "1-neutron-chooses-the-wiring"
   - q: "How does the OVS agent or <code>ovn-controller</code> know which Neutron port an OVS interface belongs to?"
     options: ["By its name only", "By <code>external_ids:iface-id</code>, set to the Neutron port ID", "By its MAC address only"]
     answer: 1
-    explain: "os-vif writes <code>iface-id</code>, <code>attached-mac</code> and <code>vm-uuid</code> on the interface it creates <span class=\"ev ev-code\">CODE</span>; libvirt does the same through the <code>interfaceid</code> of its virtual port."
+    explain: "os-vif writes <code>iface-id</code>, <code>attached-mac</code> and <code>vm-uuid</code> on the interface it creates; libvirt does the same through the <code>interfaceid</code> of its virtual port."
     see: "4-the-port-on-br-int"
 ---
 
@@ -58,42 +58,36 @@ sequenceDiagram
 
 When Nova binds a port to a host, the mechanism driver answers with a VIF type and details.
 
-- **ML2/OVS.** The driver copies the agent's `ovs_hybrid_plug` into the details
-  (`neutron/neutron/plugins/ml2/drivers/openvswitch/mech_driver/mech_openvswitch.py:185-192`) [CODE]. The agent reports
-  it from its firewall driver (`neutron/neutron/plugins/ml2/drivers/openvswitch/agent/ovs_neutron_agent.py:357-358`)
-  [CODE], and the `iptables_hybrid` driver, the Kolla default, requires it
-  (`neutron/neutron/agent/linux/iptables_firewall.py:1050-1051`) [CODE].
-- **ML2/OVN.** The driver answers `ovs` without hybrid plug, with an `ovs_create_tap` detail
-  (`neutron/neutron/plugins/ml2/drivers/ovn/mech_driver/mech_driver.py:260-269`) [CODE]. `[ovn] ovs_create_tap` is false
-  by default and deprecated since 2026.1 (`neutron/neutron/conf/plugins/ml2/drivers/ovn/ovn_conf.py:248-257`) [CODE].
+- **ML2/OVS.** The driver copies the agent's `ovs_hybrid_plug` into the details. The agent reports
+  it from its firewall driver,
+  and the `iptables_hybrid` driver, the Kolla default, requires it.
+- **ML2/OVN.** The driver answers `ovs` without hybrid plug, with an `ovs_create_tap` detail. `[ovn] ovs_create_tap` is false
+  by default and deprecated since 2026.1.
 
 ### 2. Nova builds an os-vif object
 
-`nova/nova/network/os_vif_util.py` turns the binding into an os-vif object [CODE]:
+`nova/nova/network/os_vif_util.py` turns the binding into an os-vif object:
 
-- hybrid plug → `VIFBridge` with a bridge named `qbr<port>` (`nova/nova/network/os_vif_util.py:362-369`, `:68`) [CODE];
-- otherwise → `VIFOpenVSwitch` on the bridge Neutron gave, `br-int`, with `create_port` set from `delegate_create`
-  (`nova/nova/network/os_vif_util.py:370-380`) [CODE], which Nova sets to true for ports it reads from Neutron
-  (`nova/nova/network/neutron.py:3418`) [CODE];
-- `create_tap` follows the Neutron detail (`nova/nova/network/os_vif_util.py:336-342`) [CODE].
+- hybrid plug → `VIFBridge` with a bridge named `qbr<port>`;
+- otherwise → `VIFOpenVSwitch` on the bridge Neutron gave, `br-int`, with `create_port` set from `delegate_create`, which Nova sets to true for ports it reads from Neutron;
+- `create_tap` follows the Neutron detail.
 
 ### 3. os-vif plugs, libvirt creates the tap
 
-The os-vif `ovs` plugin dispatches on the object type (`os-vif/vif_plug_ovs/ovs.py:421-440`) [CODE]:
+The os-vif `ovs` plugin dispatches on the object type:
 
 | Object | os-vif does | libvirt `<interface>` (`nova/nova/virt/libvirt/vif.py`) |
 |---|---|---|
-| `VIFBridge` | Creates `qbr<port>`, the veth `qvb<port>`/`qvo<port>`, adds `qvb` to `qbr` and `qvo` to `br-int` (`os-vif/vif_plug_ovs/ovs.py:315-337`) [CODE] | `type='bridge'` on `qbr<port>`: libvirt creates the tap and adds it to the Linux bridge (`:454-457`) [CODE] |
-| `VIFOpenVSwitch`, `create_port` | Ensures `br-int` and creates the OVS port `tap<port>` (`os-vif/vif_plug_ovs/ovs.py:372-396`) [CODE] | `type='ethernet'`: libvirt creates the tap, whose name matches the port already in OVS (`:459-487`) [CODE] |
-| `VIFOpenVSwitch`, `create_tap` | Also creates the tap itself (`os-vif/vif_plug_ovs/ovs.py:236-262`) [CODE] | `type='ethernet'`, `managed='no'`: libvirt uses the existing tap (`:479-483`) [CODE] |
-| `VIFOpenVSwitch`, neither | Ensures `br-int` only | `type='bridge'` with `<virtualport type='openvswitch'>` and the port ID: libvirt adds the tap to `br-int` (`:488-492`, `:521-524`) [CODE] |
+| `VIFBridge` | Creates `qbr<port>`, the veth `qvb<port>`/`qvo<port>`, adds `qvb` to `qbr` and `qvo` to `br-int` | `type='bridge'` on `qbr<port>`: libvirt creates the tap and adds it to the Linux bridge |
+| `VIFOpenVSwitch`, `create_port` | Ensures `br-int` and creates the OVS port `tap<port>` | `type='ethernet'`: libvirt creates the tap, whose name matches the port already in OVS |
+| `VIFOpenVSwitch`, `create_tap` | Also creates the tap itself | `type='ethernet'`, `managed='no'`: libvirt uses the existing tap |
+| `VIFOpenVSwitch`, neither | Ensures `br-int` only | `type='bridge'` with `<virtualport type='openvswitch'>` and the port ID: libvirt adds the tap to `br-int` |
 
 Nova calls `plug_vifs` before it starts the guest ([Step 3 of the boot](../compute/boot-an-instance.md#3-plug-the-vifs)).
 
 ### 4. The port on br-int
 
-The OVS interface carries `external_ids` with `iface-id` (the Neutron port ID), `attached-mac` and `vm-uuid`
-(`os-vif/vif_plug_ovs/ovsdb/ovsdb_lib.py:167-170`) [CODE]. That is the link between the two worlds:
+The OVS interface carries `external_ids` with `iface-id` (the Neutron port ID), `attached-mac` and `vm-uuid`. That is the link between the two worlds:
 
 - with ML2/OVS, the OVS agent sees the new interface, reads `iface-id`, asks `neutron-server` for the port and programs
   its local VLAN and flows ([Open vSwitch in ML2/OVS](../../networking/ovs/ovs-in-neutron.md));
@@ -144,3 +138,12 @@ ML2/OVS and ML2/OVN, use it; they differ in who writes the flows: Neutron agents
 - [Network virtualization on Linux](linux-building-blocks.md).
 - [From a server create to a running guest](../compute/boot-an-instance.md).
 - [How Open vSwitch works](../../networking/ovs/architecture.md): the next chapter.
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../../reference/sources-and-versions.md).
+
+- **The chain:** `neutron/neutron/plugins/ml2/drivers/openvswitch/mech_driver/mech_openvswitch.py:185-192`, `neutron/neutron/plugins/ml2/drivers/openvswitch/agent/ovs_neutron_agent.py:357-358`, `neutron/neutron/agent/linux/iptables_firewall.py:1050-1051`, `neutron/neutron/plugins/ml2/drivers/ovn/mech_driver/mech_driver.py:260-269`, `neutron/neutron/conf/plugins/ml2/drivers/ovn/ovn_conf.py:248-257`, `nova/nova/network/os_vif_util.py:362-369`, `nova/nova/network/os_vif_util.py:68`, `nova/nova/network/os_vif_util.py:370-380`, `nova/nova/network/neutron.py:3418`, `nova/nova/network/os_vif_util.py:336-342`, `os-vif/vif_plug_ovs/ovs.py:421-440`, `os-vif/vif_plug_ovs/ovs.py:315-337`, `os-vif/vif_plug_ovs/ovs.py:454-457`, `os-vif/vif_plug_ovs/ovs.py:372-396`, `os-vif/vif_plug_ovs/ovs.py:459-487`, `os-vif/vif_plug_ovs/ovs.py:236-262`, `os-vif/vif_plug_ovs/ovs.py:479-483`, `os-vif/vif_plug_ovs/ovsdb/ovsdb_lib.py:167-170`
+
+</details>

@@ -30,6 +30,8 @@ description: "Every investigation starts with two questions: where does this ser
 
 # Where the OpenStack logs are, and how to read one log line
 
+**Practise in a lab.** [A compute host is down](https://labs.ozarland.com/labs/compute-down/), [New VMs get no address](https://labs.ozarland.com/labs/no-address/): the same situation on a simulated cloud, in your browser.
+
 Every investigation starts with two questions: where does this service write, and what does each field of its line
 mean. The answers depend on how the platform was deployed, and much less on the service, because almost every
 OpenStack service logs through the same library, `oslo.log`, with the same line format.
@@ -427,7 +429,7 @@ time without a zone. On a host whose time zone is not UTC, the same event appear
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream source code and documentation (2026.1).
+*Provenance: written by an AI agent, from upstream source code and documentation (2026.1).
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs%2Frunbooks%2Flogs%2Fwhere-openstack-logs-are-and-how-to-read-a-line.md&title=Feedback%3A+docs%2Frunbooks%2Flogs%2Fwhere-openstack-logs-are-and-how-to-read-a-line.md):

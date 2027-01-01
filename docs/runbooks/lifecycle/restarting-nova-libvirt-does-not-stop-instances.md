@@ -25,6 +25,8 @@ seo_title: "Restarting nova_libvirt does not stop instances"
 
 # I need to restart nova_libvirt on a compute. Its instances keep running
 
+**Practise in a lab.** [Restart two services, and cut nobody](https://labs.ozarland.com/labs/restart-services/): the same situation on a simulated cloud, in your browser.
+
 A planned operation, not a failure: you must restart `nova_libvirt` on a compute (a configuration change, a stuck
 libvirtd, or a Nova reconfigure or upgrade, which restarts it on every compute). This page says what happens to the
 instances, what to check first and how to verify afterwards.
@@ -167,6 +169,9 @@ instance before the restart and read the sequence numbers afterwards.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On the lab, the systemd unit of `nova_libvirt` was restarted on one compute, as a reconfigure or upgrade does. A
 request was sent every 0.5 s to the instance on that compute.
 
@@ -179,6 +184,8 @@ request was sent every 0.5 s to the instance on that compute.
 - The domain kept ID 1: libvirt took it back, it did not start it again.
 - The qemu PID was recorded before the restart only. The unchanged domain ID and the absence of loss show the
   process was not started again; the PID after the restart was not compared.
+
+</details>
 
 ## Validity and limits
 
@@ -211,7 +218,7 @@ request was sent every 0.5 s to the instance on that compute.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history).
 Checked by a human operator: not yet.
 Behaviour also reported from production by @soufian-zaouam (Kolla-Ansible 2024.x or earlier, steps not re-run).*

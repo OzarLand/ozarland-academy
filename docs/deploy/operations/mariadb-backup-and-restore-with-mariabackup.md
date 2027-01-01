@@ -26,6 +26,14 @@ seo_title: "MariaDB backup and restore with Kolla-Ansible"
 
 # Backing up and restoring the MariaDB cluster with kolla-ansible mariadb-backup
 
+**In short.**
+
+- A backup on the controller is not a backup: copy it off, and check the copy.
+- Practise the restore on a lab with the same release before you need it; time it.
+- After a restore, OpenStack and the infrastructure disagree about everything created after the backup. Plan how to find those resources (instances on hypervisors, volumes in the storage back-end) before you restore.
+
+**Practise in a lab.** [Back up the database](https://labs.ozarland.com/labs/kolla-backup/), [The database is down](https://labs.ozarland.com/labs/kolla-database/): the same situation on a simulated cloud, in your browser.
+
 ## Context
 
 Every OpenStack service of a Kolla-Ansible deployment keeps its state in the MariaDB (Galera) cluster: instances,
@@ -37,6 +45,8 @@ Kolla-Ansible ships hot backups with Mariabackup: `kolla-ansible mariadb-backup`
 without stopping the database. It does not schedule backups, does not copy them off the host, and does not restore
 them: restoring is manual. This page says what the backup does, where the files land, how to restore a full or an
 incremental backup, and what to check, following the Kolla-Ansible 2026.1 guide and code.
+
+- **Network design:** Not affected. The backup container connects to the MariaDB server of its own host, on `api_interface_address` and `mariadb_port` (the `backup.my.cnf` template), not through the VIP.
 
 ## Topology
 
@@ -52,11 +62,6 @@ flowchart LR
   vol -. "copied off the host by the operator" .-> off[(backup storage outside the cluster)]
 ```
 
-## Network design
-
-Not affected. The backup container connects to the MariaDB server of its own host, on `api_interface_address` and
-`mariadb_port` (the `backup.my.cnf` template), not through the VIP.
-
 ## Storage design
 
 - Backups land in the Docker volume `mariadb_backup` on the backup host only, by default the first host of the
@@ -66,7 +71,7 @@ Not affected. The backup container connects to the MariaDB server of its own hos
   and copy every backup elsewhere. A backup that stays on the controller is lost with it.
 - With several MariaDB shards, only the default shard (`mariadb_default_database_shard_id`) is backed up.
 
-## Inventory and configuration layout
+## Enable the backups
 
 ```yaml
 # globals.yml
@@ -309,7 +314,7 @@ backup reaches the cluster through the VIP; in 2026.1 the backup configuration n
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 documentation and code.
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 documentation and code.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/operations/mariadb-backup-and-restore-with-mariabackup.md&title=Feedback%3A+docs/deploy/operations/mariadb-backup-and-restore-with-mariabackup.md):

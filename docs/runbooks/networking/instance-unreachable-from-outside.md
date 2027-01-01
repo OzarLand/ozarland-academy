@@ -26,6 +26,8 @@ description: "The instance is ACTIVE. It got its fixed address and its metadata:
 
 # Instance has its address and metadata, but is unreachable from outside
 
+**Practise in a lab.** [Reach a VM from outside](https://labs.ozarland.com/labs/floating-ip/), [A VM that cannot reach the Internet](https://labs.ozarland.com/labs/no-internet/), [A VM that nobody can reach](https://labs.ozarland.com/labs/unreachable-vm/): the same situation on a simulated cloud, in your browser.
+
 ## Symptom
 
 The instance is `ACTIVE`. It got its fixed address and its metadata: the console log shows the SSH key and the
@@ -279,7 +281,7 @@ Not covered: DVR, BGP-announced floating IPs, IPv6 without NAT, provider network
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream documentation.
+*Provenance: written by an AI agent, from upstream documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/networking/instance-unreachable-from-outside.md&title=Feedback%3A+docs/runbooks/networking/instance-unreachable-from-outside.md):

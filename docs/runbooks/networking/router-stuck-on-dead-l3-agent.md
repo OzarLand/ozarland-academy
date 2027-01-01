@@ -164,6 +164,9 @@ Delete the test floating IP afterwards.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 The failure was produced by stopping the L3 agent unit of the host that held the router of the lab's test instances
 (controller-1). A continuous ping to the instances behind that router measured their traffic.
 
@@ -176,6 +179,8 @@ The failure was produced by stopping the L3 agent unit of the host that held the
 
 The router stayed on the dead agent for the whole outage, and the instances behind it lost nothing, during the
 outage or when the agent started again.
+
+</details>
 
 ## Validity and limits
 
@@ -206,7 +211,7 @@ outage or when the agent started again.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/networking/router-stuck-on-dead-l3-agent.md&title=Feedback%3A+docs/runbooks/networking/router-stuck-on-dead-l3-agent.md):

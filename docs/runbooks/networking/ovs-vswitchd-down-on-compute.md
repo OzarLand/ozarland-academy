@@ -25,6 +25,8 @@ seo_title: "ovs-vswitchd down: a compute loses the network"
 
 # Every instance on one compute loses the network while Nova shows them ACTIVE (ovs-vswitchd down)
 
+**Practise in a lab.** [Every VM of one host is silent](https://labs.ozarland.com/labs/silent-host/): the same situation on a simulated cloud, in your browser.
+
 ovs-vswitchd is the process that switches the traffic of the instances on a compute (`br-int`, `br-tun`). When it
 stops, every instance of that compute loses the network, but Nova sees nothing.
 
@@ -224,6 +226,9 @@ Expected: agent `:-)` (alive), pings answered, flows present on `br-int`.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On the lab, the failure was produced by stopping the systemd unit of the `openvswitch_vswitchd` container on one
 compute. A request was sent every 0.5 s to one instance on each compute.
 
@@ -249,6 +254,8 @@ request every 0.5 s from the router namespace:
 | Container status | `Exited (0)` | `Up (healthy)` |
 | Instance answers again | 3 s after `systemctl start` (gap 81.4 s) | 2.6 s after `systemctl restart` returned (gap 39.7 s) |
 | Instance on the other compute | 0 lost | 0 lost |
+
+</details>
 
 ## Validity and limits
 
@@ -283,7 +290,7 @@ request every 0.5 s from the router namespace:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/networking/ovs-vswitchd-down-on-compute.md&title=Feedback%3A+docs/runbooks/networking/ovs-vswitchd-down-on-compute.md):

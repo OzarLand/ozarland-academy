@@ -281,7 +281,7 @@ side, slow requests in the cluster's health.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream documentation and source code (open-iscsi,
+*Provenance: written by an AI agent, from upstream documentation and source code (open-iscsi,
 multipath-tools, Linux, Ceph, Kolla-Ansible, Nova). Reviewed in its pull request (see the page history). Checked by a
 human operator: not yet.*
 

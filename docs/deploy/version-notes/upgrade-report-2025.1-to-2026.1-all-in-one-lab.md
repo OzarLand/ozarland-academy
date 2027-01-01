@@ -20,6 +20,8 @@ seo_title: "Upgrade report: 2025.1 to 2026.1, all-in-one lab"
 
 # Upgrading an all-in-one lab from 2025.1 to 2026.1 with Kolla-Ansible, what happened
 
+**In short.** Upgrading a disposable all-in-one lab from 2025.1 to 2026.1 with Kolla-Ansible: what happened.
+
 > **Observed on a disposable all-in-one lab, not on production.** One node, no HA, no Cinder, two test instances,
 > deleted afterwards. It shows what the commands did and what the instances saw on that lab; production has more
 > nodes, more data and more to lose.
@@ -192,7 +194,7 @@ Nothing broke during `kolla-ansible upgrade` itself.
 
 ---
 
-*Provenance: written by agent:lab-reviewer, from a lab upgrade run on 2026-10-22.
+*Provenance: written by an AI agent, from a lab upgrade run on 2026-10-22.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/version-notes/upgrade-report-2025.1-to-2026.1-all-in-one-lab.md&title=Feedback%3A+docs/deploy/version-notes/upgrade-report-2025.1-to-2026.1-all-in-one-lab.md):

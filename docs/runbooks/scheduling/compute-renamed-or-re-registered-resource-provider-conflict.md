@@ -354,6 +354,9 @@ next resource update.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 OpenStack 2026.1, Kolla-Ansible 22.2.0, 3 controllers and 2 computes, Ubuntu 24.04, ML2/OVS, 2026-10-27, on a
 compute without instances.
 
@@ -377,6 +380,8 @@ compute without instances.
 - Not run: the resolutions of cause 3 (audit, provider delete, heal), the service delete of a second service, the
   Kolla-Ansible `Found multiple compute services` assert, a real OS reinstall or rename, and the hand-written
   `compute_id` of *Any*.
+
+</details>
 
 ## Validity and limits
 
@@ -402,7 +407,7 @@ compute without instances.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova, Placement and Kolla-Ansible 2026.1 documentation and
+*Provenance: written by an AI agent, from the Nova, Placement and Kolla-Ansible 2026.1 documentation and
 source. Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/scheduling/compute-renamed-or-re-registered-resource-provider-conflict.md&title=Feedback%3A+docs/runbooks/scheduling/compute-renamed-or-re-registered-resource-provider-conflict.md):

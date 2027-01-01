@@ -3,12 +3,12 @@ title: "Deployment patterns"
 description: "Ways to deploy OpenStack with Kolla-Ansible, compared side by side."
 ---
 
-# 🏗️ Deployment patterns
+# Deployment patterns
 
 **Ways to deploy OpenStack with Kolla-Ansible, compared side by side.**
 
-[Index](#index) · [Status](#-how-much-each-page-was-checked) · [Wanted](#-first-pages-to-write) ·
-[Contribute](#-contributing)
+[Index](#index) · [Status](#how-much-each-page-was-checked) · [Wanted](#first-pages-to-write) ·
+[Contribute](#contributing)
 
 > [!NOTE]
 > **Level: intermediate.** These pages assume you know what a controller, a compute and a virtual IP are. New to
@@ -23,7 +23,7 @@ No imposed tools, no single way of operating OpenStack.
 > **No architecture is presented as correct.** Every pattern states its context, its benefits, its limits and the
 > lessons its operators learned. Two patterns can contradict each other and both be right in their context.
 
-## 🎯 Scope
+## Scope
 
 This repository documents the many ways operators deploy OpenStack with
 [Kolla-Ansible](https://docs.openstack.org/kolla-ansible/latest/), so that someone planning or changing a
@@ -41,7 +41,7 @@ deployment can compare approaches and learn from others' experience.
 | Errors met during deployment and reconfiguration, with their causes and fixes | |
 | Differences between Kolla-Ansible and OpenStack releases that affect a pattern, and the precautions they require | |
 
-## 🧭 What a pattern page covers
+## What a pattern page covers
 
 Pattern pages follow the shared [deployment pattern template](https://github.com/OzarLand/ozarland/blob/main/community/templates/deployment-pattern.md):
 
@@ -68,26 +68,26 @@ follow the [upgrade playbook template](https://github.com/OzarLand/ozarland/blob
 upgrade reports the [experience report template](https://github.com/OzarLand/ozarland/blob/main/community/templates/experience-report.md).
 Each folder's README lists its pages and the template to use.
 
-## 🗂️ How content is organised
+## How content is organised
 
 | Folder | What it holds |
 |---|---|
-| 🏗️ `topologies/` | One pattern per topology, from all-in-one to large multinode |
-| 🌐 `networking/` | Network designs and their trade-offs |
-| 💾 `storage/` | Storage designs and their trade-offs |
-| 🧾 `configuration/` | Inventory layouts, variable organisation, environment separation, secrets handling |
-| 🧩 `services/` | One service or integration at a time: what to prepare, what to set, where it fails |
-| 🧯 `deployment-errors/` | Errors met during deploy/reconfigure/upgrade-prepare, cause and fix |
-| ⚙️ `operations/` | Day-2 procedures on a running deployment: adding and removing hosts, backups, recoveries |
-| 📌 `version-notes/` | Per Kolla-Ansible / OpenStack release: what changed that affects deployments |
-| ⚖️ `comparisons/` | Side-by-side comparisons of patterns on one dimension (e.g. OVN vs OVS, Ceph vs LVM) |
-| 📄 `templates/` | Deployment-pattern template |
+| `topologies/` | One pattern per topology, from all-in-one to large multinode |
+| `networking/` | Network designs and their trade-offs |
+| `storage/` | Storage designs and their trade-offs |
+| `configuration/` | Inventory layouts, variable organisation, environment separation, secrets handling |
+| `services/` | One service or integration at a time: what to prepare, what to set, where it fails |
+| `deployment-errors/` | Errors met during deploy/reconfigure/upgrade-prepare, cause and fix |
+| `operations/` | Day-2 procedures on a running deployment: adding and removing hosts, backups, recoveries |
+| `version-notes/` | Per Kolla-Ansible / OpenStack release: what changed that affects deployments |
+| `comparisons/` | Side-by-side comparisons of patterns on one dimension (e.g. OVN vs OVS, Ceph vs LVM) |
+| `templates/` | Deployment-pattern template |
 
 **Preparing real servers?** There is no single "before the first deployment" page. The section *Before the first run*
 of [bootstrap-servers](operations/bootstrap-servers-what-it-changes-and-its-pitfalls.md) gathers what the pages already
 say about hosts, with a link to each, and lists what is not covered yet.
 
-## 🔬 How much each page was checked
+## How much each page was checked
 
 Every page carries a status in its front matter and in the index below
 ([knowledge lifecycle](https://github.com/OzarLand/ozarland/blob/main/docs/knowledge-lifecycle.md#page-statuses)):
@@ -125,15 +125,15 @@ flowchart LR
 
 | Folder | Progress | Lab-verified or validated |
 |---|---|---:|
-| 🏗️ Topologies | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
-| 🌐 Networking | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
-| 💾 Storage | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
-| 🧾 Configuration | 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ | 1 / 6 |
-| 🧩 Services | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 5 |
-| 🧯 Deployment errors | 🟩🟩🟩🟩🟩🟩⬜⬜⬜⬜ | 5 / 9 |
-| ⚙️ Operations | 🟩🟩🟩⬜⬜⬜⬜⬜⬜⬜ | 2 / 7 |
-| 📌 Version notes | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
-| ⚖️ Comparisons | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 4 |
+| Topologies | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
+| Networking | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
+| Storage | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
+| Configuration | 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ | 1 / 6 |
+| Services | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 5 |
+| Deployment errors | 🟩🟩🟩🟩🟩🟩⬜⬜⬜⬜ | 5 / 9 |
+| Operations | 🟩🟩🟩⬜⬜⬜⬜⬜⬜⬜ | 2 / 7 |
+| Version notes | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
+| Comparisons | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 4 |
 
 <sub>🟩 lab-verified · ⬜ draft · one square is about 10 % of the folder's pages</sub>
 <!-- status-progress:end -->
@@ -149,7 +149,7 @@ flowchart LR
 Click a category to open it.
 
 <details markdown>
-<summary><b>🏗️ Topologies</b></summary>
+<summary><b>Topologies</b></summary>
 
 | Pattern | Purpose | Scale | Network | Storage | Releases | Status |
 |---|---|---|---|---|---|---|
@@ -159,7 +159,7 @@ Click a category to open it.
 </details>
 
 <details markdown>
-<summary><b>🌐 Networking</b></summary>
+<summary><b>Networking</b></summary>
 
 | Networking pattern | Releases | Status |
 |---|---|---|
@@ -169,7 +169,7 @@ Click a category to open it.
 </details>
 
 <details markdown>
-<summary><b>🧯 Deployment errors</b></summary>
+<summary><b>Deployment errors</b></summary>
 
 | Deployment error | Releases | Status |
 |---|---|---|
@@ -186,7 +186,7 @@ Click a category to open it.
 </details>
 
 <details markdown>
-<summary><b>⚙️ Operations</b></summary>
+<summary><b>Operations</b></summary>
 
 | Operations | Releases | Status |
 |---|---|---|
@@ -201,7 +201,7 @@ Click a category to open it.
 </details>
 
 <details markdown>
-<summary><b>💾 Storage</b></summary>
+<summary><b>Storage</b></summary>
 
 | Storage pattern | Releases | Status |
 |---|---|---|
@@ -211,7 +211,7 @@ Click a category to open it.
 </details>
 
 <details markdown>
-<summary><b>🧾 Configuration</b></summary>
+<summary><b>Configuration</b></summary>
 
 | Configuration pattern | Releases | Status |
 |---|---|---|
@@ -225,7 +225,7 @@ Click a category to open it.
 </details>
 
 <details markdown>
-<summary><b>🧩 Services and integrations</b></summary>
+<summary><b>Services and integrations</b></summary>
 
 | Service or integration | Releases | Status |
 |---|---|---|
@@ -238,7 +238,7 @@ Click a category to open it.
 </details>
 
 <details markdown>
-<summary><b>⚖️ Comparisons</b></summary>
+<summary><b>Comparisons</b></summary>
 
 | Comparison | Releases | Status |
 |---|---|---|
@@ -250,7 +250,7 @@ Click a category to open it.
 </details>
 
 <details markdown>
-<summary><b>📌 Version notes</b></summary>
+<summary><b>Version notes</b></summary>
 
 | Version notes | Releases | Status |
 |---|---|---|
@@ -259,7 +259,7 @@ Click a category to open it.
 </details>
 
 <details markdown>
-<summary><b>📓 Experience reports</b></summary>
+<summary><b>Experience reports</b></summary>
 
 | Experience report | Releases | Status |
 |---|---|---|
@@ -267,14 +267,14 @@ Click a category to open it.
 
 </details>
 
-## 📝 First pages to write
+## First pages to write
 
 1. Three controllers, OVN, Ceph RBD, as run on a real platform, with its consequences.
 2. Separated storage and storage-replication networks: why, and what it costs.
 3. Keeping lab, pre-production and production inventories aligned, from a real multi-environment platform.
 4. Any pattern you run in production: the context and the consequences matter more than the configuration.
 
-## 🤝 Contributing
+## Contributing
 
 | | How |
 |:-:|---|
@@ -287,14 +287,14 @@ Click a category to open it.
 > Rules that are not optional: no secrets (never `passwords.yml` content), no real hostnames, addresses or
 > unredacted logs; say where your pattern runs and for how long. Full guide: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## 🌍 Part of OzarLand Academy
+## Part of OzarLand Academy
 
 This module belongs to stage 3, Deploy, of the path of [OzarLand Academy](../) and of
 [OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* The
 [labs in your browser](https://labs.ozarland.com/) let you practise a deployment; after it, the path goes on with day-2
 operations with Kolla-Ansible, VM runbooks, the production guide and operator skills.
 
-## ⚖️ License
+## License
 
 All content, documentation and code alike, is licensed under the Apache License 2.0 ([LICENSE](https://github.com/OzarLand/ozarland-academy/blob/main/LICENSE)). Reuse it
 freely with attribution. See [licensing](https://github.com/OzarLand/ozarland/blob/main/docs/conventions/licensing.md).

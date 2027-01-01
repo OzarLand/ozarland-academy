@@ -25,6 +25,8 @@ seo_title: "Live migration never completes, then is aborted"
 
 # Live migration runs for a long time, then is aborted. The instance writes memory faster than it can be copied
 
+**Practise in a lab.** [Empty a host before its maintenance](https://labs.ozarland.com/labs/drain-host/): the same situation on a simulated cloud, in your browser.
+
 ## Symptom
 
 A live migration (`openstack server migrate --live-migration <server-id>`) was accepted and started, but does not
@@ -197,9 +199,14 @@ Then check the instance's application with its owner, especially after a force-c
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 None for this failure. On the lab of the [maintenance runbook](moving-instances-off-a-host-for-maintenance.md)
 (Kolla-Ansible 22.2.0, two computes, small test instances), live block migrations completed in 32 to 34 s: the
 instances were too small and idle to show this problem.
+
+</details>
 
 ## Validity and limits
 
@@ -220,7 +227,7 @@ instances were too small and idle to show this problem.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova, python-openstackclient and Kolla-Ansible 2026.1
+*Provenance: written by an AI agent, from the Nova, python-openstackclient and Kolla-Ansible 2026.1
 documentation and source.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

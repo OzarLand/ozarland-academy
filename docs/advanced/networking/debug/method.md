@@ -55,8 +55,7 @@ flowchart TB
 | 6. OpenFlow | The trace of the packet ends in an output, not a drop | `ovs-appctl ofproto/trace br-int <flow>` | [Debug Open vSwitch](debug-ovs.md) |
 | 7. Datapath and wire | The tunnel port exists, packets leave on the right interface, the MTU fits | `ovs-appctl dpctl/dump-flows`, `tcpdump -i <if> udp port 6081` | [Debug Open vSwitch](debug-ovs.md) |
 
-The order follows OVN's own information flow, north to south for configuration
-(`ovn/ovn-architecture.7.xml:231-235`) [CODE]. For ML2/OVS, skip layers 2 to 5 and read the agent's state and logs
+The order follows OVN's own information flow, north to south for configuration. For ML2/OVS, skip layers 2 to 5 and read the agent's state and logs
 instead: the agent programs layer 6 directly.
 
 ## Simulate before you capture
@@ -64,10 +63,8 @@ instead: the agent programs layer 6 directly.
 Two tools answer "what would happen to this packet" without sending it:
 
 - **`ovn-trace`** runs a packet through the logical pipeline of the Southbound database and prints each logical table,
-  ACL and NAT it hits. On OpenStack, `ml2ovn-trace` fills in the addresses from Neutron objects
-  (`neutron/pyproject.toml:331`, `neutron/doc/source/ovn/ml2ovn_trace.rst:6-8`) [CODE].
-- **`ovs-appctl ofproto/trace`** runs a packet through the OpenFlow tables of one bridge on one host
-  (`ovs/Documentation/topics/tracing.rst:28-34`) [CODE].
+  ACL and NAT it hits. On OpenStack, `ml2ovn-trace` fills in the addresses from Neutron objects.
+- **`ovs-appctl ofproto/trace`** runs a packet through the OpenFlow tables of one bridge on one host.
 
 If the logical trace allows the packet and the OpenFlow trace drops it, the chassis is not programmed as the Southbound
 database says: look at `ovn-controller`. If the logical trace drops it, the configuration says so: look at the ACLs,
@@ -89,3 +86,13 @@ Stop reading and escalate, or plan a change, when:
 
 - [Debug Open vSwitch](debug-ovs.md), [Debug OVN](debug-ovn.md).
 - [Symptom index](symptoms.md).
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../../reference/sources-and-versions.md).
+
+- **The layers:** `ovn/ovn-architecture.7.xml:231-235`
+- **Simulate before you capture:** `neutron/pyproject.toml:331`, `neutron/doc/source/ovn/ml2ovn_trace.rst:6-8`, `ovs/Documentation/topics/tracing.rst:28-34`
+
+</details>

@@ -56,7 +56,7 @@ status = "available"
 
 [[module]]
 id = "day2"
-title = "Kolla-Ansible Academy"
+title = "Kolla-Ansible operator guide"
 summary = "Run and change a live OpenStack with Kolla-Ansible: what each command does, what it interrupts, how to recover."
 kind = "versioned"
 default = "2026.1"

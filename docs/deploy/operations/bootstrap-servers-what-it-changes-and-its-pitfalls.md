@@ -26,6 +26,12 @@ seo_title: "kolla-ansible bootstrap-servers: changes and pitfalls"
 
 # kolla-ansible bootstrap-servers: what it changes on the hosts, and its pitfalls
 
+**In short.**
+
+- Treat `bootstrap-servers` on a running platform as a change with an outage risk, not as a harmless preparation.
+- Decide `disable_firewall` before the first run, and keep it decided.
+- Keep Docker's version under your control.
+
 ## Context
 
 `kolla-ansible bootstrap-servers` prepares hosts for Kolla-Ansible: packages, Docker, users, `/etc/hosts`, security
@@ -37,6 +43,10 @@ the host.
 This page lists what the command changes, from the Kolla-Ansible 2026.1 bootstrap servers guide and the roles that do
 the work, in the `openstack.kolla` collection `stable/2026.1` (installed by `kolla-ansible install-deps`): `baremetal`,
 `docker`, `etc_hosts`, `kolla_user`, `packages`, `apparmor_libvirt`, `journal`.
+
+- **Topology:** Runs from the deploy host against every host of the inventory, or the hosts of `--limit`.
+- **Network design:** `/etc/hosts` entries for every host's API address (below). Proxies for Docker with `docker_http_proxy`, `docker_https_proxy` and `docker_no_proxy`, written as a systemd drop-in for `docker.service`.
+- **Storage design:** Docker's data root can be moved with `docker_runtime_directory` and its storage driver set with `docker_storage_driver`. Changing either on a host that already runs containers is not covered here.
 
 ## Before the first run: what the Academy says must be true on a host
 
@@ -84,21 +94,7 @@ The time sync check means that prechecks fail on a host with no NTP daemon, even
 Ubuntu noble runs `systemd-timesyncd` by default, so this mostly concerns minimal or custom images. For a run on an existing platform, see the
 [pre-execution checklist](../../day2/2024.1/operations/pre-execution-checklist/) for 2024.1.
 
-## Topology
-
-Runs from the deploy host against every host of the inventory, or the hosts of `--limit`.
-
-## Network design
-
-`/etc/hosts` entries for every host's API address (below). Proxies for Docker with `docker_http_proxy`,
-`docker_https_proxy` and `docker_no_proxy`, written as a systemd drop-in for `docker.service`.
-
-## Storage design
-
-Docker's data root can be moved with `docker_runtime_directory` and its storage driver set with
-`docker_storage_driver`. Changing either on a host that already runs containers is not covered here.
-
-## Inventory and configuration layout
+## What a run changes
 
 What a run changes, with the collection's 2026.1 defaults:
 
@@ -250,14 +246,10 @@ configure NTP.
 
 ## Validity and limits
 
-- Written from the Kolla-Ansible 2026.1 bootstrap servers guide and the `openstack.kolla` collection `stable/2026.1`
-  (`roles/baremetal/{defaults/main.yml,tasks/install.yml,tasks/pre-install.yml,tasks/post-install.yml}`,
-  `roles/docker/{defaults/main.yml,tasks/config.yml,handlers/main.yml}`, `roles/etc_hosts/tasks/etc-hosts.yml`,
-  `roles/kolla_user/`, `roles/packages/defaults/main.yml`, `roles/apparmor_libvirt/defaults/main.yml`). Not run on a
-  lab for this page. Status `draft`.
-- The list of prechecks, the port table and the security model of pitfall 2 are read from Kolla-Ansible 22.2.0
-  (`ansible/roles/prechecks/`, `ansible/group_vars/all/`, `ansible/roles/nova-cell/defaults/main.yml`,
-  `doc/source/user/security.rst`), not from a lab run.
+- Written from the Kolla-Ansible 2026.1 bootstrap servers guide and the roles of the `openstack.kolla` collection
+  `stable/2026.1`. Not run on a lab for this page. Status `draft`.
+- The list of prechecks, the port table and the security model of pitfall 2 are read from Kolla-Ansible 22.2.0, not from
+  a lab run.
 - Podman hosts are not covered (the collection has a `podman` role; the Docker sections do not apply).
 
 ## Related
@@ -270,7 +262,7 @@ configure NTP.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 documentation and the openstack.kolla
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 documentation and the openstack.kolla
 collection code. Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/operations/bootstrap-servers-what-it-changes-and-its-pitfalls.md&title=Feedback%3A+docs/deploy/operations/bootstrap-servers-what-it-changes-and-its-pitfalls.md):

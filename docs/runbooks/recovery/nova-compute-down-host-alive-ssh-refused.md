@@ -209,6 +209,9 @@ Expected: the user name printed with exit code 0, and the service `up`. On the c
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 On the lab, `nova_compute` was stopped on compute-2 and sshd there was given a `DenyUsers` rule for one dedicated
 monitoring user only; the user running the procedure kept its access.
 
@@ -229,6 +232,8 @@ monitoring user only; the user running the procedure kept its access.
 - The systemd unit of the stopped `nova_compute` was `failed`, not `inactive`. Accept both when reading it.
 - Whether compute-2 answered to ping was not recorded.
 - One run, 2026-10-14.
+
+</details>
 
 ## Validity and limits
 
@@ -259,7 +264,7 @@ monitoring user only; the user running the procedure kept its access.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/recovery/nova-compute-down-host-alive-ssh-refused.md&title=Feedback%3A+docs/runbooks/recovery/nova-compute-down-host-alive-ssh-refused.md):

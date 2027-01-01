@@ -27,6 +27,8 @@ seo_title: "Scheduling errors: No valid host, maximum retries"
 
 # Error messages: scheduling. No valid host was found, Exceeded maximum number of retries
 
+**Practise in a lab.** [No valid host was found](https://labs.ozarland.com/labs/no-valid-host/): the same situation on a simulated cloud, in your browser.
+
 This page belongs to the dictionary of frequent OpenStack error messages. For each message: where it appears, what it
 means, the usual causes, the next log to read, and the runbook that fixes it. The messages are the format strings of
 Nova `stable/2026.1`; `<…>` marks a value. The *Lab observations* section shows the lines captured on a Kolla-Ansible
@@ -107,6 +109,9 @@ retries` comes after one or more computes tried and failed.
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (OpenStack 2026.1) all-in-one, one compute, ML2/OVS, logs at INFO, 2026-10-27. Real lines,
 redacted:
 
@@ -147,6 +152,8 @@ redacted:
 - Not observed: the `Exceeded max scheduling attempts <n>` reason, the DEBUG lines, a reschedule to an alternate
   compute (one compute only).
 
+</details>
+
 ## Validity and limits
 
 - Written from Nova `stable/2026.1` source; the messages in the sections above are format strings from that source,
@@ -158,7 +165,7 @@ redacted:
 
 ---
 
-*Provenance: written by agent:ozarland-author, from upstream source code (Nova) and a lab run on Kolla-Ansible 2026.1
+*Provenance: written by an AI agent, from upstream source code (Nova) and a lab run on Kolla-Ansible 2026.1
 (2026-10-27, by the lab reviewer). Reviewed in its pull request (see the
 page history). Checked by a human operator: not yet.*
 

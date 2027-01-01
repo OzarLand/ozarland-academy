@@ -25,6 +25,12 @@ description: "A kolla-ansible run that ends with failed=0 says that every task p
 
 # Checking a Kolla-Ansible deployment after a change
 
+**In short.**
+
+- `failed=0` is the start of the checks, not the end.
+- Keep a baseline: the same commands' output from a quiet day.
+- Delete the test instance even when it failed, and keep its fault message (`openstack server show`) for the record.
+
 ## Context
 
 A `kolla-ansible` run that ends with `failed=0` says that every task passed, not that the cloud works: a container
@@ -35,20 +41,9 @@ operator runs the same short list of checks, from the cheapest to the most reali
 This page gives that list for Kolla-Ansible 2026.1, in the order to run it. Everything is read-only except the test
 instance at the end.
 
-## Topology
+- **Topology:** Run from the deploy host (Kolla-Ansible and OpenStack client with admin credentials) and, for the cluster checks, on one controller.
 
-Run from the deploy host (Kolla-Ansible and OpenStack client with admin credentials) and, for the cluster checks, on
-one controller.
-
-## Network design
-
-Not affected.
-
-## Storage design
-
-Not affected.
-
-## Inventory and configuration layout
+## Keep the results
 
 Keep the output of each check with the change record (the commit of `/etc/kolla` and the run's log). Comparing with
 the same checks taken before the change is what makes a difference visible.
@@ -212,7 +207,7 @@ return codes are documented by Nova 2026.1 (0 success, 1 warnings, 2 or more fai
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 code and documentation and the Nova
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 code and documentation and the Nova
 documentation. Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/operations/checking-a-deployment-after-a-change.md&title=Feedback%3A+docs/deploy/operations/checking-a-deployment-after-a-change.md):

@@ -141,6 +141,9 @@ openstack server delete --wait <test-name>
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (2026.1) all-in-one, local qcow2 instance disks, python-openstackclient 9.0.0, on 2026-10-27,
 with a CirrOS image resized to a virtual size of 2 GB (file 21 MB) and the 1 GB `m1.tiny` flavor:
 
@@ -161,6 +164,8 @@ with a CirrOS image resized to a virtual size of 2 GB (file 21 MB) and the 1 GB 
 - Not observed: the API refusal for an image file larger than the flavor's disk (`Flavor's disk is too small for
   requested image` at the API), which needs an image file above 1 GB.
 
+</details>
+
 ## Validity and limits
 
 - Lab-run on Kolla-Ansible 22.2.0 (2026.1) with local disks: causes 2, 3 and 4 and the resolutions (see *Lab
@@ -180,7 +185,7 @@ with a CirrOS image resized to a virtual size of 2 GB (file 21 MB) and the 1 GB 
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Nova and python-openstackclient 2026.1 source and
+*Provenance: written by an AI agent, from the Nova and python-openstackclient 2026.1 source and
 documentation.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

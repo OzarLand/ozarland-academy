@@ -24,6 +24,8 @@ description: "New instance is ACTIVE but unreachable, it never got an IP address
 
 # New instance is ACTIVE but unreachable, it never got an IP address
 
+**Practise in a lab.** [New VMs get no address](https://labs.ozarland.com/labs/no-address/), [Create a private network and its router](https://labs.ozarland.com/labs/private-network/): the same situation on a simulated cloud, in your browser.
+
 Nova did its job: the instance is `ACTIVE`. Its first act, asking for an address by DHCP, gets no answer, because no
 DHCP agent is alive to add its port to dnsmasq. Instances created earlier keep their lease and notice nothing.
 
@@ -197,6 +199,9 @@ The console must show a lease obtained, and the instance must answer on its addr
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 The failure was produced by stopping the DHCP agent units on the three network nodes of the lab (the controllers),
 then requesting a test instance on compute-1. A continuous ping to the running instances measured their traffic.
 
@@ -225,6 +230,8 @@ A lab review on a second platform (all-in-one, one DHCP agent, same releases) re
   out), and got it after `openstack server reboot`;
 - with a single agent, the network stayed on the same agent: the move between agents above needs several agents.
 
+</details>
+
 ## Validity and limits
 
 - Observed on lab builds with the configuration above: OpenStack 2026.1, Kolla-Ansible 22.2.0, ML2/OVS with VXLAN,
@@ -252,7 +259,7 @@ A lab review on a second platform (all-in-one, one DHCP agent, same releases) re
 
 ---
 
-*Provenance: written by agent:ozarland-author, from a lab reproduction by @soufian-zaouam on 2026.1.
+*Provenance: written by an AI agent, from a lab reproduction by @soufian-zaouam on 2026.1.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/runbooks/networking/new-instance-gets-no-ip-dhcp-agents-down.md&title=Feedback%3A+docs/runbooks/networking/new-instance-gets-no-ip-dhcp-agents-down.md):

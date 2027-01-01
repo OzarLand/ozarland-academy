@@ -13,7 +13,7 @@ quiz:
   - q: "A cloud wants post-copy for its database hosts only. How?"
     options: ["A flavor extra spec", "Set <code>live_migration_permit_post_copy</code> in the nova.conf of those compute hosts only", "An image property"]
     answer: 1
-    explain: "Nova builds the migration flags from the source host's configuration when nova-compute starts; there is no per-instance switch <span class=\"ev ev-code\">CODE</span>. With Kolla, a per-host override file does it."
+    explain: "Nova builds the migration flags from the source host's configuration when nova-compute starts; there is no per-instance switch. With Kolla, a per-host override file does it."
     see: "the-choice-is-per-host"
   - q: "The link between two compute rooms drops a few times a month. Should post-copy be permitted?"
     options: ["Yes, it is the fastest", "No: a drop after the switch loses the guest", "Only with native TLS"]
@@ -24,9 +24,9 @@ quiz:
 
 # Choose the live migration algorithm for the context
 
-The previous pages described the mechanisms. This one turns them into choices. The facts behind each choice carry
-their label on the page that explains them; the advice here is reasoning from those facts, and none of it was
-measured: speeds, durations and guest impact are [NOT AVAILABLE] for this module.
+The previous pages described the mechanisms. This one turns them into choices. The facts behind each choice are on the page
+that explains them; the advice here is reasoning from those facts, and none of it was measured: this module has no
+speeds, durations or guest impact to offer.
 
 > [!NOTE]
 > **Key answers**
@@ -38,7 +38,7 @@ measured: speeds, durations and guest impact are [NOT AVAILABLE] for this module
 ## The choice is per host
 
 Nova reads the migration options from `nova.conf` of the **source** compute host when nova-compute starts, and builds
-one set of flags for every migration from that host (`nova/nova/virt/libvirt/driver.py:1393-1419`) [CODE]. No flavor
+one set of flags for every migration from that host. No flavor
 extra spec or image property changes them: an instance gets the algorithm of the host it leaves.
 
 Three things can still be decided for one migration:
@@ -47,8 +47,7 @@ Three things can still be decided for one migration:
   ([Storage and transport](storage-and-transport.md#shared-storage-or-block-migration)).
 - **Force-complete:** an operator's call on a running migration (API 2.22), which switches to post-copy or pauses
   ([Memory algorithms](memory-algorithms.md#post-copy-and-why-novas-is-hybrid)).
-- **Abort:** `openstack server migration abort` (API 2.24,
-  `nova/nova/api/openstack/compute/rest_api_version_history.rst:213-218`) [CODE].
+- **Abort:** `openstack server migration abort` (API 2.24).
 
 So the design work is to group compute hosts by the workloads they carry, with host aggregates for example, and give each
 group its options. With Kolla-Ansible, a per-host `nova.conf` does it ([Configure with Kolla-Ansible](configure-with-kolla.md#per-host-settings)).
@@ -93,21 +92,20 @@ flowchart TB
 | No shared storage | `block_migration=auto`; same memory choice as above | Disks move alongside memory | Traffic and time for the disks; the guest keeps writing to them |
 | Untrusted network between computes | `live_migration_with_native_tls = true`, not `live_migration_tunnelled` | Tunnelled is deprecated and slow | The PKI for QEMU, which Kolla does not set up |
 | Paused instances, vPMEM | Whatever the host has; post-copy is skipped | Nova does not use post-copy for them | They behave as pre-copy |
-| SR-IOV `direct` ports | Any | Nova detaches direct passthrough ports before the migration and the destination plugs new ones (`nova/nova/virt/libvirt/driver.py:11242-11260`) [CODE] | A network interruption on those ports, whatever the algorithm |
+| SR-IOV `direct` ports | Any | Nova detaches direct passthrough ports before the migration and the destination plugs new ones | A network interruption on those ports, whatever the algorithm |
 
 ## During a maintenance campaign
 
 A campaign drains hosts one after the other, and a single migration that does not end can stall it.
 
 - **Concurrency.** `max_concurrent_live_migrations` limits outgoing migrations per host: 1 by default, and the help
-  advises against raising it unless you know it is safe (`nova/nova/conf/compute.py:704-723`) [CODE]. Several at once
+  advises against raising it unless you know it is safe. Several at once
   share the same network.
 - **A migration that does not converge.** Look at its progress ([Watch a migration](configure-with-kolla.md#watch-a-migration)).
   Then decide for that instance: force-complete (post-copy if permitted, a pause otherwise), abort and retry when it
   is quieter, or stop and start it on another host in a window.
 - **Timeout action as policy.** `force_complete` makes the campaign finish on time at the guest's expense; `abort` keeps
-  the guest safe at the campaign's expense. The option is marked mutable, so a configuration reload picks it up
-  (`nova/nova/conf/libvirt.py:398-414`) [CODE].
+  the guest safe at the campaign's expense. The option is marked mutable, so a configuration reload picks it up.
 
 The [Operator skills](../../skills/) cover planning such a campaign end to end.
 
@@ -116,3 +114,14 @@ The [Operator skills](../../skills/) cover planning such a campaign end to end.
 - [Memory algorithms](memory-algorithms.md).
 - [Storage and transport](storage-and-transport.md).
 - [Configure with Kolla-Ansible](configure-with-kolla.md).
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../reference/sources-and-versions.md).
+
+- **The choice is per host:** `nova/nova/virt/libvirt/driver.py:1393-1419`, `nova/nova/api/openstack/compute/rest_api_version_history.rst:213-218`
+- **Scenarios:** `nova/nova/virt/libvirt/driver.py:11242-11260`
+- **During a maintenance campaign:** `nova/nova/conf/compute.py:704-723`, `nova/nova/conf/libvirt.py:398-414`
+
+</details>

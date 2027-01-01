@@ -3,12 +3,12 @@ title: "Operator skills"
 description: "Nine Agent Skills that make Claude follow a senior OpenStack operator's method during incidents, changes, maintenance and troubleshooting."
 ---
 
-# 🤖 Operator skills
+# Operator skills
 
 <img src="assets/banner.svg" alt="OpenStack Operator Skills: senior-operator judgement for Claude" width="100%">
 
-[Install](#-install-in-one-minute) · [Skills](#-pick-a-skill) · [For managers](#-for-managers-and-decision-makers) · [Validation](#-validation-status) ·
-[Examples](docs/examples.md) · [Results](#-does-it-help) · [Contribute](CONTRIBUTING.md)
+[Install](#install-in-one-minute) · [Skills](#pick-a-skill) · [For managers](#for-managers-and-decision-makers) · [Validation](#validation-status) ·
+[Examples](docs/examples.md) · [Results](#does-it-help) · [Contribute](CONTRIBUTING.md)
 
 **Nine [Agent Skills](https://docs.anthropic.com/en/docs/agents-and-tools/agent-skills/overview)
 that make Claude follow a senior OpenStack operator's method** during incidents,
@@ -31,7 +31,7 @@ Soufian Zaouam's book and the OzarLand pages, and reviewed by him.
   <sub>A real answer from the evaluation (scenario IA-2), shortened. <a href="https://github.com/OzarLand/ozarland-academy/blob/main/docs/skills/evals/results/final-openstack-incident-analysis/IA-2.skill.md">Full answer</a>.</sub>
 </div>
 
-## 🔄 How it works
+## How it works
 
 You ask Claude what you would ask a colleague. The right skill loads on its
 own and shapes the answer:
@@ -50,7 +50,7 @@ flowchart LR
 Claude only sees what you paste or show it. It asks for the output it needs
 instead of guessing it, and it never runs anything on your platform.
 
-## ⚡ Install in one minute
+## Install in one minute
 
 In Claude Code:
 
@@ -92,7 +92,7 @@ Details and caveats: [docs/installation.md](docs/installation.md).
 |:-:|:-:|:-:|:-:|
 | ✅ tested | ✅ tested with the 0.1.0 skills; the two 0.2.0 skills not yet | expected, not tested yet | expected, not tested yet |
 
-## 🧰 Pick a skill
+## Pick a skill
 
 You don't have to pick: Claude chooses. This table is for knowing what's there.
 
@@ -160,7 +160,7 @@ flowchart LR
 
 </details>
 
-## 👔 For managers and decision-makers
+## For managers and decision-makers
 
 You don't need to run OpenStack yourself to use four of the skills. They
 structure the questions a lead, a manager or a change board has to answer,
@@ -184,7 +184,7 @@ What to expect:
 - **They are mostly a method, not tested procedures.** Control assessment and
   operational decisions are reasoning methods from the book, with no
   procedures to validate. Change review and maintenance planning cite a few
-  procedures, each with its status ([validation status](#-validation-status)).
+  procedures, each with its status ([validation status](#validation-status)).
 
 **Simplest way to try them: claude.ai.** It requires a plan with code
 execution enabled, and custom skills are per user, so each person uploads
@@ -207,7 +207,7 @@ and the current versions have not been re-tested on claude.ai
 What you paste reaches the model: remove passwords, tokens and keys
 first. Whether your company allows it is for your company to say.
 
-## 💡 Why it matters
+## Why it matters
 
 "Should we evacuate the host that stopped reporting?" Answer yes without
 asking whether the host is dead or only cut off, and you can end up with two
@@ -222,7 +222,7 @@ confidently wrong exactly where production OpenStack punishes you.
 
 👉 Side by side, verbatim: [docs/examples.md](docs/examples.md)
 
-## 🔬 Validation status
+## Validation status
 
 > [!IMPORTANT]
 > **No procedure here has been validated on a production platform yet.** Some
@@ -348,7 +348,7 @@ well; neither shows that an OpenStack procedure works.
 📖 Per-item evidence: [docs/validation-coverage.md](docs/validation-coverage.md) ·
 policy: [docs/knowledge-validation-policy.md](docs/knowledge-validation-policy.md)
 
-## 🛡️ Safety by design
+## Safety by design
 
 | ✅ They always | 🚫 They never |
 |---|---|
@@ -359,10 +359,10 @@ policy: [docs/knowledge-validation-policy.md](docs/knowledge-validation-policy.m
 | cite the book (`[Book: Ch. 9]`) and mark everything else `[Addition]` | hide uncertainty: release-specific facts are flagged to verify |
 | state the validation status of each procedure, and what its lab run did not cover | present an untested procedure as tested, or a lab result as valid everywhere |
 
-## 🎓 Using the skills as a learner
+## Using the skills as a learner
 
 The skills do not make you able to tell a good answer from a plausible one: the evaluation grades reasoning, not
-whether a procedure works ([Does it help?](#-does-it-help)). Use an answer as a lead to check, not as an order.
+whether a procedure works ([Does it help?](#does-it-help)). Use an answer as a lead to check, not as an order.
 
 1. **Read the validation status first.** Each procedure the answer relies on carries a tag, and Claude says what
    it means and what the test did not cover. `LAB-VALIDATED` means it ran on a lab, by an automated agent, for the
@@ -393,7 +393,7 @@ do not give a reading order. A simple one: open the `SKILL.md` of the skill that
 above links each one), then the files of its `references/` folder that it names. The same procedures are also
 written, with their lab evidence, in the [VM runbooks](../runbooks/).
 
-## 📊 Does it help?
+## Does it help?
 
 Scenarios written from the book's field cases, each answered by
 `claude-sonnet-5-5` with and without the skills, then graded by a separate
@@ -423,7 +423,7 @@ Grading is by a model, so read it as a direction more than an exact effect
 size. These runs measure reasoning, not whether a procedure works on
 OpenStack. [Full evaluation report →](docs/evaluation-report.md)
 
-## 🧬 Where the knowledge comes from
+## Where the knowledge comes from
 
 The skills draw on OzarLand's knowledge and keep its validation status attached:
 
@@ -439,7 +439,7 @@ A correction to a procedure belongs first in the runbook or pattern it comes
 from; the skill then picks it up ([docs/source-mapping.md](docs/source-mapping.md)).
 You don't need to have read the book or the runbooks to use the skills.
 
-## 🤝 Contributing
+## Contributing
 
 The most valuable contribution is operational experience. No code needed:
 
@@ -481,7 +481,7 @@ assets/                         images used in this README
 
 </details>
 
-## 🌍 Part of OzarLand Academy
+## Part of OzarLand Academy
 
 This module belongs to stage 6, Advanced, of the path of [OzarLand Academy](../) and of
 [OzarLand](https://github.com/OzarLand/ozarland): *learn, share, operate OpenStack together.* The skills apply
@@ -489,7 +489,7 @@ what the other modules teach: the [VM runbooks](../runbooks/), the [Deployment p
 [Production guide](../production/), and the method of the book
 [*OpenStack, the Day After Tomorrow*](https://book.ozarland.com/).
 
-## 📚 The book, licence and citation
+## The book, licence and citation
 
 The skills paraphrase and restructure the method of
 [*OpenStack, the Day After Tomorrow*](https://book.ozarland.com/);

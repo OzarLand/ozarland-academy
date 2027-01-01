@@ -25,6 +25,8 @@ seo_title: "RabbitMQ nodes do not form a cluster (kolla-ansible)"
 
 # RabbitMQ nodes do not form a cluster during kolla-ansible deploy
 
+**In short.** RabbitMQ nodes do not form a cluster: on a first deployment, after a controller was added or reinstalled, or after passwords.yml changed.
+
 ## Symptom
 
 One of these, on a first deployment, after a controller was added or reinstalled, or after `passwords.yml` changed:
@@ -252,7 +254,7 @@ Then the deploy goes past *Waiting for rabbitmq to start* and ends with `failed=
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 code and documentation and the RabbitMQ
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 code and documentation and the RabbitMQ
 documentation. Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 
 **Worked for you, or not?** [Tell us in one line](https://github.com/OzarLand/ozarland-academy/issues/new?template=documentation-proposal.yml&page=docs/deploy/deployment-errors/rabbitmq-nodes-do-not-form-a-cluster.md&title=Feedback%3A+docs/deploy/deployment-errors/rabbitmq-nodes-do-not-form-a-cluster.md):

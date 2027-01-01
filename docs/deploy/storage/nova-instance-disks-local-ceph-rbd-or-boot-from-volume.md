@@ -28,6 +28,12 @@ seo_title: "Nova instance disks: local, Ceph RBD, boot from volume"
 
 # Where instance disks live. Local on each compute, in Ceph RBD, or boot from volume
 
+**In short.**
+
+- Decide before production which instances must survive the loss of their compute. With the local store, only those booted from a volume do.
+- With the local store, monitor each compute's instance store, not only the cluster's totals: the lab's full-disk case froze instances on one compute while the others were fine.
+- With Ceph, Glance images in `raw` are what makes boots fast; a `qcow2` image costs a download and a conversion on every new disk.
+
 ## Context
 
 Every instance has a root disk, and some have ephemeral and swap disks. Nova can keep them in three places, and the
@@ -98,7 +104,7 @@ when Glance has other backends than Ceph.
 Ceph's OpenStack guide recommends `raw` images in Glance to boot instances from Ceph, ephemeral or volume: a `qcow2`
 image cannot be cloned and is downloaded and converted instead.
 
-## Inventory and configuration layout
+## Files and settings
 
 No new inventory group. The choice is global (`nova_backend_ceph` in `globals.yml`), or per compute when several Ceph
 clusters are used (`ceph_cluster` per host). The Ceph keyrings are secrets: keep them out of git, as the
@@ -166,7 +172,7 @@ ephemeral disks, images with `hw_disk_bus` or `hw_scsi_model` properties, and im
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible, Nova and Ceph documentation and Kolla-Ansible
+*Provenance: written by an AI agent, from the Kolla-Ansible, Nova and Ceph documentation and Kolla-Ansible
 source, with two lab records from the runbooks repository.
 Reviewed in its pull request (see the page history). Checked by a human operator: not yet.*
 

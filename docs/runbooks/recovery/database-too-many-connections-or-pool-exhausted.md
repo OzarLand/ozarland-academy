@@ -263,6 +263,9 @@ openstack network list --limit 1
 
 ## Lab observations
 
+<details markdown>
+<summary><b>What the lab showed</b></summary>
+
 Kolla-Ansible 22.2.0 (2026.1), three controllers with Galera behind ProxySQL 3.0.11 and MariaDB 11.4, two computes,
 ML2/OVS, 2026-10-27.
 
@@ -282,6 +285,8 @@ ML2/OVS, 2026-10-27.
   not tested; raising `max_connections` at runtime not run on a full node (the connection was refused), only its undo
   value set after the restart.
 
+</details>
+
 ## Related
 
 - [Every API fails on database errors. The Galera cluster lost quorum](galera-cluster-lost-quorum-database-unavailable.md)
@@ -292,7 +297,7 @@ ML2/OVS, 2026-10-27.
 
 ---
 
-*Provenance: written by agent:ozarland-author, from the Kolla-Ansible 2026.1 source, the ProxySQL source, and the
+*Provenance: written by an AI agent, from the Kolla-Ansible 2026.1 source, the ProxySQL source, and the
 oslo.db and SQLAlchemy versions of the 2026.1 upper constraints. Reviewed in its pull request (see the page
 history). Checked by a human operator: not yet.*
 
