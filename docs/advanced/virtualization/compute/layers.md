@@ -18,7 +18,7 @@ quiz:
   - q: "How does nova-compute ask for a new guest?"
     options: ["It runs <code>qemu-system-x86_64</code>", "It hands a domain XML to libvirt", "It writes to <code>/dev/kvm</code>"]
     answer: 1
-    explain: "The libvirt driver builds the domain XML, defines it with <code>defineXML</code> and starts it with <code>createWithFlags</code> <span class=\"ev ev-code\">CODE</span>."
+    explain: "The libvirt driver builds the domain XML, defines it with <code>defineXML</code> and starts it with <code>createWithFlags</code>."
     see: "nova-compute-and-its-libvirt-driver"
 ---
 
@@ -54,13 +54,12 @@ flowchart TB
 | **libvirt** | A management daemon and API | Turns a domain description (XML) into a QEMU command line, starts and stops the process, handles hot-plug, snapshots and live migration, and reports events. |
 | **nova-compute** | The OpenStack service on each compute host | Receives "build this instance" from the control plane, prepares disks and networks, writes the domain XML for libvirt, and reports state back. |
 
-The KVM, QEMU and libvirt rows are background, the same on any Linux host, and carry no label
+The KVM, QEMU and libvirt rows are background, the same on any Linux host
 ([Conventions](../../start/conventions.md#background)).
 
 **`virt_type` chooses the bottom layer.** Nova's libvirt driver accepts `kvm` (the default), `qemu`, `lxc` and
-`parallels` (`nova/nova/conf/libvirt.py:105-107`) [CODE]; Kolla writes `virt_type = {{ nova_compute_virt_type }}`, `kvm`
-by default (`kolla-ansible/ansible/roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:23`,
-`kolla-ansible/ansible/group_vars/all/nova.yml:14`) [CODE]. `qemu` means no hardware acceleration: every guest instruction
+`parallels`; Kolla writes `virt_type = {{ nova_compute_virt_type }}`, `kvm`
+by default. `qemu` means no hardware acceleration: every guest instruction
 is emulated, which is how labs run OpenStack inside VMs that do not expose nested virtualization.
 
 ## What an instance is on the host
@@ -76,28 +75,26 @@ is emulated, which is how labs run OpenStack inside VMs that do not expose neste
 ## nova-compute and its libvirt driver
 
 nova-compute connects to libvirt with a URI that depends on `virt_type`: `qemu:///system` for `kvm` and `qemu` unless
-`connection_uri` is set (`nova/nova/virt/libvirt/driver.py:1440-1444`) [CODE]. Kolla sets it to
-`qemu+tcp://<migration address>/system`, or `qemu+tls://...` with `libvirt_tls`
-(`kolla-ansible/ansible/roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:1-9`) [CODE]: nova-compute and libvirtd
+`connection_uri` is set. Kolla sets it to
+`qemu+tcp://<migration address>/system`, or `qemu+tls://...` with `libvirt_tls`: nova-compute and libvirtd
 live in two containers and talk over the network address used for live migration.
 
-To start a guest the driver uses two libvirt calls: `defineXML` to register the domain
-(`nova/nova/virt/libvirt/host.py:1312-1319`) [CODE] and `createWithFlags` to start it, paused when Nova waits for the
-network (`nova/nova/virt/libvirt/guest.py:152-159`) [CODE]. The whole sequence is on the
+To start a guest the driver uses two libvirt calls: `defineXML` to register the domain and `createWithFlags` to start it, paused when Nova waits for the
+network. The whole sequence is on the
 [next page](boot-an-instance.md).
 
 ## Where each layer runs
 
 | Layer | Kolla-Ansible 2026.1 |
 |---|---|
-| KVM | Host kernel. Kolla installs a udev rule giving `/dev/kvm` to the `qemu` group when `nova_compute_virt_type == 'kvm'` (`kolla-ansible/ansible/roles/nova-cell/templates/99-kolla-kvm.rules.j2:4`, `kolla-ansible/ansible/roles/nova-cell/tasks/config-host.yml:30-38`) [CODE] |
-| QEMU | Inside the `nova_libvirt` image (`qemu-kvm` on RPM images, `kolla/docker/nova/nova-libvirt/Dockerfile.j2:16-29`) [CODE] |
-| libvirt | Monolithic `libvirtd` in the privileged container `nova_libvirt`, with `/dev`, `/run`, `/lib/modules` and `/sys/fs/cgroup` from the host (`kolla-ansible/ansible/roles/nova-cell/defaults/main.yml:6-13`, `:448-460`) [CODE] |
-| nova-compute | Privileged container `nova_compute` (`kolla-ansible/ansible/roles/nova-cell/defaults/main.yml:56-61`) [CODE] |
+| KVM | Host kernel. Kolla installs a udev rule giving `/dev/kvm` to the `qemu` group when `nova_compute_virt_type == 'kvm'` |
+| QEMU | Inside the `nova_libvirt` image (`qemu-kvm` on RPM images) |
+| libvirt | Monolithic `libvirtd` in the privileged container `nova_libvirt`, with `/dev`, `/run`, `/lib/modules` and `/sys/fs/cgroup` from the host |
+| nova-compute | Privileged container `nova_compute` |
 
 Consequence with Kolla: restarting `nova_libvirt` restarts the daemon, not the guests: QEMU processes survive a libvirtd
 restart by design of libvirt. Whether they survive a restart of the container itself depends on how the container
-runtime treats the child processes [NOT AVAILABLE: not traced in this study]; treat it as a change with possible impact
+runtime treats the child processes, which was not checked; treat it as a change with possible impact
 on every instance of the host, as the [Kolla-Ansible Academy](../../../day2/2026.1/components/nova/) does.
 
 ## See also
@@ -105,3 +102,14 @@ on every instance of the host, as the [Kolla-Ansible Academy](../../../day2/2026
 - [From a server create to a running guest](boot-an-instance.md): the same layers in motion.
 - [Nova in Kolla-Ansible 2026.1](../../../day2/2026.1/components/nova/).
 - [Network virtualization on Linux](../network/linux-building-blocks.md): what happens to the guest's network card.
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../../reference/sources-and-versions.md).
+
+- **The four layers:** `nova/nova/conf/libvirt.py:105-107`, `kolla-ansible/ansible/roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:23`, `kolla-ansible/ansible/group_vars/all/nova.yml:14`
+- **nova-compute and its libvirt driver:** `nova/nova/virt/libvirt/driver.py:1440-1444`, `kolla-ansible/ansible/roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:1-9`, `nova/nova/virt/libvirt/host.py:1312-1319`, `nova/nova/virt/libvirt/guest.py:152-159`
+- **Where each layer runs:** `kolla-ansible/ansible/roles/nova-cell/templates/99-kolla-kvm.rules.j2:4`, `kolla-ansible/ansible/roles/nova-cell/tasks/config-host.yml:30-38`, `kolla/docker/nova/nova-libvirt/Dockerfile.j2:16-29`, `kolla-ansible/ansible/roles/nova-cell/defaults/main.yml:6-13`, `kolla-ansible/ansible/roles/nova-cell/defaults/main.yml:448-460`, `kolla-ansible/ansible/roles/nova-cell/defaults/main.yml:56-61`
+
+</details>

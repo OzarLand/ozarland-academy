@@ -9,7 +9,7 @@ tags: [virtualization, kvm, libvirt, live-migration, ovs, ovn, debugging, networ
 
 The other stops of the academy show how to deploy and operate OpenStack. This one goes under the surface: one mechanism
 at a time, from the source code, for operators who already run a cloud and want to understand what they run. Every page
-names the version it reads and labels each statement with its evidence.
+names the version it reads and lists its sources at the bottom.
 
 ## Start here: virtualization
 
@@ -106,7 +106,7 @@ follows three steps:
 - **What you should know:** how Neutron networks, routers and security groups behave from the API, and the basics of
   a deployment: the [Kolla-Ansible Academy](../day2/2026.1/).
 - **How to read:** [Learning journey](start/learning-journey.md) for the order and the time, [Conventions](start/conventions.md)
-  for the evidence labels.
+  for the sources and the commands.
 - **What was read:** Kolla-Ansible `22.2.0`, Nova `33.0.2` (with the QEMU and libvirt documentation for background), os-vif `4.3.1`, Neutron `28.0.2`, Open vSwitch `v3.5.4` and OVN `v26.03.3`
   ([Sources and versions](reference/sources-and-versions.md)).
 - **What was not done:** no lab run.

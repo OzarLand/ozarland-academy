@@ -13,12 +13,12 @@ quiz:
   - q: "Two instances of the same network run on two computes. Must their ports carry the same VLAN tag in <code>br-int</code>?"
     options: ["Yes, the tag is the segmentation ID", "No, each agent picks a local tag on its own host", "Only with DVR"]
     answer: 1
-    explain: "The agent allocates local tags from its own pool and translates them to the VXLAN VNI on <code>br-tun</code> <span class=\"ev ev-code\">CODE</span>."
+    explain: "The agent allocates local tags from its own pool and translates them to the VXLAN VNI on <code>br-tun</code>."
     see: "local-vlans-and-tunnels"
   - q: "Which security group driver does Kolla-Ansible 2026.1 configure for the OVS agent?"
     options: ["<code>openvswitch</code> (native OVS firewall)", "<code>iptables_hybrid</code>", "None"]
     answer: 1
-    explain: "<code>openvswitch_agent.ini.j2</code> sets <code>OVSHybridIptablesFirewallDriver</code> <span class=\"ev ev-code\">CODE</span>."
+    explain: "<code>openvswitch_agent.ini.j2</code> sets <code>OVSHybridIptablesFirewallDriver</code>."
     see: "security-groups"
 ---
 
@@ -40,14 +40,14 @@ by default. It is the reference point for the [comparison with OVN](../ovn/ovs-v
 
 ## The defaults of Kolla-Ansible 2026.1
 
-| Setting | Default | Source |
-|---|---|---|
-| Back end | `neutron_plugin_agent: "openvswitch"` | `kolla-ansible/ansible/group_vars/all/neutron.yml:25-26` [CODE] |
-| Tenant network type | `vxlan` (Geneve only with OVN) | `kolla-ansible/ansible/group_vars/all/neutron.yml:43` [CODE] |
-| Tunnels | `tunnel_types = vxlan`, `l2_population = true`, `arp_responder = true` | `kolla-ansible/ansible/roles/neutron/templates/openvswitch_agent.ini.j2:3-5` [CODE] |
-| Security groups | `OVSHybridIptablesFirewallDriver` | `kolla-ansible/ansible/roles/neutron/templates/openvswitch_agent.ini.j2:14` [CODE] |
-| DVR | off (`enable_neutron_dvr: false`) | `kolla-ansible/ansible/group_vars/all/neutron.yml:7` [CODE] |
-| L3 HA | off: `l3_ha = true` is written only when `enable_neutron_agent_ha` is set | `kolla-ansible/ansible/group_vars/all/neutron.yml:10`, `kolla-ansible/ansible/roles/neutron/templates/neutron.conf.j2:38-42` [CODE] |
+| Setting | Default |
+|---|---|
+| Back end | `neutron_plugin_agent: "openvswitch"` |
+| Tenant network type | `vxlan` (Geneve only with OVN) |
+| Tunnels | `tunnel_types = vxlan`, `l2_population = true`, `arp_responder = true` |
+| Security groups | `OVSHybridIptablesFirewallDriver` |
+| DVR | off (`enable_neutron_dvr: false`) |
+| L3 HA | off: `l3_ha = true` is written only when `enable_neutron_agent_ha` is set |
 
 ## Bridges on a host
 
@@ -61,37 +61,34 @@ flowchart TB
   EX --> PHY[(Provider / external network)]
 ```
 
-- **`br-int`**, the integration bridge (`neutron/neutron/conf/plugins/ml2/drivers/ovs_conf.py:28`) [CODE]: every
+- **`br-int`**, the integration bridge: every
   instance port, DHCP port and router port plugs here.
-- **`br-tun`**, the tunnel bridge (`neutron/neutron/conf/plugins/ml2/drivers/ovs_conf.py:36`) [CODE]: one VXLAN port per
-  remote host that shares a network, from `local_ip` (`kolla-ansible/ansible/roles/neutron/templates/openvswitch_agent.ini.j2:24`) [CODE].
+- **`br-tun`**, the tunnel bridge: one VXLAN port per
+  remote host that shares a network, from `local_ip`.
 - **`br-ex`** (or the bridges of `neutron_bridge_name`), mapped to a physical network by `bridge_mappings`. Kolla writes
-  that mapping on the network nodes, and on the computes only when DVR or provider networks need it
-  (`kolla-ansible/ansible/roles/neutron/templates/openvswitch_agent.ini.j2:17-20`) [CODE].
+  that mapping on the network nodes, and on the computes only when DVR or provider networks need it.
 
 ## Local VLANs and tunnels
 
-Inside `br-int`, the agent isolates networks with VLAN tags that it allocates from its own pool of 1 to 4094
-(`neutron/neutron/plugins/ml2/drivers/openvswitch/agent/ovs_neutron_agent.py:181-182`) [CODE]. On `br-tun` the flows
+Inside `br-int`, the agent isolates networks with VLAN tags that it allocates from its own pool of 1 to 4094. On `br-tun` the flows
 translate that local tag into the VXLAN network identifier of the network, and back. So:
 
 - the same network can carry tag 3 on one compute and tag 7 on another: the tag means nothing outside the host;
-- a port that the agent has not wired, or has cut off, carries the agent's "dead" VLAN tag, `DEAD_VLAN_TAG`
-  (`neutron/neutron/plugins/ml2/drivers/openvswitch/agent/ovs_neutron_agent.py:516`) [CODE]. The constant is defined
-  in neutron-lib, which this study does not read: commonly 4095, but [NOT AVAILABLE] here.
+- a port that the agent has not wired, or has cut off, carries the agent's "dead" VLAN tag, `DEAD_VLAN_TAG`. The constant is defined
+  in neutron-lib: commonly 4095, not checked here.
 
 With `l2_population` and `arp_responder`, `br-tun` answers ARP for known ports locally and floods only where needed.
 
 ## The agents
 
-Each function is a separate process, in its own Kolla container (`kolla-ansible/ansible/roles/neutron/defaults/main.yml`) [CODE]:
+Each function is a separate process, in its own Kolla container (`kolla-ansible/ansible/roles/neutron/defaults/main.yml`):
 
 | Function | Container | What it does |
 |---|---|---|
-| L2 | `neutron_openvswitch_agent` (`:63`) | Programs `br-int`, `br-tun`, `br-ex` with OpenFlow through `ovsdb` and `ovs-ofctl`-like calls |
-| DHCP | `neutron_dhcp_agent` (`:86`) | One `dnsmasq` per network, in a `qdhcp-` namespace |
-| L3 | `neutron_l3_agent` (`:102`) | One `qrouter-` namespace per router: routing, SNAT, floating IPs |
-| Metadata | `neutron_metadata_agent` (`:144`) | Proxy from the router or DHCP namespace to Nova metadata |
+| L2 | `neutron_openvswitch_agent` | Programs `br-int`, `br-tun`, `br-ex` with OpenFlow through `ovsdb` and `ovs-ofctl`-like calls |
+| DHCP | `neutron_dhcp_agent` | One `dnsmasq` per network, in a `qdhcp-` namespace |
+| L3 | `neutron_l3_agent` | One `qrouter-` namespace per router: routing, SNAT, floating IPs |
+| Metadata | `neutron_metadata_agent` | Proxy from the router or DHCP namespace to Nova metadata |
 
 The agents talk to `neutron-server` over RabbitMQ: an agent marked down in `openstack network agent list` is first a
 messaging question, then an OVS question.
@@ -99,7 +96,7 @@ messaging question, then an OVS question.
 ## Security groups
 
 With `iptables_hybrid`, each instance port goes through a Linux bridge `qbr<port>` with a veth pair `qvb<port>` /
-`qvo<port>` to `br-int` (`neutron/neutron/agent/linux/iptables_firewall.py:1050-1059`) [CODE]. The rules are iptables
+`qvo<port>` to `br-int`. The rules are iptables
 rules on that bridge, not OpenFlow rules. The native `openvswitch` driver would put them into `br-int` as OpenFlow and
 conntrack instead, but Kolla does not set it by default.
 
@@ -108,12 +105,24 @@ conntrack instead, but Kolla does not set it by default.
 - A packet between two instances on two computes crosses: tap, `qbr`, `br-int`, `br-tun`, VXLAN, `br-tun`, `br-int`,
   `qbr`, tap. Each hop is a place to look ([Debug Open vSwitch](../debug/debug-ovs.md)).
 - North-south traffic without DVR goes through the L3 agent of the network node that hosts the router.
-- The VXLAN encapsulation is subtracted from the MTU of every VXLAN network
-  (`neutron/neutron/plugins/ml2/drivers/type_vxlan.py:61-63`) [CODE]; the size of that overhead is a neutron-lib constant
-  that this study does not read [NOT AVAILABLE].
+- The VXLAN encapsulation is subtracted from the MTU of every VXLAN network; the size of that overhead is a neutron-lib constant
+  that was not read here.
 
 ## See also
 
 - [Neutron in Kolla-Ansible 2026.1](../../../day2/2026.1/components/neutron/) and
   [Open vSwitch in Kolla-Ansible 2026.1](../../../day2/2026.1/components/openvswitch/).
 - [How OVN works](../ovn/architecture.md): what replaces the agents.
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../../reference/sources-and-versions.md).
+
+- **The defaults of Kolla-Ansible 2026.1:** `kolla-ansible/ansible/group_vars/all/neutron.yml:25-26`, `kolla-ansible/ansible/group_vars/all/neutron.yml:43`, `kolla-ansible/ansible/roles/neutron/templates/openvswitch_agent.ini.j2:3-5`, `kolla-ansible/ansible/roles/neutron/templates/openvswitch_agent.ini.j2:14`, `kolla-ansible/ansible/group_vars/all/neutron.yml:7`, `kolla-ansible/ansible/group_vars/all/neutron.yml:10`, `kolla-ansible/ansible/roles/neutron/templates/neutron.conf.j2:38-42`
+- **Bridges on a host:** `neutron/neutron/conf/plugins/ml2/drivers/ovs_conf.py:28`, `neutron/neutron/conf/plugins/ml2/drivers/ovs_conf.py:36`, `kolla-ansible/ansible/roles/neutron/templates/openvswitch_agent.ini.j2:24`, `kolla-ansible/ansible/roles/neutron/templates/openvswitch_agent.ini.j2:17-20`
+- **Local VLANs and tunnels:** `neutron/neutron/plugins/ml2/drivers/openvswitch/agent/ovs_neutron_agent.py:181-182`, `neutron/neutron/plugins/ml2/drivers/openvswitch/agent/ovs_neutron_agent.py:516`
+- **Security groups:** `neutron/neutron/agent/linux/iptables_firewall.py:1050-1059`
+- **Where this matters:** `neutron/neutron/plugins/ml2/drivers/type_vxlan.py:61-63`
+
+</details>

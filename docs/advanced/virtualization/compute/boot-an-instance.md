@@ -12,7 +12,7 @@ quiz:
   - q: "Why does Nova start a KVM guest paused?"
     options: ["To save CPU during boot", "To wait until Neutron reports the port wired before the guest runs", "Because libvirt requires it"]
     answer: 1
-    explain: "The driver collects <code>network-vif-plugged</code> events for ports that are down, starts paused when there are any, and resumes once they arrive <span class=\"ev ev-code\">CODE</span>."
+    explain: "The driver collects <code>network-vif-plugged</code> events for ports that are down, starts paused when there are any, and resumes once they arrive."
     see: "4-start-paused-wait-for-neutron-resume"
 ---
 
@@ -47,35 +47,31 @@ sequenceDiagram
   C->>L: 5. resume
 ```
 
-The entry point is `spawn()` of the libvirt driver (`nova/nova/virt/libvirt/driver.py:4837`) [CODE].
+The entry point is `spawn()` of the libvirt driver.
 
 ### 1. Disks
 
 `_create_image` prepares the instance directory and its disks from the image, locally or in Ceph depending on the image
-backend (`nova/nova/virt/libvirt/driver.py:4860-4863`) [CODE].
+backend.
 
 ### 2. Domain XML
 
-`_get_guest_xml` builds the libvirt description of the guest: CPUs, memory, disks, and one `<interface>` per Neutron port
-(`nova/nova/virt/libvirt/driver.py:4883-4886`) [CODE]. How each interface is described depends on the port's VIF type,
+`_get_guest_xml` builds the libvirt description of the guest: CPUs, memory, disks, and one `<interface>` per Neutron port. How each interface is described depends on the port's VIF type,
 which Neutron chose: that is the subject of [From the instance NIC to Open vSwitch](../network/from-tap-to-ovs.md).
 
 ### 3. Plug the VIFs
 
-Inside `_create_guest_with_network`, the driver calls `plug_vifs` before creating the guest
-(`nova/nova/virt/libvirt/driver.py:8414-8424`) [CODE]. For Open vSwitch ports the work is done by the os-vif library:
+Inside `_create_guest_with_network`, the driver calls `plug_vifs` before creating the guest. For Open vSwitch ports the work is done by the os-vif library:
 it creates the host-side plumbing (a per-port Linux bridge and veth pair, or an OVS port) that the guest's tap will join.
 
 ### 4. Start paused, wait for Neutron, resume
 
 - For `kvm` and `qemu`, with a non-zero timeout, the driver lists the ports that are not active yet and expects one
-  `network-vif-plugged` event for each (`nova/nova/virt/libvirt/driver.py:8378-8386`, `:8404-8412`) [CODE].
-- If there is at least one, the guest is created paused: `createWithFlags` with `VIR_DOMAIN_START_PAUSED`
-  (`nova/nova/virt/libvirt/driver.py:8414`, `nova/nova/virt/libvirt/guest.py:152-159`) [CODE].
-- When the events arrive, the guest is resumed (`nova/nova/virt/libvirt/driver.py:8453-8455`) [CODE].
+  `network-vif-plugged` event for each.
+- If there is at least one, the guest is created paused: `createWithFlags` with `VIR_DOMAIN_START_PAUSED`.
+- When the events arrive, the guest is resumed.
 - If they do not arrive within `vif_plugging_timeout`, 300 s by default, and `vif_plugging_is_fatal` is true, the
-  default, the guest is powered off and the build fails (`nova/nova/conf/compute.py:138-139`, `:159-160`,
-  `nova/nova/virt/libvirt/driver.py:8428-8440`) [CODE].
+  default, the guest is powered off and the build fails.
 
 Who sends the event? Neutron, when the port becomes active: with ML2/OVS once the OVS agent has wired the port, with
 ML2/OVN once `ovn-controller` has claimed it and the Southbound `Port_Binding` is up
@@ -103,3 +99,12 @@ leave its database wrong: use the OpenStack API.
 - [Compute virtualization: the layers](layers.md).
 - [Network virtualization on Linux](../network/linux-building-blocks.md).
 - [Nova, Kolla-Ansible 2026.1](../../../day2/2026.1/components/nova/).
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../../reference/sources-and-versions.md).
+
+- **The sequence:** `nova/nova/virt/libvirt/driver.py:4837`, `nova/nova/virt/libvirt/driver.py:4860-4863`, `nova/nova/virt/libvirt/driver.py:4883-4886`, `nova/nova/virt/libvirt/driver.py:8414-8424`, `nova/nova/virt/libvirt/driver.py:8378-8386`, `nova/nova/virt/libvirt/driver.py:8404-8412`, `nova/nova/virt/libvirt/driver.py:8414`, `nova/nova/virt/libvirt/guest.py:152-159`, `nova/nova/virt/libvirt/driver.py:8453-8455`, `nova/nova/conf/compute.py:138-139`, `nova/nova/conf/compute.py:159-160`, `nova/nova/virt/libvirt/driver.py:8428-8440`
+
+</details>

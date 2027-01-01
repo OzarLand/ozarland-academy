@@ -29,12 +29,12 @@ These commands cover layers 2 to 5 of the [method](method.md) on a Kolla-Ansible
 
 ## Where the tools are
 
-| What | Kolla-Ansible 2026.1 | Source |
-|---|---|---|
-| `ovn-nbctl`, `ovn-sbctl`, `ovn-trace` | `docker exec ovn_northd ...`, on a `control` host | `kolla-ansible/doc/source/reference/networking/neutron.rst:282-287` [CODE] |
-| RAFT status | `docker exec ovn_nb_db ovs-appctl -t /var/run/ovn/ovnnb_db.ctl cluster/status OVN_Northbound` (and `ovn_sb_db`, `ovnsb_db.ctl`, `OVN_Southbound`) | Kolla runs the same command itself (`kolla-ansible/ansible/roles/ovn-db/tasks/bootstrap-db.yml:12-17`) [CODE] |
-| `ovn-controller` | `docker exec ovn_controller ...` on a compute or network host; log `/var/log/kolla/openvswitch/ovn-controller.log` | `kolla-ansible/ansible/roles/ovn-controller/templates/ovn-controller.json.j2:2` [CODE] |
-| Neutron tools | `docker exec neutron_server ...` | [NOT AVAILABLE: that the tools are in that image was not checked] |
+| What | Kolla-Ansible 2026.1 |
+|---|---|
+| `ovn-nbctl`, `ovn-sbctl`, `ovn-trace` | `docker exec ovn_northd ...`, on a `control` host |
+| RAFT status | `docker exec ovn_nb_db ovs-appctl -t /var/run/ovn/ovnnb_db.ctl cluster/status OVN_Northbound` (and `ovn_sb_db`, `ovnsb_db.ctl`, `OVN_Southbound`) |
+| `ovn-controller` | `docker exec ovn_controller ...` on a compute or network host; log `/var/log/kolla/openvswitch/ovn-controller.log` |
+| Neutron tools | `docker exec neutron_server ...` (not checked: whether the tools are in that image) |
 
 ## Find the objects of a Neutron resource
 
@@ -49,8 +49,7 @@ ovn-sbctl find Port_Binding logical_port=<neutron port id>
 
 The names follow [the mapping of ML2/OVN](../ovn/ml2-ovn.md#from-neutron-objects-to-ovn-objects). What to check:
 
-- `up : true` on the logical switch port. `ovn-northd` sets it when the `Port_Binding` has a chassis
-  (`ovn/ovn-architecture.7.xml:239-246`) [CODE];
+- `up : true` on the logical switch port. `ovn-northd` sets it when the `Port_Binding` has a chassis;
 - the `chassis` column of the `Port_Binding`: empty means no `ovn-controller` claimed the port. Check that the tap's
   `external_ids:iface-id` equals the port ID on the host ([Debug Open vSwitch](debug-ovs.md#1-is-the-port-plugged-where-i-think));
 - `port_security` matches the addresses Neutron knows: a mismatch drops the instance's traffic before any ACL.
@@ -65,8 +64,7 @@ ovn-sbctl list Chassis | grep -E 'hostname|other_config'   # enable-chassis-as-g
 ```
 
 A router whose `cr-lrp` port has no chassis has no north-south path. Kolla marks gateway candidates with
-`ovn-cms-options=enable-chassis-as-gw` on the `network` hosts
-(`kolla-ansible/ansible/roles/ovn-controller/tasks/setup-ovs.yml:25-34`) [CODE].
+`ovn-cms-options=enable-chassis-as-gw` on the `network` hosts.
 
 ## Is the change applied?
 
@@ -78,9 +76,9 @@ ovn-sbctl --columns=chassis,nb_cfg list Chassis_Private
 - `sb_cfg` lower than `nb_cfg`: `ovn-northd` has not compiled the last change. Check that one `ovn-northd` is active
   and read its log.
 - `hv_cfg` lower than `sb_cfg`: at least one chassis has not applied it. The `Chassis_Private` row with the lowest
-  `nb_cfg` names it (`ovn/ovn-architecture.7.xml:284-301`) [CODE].
+  `nb_cfg` names it.
 
-These counters move only when the CMS increments `nb_cfg` (`ovn/ovn-architecture.7.xml:258-262`) [CODE]: equal values
+These counters move only when the CMS increments `nb_cfg`: equal values
 mean "nothing pending that was tracked", not "everything is right".
 
 ## Are the databases healthy?
@@ -93,7 +91,7 @@ docker exec ovn_sb_db ovs-appctl -t /var/run/ovn/ovnsb_db.ctl cluster/status OVN
 Read `Role` (one `leader`, the others `follower`), `Status: cluster member`, the `Servers` list (every member present)
 and `Election timer`. Repeated elections in the logs or a member that keeps catching up point at load or at a network
 between the controllers. Kolla pauses after restarting these containers to let a leader be elected
-(`ovn_leader_election_pause: 5`, `kolla-ansible/ansible/roles/ovn-db/defaults/main.yml:141-142`) [CODE]: restarting
+(`ovn_leader_election_pause: 5`): restarting
 them one after the other without waiting is how a cluster loses its leader.
 
 ## On the chassis
@@ -104,10 +102,9 @@ ovs-vsctl get Open_vSwitch . external_ids                                    # i
 ```
 
 `external_ids` must hold `ovn-remote`, `ovn-encap-type=geneve`, `ovn-encap-ip` (this host's tunnel address) and, on
-gateway hosts, `ovn-bridge-mappings` (`kolla-ansible/ansible/roles/ovn-controller/tasks/setup-ovs.yml:47-60`) [CODE]. A
-wrong `ovn-encap-ip` gives a chassis that registers but whose tunnels never come up. Whether the control socket name
-`ovn-controller` resolves inside Kolla's container is [NOT AVAILABLE]; if it does not, pass the `.ctl` file under
-`/run/ovn/`.
+gateway hosts, `ovn-bridge-mappings`. A
+wrong `ovn-encap-ip` gives a chassis that registers but whose tunnels never come up. Not checked: whether the control
+socket name `ovn-controller` resolves inside Kolla's container. If it does not, pass the `.ctl` file under `/run/ovn/`.
 
 ## Trace a packet
 
@@ -119,7 +116,7 @@ ovn-trace neutron-<network id> 'inport=="<port id>" && eth.src==<mac> && ip4.src
 ```
 
 `ml2ovn-trace` fills in the datapath, ports and addresses from OpenStack objects, and `--via router=...` traces through a
-router to a floating IP (`neutron/doc/source/ovn/ml2ovn_trace.rst:6-8`, `:54-72`) [CODE]. The output lists every logical
+router to a floating IP. The output lists every logical
 table; a drop names the ACL or rule that caused it. To map an OpenFlow trace taken on a chassis back to these logical
 flows, pipe it through `ovn-detrace`.
 
@@ -130,12 +127,11 @@ neutron-ovn-db-sync-util --config-file /etc/neutron/neutron.conf \
   --config-file /etc/neutron/plugins/ml2/ml2_conf.ini --ovn-neutron_sync_mode log
 ```
 
-- The option is `neutron_sync_mode` of the `[ovn]` group, registered on the command line
-  (`neutron/neutron/cmd/ovn/neutron_ovn_db_sync_util.py:104`, `neutron/neutron/conf/plugins/ml2/drivers/ovn/ovn_conf.py:100`)
-  [CODE]. Neutron's own page writes `--ovn-sync_mode` (`neutron/doc/source/contributor/internals/ovn/db_sync_util.rst:39-63`);
-  this study did not run either spelling, and the one that matches the code is the one above [NOT AVAILABLE: not run].
+- The option is `neutron_sync_mode` of the `[ovn]` group, registered on the command line.
+  Neutron's own page writes `--ovn-sync_mode`;
+  neither spelling was run here, and the one that matches the code is the one above.
 - `log` only reports. `repair` writes the Northbound database, and Neutron's page asks to stop `neutron-server` while it
-  runs (`neutron/doc/source/contributor/internals/ovn/db_sync_util.rst:65-69`) [CODE]: that is a planned change, not a
+  runs: that is a planned change, not a
   diagnosis.
 - The periodic maintenance already repairs most drifts every 300 s
   ([Keeping Neutron and OVN consistent](../ovn/ml2-ovn.md#keeping-neutron-and-ovn-consistent)): check its log before
@@ -146,3 +142,18 @@ neutron-ovn-db-sync-util --config-file /etc/neutron/neutron.conf \
 - [How OVN works](../ovn/architecture.md) and [Neutron with ML2/OVN](../ovn/ml2-ovn.md).
 - [OVN in Kolla-Ansible 2026.1](../../../day2/2026.1/components/ovn/).
 - [Symptom index](symptoms.md).
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../../reference/sources-and-versions.md).
+
+- **Where the tools are:** `kolla-ansible/doc/source/reference/networking/neutron.rst:282-287`, `kolla-ansible/ansible/roles/ovn-db/tasks/bootstrap-db.yml:12-17`, `kolla-ansible/ansible/roles/ovn-controller/templates/ovn-controller.json.j2:2`
+- **Find the objects of a Neutron resource:** `ovn/ovn-architecture.7.xml:239-246`, `kolla-ansible/ansible/roles/ovn-controller/tasks/setup-ovs.yml:25-34`
+- **Is the change applied?:** `ovn/ovn-architecture.7.xml:284-301`, `ovn/ovn-architecture.7.xml:258-262`
+- **Are the databases healthy?:** `kolla-ansible/ansible/roles/ovn-db/defaults/main.yml:141-142`
+- **On the chassis:** `kolla-ansible/ansible/roles/ovn-controller/tasks/setup-ovs.yml:47-60`
+- **Trace a packet:** `neutron/doc/source/ovn/ml2ovn_trace.rst:6-8`, `neutron/doc/source/ovn/ml2ovn_trace.rst:54-72`
+- **Check Neutron against OVN:** `neutron/neutron/cmd/ovn/neutron_ovn_db_sync_util.py:104`, `neutron/neutron/conf/plugins/ml2/drivers/ovn/ovn_conf.py:100`, `neutron/doc/source/contributor/internals/ovn/db_sync_util.rst:39-63`, `neutron/doc/source/contributor/internals/ovn/db_sync_util.rst:65-69`
+
+</details>

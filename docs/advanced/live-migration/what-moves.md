@@ -17,7 +17,7 @@ quiz:
   - q: "Which component does the memory transfer itself?"
     options: ["nova-conductor", "nova-compute, in Python", "QEMU, driven by libvirt"]
     answer: 2
-    explain: "nova-compute calls libvirt's <code>migrateToURI3</code> and monitors the job; libvirt drives the two QEMU processes, which move the data <span class=\"ev ev-code\">CODE</span>."
+    explain: "nova-compute calls libvirt's <code>migrateToURI3</code> and monitors the job; libvirt drives the two QEMU processes, which move the data."
     see: "the-steps-in-nova"
 ---
 
@@ -73,26 +73,22 @@ sequenceDiagram
 ```
 
 1. **Pick and check the destination.** The conductor refuses an inactive instance, asks the scheduler for a host
-   unless one is forced, and calls the checks on both hosts (`nova/nova/conductor/tasks/live_migrate.py:81-140`)
-   [CODE]. The source decides whether the disks are shared, and whether the migration is a block migration
-   (`nova/nova/virt/libvirt/driver.py:10843-10900`) [CODE].
+   unless one is forced, and calls the checks on both hosts.
+   The source decides whether the disks are shared, and whether the migration is a block migration.
 2. **Prepare the destination.** `pre_live_migration` on the destination connects volumes, creates the instance
-   directory and plugs the network ports (`nova/nova/compute/manager.py:9471`, `nova/nova/virt/libvirt/driver.py:11982`, `:12009-12011`) [CODE].
+   directory and plugs the network ports.
 3. **Start the transfer.** The source's libvirt driver builds the destination domain XML (new port and volume
    details) and calls `migrateToURI3` once, with the flags of [the memory algorithms](memory-algorithms.md) and of
-   [the transport](storage-and-transport.md) (`nova/nova/virt/libvirt/driver.py:11382-11391`,
-   `nova/nova/virt/libvirt/guest.py:600-663`) [CODE]. From here libvirt drives the two QEMU processes.
+   [the transport](storage-and-transport.md). From here libvirt drives the two QEMU processes.
 4. **Watch it.** In a second thread, nova-compute reads the libvirt job every 500 ms, raises the allowed downtime,
-   applies the timeout action, runs a pending force-complete, and saves progress to the migration record
-   (`nova/nova/virt/libvirt/driver.py:11525-11690`) [CODE].
+   applies the timeout action, runs a pending force-complete, and saves progress to the migration record.
 5. **Finish or roll back.** When the job completes, Nova cleans the source and finishes on the destination; when it
-   fails or is cancelled, it rolls back and the instance stays on the source
-   (`nova/nova/virt/libvirt/driver.py:11662-11685`) [CODE].
+   fails or is cancelled, it rolls back and the instance stays on the source.
 
 Every flag is fixed when nova-compute starts, from `nova.conf`: two sets, one for live migration on shared storage and
-one for block migration (`nova/nova/virt/libvirt/driver.py:1326-1347`, `:1393-1419`) [CODE]. Changing an option means
+one for block migration. Changing an option means
 restarting nova-compute; only `live_migration_completion_timeout` and `live_migration_timeout_action` are marked
-mutable (`nova/nova/conf/libvirt.py:356-373`, `:398-414`) [CODE].
+mutable.
 
 ## Why a migration may never end
 
@@ -117,7 +113,7 @@ pause, slow the guest down, or switch the guest to the destination before its me
 | Size of RAM | Length of the first pass, and Nova's timeouts scale with it |
 | Allowed downtime | A larger pause lets a larger remainder go in one step |
 
-What Nova does about the last factor is [CODE]: it starts with a short allowed downtime and raises it in steps, see
+For the last factor, Nova starts with a short allowed downtime and raises it in steps, see
 [Downtime steps](memory-algorithms.md#downtime-steps-nova-raises-the-allowed-pause).
 
 ## Related
@@ -125,3 +121,12 @@ What Nova does about the last factor is [CODE]: it starts with a short allowed d
 - [Memory algorithms: pre-copy, auto-converge, post-copy](memory-algorithms.md).
 - [Compute virtualization: the layers](../virtualization/compute/layers.md): who libvirt and QEMU are.
 - [From the instance NIC to Open vSwitch](../virtualization/network/from-tap-to-ovs.md): what plugging a port means.
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../reference/sources-and-versions.md).
+
+- **The steps in Nova:** `nova/nova/conductor/tasks/live_migrate.py:81-140`, `nova/nova/virt/libvirt/driver.py:10843-10900`, `nova/nova/compute/manager.py:9471`, `nova/nova/virt/libvirt/driver.py:11982`, `nova/nova/virt/libvirt/driver.py:12009-12011`, `nova/nova/virt/libvirt/driver.py:11382-11391`, `nova/nova/virt/libvirt/guest.py:600-663`, `nova/nova/virt/libvirt/driver.py:11525-11690`, `nova/nova/virt/libvirt/driver.py:11662-11685`, `nova/nova/virt/libvirt/driver.py:1326-1347`, `nova/nova/virt/libvirt/driver.py:1393-1419`, `nova/nova/conf/libvirt.py:356-373`, `nova/nova/conf/libvirt.py:398-414`
+
+</details>

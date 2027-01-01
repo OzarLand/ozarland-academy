@@ -12,12 +12,12 @@ quiz:
   - q: "Which statement is true?"
     options: ["OVN replaces Open vSwitch", "OVN programs Open vSwitch through <code>ovn-controller</code>", "ML2/OVS does not use OpenFlow"]
     answer: 1
-    explain: "<code>ovn-controller</code> drives the local <code>ovs-vswitchd</code> as an OpenFlow controller <span class=\"ev ev-code\">CODE</span>; ML2/OVS's agent also programs OpenFlow."
+    explain: "<code>ovn-controller</code> drives the local <code>ovs-vswitchd</code> as an OpenFlow controller; ML2/OVS's agent also programs OpenFlow."
     see: "the-short-answer"
   - q: "Your Kolla-Ansible cloud runs ML2/OVS. You set <code>neutron_plugin_agent: \"ovn\"</code> and reconfigure. What happens?"
     options: ["Kolla migrates the networks", "The Neutron precheck fails: migration is not supported", "Both back ends run side by side"]
     answer: 1
-    explain: "<code>neutron_plugin_agent_check.yml</code> asserts that the setting matches the containers already deployed <span class=\"ev ev-code\">CODE</span>."
+    explain: "<code>neutron_plugin_agent_check.yml</code> asserts that the setting matches the containers already deployed."
     see: "what-changes-for-an-operator"
 ---
 
@@ -71,12 +71,11 @@ databases compiled into flows ([How OVN works](architecture.md)).
 | Main tools | `ovs-vsctl`, `ovs-ofctl`, `ip netns`, `iptables` | `ovn-nbctl`, `ovn-sbctl`, `ovn-trace`, plus the OVS tools |
 
 Sources: the Kolla templates and Neutron code cited in [Open vSwitch in ML2/OVS](../ovs/ovs-in-neutron.md) and
-[Neutron with ML2/OVN](ml2-ovn.md) [CODE].
+[Neutron with ML2/OVN](ml2-ovn.md).
 
 ## What changes for an operator
 
-**Fewer moving parts on each host.** A compute with ML2/OVN runs `ovn_controller` and `neutron_ovn_metadata_agent`
-(`kolla-ansible/ansible/roles/ovn-controller/defaults/main.yml:4`, `kolla-ansible/ansible/roles/neutron/defaults/main.yml:158`) [CODE],
+**Fewer moving parts on each host.** A compute with ML2/OVN runs `ovn_controller` and `neutron_ovn_metadata_agent`,
 not an L2 agent plus namespaces for every router and network on network nodes.
 
 **More central state.** The NB and SB databases become critical: a Southbound database without a leader stops new
@@ -86,7 +85,7 @@ changes everywhere, and a Northbound database that drifts from Neutron needs the
 
 **Agents are a view.** `openstack network agent list` with ML2/OVN shows chassis registered in the Southbound database,
 not processes that report over RabbitMQ. Neutron's troubleshooting guide notes that stale rows there come from chassis
-that were not stopped cleanly (`neutron/doc/source/admin/ovn/troubleshooting.rst:49-57`) [CODE].
+that were not stopped cleanly.
 
 **Routing changes place.** East-west traffic no longer goes through a network node. North-south traffic goes through
 the gateway chassis that hosts the router's `cr-lrp` port, or stays on the compute with distributed floating IPs.
@@ -100,21 +99,28 @@ before looking at OpenFlow; with ML2/OVS one follows the packet through bridges 
 
 ## Kolla-Ansible's position
 
-- The default stays `neutron_plugin_agent: "openvswitch"`; the only other valid value is `ovn`
-  (`kolla-ansible/ansible/group_vars/all/neutron.yml:25-26`) [CODE].
-- Some features need OVN: the Octavia OVN provider driver agent is enabled only with OVN
-  (`kolla-ansible/ansible/group_vars/all/octavia.yml:3`) [CODE].
+- The default stays `neutron_plugin_agent: "openvswitch"`; the only other valid value is `ovn`.
+- Some features need OVN: the Octavia OVN provider driver agent is enabled only with OVN.
 - A deployed cloud cannot be switched by Kolla-Ansible: its Neutron precheck fails if the setting does not match the
-  containers or volumes already present, in both directions
-  (`kolla-ansible/ansible/roles/neutron/tasks/neutron_plugin_agent_check.yml:24-39`) [CODE]. A migration is a project
-  of its own, with Neutron's tooling (`neutron/tools/ovn_migration/`) [CODE] and outside what this module documents.
+  containers or volumes already present, in both directions. A migration is a project
+  of its own, with Neutron's tooling (`neutron/tools/ovn_migration/`) and outside what this module documents.
 
 ## Choosing, in one paragraph
 
 ML2/OVS is simpler to reason about host by host and is what most Kolla-Ansible material assumes. ML2/OVN removes the agent sprawl and distributes routing, at the cost of two clustered databases to operate and
-new tools to learn. Neither is "faster" in general: this study has no measurement to offer [NOT AVAILABLE].
+new tools to learn. Neither is "faster" in general: nothing was measured here.
 
 ## See also
 
 - [Open vSwitch in ML2/OVS](../ovs/ovs-in-neutron.md) and [Neutron with ML2/OVN](ml2-ovn.md).
 - [Deployment patterns](../../../deploy/): the module that compares deployment choices.
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../../reference/sources-and-versions.md).
+
+- **What changes for an operator:** `kolla-ansible/ansible/roles/ovn-controller/defaults/main.yml:4`, `kolla-ansible/ansible/roles/neutron/defaults/main.yml:158`, `neutron/doc/source/admin/ovn/troubleshooting.rst:49-57`
+- **Kolla-Ansible's position:** `kolla-ansible/ansible/group_vars/all/neutron.yml:25-26`, `kolla-ansible/ansible/group_vars/all/octavia.yml:3`, `kolla-ansible/ansible/roles/neutron/tasks/neutron_plugin_agent_check.yml:24-39`
+
+</details>

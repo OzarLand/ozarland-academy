@@ -1,54 +1,51 @@
 ---
-title: "Conventions and evidence labels"
-description: "The evidence labels of the advanced topics, how source citations are written, how commands are marked, and the rule for history and vendor statements."
+title: "Conventions"
+description: "How the advanced topics name their sources, what was not checked, and how commands are marked."
 tags: [evidence, conventions]
 level: discover
 remember:
-  - "<strong>CODE</strong> means shown by a pinned source tree, documentation files of that tree included, with a <code>repository/path:line</code> citation nearby."
-  - "<strong>NOT AVAILABLE</strong> means the sources do not establish it. No lab run was made for this module."
-  - "Release history and vendor support statements are given with a link to the project or vendor page, without a label."
+  - "Each page ends with a folded <strong>Sources</strong> list: the files and lines read, section by section."
+  - "No lab run was made for this module. What the sources do not show is said in plain words: not checked, not measured."
+  - "Release history and vendor support statements are given with a link to the project or vendor page."
 quiz:
-  - q: "A page cites <code>ovn/ovn-architecture.7.xml:136-140</code> with <span class=\"ev ev-code\">CODE</span>. What does that mean?"
-    options: ["The statement was tested on a lab", "The statement is shown by lines 136 to 140 of that file in the pinned OVN tree", "The statement holds for every OVN version"]
+  - q: "The Sources list of a page names <code>ovn/ovn-architecture.7.xml:136-140</code>. What does that mean?"
+    options: ["The statement was tested on a lab", "The section rests on lines 136 to 140 of that file in the pinned OVN tree", "The statement holds for every OVN version"]
     answer: 1
-    explain: "A citation names the repository, the path and the lines, in the tree pinned in Sources and versions."
-    see: "evidence-labels"
+    explain: "A source names the repository, the path and the lines, in the tree pinned in Sources and versions."
+    see: "sources"
 ---
 
-# Conventions and evidence labels
+# Conventions
 
-The advanced topics follow the rules of the rest of the academy: every statement an operator could act on says where it
-comes from.
+The pages of the advanced topics are written from source code, at the versions of
+[Sources and versions](../reference/sources-and-versions.md). The text stays free of citations; the sources are at the
+bottom of each page.
 
 > [!NOTE]
 > **Key answers**
 >
-> - **Two labels:** [CODE], [NOT AVAILABLE] ([Evidence labels](#evidence-labels)); general Linux
->   background carries none ([Background](#background)).
-> - **Citations:** `repository/path:line`, in the trees of [Sources and versions](../reference/sources-and-versions.md).
+> - **Sources:** one folded list at the bottom of each page ([Sources](#sources)).
+> - **Not checked:** said in plain words; no lab run was made for this module.
 > - **Commands:** read-only unless the page says otherwise ([Commands](#commands),
 >   [Operation impact classes](#operation-impact-classes)).
 
-## Evidence labels
+## Sources
 
-- **[CODE]** shown by the sources, with a citation nearby. A citation is a code span made of the short name of the
-  repository, the path in it and the lines: `kolla-ansible/ansible/group_vars/all/neutron.yml:25-26`. Documentation files
-  that ship in a source tree (`ovn/ovn-architecture.7.xml`, `neutron/doc/source/...`) count as
+- Each page ends with a folded **Sources** list. It names, section by section, the files and lines that were read:
+  `kolla-ansible/ansible/group_vars/all/neutron.yml:25-26` is the repository, the path in it and the lines.
+- Documentation files that ship in a source tree (`ovn/ovn-architecture.7.xml`, `neutron/doc/source/...`) count as
   sources of that tree, at that version.
-- **[NOT AVAILABLE]** the sources do not establish it. The note in the label says what is missing.
-
-No lab run was made for this module.
-
-History and support statements, such as the release that made a feature the default, are about products, not code. They are given with a link to the project or vendor page that states them, and without a
-label.
+- What the sources do not show is said in the sentence: "not checked", "not measured". No lab run was made for this
+  module.
+- History and support statements, such as the release that made a feature the default, are given with a link to the
+  project or vendor page that states them.
 
 ## Background
 
 Some statements describe how Linux, KVM, QEMU or libvirt work in general: what a tap or a veth pair is, what a network
 namespace isolates, that QEMU runs one process per guest, how QEMU copies memory during a live migration. They are the same on any Linux host and in their own
-documentation, are not specific to the trees of this module, and carry no label. A page says when a table or a
-paragraph is background. As soon as a statement says what OpenStack, or Kolla-Ansible does with these
-pieces, it carries a label and a citation.
+documentation, are not specific to the trees of this module. A page says when a table or a paragraph is background. What OpenStack
+or Kolla-Ansible does with these pieces is read in the sources of the page.
 
 ## Commands
 

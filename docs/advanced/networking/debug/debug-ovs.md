@@ -27,7 +27,7 @@ table numbers differ.
 
 | Platform | Prefix | Logs |
 |---|---|---|
-| Kolla-Ansible 2026.1 | `docker exec openvswitch_vswitchd` (or `podman exec`) | `/var/log/kolla/openvswitch/ovs-vswitchd.log` and `ovsdb-server.log`, inside the Kolla log volume (`kolla-ansible/ansible/roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2`, `kolla-ansible/ansible/roles/openvswitch/templates/openvswitch-db-server.json.j2:2`) [CODE] |
+| Kolla-Ansible 2026.1 | `docker exec openvswitch_vswitchd` (or `podman exec`) | `/var/log/kolla/openvswitch/ovs-vswitchd.log` and `ovsdb-server.log`, inside the Kolla log volume |
 
 The examples below omit the prefix.
 
@@ -44,7 +44,7 @@ ovs-vsctl --columns=name,ofport,external_ids list Interface tap<first 11 chars o
 What to look for:
 
 - the instance's `tap` interface on `br-int`, with `external_ids:iface-id` equal to the Neutron port ID: that is how
-  `ovn-controller` (and the OVS agent) know which logical port it is (`ovn/ovn-architecture.7.xml:325-338`) [CODE];
+  `ovn-controller` (and the OVS agent) know which logical port it is;
 - `ofport` not equal to `-1` (an `ofport` of `-1` means the interface could not be added);
 - with ML2/OVS, a `tag` on the port: a missing tag or the agent's dead VLAN means the agent did not wire it
   ([Local VLANs](../ovs/ovs-in-neutron.md#local-vlans-and-tunnels));
@@ -70,13 +70,12 @@ ovs-appctl ofproto/trace br-int \
   in_port=<ofport>,tcp,dl_src=<src mac>,dl_dst=<dst mac>,nw_src=<src ip>,nw_dst=<dst ip>,tp_dst=22
 ```
 
-The trace prints each table, each matched rule and the final datapath actions
-(`ovs/Documentation/topics/tracing.rst:28-34`) [CODE]. Read the last lines: `output:<port>` or a tunnel `set(tunnel(...))`
+The trace prints each table, each matched rule and the final datapath actions. Read the last lines: `output:<port>` or a tunnel `set(tunnel(...))`
 means forwarded; `drop` means a rule decided so, and the lines above say which table. For OVN, `ovn-detrace` turns the
 OpenFlow cookies of that output back into logical flows ([Debug OVN](debug-ovn.md)).
 
 When the pipeline goes through conntrack, the trace assumes a new tracked connection by default and `--ct-next` sets
-another state, for example `--ct-next 'trk,est'` for a reply (`ovs/ofproto/ofproto-dpif-trace.c:281`, `:683`) [CODE].
+another state, for example `--ct-next 'trk,est'` for a reply.
 
 ### 4. What did recent packets do?
 
@@ -87,16 +86,13 @@ ovs-appctl upcall/show                # flow count against the limit, per handle
 ```
 
 The datapath shows only the cached flows of recent traffic: no entry means no packet recently, not a missing rule. A
-`missed` counter that grows fast, or a flow count near the limit (200 000 by default, `ovs/vswitchd/vswitch.xml:165-175`)
-[CODE], points at a flow-setup storm rather than at a wrong rule. `upcall/show` is registered by `ovs-vswitchd`
-(`ovs/ofproto/ofproto-dpif-upcall.c:460`) [CODE].
+`missed` counter that grows fast, or a flow count near the limit (200 000 by default), points at a flow-setup storm rather than at a wrong rule. `upcall/show` is registered by `ovs-vswitchd`.
 
 ## Capturing packets
 
 - `tcpdump -nei <tap>` on the host, or `tcpdump -nei <nic> udp port 6081` (Geneve) or `udp port 4789` (VXLAN) on the
   tunnel interface, reads only.
-- `ovs-tcpdump -i <port>` "creates switch mirror ports in the `ovs-vswitchd` daemon" and removes them when it exits
-  (`ovs/Documentation/ref/ovs-tcpdump.8.rst:13-16`) [CODE]. It is a change to a production bridge, small but real: plan it
+- `ovs-tcpdump -i <port>` "creates switch mirror ports in the `ovs-vswitchd` daemon" and removes them when it exits. It is a change to a production bridge, small but real: plan it
   as one. If it is killed instead of stopped, the mirror stays.
 - Compare sizes on both sides of a tunnel: a large packet that leaves and never arrives is an MTU problem
   ([Symptom index](symptoms.md#large-packets-are-lost-small-ones-pass)).
@@ -106,3 +102,14 @@ The datapath shows only the cached flows of recent traffic: no entry means no pa
 - [How Open vSwitch works](../ovs/architecture.md).
 - [Debug OVN](debug-ovn.md): the layers above.
 - [Open vSwitch in Kolla-Ansible 2026.1](../../../day2/2026.1/components/openvswitch/).
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../../reference/sources-and-versions.md).
+
+- **Where the tools are:** `kolla-ansible/ansible/roles/openvswitch/templates/openvswitch-vswitchd.json.j2:2`, `kolla-ansible/ansible/roles/openvswitch/templates/openvswitch-db-server.json.j2:2`
+- **The four questions:** `ovn/ovn-architecture.7.xml:325-338`, `ovs/Documentation/topics/tracing.rst:28-34`, `ovs/ofproto/ofproto-dpif-trace.c:281`, `ovs/ofproto/ofproto-dpif-trace.c:683`, `ovs/vswitchd/vswitch.xml:165-175`, `ovs/ofproto/ofproto-dpif-upcall.c:460`
+- **Capturing packets:** `ovs/Documentation/ref/ovs-tcpdump.8.rst:13-16`
+
+</details>

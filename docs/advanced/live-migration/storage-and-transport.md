@@ -13,7 +13,7 @@ quiz:
   - q: "Kolla-Ansible runs with <code>libvirt_tls: true</code>. Is the guest memory encrypted on the wire during a live migration?"
     options: ["Yes, libvirt TLS covers everything", "No: libvirt's control connection is TLS, but QEMU's stream uses tcp:// unless native TLS is enabled in Nova", "Only for block migrations"]
     answer: 1
-    explain: "Kolla's <code>libvirt_tls</code> sets the <code>qemu+tls</code> URI for libvirt. The data stream URI Nova builds is <code>tcp://</code>, and only <code>VIR_MIGRATE_TLS</code>, from <code>live_migration_with_native_tls</code>, encrypts it <span class=\"ev ev-code\">CODE</span>."
+    explain: "Kolla's <code>libvirt_tls</code> sets the <code>qemu+tls</code> URI for libvirt. The data stream URI Nova builds is <code>tcp://</code>, and only <code>VIR_MIGRATE_TLS</code>, from <code>live_migration_with_native_tls</code>, encrypts it."
     see: "what-is-encrypted"
 ---
 
@@ -35,35 +35,32 @@ disks must move too, and which path and protection the streams take. This page r
 
 ## Shared storage or block migration
 
-The source host decides, during the checks [CODE]:
+The source host decides, during the checks:
 
-| The instance's disks are... | Result | Source |
-|---|---|---|
-| On Ceph RBD, with the same `images_type` on both hosts | Shared: only memory moves | `nova/nova/virt/libvirt/driver.py:11014-11018` |
-| Files in an instances directory both hosts see (NFS) | Shared | `nova/nova/virt/libvirt/driver.py:11020-11024`, test file `:11157` |
-| Cinder volumes only (boot from volume, no local disk) | Shared: volumes are reattached, not copied | `nova/nova/virt/libvirt/driver.py:11026-11029` |
-| Local files on each host | Block migration: the disks are copied | `nova/nova/virt/libvirt/driver.py:10868-10871` |
+| The instance's disks are... | Result |
+|---|---|
+| On Ceph RBD, with the same `images_type` on both hosts | Shared: only memory moves |
+| Files in an instances directory both hosts see (NFS) | Shared |
+| Cinder volumes only (boot from volume, no local disk) | Shared: volumes are reattached, not copied |
+| Local files on each host | Block migration: the disks are copied |
 
 - Since API microversion 2.25, `block_migration` accepts `auto`, and the source picks block migration when the storage
-  is not shared (`nova/nova/api/openstack/compute/rest_api_version_history.rst:220-224`,
-  `nova/nova/virt/libvirt/driver.py:10868-10871`) [CODE].
-- Asking for a block migration on shared storage fails, and so does a non-block migration without shared storage
-  (`nova/nova/virt/libvirt/driver.py:10876-10879`, `:10898-10902`) [CODE].
-- With Kolla-Ansible, `nova_backend: rbd` sets `images_type = rbd` (`kolla-ansible/ansible/roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:10-13`)
-  [CODE]: instances on Ceph migrate without moving disks.
+  is not shared.
+- Asking for a block migration on shared storage fails, and so does a non-block migration without shared storage.
+- With Kolla-Ansible, `nova_backend: rbd` sets `images_type = rbd`:
+  instances on Ceph migrate without moving disks.
 
 ### What a block migration does
 
-A block migration adds `VIR_MIGRATE_NON_SHARED_INC` (`nova/nova/virt/libvirt/driver.py:1343-1345`) [CODE]. Libvirt
+A block migration adds `VIR_MIGRATE_NON_SHARED_INC`. Libvirt
 then mirrors the selected disks to the destination over NBD while the guest runs, and keeps the mirror in sync until the
 switch ([libvirt migration](https://libvirt.org/migration.html); background).
 
-What Nova selects [CODE]:
+What Nova selects:
 
-- Local `file` and `block` disks that are neither read-only nor shareable, and not Cinder volumes
-  (`nova/nova/virt/libvirt/driver.py:11442-11481`).
+- Local `file` and `block` disks that are neither read-only nor shareable, and not Cinder volumes.
 - If that list is empty, Nova removes the flag, because an empty list would make libvirt copy every writable disk,
-  attached volumes included (`nova/nova/virt/libvirt/guest.py:650-660`).
+  attached volumes included.
 - The disks count in `data_gb`, so the downtime steps and the completion timeout stretch with them
   ([Downtime steps](memory-algorithms.md#downtime-steps-nova-raises-the-allowed-pause)).
 
@@ -72,69 +69,62 @@ algorithm of the previous page, and the post-copy warning applies to its memory 
 
 ## Two connections
 
-A Nova live migration uses two connections between the hosts [CODE]:
+A Nova live migration uses two connections between the hosts:
 
 1. **libvirt to libvirt.** Nova uses peer-to-peer migration (`VIR_MIGRATE_PEER2PEER`): the source libvirtd connects to
-   the destination's at `qemu+<scheme>://<destination>/system`, `tcp` unless `live_migration_scheme` says otherwise
-   (`nova/nova/virt/libvirt/driver.py:1330-1331`, `:1448-1470`).
+   the destination's at `qemu+<scheme>://<destination>/system`, `tcp` unless `live_migration_scheme` says otherwise.
 2. **QEMU to QEMU.** The data stream: memory, device state and disks. When the destination has a
-   `live_migration_inbound_addr`, Nova passes `migrate_uri = tcp://<that address>`
-   (`nova/nova/virt/libvirt/driver.py:11306-11315`, `:1473-1490`).
+   `live_migration_inbound_addr`, Nova passes `migrate_uri = tcp://<that address>`.
 
-With Kolla-Ansible [CODE]:
+With Kolla-Ansible:
 
 - `live_migration_inbound_addr` is the address of `migration_interface` on the destination, or its hostname with
-  `libvirt_tls` (`kolla-ansible/ansible/roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:1-9`).
-- `migration_interface` defaults to `api_interface` (`kolla-ansible/ansible/group_vars/all/nova.yml:40-41`): migrations
+  `libvirt_tls`.
+- `migration_interface` defaults to `api_interface`: migrations
   share the internal API network unless you give them their own.
-- libvirtd listens on that same address (`kolla-ansible/ansible/roles/nova-cell/templates/libvirtd.conf.j2:23`).
+- libvirtd listens on that same address.
 
 A dedicated `migration_interface`, on a fast network, is the first lever for convergence: the copy's speed is half of
 the race of [the first page](what-moves.md#why-a-migration-may-never-end). `live_migration_bandwidth`, in MiB/s, caps it;
-0, the default, leaves the choice to the hypervisor (`nova/nova/conf/libvirt.py:312-320`) [CODE].
+0, the default, leaves the choice to the hypervisor.
 
 ## What is encrypted
 
-| Setting | libvirt connection | QEMU stream (memory, device state, NBD disks) | Source |
-|---|---|---|---|
-| Kolla-Ansible default | TCP, SASL authentication (`DIGEST-MD5`), not encrypted | Plain `tcp://` | `kolla-ansible/ansible/roles/nova-cell/defaults/main.yml:618`, `:635-640`; `kolla-ansible/doc/source/reference/compute/libvirt-guide.rst:24-32` |
-| `libvirt_tls: true` | TLS, mutual certificates, SASL `SCRAM-SHA-256` | Still plain `tcp://` | `kolla-ansible/ansible/roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:2-5`; `nova/nova/virt/libvirt/driver.py:1473-1490` |
-| `live_migration_with_native_tls = true` | As configured | TLS inside QEMU | `nova/nova/virt/libvirt/driver.py:1368-1371`, `nova/nova/conf/libvirt.py:475-505` |
-| `live_migration_tunnelled = true` (deprecated) | As configured | Carried inside the libvirt connection | `nova/nova/conf/libvirt.py:287-311` |
+| Setting | libvirt connection | QEMU stream (memory, device state, NBD disks) |
+|---|---|---|
+| Kolla-Ansible default | TCP, SASL authentication (`DIGEST-MD5`), not encrypted | Plain `tcp://` |
+| `libvirt_tls: true` | TLS, mutual certificates, SASL `SCRAM-SHA-256` | Still plain `tcp://` |
+| `live_migration_with_native_tls = true` | As configured | TLS inside QEMU |
+| `live_migration_tunnelled = true` (deprecated) | As configured | Carried inside the libvirt connection |
 
-All rows are [CODE]. Reading them together: on a Kolla-Ansible cloud, guest memory crosses `migration_interface` in
+Reading the rows together: on a Kolla-Ansible cloud, guest memory crosses `migration_interface` in
 clear text unless native TLS is enabled in Nova, whatever `libvirt_tls` says.
 
 ### Tunnelled: deprecated
 
-Tunnelling sends the QEMU stream through the libvirt connection, so it gets libvirt's encryption [CODE]:
+Tunnelling sends the QEMU stream through the libvirt connection, so it gets libvirt's encryption:
 
 - Deprecated since Nova 23.0.0, for "a huge performance cost" and because it cannot carry the disks of a block
-  migration (`nova/nova/conf/libvirt.py:287-311`).
-- A tunnelled block migration of an instance with attached volumes is refused
-  (`nova/nova/virt/libvirt/driver.py:10886-10898`).
-- It cannot be combined with native TLS: nova-compute refuses to start (`nova/nova/virt/libvirt/driver.py:870-878`).
+  migration.
+- A tunnelled block migration of an instance with attached volumes is refused.
+- It cannot be combined with native TLS: nova-compute refuses to start.
 
 ### Native TLS: the replacement
 
-`live_migration_with_native_tls = true` adds `VIR_MIGRATE_TLS`: QEMU encrypts every stream, disks included
-(`nova/nova/conf/libvirt.py:475-505`) [CODE]. Its prerequisites, from the Nova documentation
-(`nova/doc/source/admin/secure-live-migration-with-qemu-native-tls.rst:28-62`) [CODE]: a CA with server and client
+`live_migration_with_native_tls = true` adds `VIR_MIGRATE_TLS`: QEMU encrypts every stream, disks included. Its prerequisites, from the Nova documentation: a CA with server and client
 certificates on every compute, in `/etc/pki/qemu`, and `default_tls_x509_cert_dir` and `default_tls_x509_verify` in
 `qemu.conf`.
 
-Kolla-Ansible `22.2.0` does not prepare them [CODE]:
+Kolla-Ansible `22.2.0` does not prepare them:
 
-- `libvirt_tls` copies its certificates to `/etc/pki/libvirt` and `/etc/pki/CA` only
-  (`kolla-ansible/ansible/roles/nova-cell/tasks/config-libvirt-tls.yml:2-26`,
-  `kolla-ansible/ansible/roles/nova-cell/templates/nova-libvirt.json.j2:18-42`).
+- `libvirt_tls` copies its certificates to `/etc/pki/libvirt` and `/etc/pki/CA` only.
 - Its `qemu.conf` template sets no TLS option (`kolla-ansible/ansible/roles/nova-cell/templates/qemu.conf.j2`).
-- A custom `qemu.conf.j2` can replace the template (`kolla-ansible/ansible/roles/nova-cell/tasks/config.yml:170-181`).
-  How to get the QEMU certificates into the `nova_libvirt` container with Kolla is [NOT AVAILABLE: no Kolla mechanism
-  found, and no run made].
+- A custom `qemu.conf.j2` can replace the template.
+  Not known: how to get the QEMU certificates into the `nova_libvirt` container with Kolla. No Kolla mechanism was
+  found, and no run was made.
 
 Native TLS costs CPU: the help of `live_migration_parallel_connections` notes it when it says one connection can use a
-core (`nova/nova/conf/libvirt.py:374-397`) [CODE]. The amount is [NOT AVAILABLE: nothing measured].
+core. The amount was not measured.
 
 ## Related
 
@@ -142,3 +132,14 @@ core (`nova/nova/conf/libvirt.py:374-397`) [CODE]. The amount is [NOT AVAILABLE:
 - [Choose the algorithm for the context](choosing.md).
 - [Configure with Kolla-Ansible](configure-with-kolla.md).
 - [Nova, Kolla-Ansible 2026.1](../../day2/2026.1/components/nova/).
+
+<details markdown>
+<summary><b>Sources</b></summary>
+
+Files and lines read for each section. The trees and their versions are in [Sources and versions](../reference/sources-and-versions.md).
+
+- **Shared storage or block migration:** `nova/nova/virt/libvirt/driver.py:11014-11018`, `nova/nova/virt/libvirt/driver.py:11020-11024`, `nova/nova/virt/libvirt/driver.py:11157`, `nova/nova/virt/libvirt/driver.py:11026-11029`, `nova/nova/virt/libvirt/driver.py:10868-10871`, `nova/nova/api/openstack/compute/rest_api_version_history.rst:220-224`, `nova/nova/virt/libvirt/driver.py:10876-10879`, `nova/nova/virt/libvirt/driver.py:10898-10902`, `kolla-ansible/ansible/roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:10-13`, `nova/nova/virt/libvirt/driver.py:1343-1345`, `nova/nova/virt/libvirt/driver.py:11442-11481`, `nova/nova/virt/libvirt/guest.py:650-660`
+- **Two connections:** `nova/nova/virt/libvirt/driver.py:1330-1331`, `nova/nova/virt/libvirt/driver.py:1448-1470`, `nova/nova/virt/libvirt/driver.py:11306-11315`, `nova/nova/virt/libvirt/driver.py:1473-1490`, `kolla-ansible/ansible/roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:1-9`, `kolla-ansible/ansible/group_vars/all/nova.yml:40-41`, `kolla-ansible/ansible/roles/nova-cell/templates/libvirtd.conf.j2:23`, `nova/nova/conf/libvirt.py:312-320`
+- **What is encrypted:** `kolla-ansible/ansible/roles/nova-cell/defaults/main.yml:618`, `kolla-ansible/ansible/roles/nova-cell/defaults/main.yml:635-640`, `kolla-ansible/doc/source/reference/compute/libvirt-guide.rst:24-32`, `kolla-ansible/ansible/roles/nova-cell/templates/nova.conf.d/libvirt.conf.j2:2-5`, `nova/nova/virt/libvirt/driver.py:1473-1490`, `nova/nova/virt/libvirt/driver.py:1368-1371`, `nova/nova/conf/libvirt.py:475-505`, `nova/nova/conf/libvirt.py:287-311`, `nova/nova/virt/libvirt/driver.py:10886-10898`, `nova/nova/virt/libvirt/driver.py:870-878`, `nova/doc/source/admin/secure-live-migration-with-qemu-native-tls.rst:28-62`, `kolla-ansible/ansible/roles/nova-cell/tasks/config-libvirt-tls.yml:2-26`, `kolla-ansible/ansible/roles/nova-cell/templates/nova-libvirt.json.j2:18-42`, `kolla-ansible/ansible/roles/nova-cell/tasks/config.yml:170-181`, `nova/nova/conf/libvirt.py:374-397`
+
+</details>
