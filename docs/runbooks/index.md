@@ -254,14 +254,14 @@ flowchart LR
 
 | Folder | Progress | Lab-verified or validated |
 |---|---|---:|
-| 🔄 Lifecycle | 🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜ | 8 / 10 |
-| 📅 Scheduling | 🟩🟩🟩🟩🟩🟩🟩🟩🟩⬜ | 6 / 7 |
-| 🚚 Migration | 🟩🟩🟩🟩🟩🟩🟩⬜⬜⬜ | 2 / 3 |
-| 🌐 Networking | 🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜ | 7 / 9 |
-| 💾 Volumes | 🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜ | 4 / 5 |
-| 🩺 Diagnostics | 🟩🟩🟩🟩🟩🟩⬜⬜⬜⬜ | 3 / 5 |
-| 📜 Logs | 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ | 5 / 22 |
-| 🚑 Recovery | 🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜ | 9 / 11 |
+| Lifecycle | 🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜ | 8 / 10 |
+| Scheduling | 🟩🟩🟩🟩🟩🟩🟩🟩🟩⬜ | 6 / 7 |
+| Migration | 🟩🟩🟩🟩🟩🟩🟩⬜⬜⬜ | 2 / 3 |
+| Networking | 🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜ | 7 / 9 |
+| Volumes | 🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜ | 4 / 5 |
+| Diagnostics | 🟩🟩🟩🟩🟩🟩⬜⬜⬜⬜ | 3 / 5 |
+| Logs | 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ | 5 / 22 |
+| Recovery | 🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜ | 9 / 11 |
 
 <sub>🟩 lab-verified · ⬜ draft · one square is about 10 % of the folder's pages</sub>
 <!-- status-progress:end -->

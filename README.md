@@ -88,7 +88,7 @@ site at `day2/<release>/` in the portal:
 
 The fourteen guides come from one source, [src/day2/](src/day2/), where a passage that differs from one release to the
 next carries its condition. `make docs-day2` writes the pages of `docs/day2/`: never edit them by hand
-([CONTRIBUTING.md](CONTRIBUTING.md#kolla-ansible-academy-day2)).
+([CONTRIBUTING.md](CONTRIBUTING.md#kolla-ansible-operator-guide-day2)).
 
 The facts were checked in the code of each release, at the tag of the table; no lab run was made. Until December 2026
 the module was a longer study of the source code, with a citation for each statement: it stays in the history of this

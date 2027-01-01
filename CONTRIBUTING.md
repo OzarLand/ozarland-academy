@@ -17,7 +17,7 @@ from the Markdown under `docs/`: one directory and one site per module (`docs/<m
 Kolla-Ansible operator guide, one per release (`docs/day2/<release>/`).
 
 The pages of the day-2 module come from a common source, `src/day2/`: see
-[Kolla-Ansible operator guide](#kolla-ansible-academy-day2). The other modules have their own rules, in the pages of the module
+[Kolla-Ansible operator guide](#kolla-ansible-operator-guide-day2). The other modules have their own rules, in the pages of the module
 ([Deployment patterns](docs/deploy/CONTRIBUTING.md),
 [VM runbooks](docs/runbooks/CONTRIBUTING.md), [Production guide](docs/production/CONTRIBUTING.md)); Deployment
 patterns and VM runbooks also follow the content conventions of the OzarLand hub, checked by `make docs-content`, and
@@ -125,7 +125,7 @@ module `day2`.
    ```
 
 3. **Write** `src/day2/upgrade/<id>.md`: what to know before upgrading to it.
-4. **Add the release to the table** of [README.md](README.md#operate-kolla-ansible-academy-day2). A unit test compares
+4. **Add the release to the table** of [README.md](README.md#operate-kolla-ansible-operator-guide-day2). A unit test compares
    the table with `academy.toml`.
 5. **Render, check and build:** `make docs-day2`, `make docs-check STRICT=1`, `make docs-build STRICT=1`, then
    `make docs-preview`.

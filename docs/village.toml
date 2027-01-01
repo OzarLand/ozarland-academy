@@ -32,5 +32,9 @@ nav = [
     "14-behind-the-town-hall.md",
     "15-the-specialised-workshops.md",
     "16-the-village-runs.md",
+    "17-the-openstack-services-for-operators.md",
+  ] },
+  { "Reference" = [
+    "glossary.md",
   ] },
 ]

@@ -53,7 +53,7 @@ def load_checker(hub: Path):
     spec = importlib.util.spec_from_file_location("hub_check_content", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module.NON_PAGES = set(module.NON_PAGES) | {"index.md", "about.md"}
+    module.NON_PAGES = set(module.NON_PAGES) | {"index.md", "about.md", "how-to-read-a-runbook.md"}
     module.check_links = lambda root, rel: []
     return module
 

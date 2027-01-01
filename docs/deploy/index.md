@@ -125,15 +125,15 @@ flowchart LR
 
 | Folder | Progress | Lab-verified or validated |
 |---|---|---:|
-| 🏗️ Topologies | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
-| 🌐 Networking | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
-| 💾 Storage | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
-| 🧾 Configuration | 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ | 1 / 6 |
-| 🧩 Services | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 5 |
-| 🧯 Deployment errors | 🟩🟩🟩🟩🟩🟩⬜⬜⬜⬜ | 5 / 9 |
-| ⚙️ Operations | 🟩🟩🟩⬜⬜⬜⬜⬜⬜⬜ | 2 / 7 |
-| 📌 Version notes | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
-| ⚖️ Comparisons | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 4 |
+| Topologies | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
+| Networking | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
+| Storage | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
+| Configuration | 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ | 1 / 6 |
+| Services | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 5 |
+| Deployment errors | 🟩🟩🟩🟩🟩🟩⬜⬜⬜⬜ | 5 / 9 |
+| Operations | 🟩🟩🟩⬜⬜⬜⬜⬜⬜⬜ | 2 / 7 |
+| Version notes | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 2 |
+| Comparisons | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | 0 / 4 |
 
 <sub>🟩 lab-verified · ⬜ draft · one square is about 10 % of the folder's pages</sub>
 <!-- status-progress:end -->
